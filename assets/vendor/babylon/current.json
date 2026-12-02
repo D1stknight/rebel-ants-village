@@ -1,8 +1,8 @@
 {
-  "version": "9.33.2",
-  "since": "2026-11-03",
-  "previous": "9.31.3",
-  "folder": "/assets/vendor/babylon/9.33.2/",
+  "version": "9.38.1",
+  "since": "2026-12-02",
+  "previous": "9.33.2",
+  "folder": "/assets/vendor/babylon/9.38.1/",
   "files": [
     "babylon.js",
     "babylonjs.loaders.min.js",

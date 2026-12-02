@@ -1,16 +1,16 @@
 {
-  "version": "9.33.2",
-  "from": "9.31.3",
+  "version": "9.38.1",
+  "from": "9.33.2",
   "verdict": "pass",
-  "at": "2026-11-03T01:17:31.887Z",
+  "at": "2026-12-02T12:18:47.849Z",
   "counts": {
     "pages": 19,
     "pass": 19,
     "review": 0,
     "fail": 0
   },
-  "base": "a38aa20e4dcdbfbd57268a12e63863f5c1eb80e7",
-  "run": "https://github.com/D1stknight/rebel-ants-village/actions/runs/41556422464",
+  "base": "2823d5450a38f885e43375a064fc418320530565",
+  "run": "https://github.com/D1stknight/rebel-ants-village/actions/runs/46876385230",
   "major": false,
   "pages": {
     "hub": {
@@ -18,14 +18,14 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 112941,
-        "meshes": 2230,
+        "ms": 139169,
+        "meshes": 2248,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 108256,
-        "meshes": 2230,
+        "ms": 136182,
+        "meshes": 2248,
         "player": 4
       }
     },
@@ -34,13 +34,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 73935,
+        "ms": 94479,
         "meshes": 1373,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 72009,
+        "ms": 81926,
         "meshes": 1373,
         "player": 4
       }
@@ -50,13 +50,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 88072,
+        "ms": 85545,
         "meshes": 1080,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 83808,
+        "ms": 79153,
         "meshes": 1080,
         "player": 4
       }
@@ -66,13 +66,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 130061,
+        "ms": 79610,
         "meshes": 1489,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 130117,
+        "ms": 75676,
         "meshes": 1489,
         "player": 4
       }
@@ -82,13 +82,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 70748,
+        "ms": 78320,
         "meshes": 1921,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 72805,
+        "ms": 82706,
         "meshes": 1921,
         "player": 4
       }
@@ -98,13 +98,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 96785,
+        "ms": 93896,
         "meshes": 1988,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 102588,
+        "ms": 94976,
         "meshes": 1988,
         "player": 4
       }
@@ -114,13 +114,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 132751,
+        "ms": 104068,
         "meshes": 982,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 130338,
+        "ms": 102921,
         "meshes": 982,
         "player": 4
       }
@@ -130,13 +130,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 144300,
+        "ms": 94493,
         "meshes": 1391,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 164774,
+        "ms": 85978,
         "meshes": 1391,
         "player": 4
       }
@@ -146,13 +146,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 60196,
+        "ms": 63827,
         "meshes": 1667,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 58325,
+        "ms": 65376,
         "meshes": 1667,
         "player": 4
       }
@@ -162,13 +162,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 101467,
+        "ms": 108932,
         "meshes": 1283,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 95848,
+        "ms": 104752,
         "meshes": 1283,
         "player": 4
       }
@@ -178,13 +178,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 124530,
+        "ms": 114122,
         "meshes": 1730,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 154675,
+        "ms": 127032,
         "meshes": 1730,
         "player": 4
       }
@@ -194,13 +194,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 180124,
+        "ms": 103476,
         "meshes": 1198,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 182172,
+        "ms": 113852,
         "meshes": 1198,
         "player": 4
       }
@@ -210,13 +210,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 75790,
+        "ms": 87324,
         "meshes": 1783,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 76246,
+        "ms": 90339,
         "meshes": 1783,
         "player": 4
       }
@@ -226,13 +226,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 97847,
+        "ms": 102729,
         "meshes": 1052,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 119588,
+        "ms": 102966,
         "meshes": 1052,
         "player": 4
       }
@@ -242,13 +242,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 148905,
+        "ms": 146852,
         "meshes": 1085,
         "player": 4
       },
       "new": {
         "ok": true,
-        "ms": 137666,
+        "ms": 126378,
         "meshes": 1085,
         "player": 4
       }
@@ -258,13 +258,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 47918,
+        "ms": 31584,
         "meshes": 2,
         "player": null
       },
       "new": {
         "ok": true,
-        "ms": 59376,
+        "ms": 32956,
         "meshes": 2,
         "player": null
       }
@@ -274,13 +274,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 18661,
+        "ms": 24355,
         "meshes": 27,
         "player": null
       },
       "new": {
         "ok": true,
-        "ms": 19039,
+        "ms": 19811,
         "meshes": 27,
         "player": null
       }
@@ -290,13 +290,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 36159,
+        "ms": 30890,
         "meshes": 8,
         "player": null
       },
       "new": {
         "ok": true,
-        "ms": 32659,
+        "ms": 30795,
         "meshes": 8,
         "player": null
       }
@@ -306,13 +306,13 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 48977,
+        "ms": 35856,
         "meshes": 6,
         "player": null
       },
       "new": {
         "ok": true,
-        "ms": 48027,
+        "ms": 37270,
         "meshes": 6,
         "player": null
       }
