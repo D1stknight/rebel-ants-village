@@ -34,7 +34,7 @@ jobs:
           set -u
           if [ -z "$GITLAB_TOKEN" ] || [ -z "$GITLAB_GROUP" ]; then echo "::error::GITLAB_TOKEN or GITLAB_GROUP is not set"; exit 1; fi
           REPOS="rebel-ants-village rebel-economy-core rebelants-playground raap-core rebel-ants-tracker rebel-underground
-                 rebel-ants-sticker-hub battle-for-the-colony rebel-ants-library rebel-ants-trait-builder love-bites 3d-auto-splitter"
+                 rebel-ants-sticker-hub battle-for-the-colony rebel-ants-library rebel-ants-trait-builder love-bites 3d-auto-splitter Colony-site"
           ok=0; bad=""
           for r in $REPOS; do
             echo "::group::$r"
