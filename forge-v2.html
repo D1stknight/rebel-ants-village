@@ -116,7 +116,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .btn.fire:hover{box-shadow:0 10px 42px -6px rgba(79,184,255,.95),inset 0 1px 0 rgba(255,255,255,.6)}
 .btn.shu{border:0;background:linear-gradient(180deg,#9C8CFF,#5B4FE0);color:#fff;box-shadow:0 8px 30px -10px rgba(56,182,255,.85),inset 0 1px 0 rgba(255,255,255,.45)}
 .btn[disabled]{opacity:.35;pointer-events:none}
-.btn.wide{flex:1}
+.btn.wide{flex:1}.btn.full{flex:1 1 100%}
 .hold{position:relative}
 .hold .fill{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,243,214,.55),rgba(255,243,214,.2));transform-origin:left;transform:scaleX(0)}
 .hold span{position:relative}
@@ -221,6 +221,11 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .errbox{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(200,50,30,.5);background:rgba(200,50,30,.08);display:grid;gap:8px;font-size:13px}
 .errbox b{font-family:Cinzel,serif;letter-spacing:.1em;color:#ffb3a4;font-size:12px}
 .errbox span{color:#e6d6c8;line-height:1.5}
+.warnbox{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(232,170,60,.55);background:rgba(232,170,60,.09);display:grid;gap:6px;font-size:13px}
+.warnbox b{font-family:Cinzel,serif;letter-spacing:.1em;color:#ffd58a;font-size:12px}
+.warnbox span{color:#e6d6c8;line-height:1.5}
+.cta2{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}.cta2 .btn{padding:11px 14px;font-size:11.5px;letter-spacing:.1em}
+.chAlt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.chAlt .chip{cursor:pointer;background:none;font-family:inherit}.chAlt .chip:hover{border-color:var(--glow);color:var(--ice)}
 .vers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .ver{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(239,230,210,.03);display:grid;place-items:center;transition:all .25s var(--ease)}
 .ver img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -282,8 +287,8 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 #chooser.show{transform:translate(-50%,0)}
 .chT{font-family:Cinzel,serif;font-weight:900;font-size:17px;letter-spacing:.2em;color:#fff;text-shadow:0 0 16px rgba(79,184,255,.7)}
 .chS{font-size:12.5px;color:var(--washi-dim)}
-.chV{display:flex;gap:10px;margin:4px 0}
-.chv{position:relative;width:86px;height:112px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1020;transition:all .25s var(--ease)}
+.chV{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:4px 0}
+.chv{position:relative;width:var(--chvW,86px);height:calc(var(--chvW,86px) * 1.3);flex:none;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1020;transition:all .25s var(--ease)}
 .chv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chv span{position:absolute;left:0;right:0;bottom:0;padding:12px 0 5px;font-family:Cinzel,serif;font-weight:700;font-size:12px;letter-spacing:.14em;background:linear-gradient(0deg,rgba(6,10,22,.95),transparent)}
 .chv:hover{transform:translateY(-3px);border-color:rgba(239,230,210,.45)}
@@ -390,7 +395,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
   #sheetMore{display:inline-flex;position:absolute;z-index:4;right:12px;top:12px;pointer-events:auto;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);font-family:Cinzel,serif;font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--washi-dim);background:rgba(6,9,20,.7)}
   body:has(#dock.show) #sheetMore{right:20px}
   #panel.fixed #sheetGrip,#panel.fixed #sheetMore{display:none}
-  #panel.peek .card>:not(.eyebrow,h1,.cta,.errbox,.pct,.bar,.pk,.note.live){display:none}
+  #panel.peek .card>:not(.eyebrow,h1,.cta,.errbox,.warnbox,.pct,.bar,.pk,.note.live){display:none}
   #panel.peek h1 .tag{display:none}
   #panel.peek .pct{font-size:40px}
   #panel.peek .note.pk,#panel.peek .note.live{margin-top:6px}
@@ -442,7 +447,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
   .mv{width:88px;padding:8px 8px 7px}.mv .mn{margin-top:12px}
   #chooser{left:calc(var(--fl,56px) + 8px);right:8px;bottom:8px;width:auto;transform:translateY(160%);padding:10px 12px 12px;gap:6px}
   #chooser.show{transform:none}
-  .chV{gap:8px;margin:2px 0}.chv{width:64px;height:84px}
+  .chV{gap:8px;margin:2px 0}.chv{width:var(--chvW,64px);height:calc(var(--chvW,64px) * 1.31)}
   .chS{display:none}
   .nowplaying{left:calc((var(--fl,56px) + var(--fr,60vw)) / 2);bottom:calc(var(--fbb,30vh) + 8px)}
   .nowplaying b{font-size:20px}
@@ -493,10 +498,11 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 <div class="nowplaying" id="nowPlaying"><b id="npN">FIGHT STANCE</b></div>
 
 <section id="chooser" aria-label="Choose your version">
-  <div class="chT">YOUR 3 VERSIONS ARE READY</div>
+  <div class="chT" id="chT">YOUR 3 VERSIONS ARE READY</div>
   <div class="chS">Tap each one to see it in the hall, then forge your favourite</div>
   <div class="chV" id="chV"></div>
   <button class="btn fire" id="chGo" disabled>TAP A VERSION</button>
+  <div class="chAlt"><button class="chip" id="chAgain">NONE LOOK RIGHT · SCULPT 3 MORE</button><button class="chip" id="chOver">↺ START OVER</button></div>
 </section>
 
 <section id="dock" aria-label="Moves">
@@ -1277,6 +1283,9 @@ const VARIANTS = Math.max(1, Math.min(3, parseInt(Q.get('variants') || '3', 10) 
 // v5: Meshy's A-pose by default. Keeping the drawing's own pose (?pose=none, used for #4998's bulky armour) leaves the
 // arms hanging against the hips, and the sculpt fuses the fists into the thighs (#893: gloves stayed at the hips).
 const POSE_NONE = Q.get('pose') === 'none';
+// Dec 16, admins: ?models=meshy-6,meshy-7.5,meshy-7.1 sculpts V1, V2, V3 with those Meshy models (a side by side of the same
+// four views). The server ignores it for anyone else, and every player forge keeps the default model (meshy-6).
+const MESHY_MODELS = (Q.get('models') || '').split(',').map((m) => m.trim()).filter((m) => /^(latest|meshy-[0-9.]+(-lite)?)$/.test(m)).slice(0, 3);
 // Expected seconds per phase (defaults; refined in this browser by real runs). seg = trail segment (1 Ink, 2 Blueprint, 3 Forge).
 const PHASES = [
   { id: 'concept', seg: 1, s: 50, label: 'Painting the concept' },
@@ -1503,7 +1512,11 @@ async function shrinkDataUrl(dataUrl) {
 async function upload(kind, dataUrl) {
   if (!dataUrl) throw new Error('The brush returned no image');
   const small = await shrinkDataUrl(dataUrl);
-  const j = await twice(() => api('/api/forge-concepts-upload-image', { conceptId: `${S.id}_${kind}`, rebelId: GI().rebelId, tokenId: String(state.token), collectionKey: COL, imageDataUrl: small }));
+  // Dec 16: every picture gets a name of its own. The store refuses to write over a stored picture, so PAINT AGAIN failed
+  // for good and a redrawn view was dropped (the sculpt then guessed that side: #898's second forge used the front only),
+  // and a stored picture is served from cache for a month, so a reused name could show (and sculpt) the old one.
+  const name = `${S.id}_${kind}_${Date.now().toString(36)}`;
+  const j = await twice(() => api('/api/forge-concepts-upload-image', { conceptId: name, rebelId: GI().rebelId, tokenId: String(state.token), collectionKey: COL, imageDataUrl: small }));
   if (!j.imageUrl) throw new Error('Upload returned no image URL');
   return j.imageUrl;
 }
@@ -1535,27 +1548,34 @@ const RUN = {
   },
   async back() {
     if (REF_VIEWS.back) { S.backUrl = await upload('prod_back', await dataUrlOf(REF_VIEWS.back)); return; }
+    // Dec 16: DRAW THE MISSING VIEWS draws only the views that are not there; a view that fails to draw again keeps the one
+    // drawn before, and the blueprint says which view is missing instead of sculpting without it
+    if (S.redo === 'missing' && S.backUrl) return;
     try {
       const d = await twice(() => api('/api/forge-generate-back-reference', { generationInput: GI(), productionImageUrl: S.prodUrl }));
       S.backUrl = await upload('prod_back', d.backImage?.dataUrl);
-    } catch (e) { if (e.status === 429) throw e; console.warn('back view skipped', e); S.backUrl = null; }
+    } catch (e) { if (e.status === 429) throw e; console.warn('back view not drawn', e); S.viewFail = { ...(S.viewFail || {}), back: 1 }; }
   },
   async sides() {
     if (REF_VIEWS.left || REF_VIEWS.right) { S.sideUrls = await Promise.all(['left', 'right'].map(async (side) => (REF_VIEWS[side] ? upload(`prod_${side}`, await dataUrlOf(REF_VIEWS[side])) : null))); return; }
-    try {
-      // v7: a profile drawn facing the wrong way is left out (null); Meshy gets only the views that are right
-      S.sideUrls = await Promise.all(['left', 'right'].map(async (side) => {
+    // v7: a profile drawn facing the wrong way is left out; Meshy gets only the views that are right. Dec 16: each side on its
+    // own (one failing side no longer loses the other), a redraw that fails keeps the side drawn before
+    const had = Array.isArray(S.sideUrls) ? S.sideUrls : [];
+    S.sideUrls = await Promise.all(['left', 'right'].map(async (side, k) => {
+      if (S.redo === 'missing' && had[k]) return had[k];
+      try {
         const d = await twice(() => api('/api/forge-generate-side-reference', { generationInput: GI(), productionImageUrl: S.prodUrl, backImageUrl: S.backUrl || null, side }));
-        if (d.wrongSide) { console.warn('side view', side, 'came out facing', d.facing, '- left out'); return null; }
-        return upload(`prod_${side}`, d.sideImage?.dataUrl);
-      }));
-    } catch (e) { if (e.status === 429) throw e; console.warn('side views skipped', e); S.sideUrls = []; }
+        if (d.wrongSide) { console.warn('side view', side, 'came out facing', d.facing, '- left out'); S.viewFail = { ...(S.viewFail || {}), [side]: 1 }; return had[k] || null; }
+        return await upload(`prod_${side}`, d.sideImage?.dataUrl);
+      } catch (e) { if (e.status === 429) throw e; console.warn('side view not drawn', side, e); S.viewFail = { ...(S.viewFail || {}), [side]: 1 }; return had[k] || null; }
+    }));
   },
   async meshy() {
     const ref = refConcept('prod', S.prodUrl, { backImageUrl: S.backUrl || null, forgeMode: 'production_reference', conceptType: 'production_reference' });
     const startOne = async (b) => {
       try {
-        await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: b.id, generationInput: GI(), productionReference: ref, selectedConcept: ref, sideImageUrls: (S.sideUrls || []).filter(Boolean), ...(POSE_NONE ? { options: { pose_mode: 'none' } } : {}) }));
+        const options = { ...(POSE_NONE ? { pose_mode: 'none' } : {}), ...(MESHY_MODELS.length ? { ai_model: MESHY_MODELS[S.builds.indexOf(b) % MESHY_MODELS.length] } : {}) };
+        await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: b.id, generationInput: GI(), productionReference: ref, selectedConcept: ref, sideImageUrls: (S.sideUrls || []).filter(Boolean), ...(Object.keys(options).length ? { options } : {}) }));
         b.started = true;
       } catch (e) { if (e.status === 409) b.started = true; else { b.failed = e.message; b.status = e.status; } }
       saveS(); forgeTick();
@@ -1565,7 +1585,7 @@ const RUN = {
       let j;
       try { j = await twice(() => api('/api/forge-build-3d-character', { generationInput: GI(), selectedConcept: ref, productionReference: ref })); }
       catch (e) { if (S.builds.some((b) => b.started)) { S.variants = S.builds.length; break; } throw e; }
-      const b = { id: j.buildRequest?.buildId, p: 0 }; if (!b.id) throw new Error('The forge returned no build id');
+      const b = { id: j.buildRequest?.buildId, p: 0, round: S.rounds || 1 }; if (!b.id) throw new Error('The forge returned no build id');
       S.builds.push(b); saveS();
       await startOne(b);
       if (b.failed && b.status === 429) { S.variants = S.builds.length; if (!S.builds.some((x) => x.started)) { const e = new Error(b.failed); e.status = 429; throw e; } break; }
@@ -1676,11 +1696,30 @@ function onPhase(prev, next) {
 function enterPick() {
   if (state.step !== 3) go(3); else refreshStep();
   Snd.play('versions_ready'); flash(0.35, 1.0);
-  toast('Your 3 versions are ready. Choose one below.');
+  const nNew = S.builds.filter((b) => b.stored && (b.round || 1) === (S.rounds || 1)).length, nAll = S.builds.filter((b) => b.stored).length;
+  toast((S.rounds || 1) > 1 ? `${nNew} more versions are ready: ${nAll} to choose from below.` : `Your ${nAll} versions are ready. Choose one below.`);
   const first = S.builds.find((b) => b.stored);
   if (first && !previewId) setTimeout(() => { if (S?.phase === 'pick' && !previewId) previewVersion(first.id); }, 900);
   renderChooser();
 }
+function numWord(n) { return ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || String(n); }
+/* the chooser's thumbnails fit the room it has: on a computer it stays clear of the card on the right (it is centred
+   on the screen), on a phone it spans the screen. More versions than fit in one row go on two. */
+function fitChooser(n) {
+  const el = $('#chooser'), row = $('#chV'); if (!el || !row || !n) return;
+  const side = matchMedia('(max-height:500px)').matches, phone = side || matchMedia('(max-width:900px)').matches;
+  const g = side ? 8 : 10, cap = side ? 64 : 86;
+  let room;
+  if (phone) room = el.getBoundingClientRect().width - 24;
+  else { const r = $('#panel').getBoundingClientRect(); room = (r.width ? Math.min(innerWidth - 80, 2 * (r.left - innerWidth / 2 - 10)) : innerWidth - 80) - 36; }
+  const fit = (k) => Math.floor((room - (k - 1) * g) / k);
+  let per = n, w = Math.min(cap, fit(n));
+  if (w < 56 && n > 3) { per = Math.ceil(n / 2); w = Math.min(side ? 56 : 76, fit(per)); }
+  w = Math.max(44, w);
+  el.style.setProperty('--chvW', w + 'px');
+  row.style.maxWidth = (per * w + (per - 1) * g) + 'px';
+}
+addEventListener('resize', () => { if (S && S.phase === 'pick') fitChooser(S.builds.filter((b) => b.stored).length); });
 /* the chooser bar: big, centred, impossible to miss */
 function renderChooser() {
   const el = $('#chooser'); if (!el) return;
@@ -1692,6 +1731,10 @@ function renderChooser() {
   const go_ = $('#chGo'); go_.disabled = !previewId;
   go_.textContent = previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION';
   go_.onclick = () => { if (previewId) pickVersion(previewId); };
+  $('#chT').textContent = `YOUR ${vs.length} VERSION${vs.length === 1 ? ' IS' : 'S ARE'} READY`;
+  fitChooser(vs.length);
+  const ag = $('#chAgain'); ag.hidden = (S.rounds || 1) >= MAX_ROUNDS; ag.onclick = sculptAgain;
+  const ov = $('#chOver'); ov.textContent = overLabel(); ov.onclick = startOver;
 }
 
 /* ---- approval (auto-continues after 30 s so the forge never stalls) ---- */
@@ -1709,16 +1752,57 @@ function acceptConcept() {
   clearInterval(approveTimer); if (!S || S.phase !== 'approve') return;
   S.approved = true; saveS(); Snd.play('stamp'); advance(); runPipeline();
 }
-function acceptViews() {
-  if (!S || S.phase !== 'views') return;
-  S.viewsOk = true; saveS(); Snd.play('seal'); advance(); runPipeline(); go(3);
+// the views the blueprint is missing (the front is the clean reference: always there by now)
+function missingViews() {
+  if (!S) return [];
+  const sd = S.sideUrls || [];
+  return [['BACK', S.backUrl], ['LEFT', sd[0]], ['RIGHT', sd[1]]].filter((v) => !v[1]).map((v) => v[0]);
 }
-function redrawViews() {
+function acceptViews(anyway) {
   if (!S || S.phase !== 'views') return;
-  S.history = S.history || []; S.backUrl = null; S.sideUrls = null; S.viewsOk = false;
-  S.phase = 'back'; S.t.back = { a: Date.now() }; delete S.t.sides; delete S.t.views; S._f = 0; saveS();
+  // Dec 16: no sculpt from fewer than four views unless the player says so (a missing view is guessed by the sculpt)
+  if (missingViews().length && anyway !== true) { drawMissingViews(); return; }
+  S.viewsOk = true; S.redo = null; saveS(); Snd.play('seal'); advance(); runPipeline(); go(3);
+}
+function drawViews(mode) {
+  if (!S || S.phase !== 'views') return;
+  S.redo = mode; S.viewFail = {}; S.viewsOk = false; if (mode === 'missing') S.missTries = (S.missTries || 0) + 1;
+  S.phase = 'back'; S.t.back = { a: Date.now() }; delete S.t.sides; delete S.t.views; S._f = 0; S.err = null; saveS();
   renderForm(); runPipeline();
 }
+function redrawViews() { drawViews('all'); }
+function drawMissingViews() { drawViews('missing'); }
+// Dec 16: at the version chooser, three more sculpts from the same four views (the forge is paid already: no new points).
+// At most MAX_ROUNDS rounds a forge; the versions already sculpted stay to choose from.
+const MAX_ROUNDS = 3;
+function sculptAgain() {
+  if (!S || S.phase !== 'pick') return;
+  const rounds = S.rounds || 1;
+  if (rounds >= MAX_ROUNDS) { toast('This forge has sculpted all the versions it can. START OVER paints a new concept.'); return; }
+  clearPreview(); previewId = null;
+  S.rounds = rounds + 1; S.variants = S.builds.length + VARIANTS; S.picked = null;
+  S.phase = 'meshy'; S.t.meshy = { a: Date.now() }; delete S.t.store; delete S.t.pick; S._f = 0; S.err = null; saveS();
+  Snd.play('forge_start'); renderChooser(); refreshStep(); runPipeline();
+}
+// Dec 16: START OVER: a new painting inside the forge already paid for (no new points). Two taps, so a stray tap never
+// throws the forge away. Only while the forge waits on the player (approval, views, versions) or has stopped on an error.
+let overArmed = 0;
+function canStartOver() { return !!(S && !S.done && !running && (PH[S.phase].wait || S.err)); }
+function startOver() {
+  if (!canStartOver()) return;
+  if (!overArmed || Date.now() - overArmed > 6000) {
+    overArmed = Date.now(); refreshStep(); renderChooser();
+    setTimeout(() => { if (overArmed && Date.now() - overArmed >= 6000) { overArmed = 0; refreshStep(); renderChooser(); } }, 6100);
+    return;
+  }
+  overArmed = 0;
+  const keep = { history: [...(S.history || []), ...(S.prodUrl ? [{ conceptUrl: S.conceptUrl, prodUrl: S.prodUrl }] : [])].slice(-6), restarts: (S.restarts || 0) + 1 };
+  clearInterval(approveTimer); clearPreview(); previewId = null;
+  newSession(); Object.assign(S, keep); saveS();
+  Snd.play('stamp'); toast('Starting over with a new painting. No new points: this forge is already paid.');
+  renderChooser(); go(1); runPipeline();
+}
+const overLabel = () => (overArmed && Date.now() - overArmed < 6000 ? 'TAP AGAIN TO START OVER' : '↺ START OVER');
 function paintAgain() {
   clearInterval(approveTimer); if (!S) return;
   if (S.prodUrl) S.history = [...(S.history || []), { conceptUrl: S.conceptUrl, prodUrl: S.prodUrl }].slice(-6);   // keep every painting
@@ -1749,7 +1833,7 @@ async function downloadUrl(url, name) {
 /* ---- progress model: drives the ant, the %, the ETA ---- */
 function timeFrac(t, e) { if (e <= 0) return 1; const x = t / e; return x < 0.85 ? x : 0.85 + 0.13 * (1 - Math.exp(-(x - 0.85) / 0.6)); }
 function realFrac(id) {
-  if (id === 'meshy') { const bs = S.builds.filter((b) => !b.failed); return bs.length ? bs.reduce((a, b) => a + (b.p || 0), 0) / bs.length / 100 : 0; }
+  if (id === 'meshy') { const bs = S.builds.filter((b) => !b.failed && (b.round || 1) === (S.rounds || 1)); return bs.length ? bs.reduce((a, b) => a + (b.p || 0), 0) / bs.length / 100 : 0; }
   if (id === 'rig') return (S.rigPct || 0) / 100;
   return null;
 }
@@ -2032,9 +2116,14 @@ function refreshStep() {
 function errBox() {
   if (!S?.err) return '';
   const limit = S.errStatus === 429;
-  return `<div class="errbox"><b>${limit ? 'Daily forge limit reached' : 'The forge stumbled'}</b><span>${esc(S.err)}</span>${limit ? '' : `<button class="btn" id="retryBtn">↻ TRY AGAIN</button>`}</div>`;
+  return `<div class="errbox"><b>${limit ? 'Daily forge limit reached' : 'The forge stumbled'}</b><span>${esc(S.err)}</span>${limit ? '' : `<button class="btn" id="retryBtn">↻ TRY AGAIN</button>${canStartOver() ? `<button class="btn" data-act="over">${overLabel()}</button>` : ''}`}</div>`;
 }
-function bindErr() { const r = $('#retryBtn'); if (r) r.onclick = retry; }
+// (also binds the START OVER / SCULPT 3 MORE buttons of the card, wherever a card shows them)
+function bindErr() {
+  const r = $('#retryBtn'); if (r) r.onclick = retry;
+  document.querySelectorAll('#panel [data-act="over"]').forEach((b) => { b.onclick = startOver; });
+  document.querySelectorAll('#panel [data-act="again"]').forEach((b) => { b.onclick = sculptAgain; });
+}
 // an art forge says what it paints from (admins only: the link's art, or the running forge's)
 function artNoteHTML() {
   const a = shownArt(), leave = active() ? S.leave || [] : linkLeave();
@@ -2250,6 +2339,7 @@ function renderForm(prev, quiet) {
   const a = S || {}; const past = S && PH[S.phase].i > PH.views.i; const check = S && S.phase === 'views';
   const views = [['FRONT', a.prodUrl], ['BACK', a.backUrl], ['LEFT', a.sideUrls?.[0]], ['RIGHT', a.sideUrls?.[1]]];
   const skipped = (past || check) && (!a.backUrl || !(a.sideUrls || []).filter(Boolean).length);
+  const miss = check ? missingViews() : [];
   renderCard(`
     <div class="eyebrow">STEP 3 / 5</div>
     <h1>The blueprint<span class="tag">All four sides</span></h1>
@@ -2260,10 +2350,12 @@ function renderForm(prev, quiet) {
     <div class="checks">
       ${['Clean, simple design that sculpts well', 'Arms clear of the body', 'Front, back and sides match', 'Head clean for antennae and masks'].map((c) => `<div class="check"><b>✓</b>${c}</div>`).join('')}
     </div>
-    ${check ? `<div class="cta"><button class="btn fire wide" id="viewsOk">LOOKS RIGHT · SCULPT IT →</button><button class="btn" id="viewsAgain">DRAW THE VIEWS AGAIN</button></div>` : ''}
+    ${check && miss.length ? `<div class="warnbox"><b>${miss.join(' AND ')} VIEW${miss.length > 1 ? 'S' : ''} MISSING</b><span>The brush could not draw ${miss.length > 1 ? 'them' : 'it'}. Without ${miss.length > 1 ? 'them' : 'it'} the 3D sculpt has to guess that side, and that is how a ${NOUN} comes out wrong.</span></div>
+    <div class="cta"><button class="btn fire wide" id="viewsMissing">DRAW THE MISSING VIEW${miss.length > 1 ? 'S' : ''} →</button>${S.missTries ? `<button class="btn" id="viewsAnyway">SCULPT WITHOUT ${miss.length > 1 ? 'THEM' : 'IT'}</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
+    ${check && !miss.length ? `<div class="cta"><button class="btn fire wide full" id="viewsOk">LOOKS RIGHT · SCULPT IT →</button><button class="btn" id="viewsAgain">DRAW THE VIEWS AGAIN</button><button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
     ${past ? `<div class="cta"><button class="btn fire wide" id="nextBtn">TO THE FORGE →</button></div>` : ''}
     ${views.some((v) => v[1]) ? `<div class="dl"><span>KEEP THE ART</span><button class="chip" id="dlViews">⤓ All ${views.filter((v) => v[1]).length} views</button></div>` : ''}
-    <div class="note">${check ? `Check that front, back and both sides match your ${NOUN}. Nothing is sculpted until you say so.` : skipped ? 'A view could not be drawn, so the smith builds from the views it has.' : past ? 'Sealed and sent to the forge.' : 'Keep this page open while the views are drawn. When they are ready you check them before the forge starts.'}</div>
+    <div class="note">${check ? `Check that front, back and both sides match your ${NOUN}. Nothing is sculpted until you say so. START OVER paints a new concept, with no new points: this forge is already paid.` : skipped ? 'A view could not be drawn, so the smith builds from the views it has.' : past ? 'Sealed and sent to the forge.' : 'Keep this page open while the views are drawn. When they are ready you check them before the forge starts.'}</div>
   `, quiet);
   const sig = views.map((v) => v[1] || '').join('|');
   const sc = $('#scroll');
@@ -2295,6 +2387,8 @@ function renderForm(prev, quiet) {
   const nb = $('#nextBtn'); if (nb) nb.onclick = () => go(3);
   const vo = $('#viewsOk'); if (vo) vo.onclick = acceptViews;
   const va = $('#viewsAgain'); if (va) va.onclick = redrawViews;
+  const vm = $('#viewsMissing'); if (vm) vm.onclick = drawMissingViews;
+  const vy = $('#viewsAnyway'); if (vy) vy.onclick = () => acceptViews(true);
   const dv = $('#dlViews'); if (dv) dv.onclick = async () => { for (const [n, u] of views) if (u) { await downloadUrl(u, `rebel-${state.token}-${n.toLowerCase()}`); await sleep(400); } };
 }
 function holdButton(btn, ms, done) {
@@ -2346,13 +2440,15 @@ function renderForge(prev, quiet) {
   const rigging = S?.phase === 'rig' || S?.done;
   renderCard(`
     <div class="eyebrow">STEP 4 / 5</div>
-    <h1>${pick ? `Choose your ${NOUN}` : S?.done ? 'Forged' : 'Forging'}<span class="tag">${pick ? 'Three versions, one warrior' : 'The hammer sings'}</span></h1>
+    <h1>${pick ? `Choose your ${NOUN}` : S?.done ? 'Forged' : 'Forging'}<span class="tag">${pick ? `${numWord(S.builds.filter((b) => b.stored).length)} versions, one warrior` : 'The hammer sings'}</span></h1>
     <div class="pct" id="pct">0<small>%</small></div>
     <div class="bar"><i id="barI"></i></div>
     <div class="note pk" id="eta">Heating the steel…</div>
     ${errBox()}
     ${versionsHTML()}
-    ${pick ? `<div class="cta"><button class="btn fire wide" id="pickBtn" ${previewId ? '' : 'disabled'}>${previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION TO SEE IT'}</button></div>` : ''}
+    ${pick ? `<div class="cta"><button class="btn fire wide" id="pickBtn" ${previewId ? '' : 'disabled'}>${previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION TO SEE IT'}</button></div>
+    <div class="cta2">${(S.rounds || 1) < MAX_ROUNDS ? `<button class="btn" data-act="again">NONE LOOK RIGHT · SCULPT 3 MORE</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>
+    <div class="note">${(S.rounds || 1) < MAX_ROUNDS ? 'SCULPT 3 MORE makes three new versions from the same four views; the ones you have stay. ' : ''}START OVER paints a new concept. Neither takes new points: this forge is already paid.</div>` : ''}
     <div class="sep"></div>
     <div class="stages">${FORGE_STAGES.map((s, i) => `<div class="stg ${st[i] === 'run' ? 'run' : st[i] === 'ok' ? 'ok' : ''}" data-i="${i}"><span class="sk">${String(i + 1).padStart(2, '0')}</span><div><div class="sn">${s.n}</div><div class="sd">${s.d}</div></div><span class="ss">${st[i] === 'run' ? (i === 1 ? 'YOUR TURN' : 'FORGING') : st[i] === 'ok' ? 'DONE' : 'WAIT'}</span></div>`).join('')}</div>
     <div class="comb ${rigging ? '' : 'hidden'}" id="comb">${ALL_MOVES.map((m) => `<div class="hex" title="${esc(m.n)}">${esc(SHORT[m.clip] || m.n)}</div>`).join('')}</div>

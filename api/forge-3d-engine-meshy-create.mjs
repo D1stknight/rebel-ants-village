@@ -191,7 +191,7 @@ export default async function handler(req, res) {
     // with our reference images and the default model settings. Admins keep full control.
     const admin = isAdminRequest(req);
     if (!admin) {
-      if (!(await enforceRateLimit(req, res, 'meshy-create', 6, 86400, '3D generations today'))) return;
+      if (!(await enforceRateLimit(req, res, 'meshy-create', 18, 86400, '3D generations today'))) return;   // Dec 16: 9 sculpts a paid forge (SCULPT 3 MORE)
       if (!isAllowedAssetUrl(createPayload.imageUrl) || (createPayload.backImageUrl && !isAllowedAssetUrl(createPayload.backImageUrl))) {
         return res.status(400).json({ ok: false, error: 'Reference images must come from the Forge' });
       }

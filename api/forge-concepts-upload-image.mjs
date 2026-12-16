@@ -109,7 +109,10 @@ export default async function handler(req, res) {
     const blob = await put(pathname, parsedImage.buffer, {
       access: 'public',
       contentType: parsedImage.mimeType,
-      addRandomSuffix: false
+      addRandomSuffix: false,
+      // Dec 16: the store refuses to write over a picture by default; a retried upload of the same picture (its first try's
+      // answer lost) must land. The Forge names every new picture apart (forge-v2.html upload()), so this never replaces one.
+      allowOverwrite: true
     });
 
     return res.status(200).json({
