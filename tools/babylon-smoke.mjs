@@ -220,8 +220,16 @@ for (const pg of RUN) {
         const pr = s.getTransformNodeByName('playerRoot'), active = s.getActiveMeshes();
         let notReady = 0; const notReadyNames = [];
         for (let i = 0; i < active.length; i++) { const m = active.data[i]; let ok = true; try { ok = m.isReady(true); } catch (er) { ok = false; } if (!ok) { notReady++; if (notReadyNames.length < 8) notReadyNames.push(m.name); } }
-        done({ scene: true, version: B.Engine.Version, gpu: window._gpuMode || (e?.isWebGPU ? 'webgpu' : 'webgl'), meshes: s.meshes.length, active: active.length, materials: s.materials.length,
-          textures: s.textures.length, lights: s.lights.length, notReady, notReadyNames, player: pr ? pr.getChildMeshes().length : null, frames: s.getFrameId(), fps: Math.round(e?.getFps?.() || 0) });
+        // (Dec 16) what the page asks of the graphics card, the same on any machine (fps in a software-drawn test is not):
+        // texture memory (width x height x 4 bytes, a third more with mipmaps), shader programs, and the frame's draw calls
+        let texBytes = 0;
+        for (const t of s.textures) { try { const z = t.getSize?.(); if (z && z.width > 0 && z.height > 0) texBytes += z.width * z.height * 4 * (t.noMipmap ? 1 : 4 / 3) * (t.isCube ? 6 : 1); } catch (er) {} }
+        const data = { scene: true, version: B.Engine.Version, gpu: window._gpuMode || (e?.isWebGPU ? 'webgpu' : 'webgl'), meshes: s.meshes.length, active: active.length, materials: s.materials.length,
+          textures: s.textures.length, texMB: Math.round(texBytes / 1048576), shaders: e?._compiledEffects ? Object.keys(e._compiledEffects).length : null,
+          lights: s.lights.length, notReady, notReadyNames, player: pr ? pr.getChildMeshes().length : null, frames: s.getFrameId(), fps: Math.round(e?.getFps?.() || 0) };
+        // (the engine's draw-call counter keeps adding up unless something resets it: this frame's = after minus now)
+        const dc0 = e?._drawCalls?.current;
+        s.onAfterRenderObservable.addOnce(() => done({ ...data, drawCalls: typeof dc0 === 'number' ? e._drawCalls.current - dc0 : null }));
       };
       const o = s.onAfterActiveMeshesEvaluationObservable.addOnce(count);
       setTimeout(() => { s.onAfterActiveMeshesEvaluationObservable.remove(o); count(); }, 20000);
@@ -235,7 +243,7 @@ for (const pg of RUN) {
   for (const k of ['errors', 'bjs', 'console', 'warnings', 'missing', 'babylonSites', 'outsideFailed']) rec[k] = uniq(rec[k]).slice(0, 40);
   rec.ms = Date.now() - t0;
   result.pages[pg.id] = rec;
-  console.log(`${rec.ok ? 'ok  ' : 'FAIL'} ${pg.id.padEnd(12)} ${String(Math.round(rec.ms / 1000)).padStart(4)} s  settle ${Math.round((rec.settleMs || 0) / 1000)} s${rec.unsettled ? '!' : ''}  meshes ${rec.meshes ?? '-'}  active ${rec.active ?? '-'}  notReady ${rec.notReady ?? '-'}  player ${rec.player ?? '-'}  errors ${rec.errors.length}  bjs ${rec.bjs.length}${rec.failed ? '  ' + rec.failed : ''}`);
+  console.log(`${rec.ok ? 'ok  ' : 'FAIL'} ${pg.id.padEnd(12)} ${String(Math.round(rec.ms / 1000)).padStart(4)} s  settle ${Math.round((rec.settleMs || 0) / 1000)} s${rec.unsettled ? '!' : ''}  meshes ${rec.meshes ?? '-'}  active ${rec.active ?? '-'}  draws ${rec.drawCalls ?? '-'}  tex ${rec.texMB ?? '-'} MB  shaders ${rec.shaders ?? '-'}  notReady ${rec.notReady ?? '-'}  player ${rec.player ?? '-'}  errors ${rec.errors.length}  bjs ${rec.bjs.length}${rec.failed ? '  ' + rec.failed : ''}`);
   await ctx.close();
 }
 await browser.close();
