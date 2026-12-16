@@ -32070,7 +32070,8 @@ window.VillageOpening?.init({
   admin: () => adminMode,
   inRoom: () => !!ActiveInterior,
   canRun: () => !!(walkMode && charMesh && !adminMode && !ActiveInterior && !PendingRoomRestore && !MiniGames.on && !DanceOff.on && !DanceOff.choosing),
-  firstStep: () => CURRENT_VILLAGE_ID === 'hub' && QuestState?.questId === 'hub-first-step' && QuestState.step === 'talk' && !QuestState.completed && !(QuestState.completedQuestIds || []).length,
+  // (the optional finds can come first, e.g. the light changes at dusk: they never end the first step)
+  firstStep: () => CURRENT_VILLAGE_ID === 'hub' && QuestState?.questId === 'hub-first-step' && QuestState.step === 'talk' && !QuestState.completed && (QuestState.completedQuestIds || []).every(id => HUB_FINDS.includes(id)),
   jump: () => !!(GameJump || PlaytestNote),
   freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
   holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
