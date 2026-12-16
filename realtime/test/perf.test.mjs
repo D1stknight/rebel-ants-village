@@ -97,6 +97,9 @@ try {
   const ios = s.devices.find(d => d.o === 'ios'), win = s.devices.find(d => d.o === 'win');
   ok(ios && ios.d === 'p' && ios.b === 'safari' && ios.reports === 1 && ios.slowPct === 100 && win && win.reports === 2 && win.fps === 60, 'devices: iPhone Safari (phone), Windows Chrome');
   ok(s.series.length >= 1 && sum(s.series, 'reports') === 3 && s.series.some(x => x.online === 2) && sum(s.series, 'reconnects') === 1, 'the series: reports, players online, reconnects');
+  const crowd = Array.isArray(s.crowd) ? s.crowd : [], cd = crowd.find(c => c.d === 'd' && c.crowd === '1-4' && c.l === 0), cp = crowd.find(c => c.d === 'p' && c.crowd === '1-4' && c.l === 1);
+  ok(cd && cd.reports === 2 && cd.fps === 60 && cp && cp.reports === 1 && cp.slowPct === 100 && cp.freezes === 2 && crowd.length === 2, `by crowd: computers with 1-4 others, the phone in its lighter mode (${JSON.stringify(crowd)})`);
+  ok(s.now.dropsHour === 0, `no drops yet in the last hour (${s.now.dropsHour})`);
 
   console.log('what is dropped');
   A.send(report({ f: 200 })); // (too soon: one a player per PERF_MIN_S)
@@ -113,6 +116,7 @@ try {
   const other = s.devices.find(d => d.o === 'other' && d.b === 'other');
   ok(other && other.fps === 240 && other.d === 'd', 'out-of-range numbers clamped (fps 240), unknown OS / browser as other, unknown device as computer');
   ok(!s.villages.some(v => v.fps > 240), 'no village averages past the clamp');
+  ok(s.crowd.some(c => c.crowd === '30+' && c.reports === 1), 'a crowd past 30 (4000, clamped to 500) in the top band');
 
   console.log('closes and the last one out');
   const Z = await bot(ticket({ n: 'Zed' }), 'sohei'); await Z.next(m => m.t === 'hi');
@@ -124,11 +128,18 @@ try {
   ok(sohei && sohei.reports === 1 && sohei.rtt === 450 && sohei.peak === 1, 'the Sohei room: its report and its peak');
   ok(Object.values(s.closes).reduce((a, b) => a + b, 0) >= 1, `the close counted (${JSON.stringify(s.closes)})`);
   ok(s.now.online === 3 && s.now.rooms === 1, `online now: the Hub's 3, Sohei's room empty (${s.now.online} in ${s.now.rooms})`);
+  ok(s.now.dropsHour === 0, `a clean close is not a drop (${s.now.dropsHour})`);
+  J.close(4002); // (a dropped socket, as the room counts them)
+  await sleep(2300);
+  A.send(report()); // (sends the batch on, with the close)
+  s = await statsWhen(x => x.now.dropsHour >= 1);
+  ok(s.now.dropsHour === 1, `a drop in the real last hour (${s.now.dropsHour})`);
 
   console.log('the steps and spans');
   const s24 = await admin('stats', { hours: 24 }), s7 = await admin('stats', { hours: 168 }), sx = await admin('stats', { hours: 99999, step: -3 });
   ok(s24.step === 15 && s7.step === 60 && sx.hours === 336 && sx.step === 1, `default steps 15 min / 1 h, spans clamped (${s24.step}, ${s7.step}, ${sx.hours} h / ${sx.step})`);
-  ok(sum(s24.series, 'reports') === 6, 'the 24 h series holds every report');
+  ok(sum(s24.series, 'reports') === 7, 'the 24 h series holds every report');
+  ok(s24.now.dropsHour === 1 && s7.now.dropsHour === 1, 'drops in the last hour the same over any span (24 h, 7 days)');
   for (const x of [A, P, J]) x.close();
   void hA;
 } catch (e) { fail++; console.log('  FAIL (exception)', e.message); }

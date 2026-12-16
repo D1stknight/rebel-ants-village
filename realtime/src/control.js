@@ -30,6 +30,10 @@ const FOREVER = 4102444800000; // a ban with no end (2100)
 const clamp = (v, lo, hi, d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 const label = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 200);
 
+// how many other players a page had round it, in bands (the dashboard's crowd table): 0, 1-4, 5-14, 15-29, 30 or more
+const CROWD = ['alone', '1-4', '5-14', '15-29', '30+'];
+const crowdBand = (n) => (n <= 0 ? 0 : n < 5 ? 1 : n < 15 ? 2 : n < 30 ? 3 : 4);
+
 export class RoomControl {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; this.sql = ctx.storage.sql; this.site = env.SITE || 'dev';
@@ -49,7 +53,10 @@ export class RoomControl {
       'CREATE TABLE IF NOT EXISTS perf (m INTEGER, v TEXT, d TEXT, n INTEGER DEFAULT 0, fsum REAL DEFAULT 0, f0 INTEGER DEFAULT 0, f1 INTEGER DEFAULT 0, f2 INTEGER DEFAULT 0, f3 INTEGER DEFAULT 0, f4 INTEGER DEFAULT 0, ftsum REAL DEFAULT 0, sl INTEGER DEFAULT 0, fr INTEGER DEFAULT 0, rsum REAL DEFAULT 0, rn INTEGER DEFAULT 0, r0 INTEGER DEFAULT 0, r1 INTEGER DEFAULT 0, r2 INTEGER DEFAULT 0, r3 INTEGER DEFAULT 0, rc INTEGER DEFAULT 0, ins INTEGER DEFAULT 0, gm INTEGER DEFAULT 0, gs INTEGER DEFAULT 0, msum REAL DEFAULT 0, mn INTEGER DEFAULT 0, PRIMARY KEY (m, v, d))',
       'CREATE TABLE IF NOT EXISTS online (m INTEGER, room TEXT, v TEXT, peers INTEGER, last INTEGER, joins INTEGER, PRIMARY KEY (m, room))', // (peers: the most in the minute, last: the newest count)
       'CREATE TABLE IF NOT EXISTS closes (m INTEGER, code INTEGER, n INTEGER, PRIMARY KEY (m, code))',
-      'CREATE TABLE IF NOT EXISTS devs (h INTEGER, d TEXT, o TEXT, b TEXT, n INTEGER DEFAULT 0, fsum REAL DEFAULT 0, slow INTEGER DEFAULT 0, rsum REAL DEFAULT 0, rn INTEGER DEFAULT 0, PRIMARY KEY (h, d, o, b))'
+      'CREATE TABLE IF NOT EXISTS devs (h INTEGER, d TEXT, o TEXT, b TEXT, n INTEGER DEFAULT 0, fsum REAL DEFAULT 0, slow INTEGER DEFAULT 0, rsum REAL DEFAULT 0, rn INTEGER DEFAULT 0, PRIMARY KEY (h, d, o, b))',
+      // (Dec 16) the reports by how many other players the page had round it (c: CROWD bands) and its light level
+      // after a crash (l: 0 normal, 1 / 2 lighter): at what crowd a phone struggles, how much the lighter levels give back
+      'CREATE TABLE IF NOT EXISTS crowd (m INTEGER, d TEXT, c INTEGER, l INTEGER, n INTEGER DEFAULT 0, fsum REAL DEFAULT 0, slow INTEGER DEFAULT 0, fr INTEGER DEFAULT 0, PRIMARY KEY (m, d, c, l))'
     ]) this.sql.exec(q);
     this.cfgCache = null;
     this.rost = null; this.rostP = null; this.inv = new Map(); // (who is where, read from the rooms; far invites a player sent lately)
@@ -185,7 +192,7 @@ export class RoomControl {
       const c = clamp(code, 0, 9999, 0), k = clamp(n, 0, 100000, 0);
       if (k) this.sql.exec('INSERT INTO closes (m, code, n) VALUES (?, ?, ?) ON CONFLICT(m, code) DO UPDATE SET n = n + excluded.n', m, c, k);
     }
-    const by = new Map(), dev = new Map(), num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    const by = new Map(), dev = new Map(), crowd = new Map(), num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
     for (const r of Array.isArray(body.reports) ? body.reports.slice(0, 400) : []) {
       if (!r || typeof r !== 'object' || !/^[a-z-]{2,20}$/.test(String(r.v)) || !(num(r.f) > 0)) continue;
       const d = r.d === 'p' ? 'p' : 'd', f = num(r.f), rtt = r.rtt == null ? null : num(r.rtt);
@@ -196,6 +203,9 @@ export class RoomControl {
       const o = ['ios', 'android', 'mac', 'win', 'linux', 'cros'].includes(r.o) ? r.o : 'other', b = ['safari', 'chrome', 'firefox', 'edge', 'opera'].includes(r.b) ? r.b : 'other';
       const e = dev.get(d + '|' + o + '|' + b) || dev.set(d + '|' + o + '|' + b, { d, o, b, n: 0, fsum: 0, slow: 0, rsum: 0, rn: 0 }).get(d + '|' + o + '|' + b);
       e.n++; e.fsum += f; if (f < 30) e.slow++; if (rtt != null) { e.rsum += rtt; e.rn++; }
+      const c = crowdBand(num(r.n)), l = Math.min(2, Math.max(0, Math.round(num(r.l)))), ck = d + '|' + c + '|' + l;
+      const q = crowd.get(ck) || crowd.set(ck, { d, c, l, n: 0, fsum: 0, slow: 0, fr: 0 }).get(ck);
+      q.n++; q.fsum += f; if (f < 30) q.slow++; q.fr += num(r.fr);
     }
     for (const a of by.values()) this.sql.exec(`INSERT INTO perf (m, v, d, n, fsum, f0, f1, f2, f3, f4, ftsum, sl, fr, rsum, rn, r0, r1, r2, r3, rc, ins, gm, gs, msum, mn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(m, v, d) DO UPDATE SET n = n + excluded.n, fsum = fsum + excluded.fsum, f0 = f0 + excluded.f0, f1 = f1 + excluded.f1, f2 = f2 + excluded.f2, f3 = f3 + excluded.f3, f4 = f4 + excluded.f4, ftsum = ftsum + excluded.ftsum,
@@ -204,11 +214,13 @@ export class RoomControl {
       m, a.v, a.d, a.n, a.fsum, ...a.f, a.ftsum, a.sl, a.fr, a.rsum, a.rn, ...a.r, a.rc, a.ins, a.gm, a.gs, a.msum, a.mn);
     for (const e of dev.values()) this.sql.exec('INSERT INTO devs (h, d, o, b, n, fsum, slow, rsum, rn) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(h, d, o, b) DO UPDATE SET n = n + excluded.n, fsum = fsum + excluded.fsum, slow = slow + excluded.slow, rsum = rsum + excluded.rsum, rn = rn + excluded.rn',
       h, e.d, e.o, e.b, e.n, e.fsum, e.slow, e.rsum, e.rn);
+    for (const q of crowd.values()) this.sql.exec('INSERT INTO crowd (m, d, c, l, n, fsum, slow, fr) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(m, d, c, l) DO UPDATE SET n = n + excluded.n, fsum = fsum + excluded.fsum, slow = slow + excluded.slow, fr = fr + excluded.fr',
+      m, q.d, q.c, q.l, q.n, q.fsum, q.slow, q.fr);
     // older than PERF_DAYS days: gone (looked at once every 30 minutes)
     const pruned = +((this.sql.exec("SELECT v FROM kv WHERE k = 'perfPruned'").toArray()[0] || {}).v || 0);
     if (m - pruned >= 30) {
       const cut = m - Math.max(1, +this.env.PERF_DAYS || 14) * 1440;
-      for (const t of ['perf', 'online', 'closes']) this.sql.exec(`DELETE FROM ${t} WHERE m < ?`, cut);
+      for (const t of ['perf', 'online', 'closes', 'crowd']) this.sql.exec(`DELETE FROM ${t} WHERE m < ?`, cut);
       this.sql.exec('DELETE FROM devs WHERE h < ?', Math.floor(cut / 60));
       this.sql.exec("INSERT INTO kv (k, v) VALUES ('perfPruned', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", String(m));
     }
@@ -247,7 +259,12 @@ export class RoomControl {
     const n = recent.n || 0, nd = n - (recent.np || 0);
     const nowStats = { reports: n, online: [...latest.values()].reduce((a, b) => a + b, 0), rooms: [...latest.values()].filter(Boolean).length, fpsD: nd ? r1((recent.fsum - recent.fp) / nd) : null, fpsP: recent.np ? r1(recent.fp / recent.np) : null, slowPct: pct(recent.slow || 0, n),
       rtt: recent.rn ? Math.round(recent.rsum / recent.rn) : null, lagPct: pct(recent.lag || 0, recent.rn || 0), memMB: recent.mn ? Math.round(recent.msum / recent.mn) : null };
-    return { at: now, hours, step, series: out, villages, devices, closes, now: nowStats };
+    // dropped connections in the real last 60 minutes (the series' steps are 5 min to 3 h, so adding up its last steps
+    // counted anything from a few minutes to several hours, Dec 16)
+    nowStats.dropsHour = this.sql.exec(`SELECT SUM(n) AS n FROM closes WHERE m >= ? AND code IN (${DROP.join(',')})`, Math.floor(now / 60000) - 60).one().n || 0;
+    const crowd = this.sql.exec('SELECT d, c, l, SUM(n) AS n, SUM(fsum) AS fsum, SUM(slow) AS slow, SUM(fr) AS fr FROM crowd WHERE m >= ? GROUP BY d, c, l ORDER BY d, c, l', from).toArray()
+      .map(r => ({ d: r.d, c: r.c, crowd: CROWD[r.c], l: r.l, reports: r.n, fps: r1(r.fsum / r.n), slowPct: pct(r.slow, r.n), freezes: r.fr }));
+    return { at: now, hours, step, series: out, villages, devices, closes, crowd, now: nowStats };
   }
   // a command to the rooms: every room copy and group open in the last three days, or only the one named (who is online:
   // the room copies only, group members are in rooms too)
