@@ -7,7 +7,11 @@
 // While the first step lasts the Hub Guide stands by the tree (talking to him is the step); after the scene the scout
 // waits beside him. Both go back to their own places, out of sight, once the guide has been spoken to and the player is
 // 45 m away or in a room, and at once in admin mode (a layout save never keeps where the scene put them).
-// window.VillageOpening = { init(host), walkStarted(), update(dt), key(e), look(), shake(), skip(), lines(npc), on }
+// The Hub Journey's second step (Red Dust at the Roots): what the red dust pushed up, a glowing root memory between the
+// roots of the great tree with a little red dust still rising round it, drawn while that step lasts; walking up to it
+// picks it up (host.collect: the step's collect event). Not a layout collectible: it never counts toward the collections.
+// window.VillageOpening = { init(host), walkStarted(), update(dt), key(e), look(), shake(), skip(), lines(npc),
+//   guideTarget(want), on }
 (function () {
   'use strict';
   const KEY = 'rebelAntsOpening:v1';
@@ -22,11 +26,14 @@
   const LINES = {
     scout:['Red dust came up between the roots. The old stories say it rises when the tunnels below wake.', 'Talk to the Hub Guide. Nobody knows the old stories better.'],
     guide:['You felt it too. The ground has not shaken like that since before the colony was built.',
-      'Red dust from the roots means the tunnels beneath us are waking. Before anyone goes down there, you need to know this village.',
-      'Talk, explore, collect, and remember: the village always rewards those who pay attention.']
+      'Red dust from the roots means the tunnels beneath us are waking.',
+      'Go and look between the roots of the great tree. Whatever the ground pushed up, bring it into the light.']
   };
+  const MEM_ID = 'hub-red-dust-memory';
+  const MEM_AT = { x:-0.82, z:7.87 };                         // at the roots, on the spawn's side of the trunk (0.6 m in from where a Rebel can stand)
+  const MEM_REACH = 2.1;
   const RELEASE_M = 45;
-  const S = { H:null, on:false, t:0, look:null, birds:null, dust:null, ui:null, cap:'', tick:9, canopy:null, warned:false };
+  const S = { H:null, on:false, t:0, look:null, birds:null, dust:null, ui:null, cap:'', tick:9, canopy:null, warned:false, mem:null };
   const B = () => window.BABYLON;
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
   const yawTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
@@ -252,6 +259,118 @@ body.vo-on #toast{opacity:0!important;pointer-events:none!important;transition:o
     setTimeout(() => d.remove(), 800);
   }
 
+  // -- the root memory (the Hub Journey's second step) --
+  function memWanted() {
+    const H = S.H;
+    return !!(H && H.village === 'hub' && !S.on && !H.admin?.() && !H.inRoom?.() && H.redDustStep?.());
+  }
+  function makeMemory() {
+    const BB = B(), sc = S.H.scene, lite = !!S.H.lite?.();
+    const y0 = S.H.ground?.(MEM_AT.x, MEM_AT.z);
+    const root = new BB.TransformNode('redDustMemory', sc);
+    root.position.set(MEM_AT.x, Number.isFinite(y0) ? y0 : 0, MEM_AT.z);
+    root.metadata = { type:'red_dust_memory', camSkip:true };
+    const float = new BB.TransformNode('redDustMemoryFloat', sc); float.parent = root; float.position.y = 1.05;
+    const mats = [];
+    const mat = (name, col, emi, alpha) => {
+      const m = new BB.StandardMaterial(name, sc);
+      m.diffuseColor = col; m.emissiveColor = emi; m.specularColor = BB.Color3.Black(); m.disableLighting = alpha != null;
+      if (alpha != null) m.alpha = alpha;
+      mats.push(m); return m;
+    };
+    const parts = [];
+    const own = mesh => { mesh.isPickable = false; mesh.metadata = { camSkip:true }; mesh.parent = float; parts.push(mesh); return mesh; };
+    // the seed: an ember of red amber with a hot core
+    const seed = own(BB.MeshBuilder.CreateSphere('redDustSeed', { diameter:.34, segments:16 }, sc));
+    seed.scaling.set(1, 1.35, 1);
+    seed.material = mat('redDustSeedMat', new BB.Color3(.55, .1, .05), new BB.Color3(.95, .28, .1));
+    const core = own(BB.MeshBuilder.CreateSphere('redDustCore', { diameter:.2, segments:10 }, sc));
+    core.scaling.set(1, 1.3, 1);
+    core.material = mat('redDustCoreMat', new BB.Color3(1, .7, .35), new BB.Color3(1, .78, .42), .85);
+    // the rootlets it was pulled out of: a few thin curling tubes hanging under it
+    const rootMat = mat('redDustRootMat', new BB.Color3(.22, .08, .05), new BB.Color3(.42, .1, .05));
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2 + .4, path = [];
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8, r = .05 + u * (.16 + .05 * (i % 3)), tw = a + u * 1.3 * (i % 2 ? 1 : -1);
+        path.push(new BB.Vector3(Math.cos(tw) * r, -.16 - u * (.34 + .07 * (i % 3)), Math.sin(tw) * r));
+      }
+      const tube = own(BB.MeshBuilder.CreateTube('redDustRoot' + i, { path, radiusFunction:(k, d) => .018 * (1 - k / 9) + .003, tessellation:6, cap:BB.Mesh.CAP_END }, sc));
+      tube.material = rootMat;
+    }
+    // the glow round it and a warm patch on the ground under it
+    const tex = dustTexture();
+    const glowMat = mat('redDustGlowMat', BB.Color3.Black(), new BB.Color3(1, .36, .14), 1);
+    glowMat.opacityTexture = tex; glowMat.emissiveTexture = null; glowMat.alphaMode = BB.Engine.ALPHA_ADD; glowMat.backFaceCulling = false;
+    const glow = own(BB.MeshBuilder.CreatePlane('redDustGlow', { size:1.5 }, sc));
+    glow.billboardMode = BB.Mesh.BILLBOARDMODE_ALL; glow.material = glowMat;
+    const padMat = mat('redDustPadMat', BB.Color3.Black(), new BB.Color3(.85, .22, .08), .8);
+    padMat.opacityTexture = tex; padMat.alphaMode = BB.Engine.ALPHA_ADD; padMat.backFaceCulling = false;
+    const pad = BB.MeshBuilder.CreateDisc('redDustPad', { radius:1.25, tessellation:32 }, sc);
+    pad.parent = root; pad.position.y = .06; pad.rotation.x = Math.PI / 2; pad.isPickable = false; pad.metadata = { camSkip:true }; pad.material = padMat; parts.push(pad);
+    // a little red dust still rising round it
+    const ps = new BB.ParticleSystem('redDustMemoryDust', lite ? 60 : 120, sc);
+    ps.particleTexture = tex;
+    ps.emitter = root;
+    ps.updateSpeed = 1 / 60;
+    ps.startPositionFunction = (wm, pos) => {
+      const a = Math.random() * Math.PI * 2, r = .35 + Math.random() * 1.0;
+      pos.set(root.position.x + Math.cos(a) * r, root.position.y + .05 + Math.random() * .2, root.position.z + Math.sin(a) * r);
+    };
+    ps.startDirectionFunction = (wm, dir) => dir.set((Math.random() - .5) * .25, .45 + Math.random() * .5, (Math.random() - .5) * .25);
+    ps.minEmitPower = .5; ps.maxEmitPower = .9;
+    ps.gravity = new BB.Vector3(0, -.05, 0);
+    ps.minLifeTime = 1.8; ps.maxLifeTime = 3.2;
+    ps.addSizeGradient(0, .22, .36); ps.addSizeGradient(1, .7, 1.1);
+    ps.addColorGradient(0, new BB.Color4(.72, .2, .11, 0));
+    ps.addColorGradient(.2, new BB.Color4(.78, .24, .12, .55), new BB.Color4(.6, .16, .09, .45));
+    ps.addColorGradient(1, new BB.Color4(.45, .14, .08, 0));
+    ps.blendMode = BB.ParticleSystem.BLENDMODE_STANDARD;
+    ps.emitRate = lite ? 14 : 26;
+    ps.start();
+    S.mem = { root, float, seed, core, glow, pad, parts, mats, tex, ps, t:0, pick:0, done:false };
+  }
+  function dropMemory(later) {
+    const M = S.mem; S.mem = null; if (!M) return;
+    try { M.ps.stop(); } catch (e) {}
+    const kill = () => { try { M.ps.dispose(); } catch (e) {} try { M.parts.forEach(p => p.dispose()); M.mats.forEach(m => m.dispose()); M.tex.dispose(); M.float.dispose(); M.root.dispose(); } catch (e) {} };
+    if (later) { M.parts.forEach(p => { try { p.setEnabled(false); } catch (e) {} }); setTimeout(kill, 3500); } else kill();
+  }
+  function updateMemory(dt) {
+    const want = memWanted();
+    if (!want) { if (S.mem && !S.mem.pick) dropMemory(false); return; }
+    if (!S.mem) makeMemory();
+    const M = S.mem, H = S.H; M.t += dt;
+    const p = H.player?.();
+    if (!M.pick) {
+      M.float.position.y = 1.05 + Math.sin(M.t * 1.7) * .08;
+      M.float.rotation.y += dt * .9;
+      const k = .85 + .15 * Math.sin(M.t * 3.1);
+      M.core.scaling.set(k, k * 1.3, k);
+      M.glow.scaling.setAll(.92 + .1 * Math.sin(M.t * 2.3));
+      if (p && H.canRun?.() && Math.hypot(p.position.x - M.root.position.x, p.position.z - M.root.position.z) <= MEM_REACH) { M.pick = 1e-6; H.pickSound?.(); }
+      return;
+    }
+    // picked up: it rises toward the Rebel's hands, flares and goes; then the step's collect event
+    M.pick += dt;
+    const u = Math.min(1, M.pick / .75);
+    M.float.position.y = 1.05 + ease(u) * .7;
+    M.float.rotation.y += dt * 6;
+    const s = Math.max(0, 1 - ease(Math.max(0, u - .35) / .65));
+    M.seed.scaling.set(s, s * 1.35, s); M.core.scaling.set(s, s * 1.3, s);
+    M.glow.scaling.setAll(1 + ease(u) * 1.4);
+    M.glow.material.alpha = 1 - ease(Math.max(0, u - .5) / .5);
+    if (u >= 1 && !M.done) {
+      M.done = true;
+      dropMemory(true);
+      try { H.collect?.(MEM_ID); } catch (e) { console.warn('Red dust memory', e); }
+    }
+  }
+  function guideTarget(want) {
+    if (String(want || '').toLowerCase() !== MEM_ID || !S.mem || S.mem.pick) return null;
+    return { node:S.mem.root, label:'Root Memory' };
+  }
+
   // -- each frame --
   function scoutPos(t) {
     const L1 = Math.hypot(RUN[1][0] - RUN[0][0], RUN[1][1] - RUN[0][1]), L2 = Math.hypot(RUN[2][0] - RUN[1][0], RUN[2][1] - RUN[1][1]), L = L1 + L2;
@@ -265,6 +384,7 @@ body.vo-on #toast{opacity:0!important;pointer-events:none!important;transition:o
     dt = Math.min(.1, Math.max(0, Number(dt) || 0));
     S.tick += dt;
     if (H.admin?.() || S.tick > .5) { S.tick = 0; try { sync(); } catch (e) { if (!S.warned) { S.warned = true; console.warn('Opening: NPC places', e); } } }
+    try { updateMemory(dt); } catch (e) { if (!S.memWarned) { S.memWarned = true; console.warn('Opening: the root memory', e); } }
     if (!S.on) return;
     if (!H.canRun?.()) { finish(true); return; }
     S.t += dt;
@@ -346,8 +466,8 @@ body.vo-on #toast{opacity:0!important;pointer-events:none!important;transition:o
   }
 
   window.VillageOpening = {
-    init, walkStarted, update, key, look, shake, skip, lines,
+    init, walkStarted, update, key, look, shake, skip, lines, guideTarget,
     get on() { return S.on; },
-    _test:{ S, T, sync, start, finish, wanted, GUIDE, SCOUT, KEY, GUIDE_AT, SCOUT_AT, RUN }
+    _test:{ S, T, sync, start, finish, wanted, GUIDE, SCOUT, KEY, GUIDE_AT, SCOUT_AT, RUN, MEM_AT, MEM_ID, makeMemory, dropMemory }
   };
 })();

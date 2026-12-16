@@ -703,6 +703,20 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 #rebelPointsPop em{font-style:normal;font-size:11px;color:rgba(255,255,255,.75);letter-spacing:1px}
 .journal-row{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:6px;padding:10px;color:rgba(255,255,255,.74);font-size:12px;line-height:1.35}
 .journal-row.locked{opacity:.52}
+.hub-journey{border-color:rgba(232,197,106,.34);background:linear-gradient(135deg,rgba(232,197,106,.07),rgba(255,255,255,.02))}
+.hub-journey strong{color:#e8c56a}
+.hub-journey .hj-sub{display:block;margin-top:12px}
+.hub-journey > span{display:block;margin-top:3px;font-size:11px;color:rgba(255,255,255,.6);line-height:1.4}
+.hj-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.hj-finds{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 10px}
+.hj-list li{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.35;color:rgba(255,255,255,.8);min-width:0}
+.hj-list li > span:last-child{min-width:0}
+.hj-list li.ok{color:rgba(255,255,255,.55)}
+.hj-list li.now{color:#fff}
+.hj-list li em{font-style:normal;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:#e8c56a;border:1px solid rgba(232,197,106,.5);border-radius:3px;padding:0 4px;margin-left:4px}
+.hj-list small{font-size:11px;color:rgba(255,255,255,.5)}
+.hj-tick{flex:0 0 16px;height:16px;border-radius:50%;border:1px solid rgba(232,197,106,.45);display:grid;place-items:center;font-size:10px;line-height:1;color:#0c0f14;margin-top:1px}
+.hj-tick.on{background:#e8c56a;border-color:#e8c56a}
 .story-over{border-color:rgba(232,197,106,.34);background:rgba(232,197,106,.05)}
 .story-over strong{color:#e8c56a}
 .story-over p{margin:6px 0 0;font-size:12px;color:rgba(255,255,255,.76);line-height:1.45}
@@ -2279,6 +2293,18 @@ const QUEST_DEFINITIONS = {
 	      { id:'complete', objective:'Completed: You learned how to talk to NPCs.' }
 	    ]
 	  },
+  // Dec 16: the Hub Journey's second step (the opening scene's red dust): the memory the roots pushed up, by the great tree
+  // (assets/village-opening.js draws it while this step lasts; walking up to it picks it up)
+  'hub-red-dust': {
+    questId:'hub-red-dust',
+    title:'Red Dust at the Roots',
+    targetType:'Collectible',
+    targetLabel:'Root Memory',
+    steps:[
+      { id:'find-memory', objective:'Follow the red dust to the roots of the great cherry tree and pick up what it pushed up.', objectiveType:'collectCollectible', targetObjectId:'hub-red-dust-memory', villageId:'hub', wired:true, targetType:'Collectible', targetLabel:'Root Memory' },
+      { id:'complete', objective:'Completed: The roots gave up a memory of the old tunnels.' }
+    ]
+  },
 	  'hub-walk-village': {
 	    questId:'hub-walk-village',
 	    title:'Walk The Village',
@@ -2407,7 +2433,7 @@ const QUEST_DEFINITIONS = {
 	    targetType:'Link/Hotspot',
 	    targetLabel:'The Warning (Book 1)',
 	    steps:[
-	      { id:'read-book', objective:'In the Rebel Library, read the book: THE WARNING.', objectiveType:'interactInteriorLink', targetType:'Link/Hotspot', targetLabel:'The Warning' },
+	      { id:'read-book', objective:'In the Rebel Library, walk up to the book on its stand and press O to open The Warning.', objectiveType:'interactInteriorLink', targetInteriorId:'rebel_library', villageId:'hub', wired:true, targetType:'Link/Hotspot', targetLabel:'The Warning' },
       { id:'complete', objective:'Completed: You read the first pages of The Warning.' }
     ]
   },
@@ -2423,7 +2449,7 @@ const QUEST_DEFINITIONS = {
     questId:'hub-through-gate',
     title:'Through The Gate',
     steps:[
-      { id:'use-portal', objective:'Use a village portal or gate.' },
+      { id:'use-portal', objective:'Walk through the village gate to another village.', objectiveType:'usePortal', villageId:'hub', wired:true },
       { id:'complete', objective:'Completed: You opened a path beyond the Hub.' }
     ]
   },
@@ -2431,7 +2457,7 @@ const QUEST_DEFINITIONS = {
     questId:'hub-world-larger',
     title:'The World Is Larger',
     steps:[
-      { id:'visit-village-return', objective:'Visit another village, then return to the Hub.' },
+      { id:'visit-village-return', objective:'Look around another village, then come back to the Hub through its gate.', objectiveType:'visitVillage', villageId:'hub', wired:true },
       { id:'complete', objective:'Completed: You completed the village travel loop.' }
     ]
   },
@@ -5986,7 +6012,7 @@ function renderProgressionJournal() {
       ...getBook1StoryJournalEntries(),
       ...customEntries
     ];
-    grid.innerHTML = entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? title : 'Unknown Entry'}</b><br>${unlocked ? text : 'Locked story memory.'}</div>`).join('') + storyOverCard();
+    grid.innerHTML = hubJourneyJournalCard() + entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? title : 'Unknown Entry'}</b><br>${unlocked ? text : 'Locked story memory.'}</div>`).join('') + storyOverCard();
     return;
   }
   if (activeJournalTab === 'villages') {
@@ -11326,7 +11352,9 @@ function collectProgressionCollectible(root) {
     advanceHubTutorialObjective('collectCollectible', {
       collectibleId: root.metadata.collectibleId || root.name,
       collectibleType: root.metadata.collectibleType || '',
-      targetObjectId: root.metadata.collectibleId || root.name
+      targetObjectId: root.metadata.collectibleId || root.name,
+      villageId: CURRENT_VILLAGE_ID,
+      position: { x:root.position.x, z:root.position.z }
     });
     showToast('Collected: ' + (root.metadata.collectibleLabel || 'Collectible'));
   }
@@ -11449,16 +11477,16 @@ function updateInteractionPrompt() {
   if (chest && chest.metadata?.opened === true && storyChestStep()) { setInteractionPrompt('Press O to Look in the Chest', true); return; }
   setInteractionPrompt('Press O to Open', Boolean(chest && chest.metadata?.opened !== true));
 }
-// the Hub Journey asks for a chest (The Hidden Chest): after Start over the chests opened before stay opened, so one of
-// them counts for it (looked in, it pays nothing twice)
-function storyChestStep() { return QuestState?.questId === 'hub-hidden-chest' && QuestState.completed !== true && QuestState.step === 'open-chest'; }
+// the Hub Journey's find The Hidden Chest: after Start over the chests opened before stay opened, so one of them counts
+// for it (looked in, it pays nothing twice)
+function storyChestStep() { return !adminMode && typeof isHubFindDone === 'function' && !!QuestState && !isHubFindDone('hub-hidden-chest'); }
 
 function openTreasureChest(chest) {
   if (!chest || chest.metadata?.type !== 'treasure_chest') return false;
   if (chest.metadata.opened === true) {
     if (storyChestStep()) {
       const key = chest.metadata.chestId || chest.name;
-      showToast('Opened before: it pays nothing twice, but it counts for the Hub Journey.', 4200);
+      showToast('Opened before: it pays nothing twice, but it counts as a Hub Journey find.', 4200);
       advanceHubTutorialObjective('openChest', { chestId:key, targetObjectId:key });
       return true;
     }
@@ -17107,6 +17135,7 @@ const QUEST_RETURN_HUB_KEY = 'rebelAntsTutorialQuestChain:pendingHubReturn';
 const QUEST_LEFT_HUB_FOR_RONIN_KEY = 'rebelAntsTutorialQuestChain:leftHubForRonin';
 const QUEST_ORDER = [
   'hub-first-step',
+  'hub-red-dust',
   'hub-walk-village',
   'hub-signs',
   'hub-first-collectible',
@@ -17129,6 +17158,13 @@ const QUEST_ORDER = [
 ];
 const HUB_TUTORIAL_TRAVEL_AWAY_KEY = 'rebelAntsTutorialQuestChain:hubJourneyVisitedAway';
 const HUB_TUTORIAL_QUEST_IDS = new Set(QUEST_ORDER);
+// Dec 16 (the first five minutes): the Hub Journey's path is short and told through the mystery: the Hub Guide (after the
+// opening scene), the red dust at the roots, The Warning in the Library, through the gate and back, the Hub Guide again.
+// The other Hub Journey quests are optional finds (HUB_FINDS): each one counts whenever the player does its thing, in any
+// order, with its XP and badges as before (advanceHubFinds), and the journal's Story tab lists them. A player whose saved
+// quest is one of the finds goes on with the first path step not done (migrateHubJourney); nothing done is lost.
+const HUB_JOURNEY_PATH = ['hub-first-step', 'hub-red-dust', 'hub-read-warning', 'hub-through-gate', 'hub-world-larger', 'hub-tutorial-complete'];
+const HUB_FINDS = QUEST_ORDER.filter(id => !HUB_JOURNEY_PATH.includes(id));
 let activeNPCDialogue = null;
 let QuestState = loadQuestState();
 
@@ -17141,15 +17177,34 @@ function loadQuestState() {
     const parsed = JSON.parse(localStorage.getItem(QUEST_STATE_KEY));
     if (parsed && parsed.questId === 'hub-forge-awaits') { parsed.questId = 'hub-read-warning'; parsed.step = 'read-book'; parsed.completed = false; } // the forge step was replaced by the book
     if (!parsed || !QUEST_DEFINITIONS[parsed.questId]) return getDefaultQuestState();
-    return {
+    const state = {
       ...getDefaultQuestState(),
       ...parsed,
       completedQuestIds:Array.isArray(parsed.completedQuestIds) ? parsed.completedQuestIds : [],
       objectiveProgress:parsed.objectiveProgress && typeof parsed.objectiveProgress === 'object' ? parsed.objectiveProgress : {}
     };
+    if (migrateHubJourney(state)) { try { localStorage.setItem(QUEST_STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+    return state;
   } catch (_) {
     return getDefaultQuestState();
   }
+}
+
+// a save from before the short Hub Journey (Dec 16): the red dust counts as done for players past it (they read The
+// Warning, went through the gate, or are in Book One already), and a player on a quest that is a find now goes on with
+// the first path step not done. Their done quests stay done. Returns whether it changed anything.
+function migrateHubJourney(state) {
+  const done = new Set(state.completedQuestIds || []);
+  let changed = false;
+  const past = ['hub-read-warning', 'hub-through-gate', 'hub-world-larger', 'hub-tutorial-complete'].some(id => done.has(id) || state.questId === id)
+    || !HUB_TUTORIAL_QUEST_IDS.has(state.questId);
+  if (past && !done.has('hub-red-dust')) { done.add('hub-red-dust'); changed = true; }
+  if (HUB_FINDS.includes(state.questId)) {
+    const next = HUB_JOURNEY_PATH.find(id => !done.has(id)) || 'first-warning';
+    state.questId = next; state.step = getFirstQuestStepId(next); state.completed = false; changed = true;
+  }
+  if (changed) state.completedQuestIds = [...done];
+  return changed;
 }
 
 function saveQuestState() {
@@ -17387,7 +17442,11 @@ function completeTutorialQuest(questId, options = {}) {
   let nextQuestId = quest.nextQuestId && QUEST_DEFINITIONS[quest.nextQuestId]
     ? quest.nextQuestId
     : (questOrderIndex >= 0 ? (QUEST_ORDER[questOrderIndex + 1] || null) : null);
-  if (!nextQuestId && questId === 'hub-tutorial-complete') nextQuestId = 'first-warning';
+  if (HUB_TUTORIAL_QUEST_IDS.has(questId)) {   // the Hub Journey: the next path step not done (the finds never lead)
+    const at = HUB_JOURNEY_PATH.indexOf(questId);
+    nextQuestId = HUB_JOURNEY_PATH.find((id, i) => i > at && !completed.has(id)) || (at < 0 ? HUB_JOURNEY_PATH.find(id => !completed.has(id)) : null) || null;
+  }
+  if (!nextQuestId && HUB_TUTORIAL_QUEST_IDS.has(questId)) nextQuestId = 'first-warning';
   if (nextQuestId) {
     QuestState = { ...QuestState, questId: nextQuestId, step:getFirstQuestStepId(nextQuestId), completed:false, completedQuestIds:[...completed] };
     saveQuestState();
@@ -17746,9 +17805,10 @@ function getQuestStepProgress(questId, stepId) {
   return progress.steps[stepId];
 }
 
-// Every quest event goes to the side quests and to the main story.
+// Every quest event goes to the side quests, the Hub Journey's finds and the main story.
 function advanceHubTutorialObjective(actionType, context = {}) {
   const side = context._sideDone ? false : advanceSideQuests(actionType, context);
+  try { advanceHubFinds(actionType, context); } catch (e) { console.warn('Hub Journey finds', e); }
   return advanceMainQuestObjective(actionType, context) || side;
 }
 
@@ -17800,6 +17860,140 @@ function advanceMainQuestObjective(actionType, context = {}) {
   completeTutorialQuest(QuestState.questId, { actionType, context });
   return true;
 }
+
+// ── The Hub Journey's optional finds (Dec 16) ── the old Hub Journey quests that are not on its path (HUB_FINDS). Each
+// counts the first time the player does its thing, anywhere and in any order, as its quest did when it was the active
+// one: its XP, badge and journal entry as before (recordProgressionEvent 'quest'), a short note, no quest card. Done
+// finds are in QuestState.completedQuestIds with the rest of the quest chain (saved and synced with it).
+const HUB_FIND_HINTS = {
+  'hub-walk-village': 'Walk out of the square to the forest path.',
+  'hub-signs': 'Read one of the wooden signs.',
+  'hub-first-collectible': 'Pick up a floating collectible.',
+  'hub-trees-remember': 'Pick up a collectible out among the trees, away from the square (or in another village).',
+  'hub-hidden-chest': 'Open a treasure chest.',
+  'hub-hidden-dojo': 'Find the dojo hidden in the forest.',
+  'hub-enter-dojo': 'Go through a door into any room.',
+  'hub-inspect-walls': 'Look at a framed Rebel on a wall inside a room.',
+  'hub-light-changes': 'Be outside at dawn, dusk or night, or walk around for a few minutes while the light changes.',
+  'hub-sky-watches': 'Be outside while it rains, snows, storms, or the fog rolls in.',
+  'hub-wall-echoes': 'Look at three different framed Rebels.',
+  'hub-arcade-doorway': 'Use something inside a room: a cabinet, a display, a sign or a book.',
+  'hub-arcade-calls': 'Use one of the arcade cabinets in the Rebel Arcade.',
+  'hub-library-door': 'Step inside the Rebel Library.',
+  'hub-open-journal': 'Open this journal.'
+};
+const HUB_FIND_RULES = {
+  'hub-walk-village': { action:'visitArea', match:ctx => ctx.targetMarkerId === 'questTarget_forest_path' },
+  'hub-signs': { action:'interactSign' },
+  'hub-first-collectible': { action:'collectCollectible', match:ctx => !ctx.questItem },
+  'hub-trees-remember': { action:'collectCollectible', match:ctx => !ctx.questItem && (ctx.villageId !== 'hub' || (ctx.position && Math.hypot(ctx.position.x, ctx.position.z) >= 34)) },
+  'hub-hidden-chest': { action:'openChest' },
+  'hub-hidden-dojo': { action:['discoverDojo', 'enterInterior'], match:(ctx, action) => action === 'discoverDojo' ? ctx.targetMarkerId === 'questTarget_hidden_forest_dojo' : contextIncludesAny(ctx, ['dojo', 'training']) },
+  'hub-enter-dojo': { action:'enterInterior' },
+  'hub-inspect-walls': { action:'inspectInteriorNFTFrame' },
+  'hub-wall-echoes': { action:'inspectInteriorNFTFrame', count:3 },
+  'hub-arcade-doorway': { action:'interactInteriorLink' },
+  'hub-arcade-calls': { action:'interactInteriorLink', match:ctx => contextIncludesAny(ctx, ['arcade', 'game', 'cabinet']) },
+  'hub-library-door': { action:'enterInterior', match:ctx => contextIncludesAny(ctx, ['library', 'book']) },
+  'hub-open-journal': { action:'openJournal' },
+  'hub-light-changes': { action:'observeTime' },
+  'hub-sky-watches': { action:'experienceWeather' }
+};
+function isHubFindDone(id) { return (QuestState?.completedQuestIds || []).includes(id); }
+function hubFindsDoneCount() { return HUB_FINDS.filter(isHubFindDone).length; }
+function creditHubFind(id) {
+  if (adminMode || isHubFindDone(id) || !HUB_FINDS.includes(id)) return false;
+  const quest = QUEST_DEFINITIONS[id] || {};
+  QuestState = { ...QuestState, completedQuestIds:[...(QuestState.completedQuestIds || []), id] };
+  const reward = Number.isFinite(Number(quest.progressionRewardAmount)) ? Number(quest.progressionRewardAmount) : PROGRESSION_POINTS.quest;
+  if (recordProgressionEvent('quest', id, reward, getQuestConfiguredBadge(quest)?.name || null)) applyQuestConfiguredRewards(quest);
+  saveQuestState();
+  showToast(`Hub Journey find: ${quest.title || id} (${hubFindsDoneCount()} / ${HUB_FINDS.length})`, 3800);
+  try { playProgressionAudio('progressMilestone'); } catch (e) {}
+  try { renderJournalIfOpen(); } catch (e) {}
+  return true;
+}
+function advanceHubFinds(actionType, context = {}) {
+  if (adminMode || !QuestState) return false;
+  let any = false;
+  for (const id of HUB_FINDS) {
+    const rule = HUB_FIND_RULES[id];
+    if (!rule || isHubFindDone(id)) continue;
+    const actions = Array.isArray(rule.action) ? rule.action : [rule.action];
+    if (!actions.some(a => questActionMatches(a, actionType))) continue;
+    if (rule.match && !rule.match(context, normalizeQuestObjectiveAction(actionType))) continue;
+    if (rule.count > 1) {   // so many different ones (Echoes On The Wall: three frames)
+      const progress = getHubTutorialProgress(id);
+      const key = String(context.frameId || context.id || context.targetObjectId || context.title || '');
+      if (!key || progress.ids.includes(key)) continue;
+      progress.ids.push(key); progress.count = progress.ids.length;
+      if (progress.ids.length < rule.count) { saveQuestState(); showToast(`${QUEST_DEFINITIONS[id]?.title || 'Hub Journey find'}: ${progress.ids.length} / ${rule.count}`); continue; }
+    }
+    if (creditHubFind(id)) any = true;
+  }
+  return any;
+}
+// the finds that come from being somewhere (every half second while walking): the forest path and the hidden dojo's
+// markers in the Hub, the light changing (dawn, dusk or night outside, or 3 minutes of walking outside) and the sky
+// (10 seconds outside in any weather but clear)
+const HubFindWatch = { at:0, out:0, sky:0 };
+function updateHubFindsWorld() {
+  const now = performance.now();
+  if (now - HubFindWatch.at < 500) return;
+  const dt = HubFindWatch.at ? Math.min(2, (now - HubFindWatch.at) / 1000) : 0;
+  HubFindWatch.at = now;
+  if (!walkMode || adminMode || ActiveInterior || !charMesh || !QuestState || MiniGames?.on || window.VillageOpening?.on) return;
+  if (CURRENT_VILLAGE_ID === 'hub') {
+    for (const [id, markerId, action] of [['hub-walk-village', 'questTarget_forest_path', 'visitArea'], ['hub-hidden-dojo', 'questTarget_hidden_forest_dojo', 'discoverDojo']]) {
+      if (isHubFindDone(id)) continue;
+      const marker = getQuestTargetById(markerId);
+      if (marker && isPlayerInsideQuestTargetMarker(marker)) advanceHubFinds(action, { targetMarkerId:markerId, targetType:'Area' });
+    }
+  }
+  if (!isHubFindDone('hub-light-changes')) {
+    HubFindWatch.out += dt;
+    const h = villageClockHour();
+    if (h < 7 || h >= 17.5 || HubFindWatch.out >= 180) advanceHubFinds('observeTime', { observedByPlayer:true, hour:h });
+  }
+  if (!isHubFindDone('hub-sky-watches')) {
+    const mode = WeatherManager?.mode || 'clear';
+    HubFindWatch.sky = mode !== 'clear' ? HubFindWatch.sky + dt : 0;
+    if (HubFindWatch.sky >= 10) advanceHubFinds('experienceWeather', { weatherMode:mode, observedByPlayer:true });
+  }
+}
+// the journal's Story tab: the Hub Journey's path and the finds
+function hubJourneyJournalCard() {
+  const done = new Set(QuestState?.completedQuestIds || []);
+  const pathDone = done.has('hub-tutorial-complete') || (ProgressionState.completedQuests || []).includes('hub-tutorial-complete');
+  const steps = [
+    ['hub-first-step', 'Talk to the Hub Guide'], ['hub-red-dust', 'The red dust at the roots'], ['hub-read-warning', 'Read The Warning in the Library'],
+    ['hub-through-gate', 'Through the village gate'], ['hub-world-larger', 'Back to the Hub'], ['hub-tutorial-complete', 'The Hub Guide again']
+  ];
+  const tick = ok => `<span class="hj-tick ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '&#10003;' : ''}</span>`;
+  const path = steps.map(([id, label]) => {
+    const ok = pathDone || done.has(id), now = !pathDone && QuestState?.questId === id;
+    return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}">${tick(ok)}<span>${escapeHTML(label)}${now ? ' <em>now</em>' : ''}</span></li>`;
+  }).join('');
+  const count = hubFindsDoneCount();
+  const finds = HUB_FINDS.map(id => {
+    const ok = done.has(id), q = QUEST_DEFINITIONS[id] || {}, rule = HUB_FIND_RULES[id] || {};
+    const n = rule.count > 1 && !ok ? ` (${Math.min(rule.count, (QuestState?.objectiveProgress?.[id]?.ids || []).length)} / ${rule.count})` : '';
+    return `<li class="${ok ? 'ok' : ''}">${tick(ok)}<span><b>${escapeHTML(q.title || id)}</b>${n}<br><small>${escapeHTML(HUB_FIND_HINTS[id] || '')}</small></span></li>`;
+  }).join('');
+  return `<div class="journal-card full hub-journey"><strong>The Hub Journey</strong>`
+    + `<ul class="hj-list">${path}</ul>`
+    + `<strong class="hj-sub">Optional finds · ${count} / ${HUB_FINDS.length}</strong><span>Small things the Hub teaches along the way. Each one counts whenever you do it.</span>`
+    + `<ul class="hj-list hj-finds">${finds}</ul></div>`;
+}
+// read-only, for tests and support: where this page's player is on the Hub Journey and where the guide points
+window._hubJourney = {
+  path: HUB_JOURNEY_PATH.slice(), finds: HUB_FINDS.slice(),
+  state: () => JSON.parse(JSON.stringify(QuestState)),
+  done: () => HUB_FINDS.filter(isHubFindDone),
+  migrate: s => { const c = JSON.parse(JSON.stringify(s)); migrateHubJourney(c); return c; },
+  guide: () => { const t = AutoQuestGuide.target; if (!t || t.node?.isDisposed?.()) return null; const p = t.node.getAbsolutePosition ? t.node.getAbsolutePosition() : t.node.position;
+    return { label:t.label, questId:t.questId || null, elsewhere:!!t.elsewhere, x:+p.x.toFixed(2), z:+p.z.toFixed(2) }; }
+};
 
 function updateQuestTracker() {
   updateHubGuideQuestMarkers();
@@ -17880,6 +18074,7 @@ function isInHubForestPathArea(position) {
 
 function updateTutorialQuestWorldProgress() {
   if (!charMesh) return;
+  try { updateHubFindsWorld(); } catch (e) { if (!updateHubFindsWorld.warned) { updateHubFindsWorld.warned = true; console.warn('Hub Journey finds', e); } }
   if (QuestState.questId === 'hub-walk-village' && QuestState.step === 'reach-forest-path') {
     if (ActiveInterior) return;
     const marker = getQuestTargetById('questTarget_forest_path');
@@ -18077,12 +18272,13 @@ function getQuestStepGuideTarget(quest, step, doneIds = []) {
     return root ? { node:root, label:root.metadata.spotConfig.label || quest.title || 'Look here' } : null;
   }
   if (action === 'collectCollectible' && want) {
+    const own = window.VillageOpening?.guideTarget?.(want); if (own) return own;   // the red dust's memory (the Hub Journey)
     const root = near(scene.transformNodes.filter(n => n.metadata?.type === 'collectible' && n.metadata.enabled !== false && String(n.metadata.collectibleId || '').toLowerCase().includes(want) && !isCollectibleCollected?.(n.metadata.collectibleId)));
     return root ? { node:root, label:root.metadata.collectibleLabel || 'Collect' } : null;
   }
   // a step inside a room: its door
   if ((action === 'enterInterior' || action === 'interactInteriorLink') && step.targetInteriorId) {
-    const door = scene.transformNodes.find(n => n.metadata?.type === 'interior_entrance' && n.metadata.enabled !== false && n.metadata.targetInteriorId === step.targetInteriorId);
+    const door = near(scene.transformNodes.filter(n => n.metadata?.type === 'interior_entrance' && n.metadata.enabled !== false && n.metadata.targetInteriorId === step.targetInteriorId));
     return door ? { node:door, label:door.metadata.interiorDefinition?.title || door.metadata.interiorName || 'Go inside' } : null;
   }
   return null;
@@ -20891,8 +21087,7 @@ function isHubGuideQuestMarkerActive() {
     if (placedHubMarker && placedHubMarker.metadata?.enabled !== false) return false;
   } catch(e) {}
   return CURRENT_VILLAGE_ID === 'hub' &&
-    QuestState?.questId === 'hub-first-step' &&
-    QuestState?.step === 'talk' &&
+    ((QuestState?.questId === 'hub-first-step' && QuestState?.step === 'talk') || (QuestState?.questId === 'hub-tutorial-complete' && QuestState?.step === 'return-guide')) &&
     QuestState?.completed !== true;
 }
 
@@ -21896,6 +22091,12 @@ function getTutorialDialogueLines(npc) {
         'Talk, explore, collect, and remember: the village always rewards those who pay attention.'
       ];
     }
+    if (QuestState.questId === 'hub-red-dust') {
+      return [
+        'The red dust rose between the roots of the great tree, right there in the square.',
+        'Whatever the ground pushed up is a message from below. Go and pick it up.'
+      ];
+    }
     if (QuestState.questId === 'hub-walk-village') {
       return [
         'The Hub is more than the square beneath your feet.',
@@ -21982,7 +22183,8 @@ function getTutorialDialogueLines(npc) {
     }
     if (QuestState.questId === 'hub-read-warning') {
       return [
-        'There is a book in the library that the elders stopped reading aloud. They called it The Warning.',
+        'A root memory. The tunnels remember, and now so do you.',
+        'There is a book in the Rebel Library that the elders stopped reading aloud. They called it The Warning.',
         'Find it on its stand and read it. Everything that comes after begins on those pages.'
       ];
     }
@@ -21994,8 +22196,8 @@ function getTutorialDialogueLines(npc) {
     }
     if (QuestState.questId === 'hub-through-gate') {
       return [
-        'The gate is not an exit. It is a promise.',
-        'Use a village portal and you will feel the Hub open toward the rest of the colony.'
+        'Now you know what the elders feared. The other villages will feel it too.',
+        'Go through the village gate and see the colony beyond the Hub, then come back to me.'
       ];
     }
     if (QuestState.questId === 'hub-world-larger') {
@@ -22007,6 +22209,7 @@ function getTutorialDialogueLines(npc) {
     if (QuestState.questId === 'hub-tutorial-complete' && QuestState.step === 'return-guide') {
       return [
         'You walked the Hub as a traveler, not a checklist. The village knows your footsteps now.',
+        'The Hub still hides small things to find. Your journal keeps count of them.',
         'But beneath the villages, something older is stirring.',
         'When you are ready, the First Warning will begin.'
       ];
@@ -31876,7 +32079,14 @@ window.VillageOpening?.init({
   sound: name => MoonTaleSounds.play(name),
   stopSound: () => MoonTaleSounds.stop(.6),
   lite: () => !!LITE_GRAPHICS,
-  markers: () => { try { updateHubGuideQuestMarkers(); } catch (e) {} }
+  markers: () => { try { updateHubGuideQuestMarkers(); } catch (e) {} },
+  // the Hub Journey's second step: the memory the red dust pushed up between the roots
+  redDustStep: () => CURRENT_VILLAGE_ID === 'hub' && QuestState?.questId === 'hub-red-dust' && QuestState.step === 'find-memory' && !QuestState.completed,
+  pickSound: () => { try { playProgressionAudio('collectiblePickup'); } catch (e) {} },
+  collect: id => {
+    showToast('Picked up: Root Memory');
+    advanceHubTutorialObjective('collectCollectible', { collectibleId:id, targetObjectId:id, collectibleType:'root_memory', questItem:true, villageId:CURRENT_VILLAGE_ID });
+  }
 });
 // ── Multiplayer, step 2: the other players in this village (assets/village-multiplayer.js; the rooms: realtime/, tickets:
 // api/mp-ticket.mjs). This page sends where the Rebel is, its move and its room; the others are drawn by the client.
