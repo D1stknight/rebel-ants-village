@@ -14,6 +14,7 @@
 //   POST {action:'set', weaponId, patch}               -> edit the record (mount, approved, glbUrl...)
 //   GET  ?action=studio                                -> every record, approved or not
 import { put } from '@vercel/blob';
+import { weaponMeshRequest, meshyCreate, meshyGetTask } from './_meshy.mjs';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { textureCompress, prune, dedup } from '@gltf-transform/functions';
@@ -46,7 +47,6 @@ const ALL = { ...WEAPONS, ...PROPS };
 
 const K = (id) => `forge:weapon:v1:${id}`;
 const CK = (c, t) => `forge:weapon-choice:v1:${c}:${t}`;
-const MESHY = 'https://api.meshy.ai/openapi/v1/image-to-3d';
 const DEFAULT_MOUNT = { bone: 'Spine2', pos: [0, -0.02, -0.16], rot: [0, 0, 38], scale: 1 };   // behind the upper back, hilt over a shoulder
 
 async function getRec(id) { const [r] = await redis([['GET', K(id)]]); try { return r?.result ? JSON.parse(r.result) : null; } catch (e) { return null; } }
@@ -179,18 +179,18 @@ export default async function handler(req, res) {
     if (action === 'mesh') {
       const imageUrl = String(b.imageUrl || rec.refUrl || '');
       if (!/^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//.test(imageUrl)) return res.status(400).json({ ok: false, error: 'imageUrl must be our Blob' });
-      const r = await fetch(MESHY, { method: 'POST', headers: { Authorization: `Bearer ${process.env.MESHY_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image_url: imageUrl, ai_model: 'meshy-6', should_texture: true, enable_pbr: false, should_remesh: true, topology: 'triangle', target_polycount: Number(b.polycount || 24000), symmetry_mode: ['off', 'auto', 'on'].includes(b.symmetry) ? b.symmetry : 'auto', target_formats: ['glb'] }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.result) return res.status(502).json({ ok: false, error: j.message || `Meshy ${r.status}` });
-      rec = { ...rec, taskId: j.result, meshImageUrl: imageUrl, meshStatus: 'PENDING', meshStartedAt: new Date().toISOString() };
+      const { endpoint, body: meshBody } = weaponMeshRequest({ imageUrl, polycount: b.polycount });
+      const made = await meshyCreate(endpoint, meshBody, process.env.MESHY_API_KEY);
+      if (!made.ok) return res.status(502).json({ ok: false, error: `Meshy: ${made.error}` });
+      rec = { ...rec, taskId: made.taskId, meshImageUrl: imageUrl, meshStatus: 'PENDING', meshStartedAt: new Date().toISOString() };
       await setRec(id, rec);
       return res.status(200).json({ ok: true, rec });
     }
     if (action === 'status') {
       if (!rec.taskId) return res.status(400).json({ ok: false, error: 'No Meshy task' });
-      const r = await fetch(`${MESHY}/${encodeURIComponent(rec.taskId)}`, { headers: { Authorization: `Bearer ${process.env.MESHY_API_KEY}` } });
-      const j = await r.json().catch(() => ({}));
+      const got = await meshyGetTask(rec.taskId, process.env.MESHY_API_KEY);
+      if (!got.ok) return res.status(502).json({ ok: false, error: `Meshy: ${got.error}` });
+      const j = got.data;
       rec.meshStatus = j.status || rec.meshStatus; rec.meshProgress = j.progress ?? rec.meshProgress; rec.meshThumb = j.thumbnail_url || rec.meshThumb || null;
       const glb = j.model_urls?.glb;
       if (String(j.status).toUpperCase() === 'SUCCEEDED' && glb && rec.meshTaskStored !== rec.taskId) {
