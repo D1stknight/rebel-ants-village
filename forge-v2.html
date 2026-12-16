@@ -117,6 +117,9 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .btn.shu{border:0;background:linear-gradient(180deg,#9C8CFF,#5B4FE0);color:#fff;box-shadow:0 8px 30px -10px rgba(56,182,255,.85),inset 0 1px 0 rgba(255,255,255,.45)}
 .btn[disabled]{opacity:.35;pointer-events:none}
 .btn.wide{flex:1}.btn.full{flex:1 1 100%}
+.cta.stack .btn{flex:1 1 100%}   /* the summon card: one button a row (three side by side squeezed to 108 px) */
+.btn small{display:block;margin-top:4px;font-size:10px;letter-spacing:.2em;font-weight:600;opacity:.85}   /* a button's second line: its time or points */
+.btn.quiet{padding:10px 16px;font-size:11px;letter-spacing:.12em;color:var(--washi-dim);background:#101420}   /* solid: it can sit over the traits (sticky buttons) */
 .hold{position:relative}
 .hold .fill{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,243,214,.55),rgba(255,243,214,.2));transform-origin:left;transform:scaleX(0)}
 .hold span{position:relative}
@@ -283,6 +286,9 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 #dock{position:fixed;z-index:16;--free:calc(100vw - 64px - min(400px,34vw));left:calc(20px + (var(--free) - min(980px,var(--free))) / 2);bottom:20px;transform:translateY(140%);width:min(980px,var(--free));background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 50%,rgba(90,150,255,.035)),rgba(6,10,22,.25);backdrop-filter:blur(2.5px) saturate(1.35);-webkit-backdrop-filter:blur(2.5px) saturate(1.35);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 30px 70px -24px rgba(0,0,0,.75);border-radius:22px;padding:12px 14px 12px;transition:transform .9s var(--ease)}
 #dock.show{transform:translateY(0)}
 @media (min-width:901px){body:has(#dock.show) #trail{bottom:calc(var(--dockH,140px) + 36px)}}   /* step 5 above the moves, not under them */
+@media (min-width:901px) and (min-height:501px){   /* a summon card taller than the window keeps its buttons in view, over the traits */
+  .card.ovf>.cta.stack{position:sticky;bottom:-22px;z-index:3;margin:12px -26px 0;padding:14px 26px 22px;background:linear-gradient(180deg,rgba(6,9,20,0),rgba(6,9,20,.97) 30%,#060914 60%)}   /* -22px: the card's own bottom padding */
+}
 #chooser{position:fixed;z-index:17;left:50%;bottom:22px;transform:translate(-50%,160%);display:grid;justify-items:center;gap:8px;padding:14px 18px 16px;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 50%),rgba(5,8,18,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(79,184,255,.45);box-shadow:0 0 40px -6px rgba(61,123,255,.55),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .8s var(--ease)}
 #chooser.show{transform:translate(-50%,0)}
 .chT{font-family:Cinzel,serif;font-weight:900;font-size:17px;letter-spacing:.2em;color:#fff;text-shadow:0 0 16px rgba(79,184,255,.7)}
@@ -2024,9 +2030,12 @@ card.addEventListener('pointermove', (e) => { const r = card.getBoundingClientRe
 function fitWord() { const b = $('#bigKanji'), w = b.querySelector('.w'); const avail = b.clientHeight - 10; const n = w.textContent.length || 1; w.style.fontSize = Math.max(30, Math.min(66, avail / (n * 0.95))) + 'px'; }
 function setKanji(k) { const b = $('#bigKanji'), w = b.querySelector('.w'); if (w.textContent === k) return; gsap.to(b, { opacity: 0, duration: 0.3, onComplete: () => { w.textContent = k; fitWord(); gsap.fromTo(b, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.8 }); gsap.fromTo(b.querySelector('.o'), { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.1, ease: 'power3.out' }); } }); }
 addEventListener('resize', fitWord);
+// a card taller than its room says so (.ovf): the summon card's buttons then stay at its foot (sticky) instead of below the fold
+function markOverflow() { card.classList.toggle('ovf', card.scrollHeight > card.clientHeight + 4); }
+addEventListener('resize', () => { if (typeof card !== 'undefined' && card) markOverflow(); });
 function renderCard(html, quiet) {
   // content swaps in synchronously (so buttons can be bound right away), then animates in
-  card.innerHTML = html; if (quiet) return; card.scrollTop = 0;
+  card.innerHTML = html; markOverflow(); if (quiet) return; card.scrollTop = 0;
   gsap.fromTo(card, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out' });
   gsap.from(card.querySelectorAll('.eyebrow, h1, p.lead, .sep, .traits > *, .chips, .cta, .checks > *, .stages > *, .picker, .note, .vers'), { opacity: 0, y: 12, duration: 0.6, stagger: 0.04, ease: 'power3.out', delay: 0.1, clearProps: 'opacity,transform' });
 }
@@ -2148,13 +2157,13 @@ function renderSummon(prev, quiet) {
   if (active()) cta = `<button class="btn fire wide" id="watchBtn">WATCH THE FORGE →</button>`;
   else if (!state.summoned) cta = `<button class="btn fire wide" id="summonBtn">SUMMON YOUR ${NOUN.toUpperCase()}</button>`;
   else if (!canForge()) cta = state.own?.wallet ? '' : `<button class="btn fire wide" id="signBtn">${window.ethereum ? 'SIGN IN WITH YOUR WALLET TO FORGE' : 'CONNECT YOUR WALLET IN THE LOBBY'}</button>`;
-  else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn">CONTINUE YOUR FORGE · OPEN UNTIL ${openUntil()}</button>`;
+  else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn"><span>CONTINUE YOUR FORGE</span><small>OPEN UNTIL ${openUntil()}</small></button>`;
   else if (!state.own.admin && state.own.left <= 0) cta = '';
-  else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn">SIGN IN TO PAY FOR THE FORGE · ${fmtPts(forgePrice())} POINTS</button>`;
-  else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn">GET REBEL POINTS · YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</button>`;
-  else cta = `<button class="btn fire wide" id="beginBtn">${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'} · ${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</button>`;
+  else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn"><span>SIGN IN TO PAY FOR THE FORGE</span><small>${fmtPts(forgePrice())} POINTS</small></button>`;
+  else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn"><span>GET REBEL POINTS</span><small>YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</small></button>`;
+  else cta = `<button class="btn fire wide" id="beginBtn"><span>${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
   if (forged && !active()) cta += `<button class="btn shu wide" id="awakenOld">AWAKEN MY FORGED ${NOUN.toUpperCase()}</button>`;
-  if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
+  if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide quiet" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
   renderCard(`
     <div class="eyebrow">STEP 1 / 5</div>
     <h1>Summon your ${NOUN}<span class="tag">Read its blood-memory</span></h1>
@@ -2162,7 +2171,7 @@ function renderSummon(prev, quiet) {
     ${PICKER ? `<div class="picker">${PICKS.map((p) => `<button data-t="${p}" class="${p === state.token ? 'on' : ''}" title="Rebel #${p}"><img src="/api/nft-image?c=${COL}&t=${p}&s=thumb" alt="" loading="lazy"><small>#${p}</small></button>`).join('')}</div>` : ''}
     <div class="sep"></div>
     <div class="traits" id="traitList">${rows || '<div class="note">Reading traits…</div>'}</div>
-    <div class="cta">${cta}</div>
+    <div class="cta stack">${cta}</div>
     <div class="note">${active() ? `Forging now · about ${fmtMin(forgeProgress().rem)} left.` : `The forge paints your ${NOUN}, draws all four sides, sculpts three versions for you to choose from, then gives it a skeleton and 24 moves. About ${Math.round(total / 60)} minutes. ${allowanceNote()}`}</div>
     ${artNoteHTML()}
     ${m1BoxHTML()}
@@ -2177,8 +2186,8 @@ function renderSummon(prev, quiet) {
   const bb = $('#beginBtn');
   if (bb) bb.onclick = () => {                     // a paid forge asks once more before the points are taken
     if (!forgePrice() || openMine() || bb.dataset.sure) return beginForge();
-    const was = bb.textContent; bb.dataset.sure = '1'; bb.textContent = `TAP AGAIN · TAKE ${fmtPts(forgePrice())} POINTS AND FORGE`;
-    setTimeout(() => { if (bb.isConnected && bb.dataset.sure) { delete bb.dataset.sure; bb.textContent = was; } }, 5000);
+    const was = bb.innerHTML; bb.dataset.sure = '1'; bb.innerHTML = `<span>TAP AGAIN</span><small>TAKE ${fmtPts(forgePrice())} POINTS AND FORGE</small>`;
+    setTimeout(() => { if (bb.isConnected && bb.dataset.sure) { delete bb.dataset.sure; bb.innerHTML = was; } }, 5000);
   };
   const pi = $('#payInBtn'); if (pi) pi.onclick = renderPaySignIn;
   const gp = $('#getPtsBtn'); if (gp) gp.onclick = getPoints;
