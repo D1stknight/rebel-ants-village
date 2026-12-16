@@ -561,6 +561,9 @@
     if (pf.pingAt && !document.hidden && !(pf.frozeAt > pf.pingAt)) { const r = performance.now() - pf.pingAt; if (r < 60000) pf.rtt.push(r); }
     pf.pingAt = 0;
   }
+  // (Dec 16) a page leaving or hidden sends what it has: a short visit (closed within the minute, often the laggiest)
+  // used to send nothing. The room keeps one report a player every 30 s, so a leave right after a report adds nothing
+  function pfLeave() { if (pf.vis >= 5000 && pf.frames) pfSend(performance.now()); }
   function pfSend(now) {
     pf.sent = now;
     if (pf.vis < 5000 || !pf.frames) return; // (hardly on screen since the last one: nothing to say)
@@ -696,7 +699,8 @@
     maxLoads = H.lite ? 1 : 4; perFrame = H.lite ? 1 : 3; fullWait = H.lite ? 5000 : 0; maxTags = H.lite ? 8 : 12;
     root = new B.TransformNode('mpPlayersRoot', H.scene); root.metadata = { keepInInteriors: true }; // rooms hide the village, not the players (each is shown in its own place)
     setInterval(() => { if (send('{"t":"ping"}')) pf.pingAt = document.hidden ? 0 : performance.now(); }, PING_MS); // (timers, not frames: a hidden tab draws nothing)
-    document.addEventListener('visibilitychange', () => { const me = H.player(); if (document.hidden && me && H.canSend()) sendState(me, 1, performance.now()); });
+    document.addEventListener('visibilitychange', () => { const me = H.player(); if (document.hidden && me && H.canSend()) sendState(me, 1, performance.now()); if (document.hidden) pfLeave(); });
+    addEventListener('pagehide', pfLeave);
     log('start', H.village, localServer || '');
   }
   function emote(name) { return send({ t: 'e', e: String(name || '') }); }
