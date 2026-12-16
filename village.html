@@ -5718,6 +5718,7 @@ function getBadgeMeta(name) {
 function processBadgeUnlockQueue() {
   if (badgePopupActive || !badgeUnlockQueue.length) return;
   if (window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing || window.VillageOpening?.on) return; // shown after the game / dance / the Hub's opening
+  if (document.getElementById('playerStartupOverlay')?.classList.contains('on')) return; // and after the welcome card (it sat on top of it)
   const name = badgeUnlockQueue.shift();
   const popup = document.getElementById('badgeUnlockPopup');
   if (!popup) return;
@@ -9677,8 +9678,10 @@ async function hasActiveAdminSession() {
 function setPlayerStartupVisible(visible) {
   const overlay = document.getElementById('playerStartupOverlay');
   if (!overlay) return;
+  if (visible) holdBadgeUnlockPopup(); // a badge card waits for the welcome card (they showed one on top of the other)
   overlay.classList.toggle('on', visible);
   overlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  if (!visible) setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 400);
 }
 
 function enterHubVillageFromStartup() {
@@ -18464,7 +18467,7 @@ function updateQuestTargetMarkers(dt = 0) {
         }
       }
     }
-    const active = root === activeMarker && meta.enabled !== false && !ActiveInterior && !(meta.autoGuide && HoldLook.w > .05);
+    const active = root === activeMarker && meta.enabled !== false && !ActiveInterior && !(meta.autoGuide && HoldLook.w > .05) && !window.VillageOpening?.on; // (the Hub's opening scene: no markers in the picture)
     const visible = isEditorVisualMode() ? QuestTargetMarkerManager.visible : active;
     setQuestTargetMarkerVisible(root, visible, active);
   });
@@ -21010,7 +21013,7 @@ function updateHubGuideQuestMarker(root) {
   }
   const marker = ensureHubGuideQuestMarker(root);
   if (marker) {
-    marker.setEnabled(true);
+    marker.setEnabled(!window.VillageOpening?.on); // (hidden while the Hub's opening scene plays)
     marker.position.y = getNPCMarkerHeight(root);
   }
 }
@@ -31872,7 +31875,8 @@ window.VillageOpening?.init({
   faceCamera: yaw => { if (!charMesh) return; charMesh.rotation.y = yaw; _orbitAngleH = yaw + Math.PI; },
   sound: name => MoonTaleSounds.play(name),
   stopSound: () => MoonTaleSounds.stop(.6),
-  lite: () => !!LITE_GRAPHICS
+  lite: () => !!LITE_GRAPHICS,
+  markers: () => { try { updateHubGuideQuestMarkers(); } catch (e) {} }
 });
 // ── Multiplayer, step 2: the other players in this village (assets/village-multiplayer.js; the rooms: realtime/, tickets:
 // api/mp-ticket.mjs). This page sends where the Rebel is, its move and its room; the others are drawn by the client.

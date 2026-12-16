@@ -105,6 +105,7 @@
     S.look = S.canopy.focus.clone();
     buildUi();
     document.body.classList.add('vo-on');
+    H.markers?.(); // (the quest markers hide while it plays)
     H.sound?.('tremor');
   }
 
@@ -325,6 +326,7 @@ body.vo-on #toast{opacity:0!important;pointer-events:none!important;transition:o
     if (p && g) H.faceCamera?.(yawTo(p.position, g.position));
     caption('');
     dropUi(false);
+    H.markers?.();
     H.releaseCards?.();
   }
   function skip() { finish(true); }
