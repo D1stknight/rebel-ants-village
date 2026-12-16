@@ -1,10 +1,15 @@
 // Rebel points for the signed-in village player, decided here (api/_econ-ledger.mjs), paid by the Rebel Economy.
 //   POST { kind:'chest'|'game'|'riddle'|'find', id } -> { ok, paid, held, already, capped, balance, today, cap, owed }
+//   or 200 { ok: false, code: 'too_fast', wait, retry: true } (a chest sooner than a Rebel could run there from the
+//   last one, or a clear sooner than GAME_MIN_S after its game opened: send it again after wait seconds), or
+//   { ok: false, code: 'no_run', retry: false } (a first clear whose game never opened a run: api/econ-run)
 // The browser only says what happened (this chest opened, that game cleared); the amount comes from the catalog and
 // every one-time award pays once per account. Guests (no ra_econ session) get 401: their points stay practice points.
 import { enforceRateLimit } from './_guard.mjs';
 import { econSessionOf } from './_econ.mjs';
-import { award, payOwed, ID, lookup } from './_econ-ledger.mjs';
+import { award, payOwed, ID, lookup, KEYS } from './_econ-ledger.mjs';
+import { chestPace, notePace, checkRun, endRun } from './_econ-pace.mjs';
+import { redis } from './_econ.mjs';
 import { bump } from './_site-stats.mjs';
 
 const KINDS = new Set(['chest', 'game', 'riddle', 'find']);
@@ -36,9 +41,26 @@ export default async function handler(req, res) {
     if (!KINDS.has(kind) || !ID.test(id)) return res.status(400).json({ ok: false, error: 'Unknown award' });
     if (!(await enforceRateLimit(req, res, `econ-award:${s.u}`, 400, 3600, 'awards'))) return;
     await payOwed(s.u).catch((e) => console.warn('[econ-award] owed', e.message));
+    // as fast as playing (_econ-pace.mjs): a chest no sooner than a Rebel could run to it from the account's last one,
+    // a first clear no sooner than GAME_MIN_S after its game opened. An award the account already has answers as before.
+    let pace = null;
+    if (kind === 'chest' || kind === 'game') {
+      const [had] = await redis([['SISMEMBER', KEYS.claimed(s.u), `${kind}:${id}`]]);
+      if (Number(had?.result) !== 1) {
+        if (kind === 'chest') {
+          pace = await chestPace(s.u, id, lookup(kind, id)?.village);
+          if (!pace.ok) return res.status(200).json({ ok: false, signedIn: true, kind, id, code: 'too_fast', wait: pace.wait, retry: true });
+        } else {
+          const run = await checkRun(s.u, id);
+          if (!run.ok) return res.status(200).json({ ok: false, signedIn: true, kind, id, code: run.code, wait: run.wait || 0, retry: run.code === 'too_fast' });
+        }
+      }
+    }
     const consent = process.env.RAAP_UNIVERSE_DEV_CONNECTION ? await consentBefore(s.u) : null;
     const info = {};
     const r = await award(s.u, kind, id, info);
+    if (kind === 'chest' && pace?.next && (r.paid || r.held)) await notePace(s.u, pace.next);
+    if (kind === 'game' && (r.paid || r.held || r.already)) await endRun(s.u, id);
     if (r.paid || r.held) await bump(r.paid ? { ['pts:' + kind]: r.paid, ['awards:' + kind]: 1 } : { ['held:' + kind]: r.held }); // (the dashboard)
     if (info.settled && consent) await shareExperience(s.u, kind, id, r, info, consent);
     return res.status(200).json({ ok: true, signedIn: true, kind, id, ...r });

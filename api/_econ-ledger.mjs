@@ -5,6 +5,8 @@
 //   - a game's finds (the Treasure Dig chests) pay up to their own amount a day per game
 //   - at most CAP points a day per account (UTC days); an award past it is held (owed) and paid on a later day, the
 //     first time the player is back (econ-me, or their next award)
+//   - an account's first week (_econ-pace.mjs NEW_DAYS): one-time awards past NEW_CAP points a UTC day are held the
+//     same way (owed, nw: 1) and paid on a later day
 // Keys: econ:v1:claimed:<u> (set kind:id), econ:v1:day:<u>:<day> (paid that day), econ:v1:find:<u>:<game>:<day>,
 // econ:v1:owed:<u> (hash idempotency key -> award), econ:v1:log:<u> (the last 40 awards, newest first).
 // The RAAP chest action (api/_raap-universe-chest.mjs) claims and pays a chest through these same keys, the same
@@ -12,6 +14,7 @@
 // side claims it.
 import CATALOG from './_econ-catalog.mjs';
 import { redis, econCredit } from './_econ.mjs';
+import { isNewAccount, NEW_CAP, PKEYS } from './_econ-pace.mjs';
 
 export const CAP = Math.max(100, parseInt(process.env.ECON_DAILY_CAP || '2000', 10));
 // one-time awards (chests, first clears, riddles) skip the cap (Miguel, Oct 20: yes); only repeatable finds count toward
@@ -62,15 +65,30 @@ export async function payOwed(u) {
   items.sort((a, b) => (a.at || 0) - (b.at || 0));
   const day = utcDay(), dk = KEYS.day(u, day);
   let paid = 0, balance = null;
+  let fresh = null;
   for (const a of items) {
     const capped = capApplies(a.kind);
-    if (capped && a.day === day) continue;                             // held today: wait for tomorrow
+    if ((capped || a.nw) && a.day === day) continue;                   // held today: wait for tomorrow
+    let undoNew = null;
+    if (a.nw) {                                                        // held for a new account's daily room
+      if (fresh === null) fresh = await isNewAccount(u);
+      if (fresh) {
+        const nk = PKEYS.newday(u, day);
+        const [t] = await redis([['INCRBY', nk, String(a.amount)], ['EXPIRE', nk, String(DAY_TTL)]]);
+        if (Number(t?.result) > NEW_CAP && Number(t?.result) > a.amount) { await redis([['DECRBY', nk, String(a.amount)]]); continue; }
+        undoNew = ['DECRBY', nk, String(a.amount)];
+      }
+    }
     if (capped) {
       const [t] = await redis([['INCRBY', dk, String(a.amount)], ['EXPIRE', dk, String(DAY_TTL)]]);
       if (Number(t?.result) > CAP) { await redis([['DECRBY', dk, String(a.amount)]]); continue; }
     }
     try { balance = (await credit(u, a)).newBalance; paid += a.amount; await redis([['HDEL', KEYS.owed(u), a.ikey]]); }
-    catch (e) { if (capped) await redis([['DECRBY', dk, String(a.amount)]]).catch(() => {}); break; }
+    catch (e) {
+      const undo = [...(capped ? [['DECRBY', dk, String(a.amount)]] : []), ...(undoNew ? [undoNew] : [])];
+      if (undo.length) await redis(undo).catch(() => {});
+      break;
+    }
   }
   return { paid, balance };
 }
@@ -90,10 +108,22 @@ export async function award(u, kind, id, info) {
     a.ikey = `village:find:${id}:${day}:${Number(n.result)}:${u}`;
     undo.push(['DECRBY', fk, String(e.amount)]);
   } else {
+    const fresh = await isNewAccount(u);                                 // (before the claim: an empty claimed set = new)
     const [added] = await redis([['SADD', KEYS.claimed(u), `${kind}:${id}`]]);
     if (Number(added?.result) !== 1) return { paid: 0, already: true, ...(await today(u)) };
     a.ikey = oneTimeKey(kind, id, u);
     undo.push(['SREM', KEYS.claimed(u), `${kind}:${id}`]);
+    if (fresh) {
+      const nk = PKEYS.newday(u, day);
+      const [t] = await redis([['INCRBY', nk, String(e.amount)], ['EXPIRE', nk, String(DAY_TTL)]]);
+      if (Number(t?.result) > NEW_CAP && Number(t?.result) > e.amount) {
+        a.nw = 1;
+        await redis([['DECRBY', nk, String(e.amount)], ['HSET', KEYS.owed(u), a.ikey, owedRecord(a)]]);
+        if (info) Object.assign(info, { ikey: a.ikey, at: a.at, settled: 'HELD', transactionId: null });
+        return { paid: 0, held: e.amount, heldWhy: 'new_account', newCap: NEW_CAP, ...(await today(u)) };
+      }
+      undo.push(['DECRBY', nk, String(e.amount)]);
+    }
   }
   if (capApplies(kind)) {
     const [t] = await redis([['INCRBY', dk, String(e.amount)], ['EXPIRE', dk, String(DAY_TTL)]]);

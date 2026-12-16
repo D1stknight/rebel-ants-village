@@ -1,11 +1,14 @@
 // The village player's Rebel Economy account.
-//   GET                     -> { ok, configured, signedIn, name, avatar, balance, today, cap, owed, claimed, earned, recent }
+//   GET                     -> { ok, configured, signedIn, acct, name, avatar, balance, today, cap, owed, claimed, earned, recent }
+// acct: a short code of the account (not its id): the page keeps awards it could not send under it, so another
+// account signing in on the same device never gets them
 //   POST { action:'logout' } -> clears the session
 // shopUrl = api/econ-shop (add ?return=<this page's path>): the economy's points shop, signed in to this account.
 // badgeWall = this account's Badge Wall on the economy (every Rebel Ants app's badges; Universe's arrive with story saves).
 // Signed in = the ra_econ cookie (api/econ-discord-callback). The balance is the economy's (every game's points);
 // today / cap / owed / claimed are the village's own ledger (api/_econ-ledger.mjs). Points held past an earlier day's
 // cap are paid here, once there is room today.
+import { createHash } from 'node:crypto';
 import { enforceRateLimit } from './_guard.mjs';
 import { econReady, econSessionOf, clearEconCookie, econResolve, econNameBalance, isNameSession } from './_econ.mjs';
 import { payOwed, today, claimed, recent, oneTimeEarned } from './_econ-ledger.mjs';
@@ -39,7 +42,8 @@ export default async function handler(req, res) {
       today(s.u), claimed(s.u), recent(s.u).catch(() => [])
     ]);
     return res.status(200).json({
-      ok: true, configured, signedIn: true, kind: named ? 'name' : 'discord', name: s.n || s.un, avatar: avatarUrl(s),
+      ok: true, configured, signedIn: true, acct: createHash('sha256').update('universe-acct:' + s.u).digest('base64url').slice(0, 12),
+      kind: named ? 'name' : 'discord', name: s.n || s.un, avatar: avatarUrl(s),
       balance: acct.error ? null : acct.balance, balanceError: acct.error || null,
       today: t.today, cap: t.cap, owed: t.owed, paidNow, claimed: c, earned: oneTimeEarned(c), recent: r, shopUrl: SHOP, badgeWall: badgeWall(s.u)
     });
