@@ -1,7 +1,7 @@
 import { requireForgeStep } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { forgeImageEdit, fetchImageAsDataUrl, forgeVisionAsk } from './_forge-image.mjs';
-import { buildRigFriendlyRules } from './_forge-rig-rules.mjs';
+import { buildRigFriendlyRules, viewMatchLines } from './_forge-rig-rules.mjs';
 
 // Side views of a Forge production reference, for 4-view Meshy multi-image-to-3D (front, back, left, right).
 // With front + back only, Meshy still guesses the sides of the head and body (a mask wrapped around the head,
@@ -34,6 +34,8 @@ Match Image 1 exactly:
 - Same outfit, colours, materials, armour, emblems, art style and line-work, same plain light-grey background, same soft even lighting.
 ${friend ? `- Only what is really on the side of this character: ${headSide}, the side of the top, the sleeve, any belt or chain, the trousers or shorts and the shoes.` : `- Only what is really on the side of this character: ${headSide}, the side of the chest plate, shoulder plate, sleeve, belt, hip plates, legs and footwear.
 - Colony: ${colony}.`}
+
+${viewMatchLines(generationInput, { view: 'side', side, hasBack }).join('\n')}
 
 ${buildRigFriendlyRules(generationInput, { view: 'side' })}
 
