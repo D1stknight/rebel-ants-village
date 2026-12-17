@@ -530,7 +530,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
   <div class="chV" id="chV"></div>
   <div class="chD" id="chD"></div>
   <button class="btn fire" id="chGo" disabled>TAP A VERSION</button>
-  <div class="chAlt"><button class="chip" id="chAgain">NONE LOOK RIGHT · SCULPT 3 MORE</button><button class="chip" id="chOver">↺ START OVER</button></div>
+  <div class="chAlt"><button class="chip" id="chAgain">NONE LOOK RIGHT · SCULPT 3 MORE</button><button class="chip" id="chRedraw">REDRAW THE SIDES AND BACK</button><button class="chip" id="chOver">↺ START OVER</button></div>
 </section>
 
 <section id="cmp" aria-label="Your drawing"><div class="ct"><b id="cmpT">FRONT DRAWING</b><button id="cmpX" aria-label="Close the comparison">✕</button></div><img id="cmpImg" alt=""></section>
@@ -1766,6 +1766,7 @@ function renderChooser() {
   $('#chT').textContent = `YOUR ${vs.length} VERSION${vs.length === 1 ? ' IS' : 'S ARE'} READY`;
   fitChooser(vs.length);
   const ag = $('#chAgain'); ag.hidden = (S.rounds || 1) >= MAX_ROUNDS; ag.onclick = sculptAgain;
+  const rd = $('#chRedraw'); rd.hidden = !canRedraw(); rd.onclick = redrawFromPick;
   const ov = $('#chOver'); ov.textContent = overLabel(); ov.onclick = startOver;
   const dv = viewsOf(S.builds.find((b) => b.id === previewId));
   $('#chD').innerHTML = `<div class="chDl">YOUR DRAWINGS · <em>${CMP.side ? 'TAP AGAIN TO CLOSE' : 'TAP ONE TO COMPARE'}</em></div><div class="chDr">${CMP_SIDES.map(([k, n]) => `<button class="chd${CMP.side === k ? ' on' : ''}" data-side="${k}" ${dv[k] ? '' : 'disabled'} title="${dv[k] ? `Compare with the ${n.toLowerCase()} drawing` : `No ${n.toLowerCase()} drawing`}">${dv[k] ? `<img src="${esc(viaSite(dv[k]))}" alt="">` : ''}<span>${n}</span></button>`).join('')}</div>`;
@@ -1862,7 +1863,30 @@ function acceptViews(anyway) {
   if (!S || S.phase !== 'views') return;
   // Dec 16: no sculpt from fewer than four views unless the player says so (a missing view is guessed by the sculpt)
   if (missingViews().length && anyway !== true) { drawMissingViews(); return; }
+  // redrawn from the versions screen: these views make a new round of three (the versions already sculpted stay)
+  if (redrawRound()) { S.rounds = (S.rounds || 1) + 1; S.variants = S.builds.length + VARIANTS; S.picked = null; S.redrawn = (S.redrawn || 0) + 1; }
   S.viewsOk = true; S.redo = null; saveS(); Snd.play('seal'); advance(); runPipeline(); go(3);
+}
+// Dec 16: REDRAW THE SIDES AND BACK at the versions screen: the front painting stays, the back and both sides are drawn
+// again (with the rules that keep the antennae, knots and tails where the front has them), the player checks them on the
+// Blueprint, and LOOKS RIGHT sculpts three more from them: one of the forge's MAX_ROUNDS rounds, no new points. The
+// versions already sculpted stay to choose from, each with the drawings it came from (b.views: the compare view).
+const redrawRound = () => !!(S && S.builds.some((b) => b.stored));   // views drawn again while versions exist
+const canRedraw = () => !!(S && S.phase === 'pick' && S.prodUrl && (S.rounds || 1) < MAX_ROUNDS && !REF_VIEWS.back && !REF_VIEWS.left && !REF_VIEWS.right);
+function redrawFromPick() {
+  if (!canRedraw()) { if (S?.phase === 'pick' && (S.rounds || 1) >= MAX_ROUNDS) toast('This forge has sculpted all the versions it can. START OVER paints a new concept.'); return; }
+  clearPreview(); previewId = null;
+  S.redo = 'all'; S.viewFail = {}; S.viewsOk = false; S.picked = null;
+  S.phase = 'back'; S.t.back = { a: Date.now() }; delete S.t.sides; delete S.t.views; delete S.t.pick; S._f = 0; S.err = null; saveS();
+  Snd.play('stamp'); toast('Drawing the back and both sides again from your front painting. No new points: this forge is already paid.');
+  renderChooser(); go(2); runPipeline();
+}
+// the redrawn views can wait: back to the versions without sculpting (the new views stay for the next SCULPT 3 MORE)
+const canGoBackToVersions = () => !!(S && redrawRound() && !running && (S.phase === 'views' || (S.err && (S.phase === 'back' || S.phase === 'sides'))));
+function backToVersions() {
+  if (!canGoBackToVersions()) return;
+  S.redo = null; S.err = null; S.phase = 'pick'; S.t.pick = { a: Date.now() }; S._f = 0; saveS();
+  go(3); renderChooser();
 }
 function drawViews(mode) {
   if (!S || S.phase !== 'views') return;
@@ -2220,13 +2244,15 @@ function refreshStep() {
 function errBox() {
   if (!S?.err) return '';
   const limit = S.errStatus === 429;
-  return `<div class="errbox"><b>${limit ? 'Daily forge limit reached' : 'The forge stumbled'}</b><span>${esc(S.err)}</span>${limit ? '' : `<button class="btn" id="retryBtn">↻ TRY AGAIN</button>${canStartOver() ? `<button class="btn" data-act="over">${overLabel()}</button>` : ''}`}</div>`;
+  return `<div class="errbox"><b>${limit ? 'Daily forge limit reached' : 'The forge stumbled'}</b><span>${esc(S.err)}</span>${limit ? '' : `<button class="btn" id="retryBtn">↻ TRY AGAIN</button>${canStartOver() ? `<button class="btn" data-act="over">${overLabel()}</button>` : ''}`}${canGoBackToVersions() ? '<button class="btn" data-act="versions">← BACK TO YOUR VERSIONS</button>' : ''}</div>`;
 }
 // (also binds the START OVER / SCULPT 3 MORE buttons of the card, wherever a card shows them)
 function bindErr() {
   const r = $('#retryBtn'); if (r) r.onclick = retry;
   document.querySelectorAll('#panel [data-act="over"]').forEach((b) => { b.onclick = startOver; });
   document.querySelectorAll('#panel [data-act="again"]').forEach((b) => { b.onclick = sculptAgain; });
+  document.querySelectorAll('#panel [data-act="redraw"]').forEach((b) => { b.onclick = redrawFromPick; });
+  document.querySelectorAll('#panel [data-act="versions"]').forEach((b) => { b.onclick = backToVersions; });
 }
 // an art forge says what it paints from (admins only: the link's art, or the running forge's)
 function artNoteHTML() {
@@ -2456,10 +2482,10 @@ function renderForm(prev, quiet) {
     </div>
     ${check && miss.length ? `<div class="warnbox"><b>${miss.join(' AND ')} VIEW${miss.length > 1 ? 'S' : ''} MISSING</b><span>The brush could not draw ${miss.length > 1 ? 'them' : 'it'}. Without ${miss.length > 1 ? 'them' : 'it'} the 3D sculpt has to guess that side, and that is how a ${NOUN} comes out wrong.</span></div>
     <div class="cta"><button class="btn fire wide" id="viewsMissing">DRAW THE MISSING VIEW${miss.length > 1 ? 'S' : ''} →</button>${S.missTries ? `<button class="btn" id="viewsAnyway">SCULPT WITHOUT ${miss.length > 1 ? 'THEM' : 'IT'}</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
-    ${check && !miss.length ? `<div class="cta"><button class="btn fire wide full" id="viewsOk">LOOKS RIGHT · SCULPT IT →</button><button class="btn" id="viewsAgain">DRAW THE VIEWS AGAIN</button><button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
+    ${check && !miss.length ? `<div class="cta"><button class="btn fire wide full" id="viewsOk">${redrawRound() ? 'LOOKS RIGHT · SCULPT 3 MORE →' : 'LOOKS RIGHT · SCULPT IT →'}</button><button class="btn" id="viewsAgain">DRAW THE VIEWS AGAIN</button>${redrawRound() ? '<button class="btn" id="viewsBack">← BACK TO YOUR VERSIONS</button>' : ''}<button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
     ${past ? `<div class="cta"><button class="btn fire wide" id="nextBtn">TO THE FORGE →</button></div>` : ''}
     ${views.some((v) => v[1]) ? `<div class="dl"><span>KEEP THE ART</span><button class="chip" id="dlViews">⤓ All ${views.filter((v) => v[1]).length} views</button></div>` : ''}
-    <div class="note">${check ? `Check that front, back and both sides match your ${NOUN}. Nothing is sculpted until you say so. START OVER paints a new concept, with no new points: this forge is already paid.` : skipped ? 'A view could not be drawn, so the smith builds from the views it has.' : past ? 'Sealed and sent to the forge.' : 'Keep this page open while the views are drawn. When they are ready you check them before the forge starts.'}</div>
+    <div class="note">${check ? `Check that front, back and both sides match your ${NOUN}${redrawRound() ? ': the antennae, the face, and any knot or tails in the same place in every view' : ''}. Nothing is sculpted until you say so.${redrawRound() ? ' The versions you have stay to choose from.' : ''} START OVER paints a new concept, with no new points: this forge is already paid.` : skipped ? 'A view could not be drawn, so the smith builds from the views it has.' : past ? 'Sealed and sent to the forge.' : 'Keep this page open while the views are drawn. When they are ready you check them before the forge starts.'}</div>
   `, quiet);
   const sig = views.map((v) => v[1] || '').join('|');
   const sc = $('#scroll');
@@ -2491,6 +2517,7 @@ function renderForm(prev, quiet) {
   const nb = $('#nextBtn'); if (nb) nb.onclick = () => go(3);
   const vo = $('#viewsOk'); if (vo) vo.onclick = acceptViews;
   const va = $('#viewsAgain'); if (va) va.onclick = redrawViews;
+  const vk = $('#viewsBack'); if (vk) vk.onclick = backToVersions;
   const vm = $('#viewsMissing'); if (vm) vm.onclick = drawMissingViews;
   const vy = $('#viewsAnyway'); if (vy) vy.onclick = () => acceptViews(true);
   const dv = $('#dlViews'); if (dv) dv.onclick = async () => { for (const [n, u] of views) if (u) { await downloadUrl(u, `rebel-${state.token}-${n.toLowerCase()}`); await sleep(400); } };
@@ -2551,8 +2578,8 @@ function renderForge(prev, quiet) {
     ${errBox()}
     ${versionsHTML()}
     ${pick ? `<div class="cta"><button class="btn fire wide" id="pickBtn" ${previewId ? '' : 'disabled'}>${previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION TO SEE IT'}</button></div>
-    <div class="cta2">${(S.rounds || 1) < MAX_ROUNDS ? `<button class="btn" data-act="again">NONE LOOK RIGHT · SCULPT 3 MORE</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>
-    <div class="note">${(S.rounds || 1) < MAX_ROUNDS ? 'SCULPT 3 MORE makes three new versions from the same four views; the ones you have stay. ' : ''}START OVER paints a new concept. Neither takes new points: this forge is already paid.</div>` : ''}
+    <div class="cta2">${(S.rounds || 1) < MAX_ROUNDS ? `<button class="btn" data-act="again">NONE LOOK RIGHT · SCULPT 3 MORE</button>` : ''}${canRedraw() ? `<button class="btn" data-act="redraw">REDRAW THE SIDES AND BACK</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>
+    <div class="note">${(S.rounds || 1) < MAX_ROUNDS ? 'SCULPT 3 MORE makes three new versions from the same four views. ' : ''}${canRedraw() ? 'REDRAW THE SIDES AND BACK keeps your front painting, draws the other three again and sculpts three more from them: use it when the drawings themselves are off (compare them with the versions). ' : ''}${(S.rounds || 1) < MAX_ROUNDS ? 'The versions you have stay. ' : ''}START OVER paints a new concept. None of these takes new points: this forge is already paid.</div>` : ''}
     <div class="sep"></div>
     <div class="stages">${FORGE_STAGES.map((s, i) => `<div class="stg ${st[i] === 'run' ? 'run' : st[i] === 'ok' ? 'ok' : ''}" data-i="${i}"><span class="sk">${String(i + 1).padStart(2, '0')}</span><div><div class="sn">${s.n}</div><div class="sd">${s.d}</div></div><span class="ss">${st[i] === 'run' ? (i === 1 ? 'YOUR TURN' : 'FORGING') : st[i] === 'ok' ? 'DONE' : 'WAIT'}</span></div>`).join('')}</div>
     <div class="comb ${rigging ? '' : 'hidden'}" id="comb">${ALL_MOVES.map((m) => `<div class="hex" title="${esc(m.n)}">${esc(SHORT[m.clip] || m.n)}</div>`).join('')}</div>
