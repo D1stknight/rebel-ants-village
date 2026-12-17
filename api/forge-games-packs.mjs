@@ -2,7 +2,8 @@
 // records the lobby and the village load), its live rig and whether that rig has a games pack yet
 // (forge:games:v1:<rig>, made by /api/forge-rig-moves on a worker built with the games moves). The Rig worker box in
 // the NPC Forge lists them and runs the missing ones.
-//   GET -> { ok, rebels: [{ buildId, collectionKey, tokenId, name, rigUrl, games, gamesClips, moves, job, publicRig }] }
+//   GET -> { ok, rebels: [{ buildId, collectionKey, tokenId, name, rigUrl, games, gamesClips, moves, job, publicRig, rigger, rigStatus,
+//   rigError, mended, gloveAlign, friend, rerig }] }
 // v2.30 gamesClips = the moves that pack holds (null: made before 2.30, the first 16)
 // Nov 3 (rigger 2.44) rigWorker / rigAt / rigStatus / rigError and rigger = the rigger version that made the live rig
 // (forge-worker/manifest.json at its job's worker commit; commits never change, so it is kept), so the NPC Forge can
@@ -64,7 +65,11 @@ export default async function handler(req, res) {
       const fr = b.forgeRig || {}, wc = /^[0-9a-f]{7,40}$/.test(fr.workerCommit || '') ? fr.workerCommit : null;
       return { buildId: id, collectionKey, tokenId, name: a.name || b.name || '', rigUrl: BLOB.test(rigUrl || '') ? rigUrl : null, publicRig: pub.has(`${collectionKey}:${tokenId}`),
         rigWorker: wc, rigAt: fr.finishedAt || null, rigStatus: fr.status || null, rigError: fr.status === 'failed' ? String(fr.error || '').slice(0, 160) : null,
-        mended: fr.headsnap ? { at: fr.headsnap.at || null, keys: fr.headsnap.keys || 0 } : null };   // (api/forge-rig-headsnap.mjs)
+        mended: fr.headsnap ? { at: fr.headsnap.at || null, keys: fr.headsnap.keys || 0 } : null,   // (api/forge-rig-headsnap.mjs)
+        // Dec 17 rigger 2.46 the gloves on the forearm's own line (a Rebel's rig made or re-rigged on 2.46+ by a site that
+        // asks for it); friend = a Chumpz / Saints / Universe player (its own glove path); rerig = the last admin re-rig
+        gloveAlign: !!fr.options?.gloveAlign, friend: fr.options?.friend || null,
+        rerig: fr.rerig ? { startedAt: fr.rerig.startedAt || null, doneAt: fr.rerig.doneAt || null, failedAt: fr.rerig.failedAt || null, error: fr.rerig.error ? String(fr.rerig.error).slice(0, 200) : null } : null };
     }).filter((r) => r.rigUrl);
     const vers = await riggerVersions([...new Set(rebels.map((r) => r.rigWorker).filter(Boolean))]);
     rebels.forEach((r) => { r.rigger = r.rigWorker ? vers[r.rigWorker] || null : null; });
