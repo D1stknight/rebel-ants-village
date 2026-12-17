@@ -1261,6 +1261,8 @@ async function runAlign(list, watchOnly) {
         const s = await status(id), fr = s.forgeRig || {}, note = fr.rerig || null;
         if (fr.status === 'running') { alignRun.active.set(id, fr.progress || 'running'); paintGames(); continue; }
         const mine = !note || !started || note.startedAt === started;
+        // a job the production site's finisher collected keeps its note open until a read here settles it (the next one)
+        if (mine && note && !note.doneAt && !note.failedAt && k < 168) { alignRun.active.set(id, 'saving'); paintGames(); continue; }
         if (fr.status === 'succeeded' && mine && (!note || note.doneAt)) {
           alignRun.done.set(id, { ok: true }); Object.assign(r, { gloveAlign: !!fr.options?.gloveAlign, rigStatus: 'succeeded', rigUrl: s.forgeRigGlbUrl || r.rigUrl, rerig: note });
         } else {

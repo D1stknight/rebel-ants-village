@@ -3148,6 +3148,10 @@ async function rrPoll() {
   let d = null; try { d = await api(`/api/forge-rig-status?buildId=${encodeURIComponent(id)}`); } catch (e) { RR.poll = setTimeout(rrPoll, 9000); return; }
   const fr = d.forgeRig || {};
   if (fr.status === 'running') { if (fr.progress && fr.progress !== RR.step) { RR.step = fr.progress; rrProgressUI(); } RR.poll = setTimeout(rrPoll, 5000); return; }
+  // a job the production site's finisher collected keeps its note open until a read here settles it (a moment)
+  const nt = fr.rerig;
+  if (nt && nt.startedAt === fr.startedAt && !nt.doneAt && !nt.failedAt && (RR.settle = (RR.settle || 0) + 1) <= 6) { RR.poll = setTimeout(rrPoll, 3000); return; }
+  RR.settle = 0;
   RR.job = false; clearInterval(RR.tick);
   // Dec 17 a re-rig that fails or does not pass the rig checks puts the old rig back (forge-rig-status): the note says why
   if (fr.rerig?.failedAt && !fr.rerig.doneAt) { RR.err = `${fr.rerig.error || 'the re-rig did not finish'} · it keeps the rig it had`; rrBox(); return; }
