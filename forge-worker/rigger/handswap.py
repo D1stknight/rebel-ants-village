@@ -53,9 +53,10 @@ SPECIES = os.environ.get('FORGE_NPC_SPECIES', '') if NPCM else ''
 # Rebels that joint sits 2-4 cm off the forearm's middle with the line 11-19 deg off the forearm (#898 V5: 2.4 cm and 13
 # deg; the friends' and NPCs' gloves were already re-centred). The glove now goes on the forearm's own line (the middles of
 # its cross-sections over the 8.5 cm before the sleeve's end) and, as on the NPCs and friend players, the hand turns about
-# the glove's middle and the cuff rides a bone of its own. Not #001 (its own joints, FORGE_JOINTS); FORGE_GLOVE_ALIGN=0
-# keeps the v2.45 gloves.
-ALIGN = not NPCM and not os.environ.get('FORGE_JOINTS') and os.environ.get('FORGE_GLOVE_ALIGN', '1') != '0'
+# the glove's middle and the cuff rides a bone of its own. Not #001 (its own joints, FORGE_JOINTS). Only when the site asks
+# (FORGE_GLOVE_ALIGN=1): the worker image is shared by every site, and a site whose code doesn't send it (main before this
+# version) keeps the v2.45 gloves on every rig and pack, so a pack never disagrees with its rig.
+ALIGN = not NPCM and not os.environ.get('FORGE_JOINTS') and os.environ.get('FORGE_GLOVE_ALIGN') == '1'
 CUFFB = NPCM or ALIGN   # the hand's pivot on the glove + the cuff bone (v2.21 NPCs, v2.36 friend players, v2.46 Rebels)
 
 
