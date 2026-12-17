@@ -543,12 +543,12 @@ details.how b{color:var(--fg)}
       </section>
       <section id="ant" class="card">
         <h2>Ant-Thony</h2>
-        <p>Rebel #001 roams Universe and answers players' questions. His brain and voice are the Rebel Economy's; what he knows about Universe is this site's guide (docs/anthony-universe-guide.txt, made by tools/gen-anthony-guide.mjs from the games, villages and controls). Send it again after Universe changes. The dev preview and rebeluniverse.io keep their own copy (each has its own app key), so send it on each.</p>
+        <p>Rebel #001 roams Universe and answers players' questions. His brain and voice are the Rebel Economy's; what he knows about Universe is this site's guide (docs/anthony-universe-guide.txt, made by tools/gen-anthony-guide.mjs from the games, villages and controls). Each site sends its guide by itself after an update: the first time someone talks to him, or this card opens. The button sends it again by hand.</p>
         <div id="ant-state" style="font:13px var(--mono);color:var(--muted);margin:10px 0">–</div>
         <div id="ant-dad" style="font:13px var(--mono);color:var(--muted);margin:0 0 10px">His dad: –</div>
         <style>#ant [hidden]{display:none !important}</style>
         <div class="row">
-          <button id="ant-send" class="primary" type="button" onclick="antSend()">Send the guide to Ant-Thony</button>
+          <button id="ant-send" type="button" onclick="antSend()">Send it again</button>
           <button type="button" onclick="antLoad()">Check again</button>
           <a class="btn" target="_blank" rel="noopener" href="/docs/anthony-universe-guide.txt">Read the guide ↗</a>
           <button id="ant-dad-set" type="button" onclick="antDad(true)" title="Sign in to Universe in this browser first (Discord or your name): that account becomes his dad">I'm his dad</button>
@@ -587,7 +587,7 @@ details.how b{color:var(--fg)}
             <li>Chat settings, mutes and bans</li>
             <li>Message everyone (Players online)</li>
             <li>Limits: per-wifi limits, Ant-Thony's day, copies per village</li>
-            <li>Ant-Thony's guide (send it on each site)</li>
+            <li>Ant-Thony's guide (each site sends its own by itself after an update)</li>
           </ul>
           <p class="do">Do it in the <b>live admin</b> for players.</p>
         </section>
@@ -697,7 +697,8 @@ async function bdgSendAll() {
   btn.disabled = false;
 }
 // Ant-Thony (Nov 1): what he knows about Universe (/api/anthony-knowledge: this deploy's guide vs what the Rebel
-// Economy has under this site's app key); Send = the whole guide to the economy
+// Economy has under this site's app key; since Dec 17 the read sends it by itself when it is older); Send it again =
+// the whole guide to the economy by hand
 async function antLoad() {
   const box = document.getElementById('ant-state');
   try {
@@ -705,7 +706,9 @@ async function antLoad() {
     if (!r.ok || !d.ok) throw new Error(d.error || ('Error ' + r.status));
     const when = (t) => { try { return new Date(t).toLocaleString(); } catch (e) { return t; } };
     const has = d.stored ? `the economy has ${d.stored.chars.toLocaleString()} characters${d.stored.at ? ' (' + when(d.stored.at) + ')' : ''}` : `the economy has none yet${d.storedError && !/404|none/.test(d.storedError) ? ' (' + d.storedError + ')' : ''}`;
-    box.innerHTML = `This site's guide: ${d.guide.chars.toLocaleString()} characters · ${has} · ` + (d.current ? '<b class="good">up to date ✓</b>' : d.stored ? '<b class="warn">older guide: send again</b>' : '<b class="warn">not sent yet</b>');
+    const by = d.sent && d.current ? ` · sent ${d.sent.auto ? 'by itself' : 'by hand'} ${when(d.sent.at)}` : '';
+    const st = d.auto?.state === 'waiting' || d.auto?.state === 'failed' ? ' · <b class="warn">the economy refused the last try: it tries again within 10 minutes</b>' : '';
+    box.innerHTML = `This site's guide: ${d.guide.chars.toLocaleString()} characters · ${has} · ` + (d.current ? '<b class="good">up to date ✓</b>' + by : d.stored ? '<b class="warn">older guide</b>' : '<b class="warn">not sent yet</b>') + st;
     const dad = document.getElementById('ant-dad'), c = d.creator;
     dad.textContent = c ? `His dad: ${c.name || 'set'} (${c.kind === 'name' ? 'name account' : 'Discord'}) · set ${when(c.at)} · he calls him Dad and knows he made everything` : 'His dad: not set. Sign in to Universe in this browser as yourself, then press I\'m his dad.';
     document.getElementById('ant-dad-clear').hidden = !c;

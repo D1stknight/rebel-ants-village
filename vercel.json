@@ -106,7 +106,8 @@
       "maxDuration": 90
     },
     "api/anthony-talk.mjs": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "docs/anthony-universe-guide.txt"
     },
     "api/anthony-voice.mjs": {
       "maxDuration": 90

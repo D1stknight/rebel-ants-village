@@ -11,6 +11,7 @@
 import { econCall } from './_econ.mjs';
 import { asker, underLimits, firstGreetToday, voiceToken, clean, VILLAGE_NAMES, isCreator, DAD } from './_anthony.mjs';
 import { limitOf } from './_limits.mjs'; // (the Admin Hub's Limits page)
+import { ensureGuide } from './_anthony-guide.mjs';
 
 const CASINO = /\b(bets?|betting|wager(s|ing)?|odds|luck|payouts?|jackpots?|cash(ing)? ?out|gambl(e|es|ing)|casinos?)\b/i;
 const HELD = "Ha, that one's not for me, buddy. Ask me about the villages, the games here, a quest, or a spot where you're stuck and I've got you.";
@@ -66,6 +67,9 @@ export default async function handler(req, res) {
       member: who.signedIn ? { userId: who.userId, name, ...(who.discordId ? { discordId: who.discordId } : {}) } : undefined, transcript: lines.slice(-12), spoken: true, canTip: who.signedIn
     };
   }
+  // his guide to Universe goes to the economy by itself after an update (once, by the first talk that finds it older);
+  // the answer waits at most 6 s for it (the send carries on meanwhile and this reply may still use the old one)
+  await Promise.race([ensureGuide(), new Promise((ok) => setTimeout(ok, 6000))]);
   let r;
   try { r = await econCall('/api/anthony/reply', body, 'POST', 45000); }
   catch (e) { return res.status(e.status || 502).json({ ok: false, error: e.status === 503 ? 'Ant-Thony is not connected yet.' : 'Ant-Thony did not answer: try again.' }); }
