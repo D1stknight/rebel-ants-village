@@ -227,6 +227,10 @@ for side in ('Left', 'Right'):
     # v2.20 the cuff's own width (where it sits in the sleeve) and length (from the wrist back into the sleeve)
     # v2.34 the width goes down to 0.1 (Rebel Forge: a slim cuff inside the guard)
     cuffw = float(np.clip(float(f_.get('cuffSize', 1) or 1), 0.01, 2.0)); cuffl = float(np.clip(float(f_.get('cuffLen', 1) or 1), 0.01, 2.0))
+    # v2.49 Rebels with the glove on the forearm line (ALIGN): the cuff stays inside the sleeve whatever its width (2.46), so a
+    # cuff slimmer than its own width only left a thin rod inside the sleeve, seen through a notch in it (#262's right
+    # bracer, its cuff at 10 % from the wrist-joint gloves): the cuff keeps at least its own width, held inside the wall
+    if ALIGN and cuffw < 1.0: print(f'handswap {side}: cuff width x{cuffw:.2f} -> x1.00 (the glove is on the forearm line)'); cuffw = 1.0
     thumb_ax = -y if side == 'Left' else y     # the left glove is mirrored: its thumb is on -y
     if f_: print(f'handswap {side} hand fit: along {fit[0]:+.3f} thumb {fit[1]:+.3f} back {fit[2]:+.3f} size x{size:.2f} cuff x{cuffw:.2f} cuff length x{cuffl:.2f}')
     plan[side] = dict(W=W + off[0] * y + off[1] * z + fit[0] * x + fit[1] * thumb_ax + fit[2] * z, x=x, y=y, z=z, L=L * size, girth=girth, bend=bend, col=col, ccol=ccol, prof=prof, mirror=(side == 'Left'), cuffw=cuffw, cuffl=cuffl,
