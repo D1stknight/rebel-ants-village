@@ -48,6 +48,27 @@ HGT = float(co[:, 2].max() - co[:, 2].min())
 # glove's surface), so the glove takes a set share of the height instead of their reach: a human hand ~10.6 %, an ape's
 # a little longer
 SPECIES = os.environ.get('FORGE_NPC_SPECIES', '') if NPCM else ''
+# v2.46 Rebels (Miguel, Dec 17: "the glove is not exactly connected to the forearm ... the system should align the glove and
+# wrist correctly to the forearm"): the glove went on the wrist joint, along the elbow -> wrist joint line, and on most
+# Rebels that joint sits 2-4 cm off the forearm's middle with the line 11-19 deg off the forearm (#898 V5: 2.4 cm and 13
+# deg; the friends' and NPCs' gloves were already re-centred). The glove now goes on the forearm's own line (the middles of
+# its cross-sections over the 8.5 cm before the sleeve's end) and, as on the NPCs and friend players, the hand turns about
+# the glove's middle and the cuff rides a bone of its own. Not #001 (its own joints, FORGE_JOINTS). Only when the site asks
+# (FORGE_GLOVE_ALIGN=1): the worker image is shared by every site, and a site whose code doesn't send it (main before this
+# version) keeps the v2.45 gloves on every rig and pack, so a pack never disagrees with its rig.
+ALIGN = not NPCM and not os.environ.get('FORGE_JOINTS') and os.environ.get('FORGE_GLOVE_ALIGN') == '1'
+CUFFB = NPCM or ALIGN   # the hand's pivot on the glove + the cuff bone (v2.21 NPCs, v2.36 friend players, v2.46 Rebels)
+
+
+def hull_centre(Q2):
+    from scipy.spatial import ConvexHull
+    if len(Q2) < 8: return None
+    try: h = ConvexHull(Q2)
+    except Exception: return None
+    Pq = Q2[h.vertices]; x_, y_ = Pq[:, 0], Pq[:, 1]; x1, y1 = np.roll(x_, -1), np.roll(y_, -1); cr = x_ * y1 - x1 * y_
+    A_ = cr.sum() / 2
+    if abs(A_) < 1e-10: return None
+    return np.array([((x_ + x1) * cr).sum() / (6 * A_), ((y_ + y1) * cr).sum() / (6 * A_)])
 GLOVE_LEN = {'human': 0.106, 'ape': 0.118}
 # the NPC Forge hands panel: per side {along, thumb, back} (fractions of the hand length), size (x), v2.20 cuffSize and cuffLen (x)
 # v2.33 the Rebel Forge gloves panel too (Rebels). The fit moves only the glove: the crumbs of the old hand and the
@@ -83,6 +104,42 @@ for side in ('Left', 'Right'):
     fore = np.linalg.norm(W - E)
     L = float(np.clip(reach, 0.55 * fore, 1.05 * fore)) if L_NPC is None else L_NPC
     rm = ((handw > 0.5) & (tt > -0.004)) | ((armw > 0.5) & (tt > 0.012) & (rr < 0.9 * L))
+    if ALIGN:
+        # the sleeve / bracer's end on the joint line (as found below), then the middle of the arm's cross-section every 5 mm
+        # over the 8.5 cm before it (convex outline's area centre), a straight line through them: the glove's axis, and its
+        # point on the wrist's plane the glove's middle
+        ring0 = (np.abs(tt) < 0.015) & (armw > 0.5)
+        g0 = float(np.clip(np.percentile(rr[ring0], 92), 0.14 * L, 0.32 * L)) if ring0.sum() > 10 else 0.16 * L
+        sh0 = (armw > 0.5) & ~rm & (rr > 0.5 * g0) & (tt > -0.08) & (tt < 0.03)
+        end0 = float(np.percentile(tt[sh0], 98)) if sh0.sum() > 10 else 0.0
+        sel_ = (armw > 0.5) & ~rm & (rr < 0.6 * L)
+        T_, C_ = [], []
+        for t0 in np.arange(end0 - 0.0875, end0 - 0.002, 0.005):
+            m_ = sel_ & (np.abs(tt - t0) <= 0.0025)
+            if m_.sum() < 16: continue
+            # only the arm itself: per angle round it the innermost layer (a loose sleeve hanging round the forearm is a
+            # second layer past a gap, as the v2.10 wrist probe below; #4's left sleeve pulled the line 16.5 deg off)
+            us_, vs_ = rel[m_] @ y, rel[m_] @ z; rs_ = np.hypot(us_, vs_)
+            bs_ = ((np.arctan2(vs_, us_) + np.pi) / (2 * np.pi) * 24).astype(int) % 24; kp_ = np.zeros(len(rs_), bool)
+            for b_ in range(24):
+                ii = np.nonzero(bs_ == b_)[0]
+                if not len(ii): continue
+                srt = np.sort(rs_[ii]); jg = np.nonzero(np.diff(srt) > 0.1 * L)[0]
+                kp_[ii[rs_[ii] <= (srt[jg[0]] if len(jg) else srt[-1]) + 1e-9]] = True
+            c_ = hull_centre(np.c_[us_[kp_], vs_[kp_]])
+            if c_ is not None: T_.append(t0); C_.append(c_)
+        if len(T_) >= 8:
+            T_, C_ = np.array(T_), np.array(C_)
+            k_ = np.linalg.lstsq(np.c_[T_, np.ones_like(T_)], C_, rcond=None)[0]; sl_, c0_ = k_[0], k_[1]
+            ang_ = math.degrees(math.atan(float(np.linalg.norm(sl_)))); mv_ = float(np.linalg.norm(c0_))
+            if ang_ < 25 and mv_ < 0.35 * L:
+                x = x + sl_[0] * y + sl_[1] * z; x /= np.linalg.norm(x)
+                W = W + c0_[0] * y + c0_[1] * z
+                z = out - (out @ x) * x; z /= np.linalg.norm(z); y = np.cross(z, x)
+                rel = co - W; tt = rel @ x; rr = np.linalg.norm(rel - np.outer(tt, x), axis=1)
+                print(f'handswap {side}: glove on the forearm line ({len(T_)} sections): middle moved {mv_ * 100:.1f} cm, axis turned {ang_:.1f} deg')
+            else: print(f'handswap {side}: forearm line not used (moved {mv_ * 100:.1f} cm, turned {ang_:.1f} deg)')
+        else: print(f'handswap {side}: forearm line not found ({len(T_)} sections)')
     # wrist girth: the glove cuff should fill the sleeve opening, not float inside it
     ring = (np.abs(tt) < 0.015) & (armw > 0.5)
     girth = float(np.percentile(rr[ring], 92)) if ring.sum() > 10 else 0.16 * L
@@ -165,10 +222,15 @@ for side in ('Left', 'Right'):
     cut |= rm
     f_ = FIT.get(side) or {}
     fit = np.clip([float(f_.get(k, 0) or 0) for k in ('along', 'thumb', 'back')], -0.6, 0.6) * L
-    size = float(np.clip(float(f_.get('size', 1) or 1), 0.6, 1.5))
+    # v2.46 every size from 0.01 to 2 (Miguel: "all the way down to 1% and up to 200%")
+    size = float(np.clip(float(f_.get('size', 1) or 1), 0.01, 2.0))
     # v2.20 the cuff's own width (where it sits in the sleeve) and length (from the wrist back into the sleeve)
     # v2.34 the width goes down to 0.1 (Rebel Forge: a slim cuff inside the guard)
-    cuffw = float(np.clip(float(f_.get('cuffSize', 1) or 1), 0.1, 1.5)); cuffl = float(np.clip(float(f_.get('cuffLen', 1) or 1), 0.4, 1.6))
+    cuffw = float(np.clip(float(f_.get('cuffSize', 1) or 1), 0.01, 2.0)); cuffl = float(np.clip(float(f_.get('cuffLen', 1) or 1), 0.01, 2.0))
+    # v2.49 Rebels with the glove on the forearm line (ALIGN): the cuff stays inside the sleeve whatever its width (2.46), so a
+    # cuff slimmer than its own width only left a thin rod inside the sleeve, seen through a notch in it (#262's right
+    # bracer, its cuff at 10 % from the wrist-joint gloves): the cuff keeps at least its own width, held inside the wall
+    if ALIGN and cuffw < 1.0: print(f'handswap {side}: cuff width x{cuffw:.2f} -> x1.00 (the glove is on the forearm line)'); cuffw = 1.0
     thumb_ax = -y if side == 'Left' else y     # the left glove is mirrored: its thumb is on -y
     if f_: print(f'handswap {side} hand fit: along {fit[0]:+.3f} thumb {fit[1]:+.3f} back {fit[2]:+.3f} size x{size:.2f} cuff x{cuffw:.2f} cuff length x{cuffl:.2f}')
     plan[side] = dict(W=W + off[0] * y + off[1] * z + fit[0] * x + fit[1] * thumb_ax + fit[2] * z, x=x, y=y, z=z, L=L * size, girth=girth, bend=bend, col=col, ccol=ccol, prof=prof, mirror=(side == 'Left'), cuffw=cuffw, cuffl=cuffl,
@@ -200,6 +262,25 @@ if crumbs: bmesh.ops.delete(bm, geom=list(set(crumbs)), context='VERTS')
 print('handswap hand crumbs removed', len(set(crumbs)))
 # v2.6 close the openings the cut leaves at the end of the sleeve / arm guard: from outside, an open end showed the
 # dark inside of the shell around a bare wrist (#1555). The caps take the rim's material and texture.
+_cap_px = {}
+def _cap_pixels(mi):
+    # the base colour texture of a material as a float array (rows from the bottom, as Blender's UVs), or None
+    if mi in _cap_px: return _cap_px[mi]
+    arr = None
+    try:
+        m_ = me.materials[mi]
+        for n_ in m_.node_tree.nodes:
+            if n_.type == 'BSDF_PRINCIPLED':
+                ln_ = n_.inputs['Base Color'].links
+                if ln_ and ln_[0].from_node.type == 'TEX_IMAGE' and ln_[0].from_node.image is not None:
+                    im_ = ln_[0].from_node.image; w_, h_ = im_.size
+                    if w_ and h_:
+                        arr = np.empty(w_ * h_ * im_.channels, np.float32); im_.pixels.foreach_get(arr)
+                        arr = arr.reshape(h_, w_, im_.channels)[:, :, :3]
+                break
+    except Exception as e_:
+        print('handswap cap texture not read', e_); arr = None
+    _cap_px[mi] = arr; return arr
 uvL = bm.loops.layers.uv.active
 edges = []
 for e in bm.edges:
@@ -207,7 +288,9 @@ for e in bm.edges:
     c = np.array((Bw @ e.verts[0].co)[:])
     if any(np.linalg.norm(c - pl['W0']) < 0.9 * pl['L0'] for pl in plan.values()): edges.append(e)
 n0 = len(bm.faces)
-res = bmesh.ops.holes_fill(bm, edges=edges, sides=64) if edges else {'faces': []}
+# v2.49 ALIGN: the glove sits inside the guard, so an open end shows round it; a sleeve end of more than 64 edges stayed
+# open (#262's right bracer in the worker's run, its cut a little longer there than in a local run)
+res = bmesh.ops.holes_fill(bm, edges=edges, sides=256 if ALIGN else 64) if edges else {'faces': []}
 for f in res['faces']:
     nb = [l.link_loop_radial_next.face for l in f.loops if l.link_loop_radial_next.face is not f]
     if nb: f.material_index = max(set(x.material_index for x in nb), key=[x.material_index for x in nb].count); f.smooth = True
@@ -218,14 +301,26 @@ for f in res['faces']:
         # v2.35 Chumpz / Saints: the rim's UVs come from several texture islands, so across the cap the texture ran
         # through the atlas (orange / blue shards in the cuff once the wrist moved to the narrow forearm, Pengu): the
         # whole cap takes one rim point's UV (the one nearest the rim's middle UV), one colour of the rim
-        if SPECIES and len(f.loops) > 2:
+        # v2.47 Rebels with the glove on the forearm line (ALIGN) too: the glove sits inside the guard now, so the cap's
+        # ring between the glove and the guard is in sight (#898: red / blue shards from below in the flip kick)
+        if (SPECIES or ALIGN) and len(f.loops) > 2:
             uvs = np.array([l[uvL].uv[:] for l in f.loops]); k = int(np.argmin(np.linalg.norm(uvs - np.median(uvs, 0), axis=1)))
+            # v2.48 Rebels: the rim's middle UV can sit on another part of the texture (#262's right bracer: a lilac
+            # ring round the glove, from the front). The cap is the inside of the sleeve's end: it takes a dark colour of
+            # the rim itself (the rim point at the darkest tenth of the rim's colours), like the shade inside an opening
+            if ALIGN:
+                px = _cap_pixels(f.material_index)
+                if px is not None:
+                    hh_, ww_ = px.shape[:2]
+                    tx = px[np.clip((uvs[:, 1] % 1.0 * hh_).astype(int), 0, hh_ - 1), np.clip((uvs[:, 0] % 1.0 * ww_).astype(int), 0, ww_ - 1)]
+                    lum = tx[:, 0] * 0.2126 + tx[:, 1] * 0.7152 + tx[:, 2] * 0.0722
+                    k = int(np.argsort(lum)[int(0.1 * (len(lum) - 1))])
             for l in f.loops: l[uvL].uv = uvs[k]
 print('handswap sleeve-end caps', len(res['faces']), 'from boundary edges', len(edges))
 bm.to_mesh(me); bm.free(); me.update()
 # v2.21 NPCs: what is left of the arm at the wrist (sleeve / arm guard end) rides the forearm only. Its leftover hand
-# weights twisted it with the hand (~100 deg in talking): the rim pinched in and the cuff showed outside it.
-if NPCM:
+# weights twisted it with the hand (~100 deg in talking): the rim pinched in and the cuff showed outside it. v2.46 Rebels too.
+if CUFFB:
     moved = 0
     for side in ('Left', 'Right'):
         hg_ = {g.index for g in body.vertex_groups if g.name == P + side + 'Hand' or g.name.startswith(P + side + 'Hand') and g.name[len(P + side + 'Hand'):][:1].isupper()}
@@ -238,6 +333,23 @@ if NPCM:
         for vi, w in add.items(): fg_.add([vi], w, 'ADD')
         moved += len(add)
     print('handswap NPC: sleeve verts off the hand onto the forearm', moved)
+# v2.46 Rebels: no part of the glove inside the sleeve / arm guard stands outside its surface, in any move. The cuff
+# followed the guard's cross-section at the wrist (70 % of its points per angle), so where the guard dips in (quilting, a
+# plate's edge) it came through in patches; 2.45 hid them by giving the cuff the guard's colour (#898: up to 18 mm proud,
+# ~100 points, in every move). On the forearm's line a flap showed dark on #898's right guard, and the cuff turns with the
+# hand's twist inside a sleeve that does not. Inside the sleeve every glove point now keeps within a circle round the
+# glove's own axis 2.5 mm smaller than the nearest arm wall at its depth (36 rays a mm): round, so no twist brings it out.
+CUFF_IN = None
+if ALIGN:
+    from mathutils.bvhtree import BVHTree
+    B3 = Bw.to_3x3(); wv = [Bw @ v.co for v in me.vertices]; polys = []
+    for p_ in me.polygons:
+        c_ = np.array((Bw @ p_.center)[:]); n_ = np.array((B3 @ p_.normal)[:]); nn = float(np.linalg.norm(n_))
+        for pl in plan.values():
+            if np.linalg.norm(c_ - pl['W0']) < 0.16 and (nn < 1e-9 or abs(n_ @ pl['x']) / nn < 0.7):   # not the end caps
+                polys.append(list(p_.vertices)); break
+    if polys: CUFF_IN = BVHTree.FromPolygons(wv, polys)
+    print('handswap glove kept inside the sleeve: arm faces', len(polys))
 
 # ---- one glove per side ----
 gme, J = glove.build()
@@ -281,7 +393,7 @@ for side, pl in plan.items():
     # v2.21 NPCs: the hand turns about the middle of its own glove, not the generated wrist joint (up to 4 cm off it on
     # the Shogun: the glove and cuff swung round the joint when the hand twisted, ~100 deg in talking), and a cuff bone at
     # the same point under the forearm carries the cuff: it follows only the hand's twist (cufftwist.py), never its bend
-    if NPCM:
+    if CUFFB:   # v2.46 Rebels too
         hb_ = eb[P + side + 'Hand']; hb_.use_connect = False
         sh_ = Ai @ mu.Vector(pl['W'].tolist()) - hb_.head; hb_.head += sh_; hb_.tail += sh_
         cb_ = eb.get(P + side + 'ForeArmCuff') or eb.new(P + side + 'ForeArmCuff')   # along the sleeve (the glove's x), not the hand bone (9-13 deg off it)
@@ -309,9 +421,88 @@ for side, pl in plan.items():
     if pl['mirror']: bmesh.ops.reverse_faces(gb, faces=list(gb.faces))
     base = len(bm.verts)
     vmap = {}
-    s_ = pl['L'] / 0.95; tgt = 1.0 * pl['girth']
+    s_ = pl['L'] / 0.95; tgt = 1.0 * pl['girth']; n_in = 0
+    rim_ = float(pl['bend'] - (pl['W'] - pl['W0']) @ pl['x']); wall_c = {}; ring_c = {}
+    def ring(kb, pl=pl, ring_c=ring_c):
+        # the arm wall's distance from the glove's axis at this depth (1 mm steps) in 36 directions, None where none
+        if kb not in ring_c:
+            o = mu.Vector((pl['W'] + (kb / 1000.0) * pl['x']).tolist()); r = []
+            for j in range(36):
+                th_ = 2 * math.pi * j / 36; d3 = math.cos(th_) * pl['y'] + math.sin(th_) * pl['z']
+                h_ = CUFF_IN.ray_cast(o, mu.Vector(d3.tolist()), 0.12)
+                r.append(h_[3] if h_[0] is not None else None)
+            ring_c[kb] = r
+        return ring_c[kb]
+    def wall_at(t_, wall_c=wall_c):
+        # the nearest arm wall round the glove's axis at this depth (1 mm steps, 36 directions); None where the sleeve has
+        # ended on more than a third of the way round (past the rim)
+        kb = int(round(t_ * 1000))
+        if kb not in wall_c:
+            hits = [h for h in ring(kb) if h is not None]
+            wall_c[kb] = min(hits) if len(hits) >= 24 else None
+        return wall_c[kb]
+    # the wall just inside the sleeve's end: the cuff past the end stays this narrow (a loose / short sleeve ending before
+    # the wrist, #4's left bandage: the cuff stood out of it as a lip)
+    rimw = None
+    if CUFF_IN is not None:
+        for k_ in range(1, 9):
+            rimw = wall_at(rim_ - 0.001 * k_)
+            if rimw is not None: break
+    # v2.48 a ring with the wall a little under two thirds of the way round between full rings (#262's right bracer: a
+    # notch at 3 mm, full rings either side, in the worker's run only; 23 directions of 36): the glove stood out at full
+    # width in that one ring, a spike in the notch with a ragged lip below. Such a ring keeps the glove within the nearer
+    # full wall either side (or a nearer wall it still meets)
+    hole = {}
+    if CUFF_IN is not None:
+        kr_ = int(round((rim_ + 0.004) * 1000)); full_ = [q for q in range(kr_ - 60, kr_) if wall_at(q / 1000.0) is not None]
+        for q in range(full_[0] + 1, full_[-1]) if full_ else ():
+            if wall_at(q / 1000.0) is None:
+                # v2.49 the wall it has (the nearest of its own hits); only a ring with almost none takes the full ring before
+                # it (toward the elbow). 2.48 took the tighter of the full rings either side, and the ring past the gap can be a
+                # stub of the sculpted wrist inside the end (#262's right bracer: 17.6 mm against the bracer's 24): the glove
+                # pinched there in a narrow neck
+                own_ = [h for h in ring(q) if h is not None]; lo_ = max(z for z in full_ if z < q)
+                hole[q] = min(own_) if len(own_) >= 4 else wall_at(lo_ / 1000.0)
+        if hole: print(f'handswap {side}: wall gaps between full rings at {sorted(hole)} mm (rim {rim_ * 1000:.1f})')
+    # v2.48 and when such a gap is at the sleeve's end, the end is ragged (teeth): from that first ring to the last tooth
+    # the glove keeps within the nearest wall it meets (it was free under the teeth past the gap), stepping down no
+    # steeper than 45 deg, then takes its own width back past the last tooth: at once when that is a small step (up to
+    # 5 mm, hidden by the sleeve's end as at a clean rim), else over 10 mm (#262: 14 -> 33 mm), so no shelf shows
+    rag = None
+    kr0_ = int(round(rim_ * 1000))
+    if CUFF_IN is not None and any(kr0_ - 12 <= q <= kr0_ + 4 for q in hole):
+        full = lambda k: sum(h is not None for h in ring(k)) >= 24
+        k = kr0_ - 12
+        while k > kr0_ - 30 and not full(k): k -= 1
+        if full(k):
+            while k < kr0_ + 15 and full(k + 1): k += 1
+            ka = k + 1; ref = ring(k); hs = [h for h in ref if h is not None]; A0 = min(hs); far = max(hs)
+            limj = [(h if h is not None else far) * 1.5 + 0.005 for h in ref]   # the same sleeve, not a cape or a hip
+            Araw = {}; kb_ = k; gap = 0; q = ka
+            while q <= kr0_ + 15:
+                # v2.49 a tooth is the sleeve's own end: hits well inside the last full ring's wall are something inside the
+                # opening (a stub of the sculpted wrist, #262), not a tooth, and narrowed the glove to it (a pinched neck)
+                cons = [h for j, h in enumerate(ring(q)) if h is not None and A0 - 0.002 <= h <= limj[j]]
+                if len(cons) >= 4: kb_ = q; gap = 0; Araw[q] = min(A0, min(cons))
+                else:
+                    gap += 1
+                    if gap >= 2: break
+                q += 1
+            if kb_ - ka >= 1:
+                A = {z: wall_at(z / 1000.0) for z in range(k - 25, ka)}
+                for z in range(ka, kb_ + 1):
+                    vs = [Araw[y] for y in (z - 1, z, z + 1) if y in Araw]
+                    A[z] = min(vs) if vs else A0
+                As = {}
+                for z in A:
+                    As[z] = None if A[z] is None else min(A[y] + abs(z - y) / 1000.0 for y in A if A[y] is not None)
+                r0_ = 0.158 * s_; lb_ = As[kb_] - 0.0025
+                gb_ = (lb_ + 0.005) / r0_ if r0_ - lb_ > 0.005 else None
+                rag = dict(ka=ka, kb=kb_, A=As, gb=gb_)
+                print(f'handswap {side}: ragged sleeve end {ka}..{kb_} mm (rim {rim_ * 1000:.1f}): glove within {lb_ * 1000:.1f} mm at the last tooth' + (f', grows back from {gb_:.2f} of its width' if gb_ else ''))
+    tw = {}
     for v in gb.verts:
-        p = np.array(v.co[:], float)
+        p = np.array(v.co[:], float); cuffpt = p[0] < 0
         if p[0] < 0:   # the cuff: round, and as wide as the Rebel's own wrist, so no gap shows when the wrist bends
             rad = np.linalg.norm(p[1:]) * s_
             k = float(np.clip(-p[0] / 0.07, 0, 1))
@@ -320,10 +511,46 @@ for side, pl in plan.items():
             tg = 0.97 * pl['prof'][b_] * pl['cuffw']
             if rad > 1e-6: p[1:] *= (1 - k) + k * (tg / rad)
             p[0] *= pl['cuffl']
-        nvv = bm.verts.new(Bi @ mu.Vector(pl['world'](p).tolist())); vmap[v.index] = nvv
+        wp = pl['world'](p)
+        if ALIGN: tw[v.index] = float((wp - pl['W']) @ pl['x'])
+        if CUFF_IN is not None and rag is not None:
+            # v2.48 the ragged end (above): within the wall through the teeth, then the glove's own width back
+            t_ = float((wp - pl['W']) @ pl['x']); kq = int(round(t_ * 1000)); tb = rag['kb'] / 1000.0
+            ca = pl['W'] + t_ * pl['x']; d_ = wp - ca; r_ = float(np.linalg.norm(d_))
+            if kq <= rag['kb']:
+                rt = rag['A'][kq] if kq in rag['A'] else wall_at(t_)
+                if rt is None and cuffpt: rt = rimw
+                if rt is not None:
+                    lim = rt - 0.0025
+                    if r_ > lim and r_ > 1e-6: wp = ca + d_ / r_ * max(0.35 * r_, lim); n_in += 1
+            elif rag['gb'] is not None and t_ < tb + 0.010:
+                # the glove's own cross-section, scaled from its width at the last tooth back to its own (smoothstep), so
+                # it neither steps out under a tooth nor squeezes the palm
+                u_ = (t_ - tb) / 0.010; u_ = u_ * u_ * (3 - 2 * u_); wp = ca + d_ * (rag['gb'] + (1 - rag['gb']) * u_); n_in += 1
+            elif cuffpt and rimw is not None:
+                lim = rimw - 0.0025
+                if r_ > lim and r_ > 1e-6: wp = ca + d_ / r_ * max(0.35 * r_, lim); n_in += 1
+        elif CUFF_IN is not None:
+            # round about the glove's own axis (the cuff bone turns about it with the hand's twist) and no wider than the
+            # nearest wall at its depth, so no twist brings any of it through the sleeve
+            t_ = float((wp - pl['W']) @ pl['x'])
+            if t_ < rim_ + 0.004 or (cuffpt and rimw is not None):
+                rt = (hole.get(int(round(t_ * 1000))) or wall_at(t_)) if t_ < rim_ + 0.004 else rimw
+                # where the sleeve's ragged end leaves no wall round more than a third of the way (the last mm or so before
+                # and after the end), the cuff keeps the wall just inside the end: #4's left bandage left a row of cuff
+                # points at full width there, a thin ring 1-6 mm proud of the bandage
+                if rt is None and cuffpt: rt = rimw
+                if rt is not None:
+                    ca = pl['W'] + t_ * pl['x']; d_ = wp - ca; r_ = float(np.linalg.norm(d_)); lim = rt - 0.0025
+                    if r_ > lim and r_ > 1e-6: wp = ca + d_ / r_ * max(0.35 * r_, lim); n_in += 1
+        nvv = bm.verts.new(Bi @ mu.Vector(wp.tolist())); vmap[v.index] = nvv
+    if CUFF_IN is not None: print(f'handswap {side}: glove points pulled inside the sleeve {n_in}')
     bm.verts.index_update()
     for f in gb.faces:
-        try: nf = bm.faces.new([vmap[v.index] for v in f.verts]); nf.material_index = cmi if np.mean([G[v.index, 0] for v in f.verts]) < -0.012 else gmi; nf.smooth = True
+        # the cuff's colour (the sleeve's) only inside the sleeve: where the sleeve ends before the cuff's seam (#4's left
+        # bandage, 9 mm short of the wrist) the glove's own colour starts at the sleeve's end, not a pale ring past it
+        cf = np.mean([G[v.index, 0] for v in f.verts]) < -0.012 and (not ALIGN or np.mean([tw[v.index] for v in f.verts]) < rim_ - 0.002)
+        try: nf = bm.faces.new([vmap[v.index] for v in f.verts]); nf.material_index = cmi if cf else gmi; nf.smooth = True
         except ValueError: pass
     gb.free()
     gid = {}
@@ -331,15 +558,20 @@ for side, pl in plan.items():
         n = P + side + ('Hand' if k == 'Hand' else 'Hand' + k)
         g = body.vertex_groups.get(n) or body.vertex_groups.new(name=n); gid[k] = g.index
     fore = (body.vertex_groups.get(P + side + 'ForeArm') or body.vertex_groups.new(name=P + side + 'ForeArm')).index
-    cuffg = (body.vertex_groups.get(P + side + 'ForeArmCuff') or body.vertex_groups.new(name=P + side + 'ForeArmCuff')).index if NPCM else None
+    cuffg = (body.vertex_groups.get(P + side + 'ForeArmCuff') or body.vertex_groups.new(name=P + side + 'ForeArmCuff')).index if CUFFB else None
+    # v2.46 Rebels: the blend into the hand starts 2 mm before the sleeve's end (it started 2 mm behind the wrist joint,
+    # 6-7 mm inside #898's guards, so that much of the glove swung out through the guard as the wrist bent), at most 7 mm
+    # further out than before (a glove moved up into the sleeve keeps bending at its wrist, not mid-palm)
+    g0 = -0.01
+    if ALIGN: g0 = float(np.clip((pl['bend'] - (pl['W'] - pl['W0']) @ pl['x']) / s_ - 0.01, -0.01, 0.02))
     for i, v in vmap.items():
         for k, w in GW.items():
             if w[i] > 0.01: v[dl][gid[k]] = float(w[i])
         gx = G[i, 0]
-        if NPCM:
+        if CUFFB:
             # v2.21 the cuff rides its bone alone (no hand, no thumb share: it moved up to 10 cm against the sleeve in
             # talking); the glove's wrist blends from it into the hand over the first ~1.5 cm
-            tc = float(np.clip((gx + 0.01) / 0.07, 0, 1)); c = 1 - tc * tc * (3 - 2 * tc)
+            tc = float(np.clip((gx - g0) / 0.07, 0, 1)); c = 1 - tc * tc * (3 - 2 * tc)
             if c > 0:
                 d_ = v[dl]
                 if gx < 0:
@@ -516,7 +748,7 @@ for side, R0 in HAND_FIX.items():
                 fc.update()
             nk += 1
     print(f'handswap {side}: hand keys kept on the turned bone in {nk} clips (K {math.degrees(K.angle):.1f} deg)')
-if NPCM:
+if CUFFB:
     import cufftwist   # v2.21 the cuff bones' twist keys (baked again after the NPC arm steps)
     print('handswap cuff twist keys', cufftwist.bake(arm))
 bpy.ops.wm.save_as_mainfile(filepath=dst)

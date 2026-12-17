@@ -1,7 +1,7 @@
 import { requireForgeStep } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { forgeImageEdit, fetchImageAsDataUrl } from './_forge-image.mjs';
-import { buildRigFriendlyRules } from './_forge-rig-rules.mjs';
+import { buildRigFriendlyRules, viewMatchLines } from './_forge-rig-rules.mjs';
 
 // Back view of a Forge production reference, for Meshy multi-image-to-3D.
 // A single front image makes Meshy guess the back, which puts faces, eye patches and visors on the back of the head.
@@ -31,6 +31,8 @@ The back of the body:
 - Keep anything worn on the back (quiver, scabbard strap, cape) only if Image 1 clearly implies it. No weapons in the hands.
 - Colony: ${colony}.
 
+${viewMatchLines(generationInput, { view: 'back' }).join('\n')}
+
 ${buildRigFriendlyRules(generationInput, { view: 'back' })}
 
 Output: one single full-body back view. Not a collage, not a turnaround sheet, no text, no extra characters, no cropped limbs.
@@ -59,6 +61,8 @@ The back of the body:
 - Continue the outfit logically: the back of the shirt, jacket or ${human ? 'hoodie' : 'fur'}, the knot or back of any bandana or scarf, straps crossing the back, the back pockets, the backs of the legs and the heels of the shoes.
 - Printed text and logos that are on the front are NOT repeated on the back.
 - No weapons, nothing in the hands.
+
+${viewMatchLines(generationInput, { view: 'back' }).join('\n')}
 
 ${buildRigFriendlyRules(generationInput, { view: 'back' })}
 

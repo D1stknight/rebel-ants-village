@@ -1,5 +1,6 @@
 import { isAdminRequest } from './_admin-auth.mjs';
-const MESHY_TASK_URL_BASE = 'https://api.meshy.ai/openapi/v1/image-to-3d';
+import { meshyGetTask } from './_meshy.mjs';
+// Meshy v2 reads every task at GET /v2/tasks/{id}, the ones made on v1 too (api/_meshy.mjs)
 
 function getRedisConfig() {
   return {
@@ -90,7 +91,7 @@ function normalizeMeshyStatus(status) {
     return 'completed';
   }
 
-  if (normalized === 'FAILED' || normalized === 'ERROR') {
+  if (normalized === 'FAILED' || normalized === 'ERROR' || normalized === 'CANCELED' || normalized === 'CANCELLED' || normalized === 'EXPIRED') {
     return 'failed';
   }
 
@@ -178,23 +179,12 @@ export default async function handler(req, res) {
       });
     }
 
-    // multi-image builds live under a different Meshy endpoint
-    const taskBase = buildRecord?.engine?.endpoint === 'multi-image-to-3d'
-      ? 'https://api.meshy.ai/openapi/v1/multi-image-to-3d'
-      : MESHY_TASK_URL_BASE;
-    const meshyResponse = await fetch(`${taskBase}/${encodeURIComponent(meshyTaskId)}`, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        Accept: 'application/json'
-      }
-    });
+    const got = await meshyGetTask(meshyTaskId, apiKey);
+    const meshyData = got.data;
 
-    const meshyData = await meshyResponse.json();
-
-    if (!meshyResponse.ok) {
-      console.error('Meshy status error:', meshyData);
-      throw new Error(meshyData?.message || meshyData?.error || `Rebel Forge sculpt check failed (status ${meshyResponse.status})`);
+    if (!got.ok) {
+      console.error('Meshy status error:', got.status, meshyData);
+      throw new Error(`Rebel Forge sculpt check failed: ${got.error}`);
     }
 
     const updatedBuildRecord = await updateBuildRecordWithMeshyStatus({

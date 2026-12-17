@@ -703,6 +703,20 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 #rebelPointsPop em{font-style:normal;font-size:11px;color:rgba(255,255,255,.75);letter-spacing:1px}
 .journal-row{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);border-radius:6px;padding:10px;color:rgba(255,255,255,.74);font-size:12px;line-height:1.35}
 .journal-row.locked{opacity:.52}
+.hub-journey{border-color:rgba(232,197,106,.34);background:linear-gradient(135deg,rgba(232,197,106,.07),rgba(255,255,255,.02))}
+.hub-journey strong{color:#e8c56a}
+.hub-journey .hj-sub{display:block;margin-top:12px}
+.hub-journey > span{display:block;margin-top:3px;font-size:11px;color:rgba(255,255,255,.6);line-height:1.4}
+.hj-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.hj-finds{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 10px}
+.hj-list li{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.35;color:rgba(255,255,255,.8);min-width:0}
+.hj-list li > span:last-child{min-width:0}
+.hj-list li.ok{color:rgba(255,255,255,.55)}
+.hj-list li.now{color:#fff}
+.hj-list li em{font-style:normal;font-size:9px;letter-spacing:1.2px;text-transform:uppercase;color:#e8c56a;border:1px solid rgba(232,197,106,.5);border-radius:3px;padding:0 4px;margin-left:4px}
+.hj-list small{font-size:11px;color:rgba(255,255,255,.5)}
+.hj-tick{flex:0 0 16px;height:16px;border-radius:50%;border:1px solid rgba(232,197,106,.45);display:grid;place-items:center;font-size:10px;line-height:1;color:#0c0f14;margin-top:1px}
+.hj-tick.on{background:#e8c56a;border-color:#e8c56a}
 .story-over{border-color:rgba(232,197,106,.34);background:rgba(232,197,106,.05)}
 .story-over strong{color:#e8c56a}
 .story-over p{margin:6px 0 0;font-size:12px;color:rgba(255,255,255,.76);line-height:1.45}
@@ -1973,6 +1987,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/golden-ticket.js"></script>
 <script src="assets/village-stage.js"></script>
 <script src="assets/village-anthony.js"></script>
+<script src="assets/village-opening.js"></script>
 <script type="module">
 // The story save (Oct 25; assets/story-save.js, api/story-save.mjs): signed in, the story kept under the player's Rebel
 // Economy account joins this browser's before the game reads it, so another device starts where they left off and nothing
@@ -2278,6 +2293,18 @@ const QUEST_DEFINITIONS = {
 	      { id:'complete', objective:'Completed: You learned how to talk to NPCs.' }
 	    ]
 	  },
+  // Dec 16: the Hub Journey's second step (the opening scene's red dust): the memory the roots pushed up, by the great tree
+  // (assets/village-opening.js draws it while this step lasts; walking up to it picks it up)
+  'hub-red-dust': {
+    questId:'hub-red-dust',
+    title:'Red Dust at the Roots',
+    targetType:'Collectible',
+    targetLabel:'Root Memory',
+    steps:[
+      { id:'find-memory', objective:'Follow the red dust to the roots of the great cherry tree and pick up what it pushed up.', objectiveType:'collectCollectible', targetObjectId:'hub-red-dust-memory', villageId:'hub', wired:true, targetType:'Collectible', targetLabel:'Root Memory' },
+      { id:'complete', objective:'Completed: The roots gave up a memory of the old tunnels.' }
+    ]
+  },
 	  'hub-walk-village': {
 	    questId:'hub-walk-village',
 	    title:'Walk The Village',
@@ -2406,7 +2433,7 @@ const QUEST_DEFINITIONS = {
 	    targetType:'Link/Hotspot',
 	    targetLabel:'The Warning (Book 1)',
 	    steps:[
-	      { id:'read-book', objective:'In the Rebel Library, read the book: THE WARNING.', objectiveType:'interactInteriorLink', targetType:'Link/Hotspot', targetLabel:'The Warning' },
+	      { id:'read-book', objective:'In the Rebel Library, walk up to the book on its stand and press O to open The Warning.', objectiveType:'interactInteriorLink', targetInteriorId:'rebel_library', villageId:'hub', wired:true, targetType:'Link/Hotspot', targetLabel:'The Warning' },
       { id:'complete', objective:'Completed: You read the first pages of The Warning.' }
     ]
   },
@@ -2422,7 +2449,7 @@ const QUEST_DEFINITIONS = {
     questId:'hub-through-gate',
     title:'Through The Gate',
     steps:[
-      { id:'use-portal', objective:'Use a village portal or gate.' },
+      { id:'use-portal', objective:'Walk through the village gate to another village.', objectiveType:'usePortal', villageId:'hub', wired:true },
       { id:'complete', objective:'Completed: You opened a path beyond the Hub.' }
     ]
   },
@@ -2430,7 +2457,7 @@ const QUEST_DEFINITIONS = {
     questId:'hub-world-larger',
     title:'The World Is Larger',
     steps:[
-      { id:'visit-village-return', objective:'Visit another village, then return to the Hub.' },
+      { id:'visit-village-return', objective:'Look around another village, then come back to the Hub through its gate.', objectiveType:'visitVillage', villageId:'hub', wired:true },
       { id:'complete', objective:'Completed: You completed the village travel loop.' }
     ]
   },
@@ -4556,6 +4583,19 @@ const MoonTaleSounds = (() => {
     // (three dark beating chords, each broken by a crack and lifted into a bright one, a last thunderclap, the major chord)
     stonewake: { fx:t0 => { noise(t0, 1.1, .3, 'lowpass', 220); swell(46, 64, t0, 1.8, .26); for (let k = 0; k < 14; k++) noise(t0 + .45 + Math.random() * 1.1, .03, .1 + Math.random() * .14, 'highpass', 3000 + Math.random() * 2500); note(N.G4, t0 + .9, 2.2, .13); note(N.D5, t0 + 1.06, 2.2, .1); } },
     thunderclap: { fx:t0 => thunder(t0) },
+    // the Hub's opening (assets/village-opening.js): the ground shakes (a deep rumble, a sub swell, stones knocking, pebbles
+    // skittering), birds burst from the tree (wings, alarm chirps), the red dust hisses up, a small aftershock, then two
+    // low notes as it settles
+    tremor: { fx:t0 => {
+      noise(t0 + .15, 3.4, .5, 'lowpass', 95); swell(34, 46, t0 + .1, 3.4, .32, 'sine'); rumble(t0 + .3, 1.3);
+      for (let k = 0; k < 10; k++) noise(t0 + .4 + Math.random() * 2.2, .07, .12 + Math.random() * .1, 'lowpass', 500 + Math.random() * 400);
+      for (let k = 0; k < 26; k++) noise(t0 + .5 + Math.random() * 2.4, .02 + Math.random() * .03, .04 + Math.random() * .07, 'highpass', 2800 + Math.random() * 2400);
+      for (let k = 0; k < 16; k++) noise(t0 + .5 + Math.random() * .9, .05, .1, 'bandpass', 1500 + Math.random() * 600, 1.2);
+      for (let k = 0; k < 9; k++) { const t = t0 + .55 + Math.random() * 1.3, f = 2300 + Math.random() * 1500; glide(f, f * 1.35, t, .09, .05); glide(f * 1.2, f * .9, t + .1, .08, .04); }
+      wind(t0 + 1.1, 4.6, .06, 700, 1100, 2);
+      noise(t0 + 5.25, 1.2, .2, 'lowpass', 110);
+      note(N.A3, t0 + 3.4, 3.6, .1); note(N.E4, t0 + 3.9, 3.2, .08);
+    } },
     stormrise: { fx:t0 => { wind(t0, 10, .2, 360, 880); wind(t0 + 1.6, 8.4, .12, 620, 1350, 8); noise(t0, 10, .07, 'lowpass', 90); rumble(t0 + 2.2, .7); rumble(t0 + 5.4, 1); thunder(t0 + 8.6, .8); swell(110, 165, t0, 9.5, .05); } },
     heartbeat: { fx:t0 => { let t = t0 + .3, gap = 1; while (t < t0 + 11.6) { tone(54, t, .24, .5, [[1, 1, 1], [2, .3, .5]]); noise(t, .1, .2, 'lowpass', 160); tone(47, t + .22 * gap, .2, .36, [[1, 1, 1]]); t += gap; gap = Math.max(.48, gap * .92); }
       swell(55, 110, t0, 12, .07); for (let k = 0; k < 44; k++) { const u = Math.sqrt(Math.random()); noise(t0 + u * 11.6, .03, .05 + .14 * u, 'highpass', 3200 + Math.random() * 2000); } } },
@@ -4847,7 +4887,7 @@ const DEFAULT_BADGE_DEFINITIONS = [
 const COLLECTIBLE_TOTAL = 97;
 // What the badges count (rooms, villagers, each village's chests, the relic / scroll / root memory sets, the place
 // riddles): written by node tools/gen-badge-world.mjs from the layouts. Run it after adding or removing any of them.
-const BADGE_WORLD = {"points":32795,"rooms":63,"sealed":["hub_ancient_tunnels","ronin_old_door","yamabushi_descent_path"],"npcs":83,"chests":{"hub":["ashigaru-chest-1779579829051-47531","hub-chest-legend-1","hub-chest-wood-2","hub-chest-wood-3","hub-chest-iron-1","hub-chest-iron-2","hub-chest-iron-3","hub-chest-gold-1","hub-chest-gold-2","hub-chest-silver-1"],"ashigaru":["ashi-chest-treasure-1","ashi-chest-wood-1","ashi-chest-iron-1","ashi-chest-iron-2","ashi-chest-gold-1","ashi-chest-silver-1"],"buke":["buke-chest-treasure-1","buke-chest-silver-1","buke-chest-gold-1","buke-chest-iron-1","buke-chest-iron-2","buke-chest-wood-1"],"bushi":["bushi-chest-treasure-1","bushi-chest-silver-1","bushi-chest-gold-1","bushi-chest-iron-1","bushi-chest-iron-2","bushi-chest-wood-1"],"chumpz":["chz-chest-treasure-1","chz-chest-silver-1","chz-chest-gold-1","chz-chest-gold-2","chz-chest-wood-1","chz-chest-wood-2","chz-chest-wood-3","chz-chest-wood-4"],"cute-creepy":["cc-chest-treasure-1","cc-chest-silver-1","cc-chest-gold-1","cc-chest-gold-2","cc-chest-wood-1","cc-chest-wood-2","cc-chest-wood-3","cc-chest-wood-4"],"kenshi":["kenshi-chest-treasure-1","kenshi-chest-silver-1","kenshi-chest-gold-1","kenshi-chest-iron-1","kenshi-chest-iron-2","kenshi-chest-wood-1"],"ronin":["ronin-chest-legend-1","ronin-chest-silver-1","ronin-chest-gold-1","ronin-chest-iron-1","ronin-chest-iron-2","ronin-chest-wood-1"],"saints-la":["sl-chest-treasure-1","sl-chest-silver-1","sl-chest-gold-1","sl-chest-gold-2","sl-chest-gold-3","sl-chest-wood-1","sl-chest-wood-2","sl-chest-wood-3"],"samurai":["sam-chest-treasure-1","sam-chest-silver-1","sam-chest-gold-1","sam-chest-iron-1","sam-chest-iron-2","sam-chest-wood-1"],"shogun":["sho-chest-legend-1","sho-chest-silver-1","sho-chest-iron-3","sho-chest-gold-1","sho-chest-iron-1","sho-chest-iron-2","sho-chest-wood-1"],"sohei":["sohei-chest-treasure-1","sohei-chest-silver-1","sohei-chest-gold-1","sohei-chest-iron-1","sohei-chest-iron-2","sohei-chest-wood-1"],"warrior":["war-chest-iron-3","war-chest-gold-1","war-chest-iron-1","war-chest-iron-2","war-chest-wood-1","war-chest-treasure-1","war-chest-silver-1"],"wokou":["wok-chest-legend-1","wok-chest-silver-1","wok-chest-gold-1","wok-chest-iron-1","wok-chest-iron-2","wok-chest-wood-1"],"yamabushi":["yam-chest-legend-1","yam-chest-silver-1","yam-chest-gold-1","yam-chest-iron-1","yam-chest-iron-2","yam-chest-wood-1"]},"treasure":["ashi-chest-treasure-1","buke-chest-treasure-1","bushi-chest-treasure-1","chz-chest-treasure-1","cc-chest-treasure-1","kenshi-chest-treasure-1","sl-chest-treasure-1","sam-chest-treasure-1","sohei-chest-treasure-1","war-chest-treasure-1"],"legend":["hub-chest-legend-1","ronin-chest-legend-1","sho-chest-legend-1","wok-chest-legend-1","yam-chest-legend-1"],"relics":["hub:ancient-relic-fragment-hub-1","hub:ancient-relic-fragment-hub-2","hub:ancient-relic-fragment-hub-3","hub:ancient-relic-fragment-hub-4","ashigaru:ancient-relic-fragment-ashigaru","ashigaru:ancient-relic-fragment-ashigaru-2","ashigaru:ancient-relic-fragment-ashigaru-3","buke:ancient-relic-fragment-buke","buke:ancient-relic-fragment-buke-2","bushi:ancient-relic-fragment-bushi-1","bushi:ancient-relic-fragment-bushi-2","kenshi:ancient-relic-fragment-kenshi","kenshi:ancient-relic-fragment-kenshi-2","kenshi:ancient-relic-fragment-kenshi-3","kenshi:ancient-relic-fragment-kenshi-4","ronin:ancient-relic-fragment-ronin-1","ronin:ancient-relic-fragment-ronin-2","ronin:ancient-relic-fragment-ronin-3","samurai:ancient-relic-fragment-samurai-1","samurai:ancient-relic-fragment-samurai-2","samurai:ancient-relic-fragment-samurai-3","shogun:ancient-relic-fragment-shogun","shogun:ancient-relic-fragment-shogun-2","shogun:ancient-relic-fragment-shogun-3","warrior:ancient-relic-fragment-warrior","warrior:ancient-relic-fragment-warrior-2","warrior:ancient-relic-fragment-warrior-3","warrior:ancient-relic-fragment-warrior-4","warrior:ancient-relic-fragment-warrior-5","wokou:ancient-relic-fragment-wokou-1","wokou:ancient-relic-fragment-wokou-2","yamabushi:ancient-relic-fragment-yamabushi-1","yamabushi:ancient-relic-fragment-yamabushi-2"],"scrolls":["hub:hub-lost-scroll-1","hub:hub-lost-scroll-2","hub:hub-lost-scroll-3","buke:buke-survey-mark-1","buke:buke-survey-mark-2","buke:buke-survey-mark-3","buke:buke-blueprint-case","buke:buke-brace-plan-workshop","buke:buke-brace-plan-gate","buke:buke-brace-plan-hall","bushi:bushi-scout-tag","bushi:bushi-brace-material-rope","samurai:sam-etiquette-scroll-1","samurai:sam-etiquette-scroll-2","samurai:sam-etiquette-scroll-3","shogun:sho-seal-ribbon-pond","shogun:sho-seal-ribbon-shrine","shogun:sho-seal-ribbon-store","sohei:sohei-bell-note-1","sohei:sohei-bell-note-2","sohei:sohei-bell-note-3","wokou:wok-supply-ledger-quay","wokou:wok-supply-ledger-shed","wokou:wok-supply-ledger-market","yamabushi:yam-old-root-map"],"roots":["hub:hub-forest-memory-1","hub:hub-forest-memory-2","hub:hub-forest-memory-3","bushi:bushi-brace-material-timber","sohei:sohei-balance-token-bell","sohei:sohei-balance-token-pond","sohei:sohei-balance-token-stone","wokou:wok-hollow-jar","yamabushi:yam-root-herb-1","yamabushi:yam-root-herb-2","yamabushi:yam-root-herb-3"],"riddles":["grand-wanderers-map","ashi-sprout-riddle","cc-grave-riddle-1","cc-grave-riddle-2","cc-grave-riddle-3","sam-ancestor-lanterns","sho-herald-riddles","yam-seer-riddle"]};
+const BADGE_WORLD = {"points":32795,"rooms":64,"sealed":["hub_ancient_tunnels","ronin_old_door","yamabushi_descent_path"],"npcs":83,"chests":{"hub":["ashigaru-chest-1779579829051-47531","hub-chest-legend-1","hub-chest-wood-2","hub-chest-wood-3","hub-chest-iron-1","hub-chest-iron-2","hub-chest-iron-3","hub-chest-gold-1","hub-chest-gold-2","hub-chest-silver-1"],"ashigaru":["ashi-chest-treasure-1","ashi-chest-wood-1","ashi-chest-iron-1","ashi-chest-iron-2","ashi-chest-gold-1","ashi-chest-silver-1"],"buke":["buke-chest-treasure-1","buke-chest-silver-1","buke-chest-gold-1","buke-chest-iron-1","buke-chest-iron-2","buke-chest-wood-1"],"bushi":["bushi-chest-treasure-1","bushi-chest-silver-1","bushi-chest-gold-1","bushi-chest-iron-1","bushi-chest-iron-2","bushi-chest-wood-1"],"chumpz":["chz-chest-treasure-1","chz-chest-silver-1","chz-chest-gold-1","chz-chest-gold-2","chz-chest-wood-1","chz-chest-wood-2","chz-chest-wood-3","chz-chest-wood-4"],"cute-creepy":["cc-chest-treasure-1","cc-chest-silver-1","cc-chest-gold-1","cc-chest-gold-2","cc-chest-wood-1","cc-chest-wood-2","cc-chest-wood-3","cc-chest-wood-4"],"kenshi":["kenshi-chest-treasure-1","kenshi-chest-silver-1","kenshi-chest-gold-1","kenshi-chest-iron-1","kenshi-chest-iron-2","kenshi-chest-wood-1"],"ronin":["ronin-chest-legend-1","ronin-chest-silver-1","ronin-chest-gold-1","ronin-chest-iron-1","ronin-chest-iron-2","ronin-chest-wood-1"],"saints-la":["sl-chest-treasure-1","sl-chest-silver-1","sl-chest-gold-1","sl-chest-gold-2","sl-chest-gold-3","sl-chest-wood-1","sl-chest-wood-2","sl-chest-wood-3"],"samurai":["sam-chest-treasure-1","sam-chest-silver-1","sam-chest-gold-1","sam-chest-iron-1","sam-chest-iron-2","sam-chest-wood-1"],"shogun":["sho-chest-legend-1","sho-chest-silver-1","sho-chest-iron-3","sho-chest-gold-1","sho-chest-iron-1","sho-chest-iron-2","sho-chest-wood-1"],"sohei":["sohei-chest-treasure-1","sohei-chest-silver-1","sohei-chest-gold-1","sohei-chest-iron-1","sohei-chest-iron-2","sohei-chest-wood-1"],"warrior":["war-chest-iron-3","war-chest-gold-1","war-chest-iron-1","war-chest-iron-2","war-chest-wood-1","war-chest-treasure-1","war-chest-silver-1"],"wokou":["wok-chest-legend-1","wok-chest-silver-1","wok-chest-gold-1","wok-chest-iron-1","wok-chest-iron-2","wok-chest-wood-1"],"yamabushi":["yam-chest-legend-1","yam-chest-silver-1","yam-chest-gold-1","yam-chest-iron-1","yam-chest-iron-2","yam-chest-wood-1"]},"treasure":["ashi-chest-treasure-1","buke-chest-treasure-1","bushi-chest-treasure-1","chz-chest-treasure-1","cc-chest-treasure-1","kenshi-chest-treasure-1","sl-chest-treasure-1","sam-chest-treasure-1","sohei-chest-treasure-1","war-chest-treasure-1"],"legend":["hub-chest-legend-1","ronin-chest-legend-1","sho-chest-legend-1","wok-chest-legend-1","yam-chest-legend-1"],"relics":["hub:ancient-relic-fragment-hub-1","hub:ancient-relic-fragment-hub-2","hub:ancient-relic-fragment-hub-3","hub:ancient-relic-fragment-hub-4","ashigaru:ancient-relic-fragment-ashigaru","ashigaru:ancient-relic-fragment-ashigaru-2","ashigaru:ancient-relic-fragment-ashigaru-3","buke:ancient-relic-fragment-buke","buke:ancient-relic-fragment-buke-2","bushi:ancient-relic-fragment-bushi-1","bushi:ancient-relic-fragment-bushi-2","kenshi:ancient-relic-fragment-kenshi","kenshi:ancient-relic-fragment-kenshi-2","kenshi:ancient-relic-fragment-kenshi-3","kenshi:ancient-relic-fragment-kenshi-4","ronin:ancient-relic-fragment-ronin-1","ronin:ancient-relic-fragment-ronin-2","ronin:ancient-relic-fragment-ronin-3","samurai:ancient-relic-fragment-samurai-1","samurai:ancient-relic-fragment-samurai-2","samurai:ancient-relic-fragment-samurai-3","shogun:ancient-relic-fragment-shogun","shogun:ancient-relic-fragment-shogun-2","shogun:ancient-relic-fragment-shogun-3","warrior:ancient-relic-fragment-warrior","warrior:ancient-relic-fragment-warrior-2","warrior:ancient-relic-fragment-warrior-3","warrior:ancient-relic-fragment-warrior-4","warrior:ancient-relic-fragment-warrior-5","wokou:ancient-relic-fragment-wokou-1","wokou:ancient-relic-fragment-wokou-2","yamabushi:ancient-relic-fragment-yamabushi-1","yamabushi:ancient-relic-fragment-yamabushi-2"],"scrolls":["hub:hub-lost-scroll-1","hub:hub-lost-scroll-2","hub:hub-lost-scroll-3","buke:buke-survey-mark-1","buke:buke-survey-mark-2","buke:buke-survey-mark-3","buke:buke-blueprint-case","buke:buke-brace-plan-workshop","buke:buke-brace-plan-gate","buke:buke-brace-plan-hall","bushi:bushi-scout-tag","bushi:bushi-brace-material-rope","samurai:sam-etiquette-scroll-1","samurai:sam-etiquette-scroll-2","samurai:sam-etiquette-scroll-3","shogun:sho-seal-ribbon-pond","shogun:sho-seal-ribbon-shrine","shogun:sho-seal-ribbon-store","sohei:sohei-bell-note-1","sohei:sohei-bell-note-2","sohei:sohei-bell-note-3","wokou:wok-supply-ledger-quay","wokou:wok-supply-ledger-shed","wokou:wok-supply-ledger-market","yamabushi:yam-old-root-map"],"roots":["hub:hub-forest-memory-1","hub:hub-forest-memory-2","hub:hub-forest-memory-3","bushi:bushi-brace-material-timber","sohei:sohei-balance-token-bell","sohei:sohei-balance-token-pond","sohei:sohei-balance-token-stone","wokou:wok-hollow-jar","yamabushi:yam-root-herb-1","yamabushi:yam-root-herb-2","yamabushi:yam-root-herb-3"],"riddles":["grand-wanderers-map","ashi-sprout-riddle","cc-grave-riddle-1","cc-grave-riddle-2","cc-grave-riddle-3","sam-ancestor-lanterns","sho-herald-riddles","yam-seer-riddle"]};
 // 62 more of the badges: a crest, an all-secrets and an all-games badge per village, secret milestones, mini
 // ant spotters, chest and collector badges, every game cleared. All award themselves (checkAutoBadges).
 (() => {
@@ -5703,7 +5743,8 @@ function getBadgeMeta(name) {
 
 function processBadgeUnlockQueue() {
   if (badgePopupActive || !badgeUnlockQueue.length) return;
-  if (window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing) return; // shown after the game / dance
+  if (window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing || window.VillageOpening?.on) return; // shown after the game / dance / the Hub's opening
+  if (document.getElementById('playerStartupOverlay')?.classList.contains('on')) return; // and after the welcome card (it sat on top of it)
   const name = badgeUnlockQueue.shift();
   const popup = document.getElementById('badgeUnlockPopup');
   if (!popup) return;
@@ -5971,7 +6012,7 @@ function renderProgressionJournal() {
       ...getBook1StoryJournalEntries(),
       ...customEntries
     ];
-    grid.innerHTML = entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? title : 'Unknown Entry'}</b><br>${unlocked ? text : 'Locked story memory.'}</div>`).join('') + storyOverCard();
+    grid.innerHTML = hubJourneyJournalCard() + entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? title : 'Unknown Entry'}</b><br>${unlocked ? text : 'Locked story memory.'}</div>`).join('') + storyOverCard();
     return;
   }
   if (activeJournalTab === 'villages') {
@@ -9663,8 +9704,10 @@ async function hasActiveAdminSession() {
 function setPlayerStartupVisible(visible) {
   const overlay = document.getElementById('playerStartupOverlay');
   if (!overlay) return;
+  if (visible) holdBadgeUnlockPopup(); // a badge card waits for the welcome card (they showed one on top of the other)
   overlay.classList.toggle('on', visible);
   overlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  if (!visible) setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 400);
 }
 
 function enterHubVillageFromStartup() {
@@ -10164,7 +10207,7 @@ async function refreshEcon(force) {
   try { const r = await fetch('/api/econ-me', { credentials:'same-origin', cache:'no-store' }); d = await r.json(); } catch (e) { return; }
   if (!d?.ok) return;
   const was = Econ.on, wasClaimed = [...Econ.claimed].sort().join('|');
-  Object.assign(Econ, { checked:true, configured:!!d.configured, on:!!d.signedIn, kind:d.signedIn ? (d.kind || 'discord') : '', name:d.name || '', avatar:d.avatar || null,
+  Object.assign(Econ, { checked:true, configured:!!d.configured, on:!!d.signedIn, acct:d.signedIn ? (d.acct || null) : null, kind:d.signedIn ? (d.kind || 'discord') : '', name:d.name || '', avatar:d.avatar || null,
     balance:d.signedIn ? (d.balance ?? Econ.balance) : null, today:d.today || 0, cap:d.cap || 2000, owed:d.owed || 0, claimed:new Set(d.claimed || []),
     earned:d.signedIn ? Number(d.earned) || 0 : 0, // (the points badges: the one-time Rebel Points this account has had from Universe)
     badgeWall:d.signedIn && /^https:\/\//.test(d.badgeWall || '') ? d.badgeWall : null });
@@ -10270,35 +10313,58 @@ async function econSignOut() {
   refreshEconWorld(); renderJournalIfOpen(); renderEconBadge();
   showToast('Signed out. Points are practice points on this device until you sign in again.', 5000);
 }
+// Dec 16: each queued award names the account it was earned on (econ-me's acct, a short code), so another account
+// signing in on this device never collects it; an item leaves the queue only once the server has answered it for good
+// (paid, held, had already, or refused), so a failure part-way through keeps the rest.
+const econPendingList = () => { try { return JSON.parse(localStorage.getItem(ECON_PENDING_KEY) || '[]').filter(p => p && Date.now() - (p.at || 0) < 7 * 864e5); } catch (e) { return []; } };
 function queueEconPending(kind, id) {
   try {
-    const list = JSON.parse(localStorage.getItem(ECON_PENDING_KEY) || '[]').filter(p => Date.now() - (p.at || 0) < 7 * 864e5);
-    if (kind === 'find' || !list.some(p => p.kind === kind && p.id === id)) list.push({ kind, id, at:Date.now() });
+    const list = econPendingList(), acct = Econ.acct || null;
+    if (kind === 'find' || !list.some(p => p.kind === kind && p.id === id && (p.acct || null) === acct)) list.push({ kind, id, at:Date.now(), acct });
     localStorage.setItem(ECON_PENDING_KEY, JSON.stringify(list.slice(-60)));
   } catch (e) {}
 }
-let econFlushing = false;
+function dropEconPending(p) {
+  try { const list = econPendingList(), i = list.findIndex(q => q.kind === p.kind && q.id === p.id && q.at === p.at); if (i >= 0) { list.splice(i, 1); localStorage.setItem(ECON_PENDING_KEY, JSON.stringify(list)); } } catch (e) {}
+}
+let econFlushing = false, econFlushTimer = 0;
+function scheduleEconFlush(sec) { clearTimeout(econFlushTimer); econFlushTimer = setTimeout(() => flushEconPending(), Math.max(1, Number(sec) || 1) * 1000 + 400); }
 async function flushEconPending() {
   if (econFlushing || !Econ.on) return;
-  let list = []; try { list = JSON.parse(localStorage.getItem(ECON_PENDING_KEY) || '[]'); } catch (e) {}
-  if (!list.length) return;
   econFlushing = true;
-  try { localStorage.removeItem(ECON_PENDING_KEY); } catch (e) {}
-  try { for (const p of list) await econAward(p.kind, p.id, { quiet:true }); } finally { econFlushing = false; }
+  try {
+    const done = new Set();
+    for (let n = 0; n < 80; n++) {
+      const p = econPendingList().find(q => (!q.acct || !Econ.acct || q.acct === Econ.acct) && !done.has(`${q.kind}:${q.id}:${q.at}`));
+      if (!p) break;
+      const out = await econAward(p.kind, p.id, { quiet:true, queued:true });
+      if (out === 'keep') break;                      // not sent (offline, signed out, a wait): it stays, in order
+      done.add(`${p.kind}:${p.id}:${p.at}`); dropEconPending(p);
+    }
+  } finally { econFlushing = false; }
 }
 // one award for the signed-in player: the server decides and says what it paid (the pop shows that)
+// opt.queued (flushEconPending): the award is in the queue already; answers 'keep' while it has to stay there.
+// The server can ask for a wait (code too_fast: a chest sooner than a Rebel could run to it from the last one, a clear
+// sooner than a game can be played): the award waits in the queue and goes again after it.
 async function econAward(kind, id, opt = {}) {
   let r = null, d = {};
+  const later = () => { if (!opt.queued) queueEconPending(kind, id); return opt.queued ? 'keep' : null; };
   try {
     r = await fetch('/api/econ-award', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ kind, id }) });
     d = await r.json().catch(() => ({}));
-  } catch (e) { queueEconPending(kind, id); return null; }
+  } catch (e) { return later(); }
   if (r.status === 401) {
-    queueEconPending(kind, id); Econ.on = false; refreshEconWorld(); renderJournalIfOpen(); renderEconBadge();
+    const out = later(); Econ.on = false; refreshEconWorld(); renderJournalIfOpen(); renderEconBadge();
     showToast('You were signed out: sign in again in the Journal to keep these points.', 6000);
+    return out;
+  }
+  if (!d.ok) {
+    if (d.code === 'too_fast') { scheduleEconFlush(d.wait); return later(); }
+    if (d.code === 'no_run' && kind === 'game') showToast('This clear did not count for Rebel points: the game\'s start never reached the server. Clear it again to collect.', 7000);
+    if (d.retry !== false) return later();
     return null;
   }
-  if (!d.ok) { if (d.retry !== false) queueEconPending(kind, id); return null; }
   if (kind !== 'find') Econ.claimed.add(`${kind}:${id}`);
   if (d.balance != null) Econ.balance = d.balance;
   if (d.today != null) Econ.today = d.today;
@@ -10306,6 +10372,7 @@ async function econAward(kind, id, opt = {}) {
   if (d.owed != null) Econ.owed = d.owed;
   if (!opt.quiet) {
     if (d.paid) showRebelPointsPop(d.paid);
+    else if (d.held && d.heldWhy === 'new_account') showToast(`+${d.held} Rebel points held: a new account collects up to ${Number(d.newCap || 4000).toLocaleString('en-US')} a day in its first week. They go to your account when you play tomorrow.`, 8000);
     else if (d.held) showToast(`+${d.held} Rebel points held: that's today's ${Econ.cap.toLocaleString('en-US')} points. They go to your account when you play tomorrow.`, 7000);
     else if (d.capped) showToast("That's today's Rebel points from this game. More tomorrow.", 4500);
   }
@@ -11285,7 +11352,9 @@ function collectProgressionCollectible(root) {
     advanceHubTutorialObjective('collectCollectible', {
       collectibleId: root.metadata.collectibleId || root.name,
       collectibleType: root.metadata.collectibleType || '',
-      targetObjectId: root.metadata.collectibleId || root.name
+      targetObjectId: root.metadata.collectibleId || root.name,
+      villageId: CURRENT_VILLAGE_ID,
+      position: { x:root.position.x, z:root.position.z }
     });
     showToast('Collected: ' + (root.metadata.collectibleLabel || 'Collectible'));
   }
@@ -11408,16 +11477,16 @@ function updateInteractionPrompt() {
   if (chest && chest.metadata?.opened === true && storyChestStep()) { setInteractionPrompt('Press O to Look in the Chest', true); return; }
   setInteractionPrompt('Press O to Open', Boolean(chest && chest.metadata?.opened !== true));
 }
-// the Hub Journey asks for a chest (The Hidden Chest): after Start over the chests opened before stay opened, so one of
-// them counts for it (looked in, it pays nothing twice)
-function storyChestStep() { return QuestState?.questId === 'hub-hidden-chest' && QuestState.completed !== true && QuestState.step === 'open-chest'; }
+// the Hub Journey's find The Hidden Chest: after Start over the chests opened before stay opened, so one of them counts
+// for it (looked in, it pays nothing twice)
+function storyChestStep() { return !adminMode && typeof isHubFindDone === 'function' && !!QuestState && !isHubFindDone('hub-hidden-chest'); }
 
 function openTreasureChest(chest) {
   if (!chest || chest.metadata?.type !== 'treasure_chest') return false;
   if (chest.metadata.opened === true) {
     if (storyChestStep()) {
       const key = chest.metadata.chestId || chest.name;
-      showToast('Opened before: it pays nothing twice, but it counts for the Hub Journey.', 4200);
+      showToast('Opened before: it pays nothing twice, but it counts as a Hub Journey find.', 4200);
       advanceHubTutorialObjective('openChest', { chestId:key, targetObjectId:key });
       return true;
     }
@@ -12694,6 +12763,7 @@ function updateGatheringWeave() {
 // quest guide's beam and label stay out of the way meanwhile) ──
 const HoldLook = { w:0, at:null };
 function holdLookPoint() {
+  const OL = window.VillageOpening?.look?.(); if (OL && walkMode && !adminMode && !ActiveInterior) return OL; // the Hub's opening scene
   const h = QuestSpotRuntime.hold, L = h?.root?.metadata?.spotConfig?.holdLook;
   if (!L || !walkMode || adminMode || ActiveInterior) return null;
   if (L === 'owlsky') return owlSkyGeo()?.C.clone() || null;
@@ -13119,7 +13189,15 @@ async function startMiniGame(def, src) {
   RebelGames.HUD.onQuit(() => quitMiniGame());
   MiniGames.pointerObs = scene.onPointerObservable.add(evt => { try { MiniGames.inst?.pointer?.(evt); } catch (e) { console.warn('mini-game pointer', e); } });
   runMiniGameInstance();
+  econRunStart(def);
   return true;
+}
+// Dec 16: a signed-in player's game opens a run on the server, so its first clear can pay (api/econ-run,
+// api/_econ-pace.mjs); two tries, quietly
+function econRunStart(def) {
+  if (!Econ.on || !def?.id || !((def.points || 0) * GAME_POINTS_X) || econClaimed('game', def.id)) return;
+  const send = () => fetch('/api/econ-run', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ game:def.id }) }).then(r => r.ok);
+  send().catch(() => false).then(ok => { if (!ok) setTimeout(() => send().catch(() => {}), 3000); });
 }
 // the stage: room coordinates in a room (the kit room's holder: x, floor-up y, z as in its spec), else a frame at the spot
 // facing the way the spot faces (local +z ahead)
@@ -14365,7 +14443,7 @@ function updateQuestSpots() {
       if (Number.isFinite(g)) { root.position.y = g; root.metadata._spotGrounded = true; }
     }
     if (helper && helper.isEnabled() !== editor) { helper.setEnabled(editor); helper.isPickable = editor; }
-    const showGlint = !editor && walkMode && !ActiveInterior && (cfg.glint === 'always' || (cfg.glint === 'quest' && (isQuestSpotTargetedByActiveQuest(cfg.spotId) || isQuestSpotTargetedBySideQuest(cfg.spotId))));
+    const showGlint = !editor && walkMode && !ActiveInterior && !window.VillageOpening?.on && (cfg.glint === 'always' || (cfg.glint === 'quest' && (isQuestSpotTargetedByActiveQuest(cfg.spotId) || isQuestSpotTargetedBySideQuest(cfg.spotId))));
     if (glint) {
       if (glint.isEnabled() !== showGlint) glint.setEnabled(showGlint);
       if (showGlint) { glint.rotation.y = t * 1.6; glint.position.y = .9 + Math.sin(t * 2.4) * .12; glint.scaling.setAll(.85 + Math.sin(t * 5.2) * .25); }
@@ -16106,7 +16184,7 @@ function getVillageAmbienceTargets() {
   if (ActiveInterior) return targets;
   if (!WeatherManager.masterAudioEnabled) return targets;
   const profile = VILLAGE_AMBIENCE_PROFILES[CURRENT_VILLAGE_ID] || DEFAULT_VILLAGE_AMBIENCE;
-  const moodScale = getWeatherAmbienceMultiplier();
+  const moodScale = getWeatherAmbienceMultiplier() * (window.VillageOpening?.duck?.() ? .35 : 1); // (under the opening film's score)
   (profile.loops || []).forEach(track => {
     targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * playerSound('ambience'));
     getWeatherAudioTrack(track.id, track.path);
@@ -16178,6 +16256,7 @@ function ensureVillageMusicTrack() {
 
 function getVillageMusicTargetVolume() {
   if (ActiveInterior) return 0;
+  if (window.VillageOpening?.duck?.()) return 0; // (the Hub's opening film plays its own score)
   if (!WeatherManager.musicEnabled || !WeatherManager.musicUnlocked || WeatherManager.musicTravelMuted) return 0;
   return WeatherManager.masterVolume * WeatherManager.musicVolume * playerSound('music');
 }
@@ -16887,6 +16966,32 @@ function applyWeatherLighting() {
   skyMat.rayleigh = WeatherManager.baseSky.rayleigh * (1 - .7 * _rk);
   skyMat.luminance = WeatherManager.baseSky.luminance * (1 - .35 * _rk);
   if (_rk > 0 && !lightningActive && !cfg.warm && !cfg.cold) skyMat.turbidity = 5 + 13 * _rk;
+  applyOpeningGrade();
+}
+
+// The Hub's opening film (assets/village-opening.js): a golden sunset over the square whatever the hour, eased in under
+// its fade from black and back out to the real light over a few seconds afterwards. Every value here is laid over what
+// the weather light set this frame (so it never drifts); the image settings (set once at start) are kept and put back.
+const OpeningGrade = { saved:null };
+function applyOpeningGrade() {
+  const w = Math.max(0, Math.min(1, window.VillageOpening?.gradeWeight?.() || 0));
+  const ip = scene.imageProcessingConfiguration, G = OpeningGrade;
+  if (w <= .001) {
+    if (G.saved) {
+      ip.contrast = G.saved.contrast; ip.vignetteWeight = G.saved.vignette; ip.exposure = G.saved.exposure;
+      G.saved = null;
+    }
+    return;
+  }
+  if (!G.saved) G.saved = { contrast:ip.contrast, vignette:ip.vignetteWeight, exposure:ip.exposure };
+  const L = (a, b) => a + (b - a) * w, C = (c, r, g, b) => BABYLON.Color3.Lerp(c, new BABYLON.Color3(r, g, b), w);
+  // warm low sun, cool lavender shade, a peach haze (the film draws its own sunset sky over the far haze)
+  sun.intensity = L(sun.intensity, 2.1); sun.diffuse = C(sun.diffuse, 1, .64, .34);
+  hemi.intensity = L(hemi.intensity, .56); hemi.diffuse = C(hemi.diffuse, .66, .6, .82);
+  if (scene.fogMode === BABYLON.Scene.FOGMODE_NONE) { scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity = 0; }
+  scene.fogDensity = L(scene.fogDensity || 0, .0026); scene.fogColor = C(scene.fogColor || new BABYLON.Color3(.58, .74, .9), .93, .62, .47);
+  scene.clearColor.set(L(scene.clearColor.r, .93), L(scene.clearColor.g, .62), L(scene.clearColor.b, .47), 1);
+  ip.contrast = L(G.saved.contrast, 1.2); ip.vignetteWeight = L(G.saved.vignette, 2.3); ip.exposure = L(G.saved.exposure, 1.06);
 }
 
 function updateWeatherLabel() {
@@ -16953,6 +17058,7 @@ function setWeatherMode(mode, manual = false) {
 
 // the weather the current main quest step asks for in this village (step.weather), else null
 function getQuestWeatherHold() {
+  if (window.VillageOpening?.holdClear?.()) return 'clear'; // (the Hub's opening film: a clear sunset)
   if (QuestState.completed) return null;
   const step = getQuestStep(QuestState.questId, QuestState.step);
   if (!step?.weather || !WEATHER_MODES[step.weather]) return null;
@@ -17057,6 +17163,7 @@ const QUEST_RETURN_HUB_KEY = 'rebelAntsTutorialQuestChain:pendingHubReturn';
 const QUEST_LEFT_HUB_FOR_RONIN_KEY = 'rebelAntsTutorialQuestChain:leftHubForRonin';
 const QUEST_ORDER = [
   'hub-first-step',
+  'hub-red-dust',
   'hub-walk-village',
   'hub-signs',
   'hub-first-collectible',
@@ -17079,6 +17186,13 @@ const QUEST_ORDER = [
 ];
 const HUB_TUTORIAL_TRAVEL_AWAY_KEY = 'rebelAntsTutorialQuestChain:hubJourneyVisitedAway';
 const HUB_TUTORIAL_QUEST_IDS = new Set(QUEST_ORDER);
+// Dec 16 (the first five minutes): the Hub Journey's path is short and told through the mystery: the Hub Guide (after the
+// opening scene), the red dust at the roots, The Warning in the Library, through the gate and back, the Hub Guide again.
+// The other Hub Journey quests are optional finds (HUB_FINDS): each one counts whenever the player does its thing, in any
+// order, with its XP and badges as before (advanceHubFinds), and the journal's Story tab lists them. A player whose saved
+// quest is one of the finds goes on with the first path step not done (migrateHubJourney); nothing done is lost.
+const HUB_JOURNEY_PATH = ['hub-first-step', 'hub-red-dust', 'hub-read-warning', 'hub-through-gate', 'hub-world-larger', 'hub-tutorial-complete'];
+const HUB_FINDS = QUEST_ORDER.filter(id => !HUB_JOURNEY_PATH.includes(id));
 let activeNPCDialogue = null;
 let QuestState = loadQuestState();
 
@@ -17091,15 +17205,34 @@ function loadQuestState() {
     const parsed = JSON.parse(localStorage.getItem(QUEST_STATE_KEY));
     if (parsed && parsed.questId === 'hub-forge-awaits') { parsed.questId = 'hub-read-warning'; parsed.step = 'read-book'; parsed.completed = false; } // the forge step was replaced by the book
     if (!parsed || !QUEST_DEFINITIONS[parsed.questId]) return getDefaultQuestState();
-    return {
+    const state = {
       ...getDefaultQuestState(),
       ...parsed,
       completedQuestIds:Array.isArray(parsed.completedQuestIds) ? parsed.completedQuestIds : [],
       objectiveProgress:parsed.objectiveProgress && typeof parsed.objectiveProgress === 'object' ? parsed.objectiveProgress : {}
     };
+    if (migrateHubJourney(state)) { try { localStorage.setItem(QUEST_STATE_KEY, JSON.stringify(state)); } catch (e) {} }
+    return state;
   } catch (_) {
     return getDefaultQuestState();
   }
+}
+
+// a save from before the short Hub Journey (Dec 16): the red dust counts as done for players past it (they read The
+// Warning, went through the gate, or are in Book One already), and a player on a quest that is a find now goes on with
+// the first path step not done. Their done quests stay done. Returns whether it changed anything.
+function migrateHubJourney(state) {
+  const done = new Set(state.completedQuestIds || []);
+  let changed = false;
+  const past = ['hub-read-warning', 'hub-through-gate', 'hub-world-larger', 'hub-tutorial-complete'].some(id => done.has(id) || state.questId === id)
+    || !HUB_TUTORIAL_QUEST_IDS.has(state.questId);
+  if (past && !done.has('hub-red-dust')) { done.add('hub-red-dust'); changed = true; }
+  if (HUB_FINDS.includes(state.questId)) {
+    const next = HUB_JOURNEY_PATH.find(id => !done.has(id)) || 'first-warning';
+    state.questId = next; state.step = getFirstQuestStepId(next); state.completed = false; changed = true;
+  }
+  if (changed) state.completedQuestIds = [...done];
+  return changed;
 }
 
 function saveQuestState() {
@@ -17337,7 +17470,11 @@ function completeTutorialQuest(questId, options = {}) {
   let nextQuestId = quest.nextQuestId && QUEST_DEFINITIONS[quest.nextQuestId]
     ? quest.nextQuestId
     : (questOrderIndex >= 0 ? (QUEST_ORDER[questOrderIndex + 1] || null) : null);
-  if (!nextQuestId && questId === 'hub-tutorial-complete') nextQuestId = 'first-warning';
+  if (HUB_TUTORIAL_QUEST_IDS.has(questId)) {   // the Hub Journey: the next path step not done (the finds never lead)
+    const at = HUB_JOURNEY_PATH.indexOf(questId);
+    nextQuestId = HUB_JOURNEY_PATH.find((id, i) => i > at && !completed.has(id)) || (at < 0 ? HUB_JOURNEY_PATH.find(id => !completed.has(id)) : null) || null;
+  }
+  if (!nextQuestId && HUB_TUTORIAL_QUEST_IDS.has(questId)) nextQuestId = 'first-warning';
   if (nextQuestId) {
     QuestState = { ...QuestState, questId: nextQuestId, step:getFirstQuestStepId(nextQuestId), completed:false, completedQuestIds:[...completed] };
     saveQuestState();
@@ -17696,9 +17833,10 @@ function getQuestStepProgress(questId, stepId) {
   return progress.steps[stepId];
 }
 
-// Every quest event goes to the side quests and to the main story.
+// Every quest event goes to the side quests, the Hub Journey's finds and the main story.
 function advanceHubTutorialObjective(actionType, context = {}) {
   const side = context._sideDone ? false : advanceSideQuests(actionType, context);
+  try { advanceHubFinds(actionType, context); } catch (e) { console.warn('Hub Journey finds', e); }
   return advanceMainQuestObjective(actionType, context) || side;
 }
 
@@ -17750,6 +17888,140 @@ function advanceMainQuestObjective(actionType, context = {}) {
   completeTutorialQuest(QuestState.questId, { actionType, context });
   return true;
 }
+
+// ── The Hub Journey's optional finds (Dec 16) ── the old Hub Journey quests that are not on its path (HUB_FINDS). Each
+// counts the first time the player does its thing, anywhere and in any order, as its quest did when it was the active
+// one: its XP, badge and journal entry as before (recordProgressionEvent 'quest'), a short note, no quest card. Done
+// finds are in QuestState.completedQuestIds with the rest of the quest chain (saved and synced with it).
+const HUB_FIND_HINTS = {
+  'hub-walk-village': 'Walk out of the square to the forest path.',
+  'hub-signs': 'Read one of the wooden signs.',
+  'hub-first-collectible': 'Pick up a floating collectible.',
+  'hub-trees-remember': 'Pick up a collectible out among the trees, away from the square (or in another village).',
+  'hub-hidden-chest': 'Open a treasure chest.',
+  'hub-hidden-dojo': 'Find the dojo hidden in the forest.',
+  'hub-enter-dojo': 'Go through a door into any room.',
+  'hub-inspect-walls': 'Look at a framed Rebel on a wall inside a room.',
+  'hub-light-changes': 'Be outside at dawn, dusk or night, or walk around for a few minutes while the light changes.',
+  'hub-sky-watches': 'Be outside while it rains, snows, storms, or the fog rolls in.',
+  'hub-wall-echoes': 'Look at three different framed Rebels.',
+  'hub-arcade-doorway': 'Use something inside a room: a cabinet, a display, a sign or a book.',
+  'hub-arcade-calls': 'Use one of the arcade cabinets in the Rebel Arcade.',
+  'hub-library-door': 'Step inside the Rebel Library.',
+  'hub-open-journal': 'Open this journal.'
+};
+const HUB_FIND_RULES = {
+  'hub-walk-village': { action:'visitArea', match:ctx => ctx.targetMarkerId === 'questTarget_forest_path' },
+  'hub-signs': { action:'interactSign' },
+  'hub-first-collectible': { action:'collectCollectible', match:ctx => !ctx.questItem },
+  'hub-trees-remember': { action:'collectCollectible', match:ctx => !ctx.questItem && (ctx.villageId !== 'hub' || (ctx.position && Math.hypot(ctx.position.x, ctx.position.z) >= 34)) },
+  'hub-hidden-chest': { action:'openChest' },
+  'hub-hidden-dojo': { action:['discoverDojo', 'enterInterior'], match:(ctx, action) => action === 'discoverDojo' ? ctx.targetMarkerId === 'questTarget_hidden_forest_dojo' : contextIncludesAny(ctx, ['dojo', 'training']) },
+  'hub-enter-dojo': { action:'enterInterior' },
+  'hub-inspect-walls': { action:'inspectInteriorNFTFrame' },
+  'hub-wall-echoes': { action:'inspectInteriorNFTFrame', count:3 },
+  'hub-arcade-doorway': { action:'interactInteriorLink' },
+  'hub-arcade-calls': { action:'interactInteriorLink', match:ctx => contextIncludesAny(ctx, ['arcade', 'game', 'cabinet']) },
+  'hub-library-door': { action:'enterInterior', match:ctx => contextIncludesAny(ctx, ['library', 'book']) },
+  'hub-open-journal': { action:'openJournal' },
+  'hub-light-changes': { action:'observeTime' },
+  'hub-sky-watches': { action:'experienceWeather' }
+};
+function isHubFindDone(id) { return (QuestState?.completedQuestIds || []).includes(id); }
+function hubFindsDoneCount() { return HUB_FINDS.filter(isHubFindDone).length; }
+function creditHubFind(id) {
+  if (adminMode || isHubFindDone(id) || !HUB_FINDS.includes(id)) return false;
+  const quest = QUEST_DEFINITIONS[id] || {};
+  QuestState = { ...QuestState, completedQuestIds:[...(QuestState.completedQuestIds || []), id] };
+  const reward = Number.isFinite(Number(quest.progressionRewardAmount)) ? Number(quest.progressionRewardAmount) : PROGRESSION_POINTS.quest;
+  if (recordProgressionEvent('quest', id, reward, getQuestConfiguredBadge(quest)?.name || null)) applyQuestConfiguredRewards(quest);
+  saveQuestState();
+  showToast(`Hub Journey find: ${quest.title || id} (${hubFindsDoneCount()} / ${HUB_FINDS.length})`, 3800);
+  try { playProgressionAudio('progressMilestone'); } catch (e) {}
+  try { renderJournalIfOpen(); } catch (e) {}
+  return true;
+}
+function advanceHubFinds(actionType, context = {}) {
+  if (adminMode || !QuestState) return false;
+  let any = false;
+  for (const id of HUB_FINDS) {
+    const rule = HUB_FIND_RULES[id];
+    if (!rule || isHubFindDone(id)) continue;
+    const actions = Array.isArray(rule.action) ? rule.action : [rule.action];
+    if (!actions.some(a => questActionMatches(a, actionType))) continue;
+    if (rule.match && !rule.match(context, normalizeQuestObjectiveAction(actionType))) continue;
+    if (rule.count > 1) {   // so many different ones (Echoes On The Wall: three frames)
+      const progress = getHubTutorialProgress(id);
+      const key = String(context.frameId || context.id || context.targetObjectId || context.title || '');
+      if (!key || progress.ids.includes(key)) continue;
+      progress.ids.push(key); progress.count = progress.ids.length;
+      if (progress.ids.length < rule.count) { saveQuestState(); showToast(`${QUEST_DEFINITIONS[id]?.title || 'Hub Journey find'}: ${progress.ids.length} / ${rule.count}`); continue; }
+    }
+    if (creditHubFind(id)) any = true;
+  }
+  return any;
+}
+// the finds that come from being somewhere (every half second while walking): the forest path and the hidden dojo's
+// markers in the Hub, the light changing (dawn, dusk or night outside, or 3 minutes of walking outside) and the sky
+// (10 seconds outside in any weather but clear)
+const HubFindWatch = { at:0, out:0, sky:0 };
+function updateHubFindsWorld() {
+  const now = performance.now();
+  if (now - HubFindWatch.at < 500) return;
+  const dt = HubFindWatch.at ? Math.min(2, (now - HubFindWatch.at) / 1000) : 0;
+  HubFindWatch.at = now;
+  if (!walkMode || adminMode || ActiveInterior || !charMesh || !QuestState || MiniGames?.on || window.VillageOpening?.on) return;
+  if (CURRENT_VILLAGE_ID === 'hub') {
+    for (const [id, markerId, action] of [['hub-walk-village', 'questTarget_forest_path', 'visitArea'], ['hub-hidden-dojo', 'questTarget_hidden_forest_dojo', 'discoverDojo']]) {
+      if (isHubFindDone(id)) continue;
+      const marker = getQuestTargetById(markerId);
+      if (marker && isPlayerInsideQuestTargetMarker(marker)) advanceHubFinds(action, { targetMarkerId:markerId, targetType:'Area' });
+    }
+  }
+  if (!isHubFindDone('hub-light-changes')) {
+    HubFindWatch.out += dt;
+    const h = villageClockHour();
+    if (h < 7 || h >= 17.5 || HubFindWatch.out >= 180) advanceHubFinds('observeTime', { observedByPlayer:true, hour:h });
+  }
+  if (!isHubFindDone('hub-sky-watches')) {
+    const mode = WeatherManager?.mode || 'clear';
+    HubFindWatch.sky = mode !== 'clear' ? HubFindWatch.sky + dt : 0;
+    if (HubFindWatch.sky >= 10) advanceHubFinds('experienceWeather', { weatherMode:mode, observedByPlayer:true });
+  }
+}
+// the journal's Story tab: the Hub Journey's path and the finds
+function hubJourneyJournalCard() {
+  const done = new Set(QuestState?.completedQuestIds || []);
+  const pathDone = done.has('hub-tutorial-complete') || (ProgressionState.completedQuests || []).includes('hub-tutorial-complete');
+  const steps = [
+    ['hub-first-step', 'Talk to the Hub Guide'], ['hub-red-dust', 'The red dust at the roots'], ['hub-read-warning', 'Read The Warning in the Library'],
+    ['hub-through-gate', 'Through the village gate'], ['hub-world-larger', 'Back to the Hub'], ['hub-tutorial-complete', 'The Hub Guide again']
+  ];
+  const tick = ok => `<span class="hj-tick ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '&#10003;' : ''}</span>`;
+  const path = steps.map(([id, label]) => {
+    const ok = pathDone || done.has(id), now = !pathDone && QuestState?.questId === id;
+    return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}">${tick(ok)}<span>${escapeHTML(label)}${now ? ' <em>now</em>' : ''}</span></li>`;
+  }).join('');
+  const count = hubFindsDoneCount();
+  const finds = HUB_FINDS.map(id => {
+    const ok = done.has(id), q = QUEST_DEFINITIONS[id] || {}, rule = HUB_FIND_RULES[id] || {};
+    const n = rule.count > 1 && !ok ? ` (${Math.min(rule.count, (QuestState?.objectiveProgress?.[id]?.ids || []).length)} / ${rule.count})` : '';
+    return `<li class="${ok ? 'ok' : ''}">${tick(ok)}<span><b>${escapeHTML(q.title || id)}</b>${n}<br><small>${escapeHTML(HUB_FIND_HINTS[id] || '')}</small></span></li>`;
+  }).join('');
+  return `<div class="journal-card full hub-journey"><strong>The Hub Journey</strong>`
+    + `<ul class="hj-list">${path}</ul>`
+    + `<strong class="hj-sub">Optional finds · ${count} / ${HUB_FINDS.length}</strong><span>Small things the Hub teaches along the way. Each one counts whenever you do it.</span>`
+    + `<ul class="hj-list hj-finds">${finds}</ul></div>`;
+}
+// read-only, for tests and support: where this page's player is on the Hub Journey and where the guide points
+window._hubJourney = {
+  path: HUB_JOURNEY_PATH.slice(), finds: HUB_FINDS.slice(),
+  state: () => JSON.parse(JSON.stringify(QuestState)),
+  done: () => HUB_FINDS.filter(isHubFindDone),
+  migrate: s => { const c = JSON.parse(JSON.stringify(s)); migrateHubJourney(c); return c; },
+  guide: () => { const t = AutoQuestGuide.target; if (!t || t.node?.isDisposed?.()) return null; const p = t.node.getAbsolutePosition ? t.node.getAbsolutePosition() : t.node.position;
+    return { label:t.label, questId:t.questId || null, elsewhere:!!t.elsewhere, x:+p.x.toFixed(2), z:+p.z.toFixed(2) }; }
+};
 
 function updateQuestTracker() {
   updateHubGuideQuestMarkers();
@@ -17830,6 +18102,7 @@ function isInHubForestPathArea(position) {
 
 function updateTutorialQuestWorldProgress() {
   if (!charMesh) return;
+  try { updateHubFindsWorld(); } catch (e) { if (!updateHubFindsWorld.warned) { updateHubFindsWorld.warned = true; console.warn('Hub Journey finds', e); } }
   if (QuestState.questId === 'hub-walk-village' && QuestState.step === 'reach-forest-path') {
     if (ActiveInterior) return;
     const marker = getQuestTargetById('questTarget_forest_path');
@@ -18027,12 +18300,13 @@ function getQuestStepGuideTarget(quest, step, doneIds = []) {
     return root ? { node:root, label:root.metadata.spotConfig.label || quest.title || 'Look here' } : null;
   }
   if (action === 'collectCollectible' && want) {
+    const own = window.VillageOpening?.guideTarget?.(want); if (own) return own;   // the red dust's memory (the Hub Journey)
     const root = near(scene.transformNodes.filter(n => n.metadata?.type === 'collectible' && n.metadata.enabled !== false && String(n.metadata.collectibleId || '').toLowerCase().includes(want) && !isCollectibleCollected?.(n.metadata.collectibleId)));
     return root ? { node:root, label:root.metadata.collectibleLabel || 'Collect' } : null;
   }
   // a step inside a room: its door
   if ((action === 'enterInterior' || action === 'interactInteriorLink') && step.targetInteriorId) {
-    const door = scene.transformNodes.find(n => n.metadata?.type === 'interior_entrance' && n.metadata.enabled !== false && n.metadata.targetInteriorId === step.targetInteriorId);
+    const door = near(scene.transformNodes.filter(n => n.metadata?.type === 'interior_entrance' && n.metadata.enabled !== false && n.metadata.targetInteriorId === step.targetInteriorId));
     return door ? { node:door, label:door.metadata.interiorDefinition?.title || door.metadata.interiorName || 'Go inside' } : null;
   }
   return null;
@@ -18417,7 +18691,7 @@ function updateQuestTargetMarkers(dt = 0) {
         }
       }
     }
-    const active = root === activeMarker && meta.enabled !== false && !ActiveInterior && !(meta.autoGuide && HoldLook.w > .05);
+    const active = root === activeMarker && meta.enabled !== false && !ActiveInterior && !(meta.autoGuide && HoldLook.w > .05) && !window.VillageOpening?.on; // (the Hub's opening scene: no markers in the picture)
     const visible = isEditorVisualMode() ? QuestTargetMarkerManager.visible : active;
     setQuestTargetMarkerVisible(root, visible, active);
   });
@@ -20841,8 +21115,7 @@ function isHubGuideQuestMarkerActive() {
     if (placedHubMarker && placedHubMarker.metadata?.enabled !== false) return false;
   } catch(e) {}
   return CURRENT_VILLAGE_ID === 'hub' &&
-    QuestState?.questId === 'hub-first-step' &&
-    QuestState?.step === 'talk' &&
+    ((QuestState?.questId === 'hub-first-step' && QuestState?.step === 'talk') || (QuestState?.questId === 'hub-tutorial-complete' && QuestState?.step === 'return-guide')) &&
     QuestState?.completed !== true;
 }
 
@@ -20963,7 +21236,7 @@ function updateHubGuideQuestMarker(root) {
   }
   const marker = ensureHubGuideQuestMarker(root);
   if (marker) {
-    marker.setEnabled(true);
+    marker.setEnabled(!window.VillageOpening?.on); // (hidden while the Hub's opening scene plays)
     marker.position.y = getNPCMarkerHeight(root);
   }
 }
@@ -21840,9 +22113,16 @@ function getTutorialDialogueLines(npc) {
   const meta = npc?.metadata || {};
   if (meta.villageId === 'hub' && meta.factionId === 'ashigaru') {
     if (QuestState.questId === 'hub-first-step' && QuestState.step === 'talk') {
+      const opening = window.VillageOpening?.lines?.(npc); if (opening) return opening; // after the Hub's opening scene: the tremor, the red dust
       return [
         'Welcome to the Hub, traveler. Every colony has a beginning, and yours starts here.',
         'Talk, explore, collect, and remember: the village always rewards those who pay attention.'
+      ];
+    }
+    if (QuestState.questId === 'hub-red-dust') {
+      return [
+        'The red dust rose between the roots of the great tree, right there in the square.',
+        'Whatever the ground pushed up is a message from below. Go and pick it up.'
       ];
     }
     if (QuestState.questId === 'hub-walk-village') {
@@ -21931,7 +22211,8 @@ function getTutorialDialogueLines(npc) {
     }
     if (QuestState.questId === 'hub-read-warning') {
       return [
-        'There is a book in the library that the elders stopped reading aloud. They called it The Warning.',
+        'A root memory. The tunnels remember, and now so do you.',
+        'There is a book in the Rebel Library that the elders stopped reading aloud. They called it The Warning.',
         'Find it on its stand and read it. Everything that comes after begins on those pages.'
       ];
     }
@@ -21943,8 +22224,8 @@ function getTutorialDialogueLines(npc) {
     }
     if (QuestState.questId === 'hub-through-gate') {
       return [
-        'The gate is not an exit. It is a promise.',
-        'Use a village portal and you will feel the Hub open toward the rest of the colony.'
+        'Now you know what the elders feared. The other villages will feel it too.',
+        'Go through the village gate and see the colony beyond the Hub, then come back to me.'
       ];
     }
     if (QuestState.questId === 'hub-world-larger') {
@@ -21956,6 +22237,7 @@ function getTutorialDialogueLines(npc) {
     if (QuestState.questId === 'hub-tutorial-complete' && QuestState.step === 'return-guide') {
       return [
         'You walked the Hub as a traveler, not a checklist. The village knows your footsteps now.',
+        'The Hub still hides small things to find. Your journal keeps count of them.',
         'But beneath the villages, something older is stirring.',
         'When you are ready, the First Warning will begin.'
       ];
@@ -29254,6 +29536,7 @@ function toggleWalk() {
     runVillagePerformancePass(true);
     buildVillageHudMap();
     if (PendingRoomRestore) enterPendingRoomRestore();
+    window.VillageOpening?.walkStarted?.(); // the Hub's opening scene, the first time a new player walks in the Hub
   } else {
     stopEmote(); closeEmoteBar();
     if (VillageClip.on) stopVillageClip('walk');
@@ -29269,6 +29552,7 @@ document.addEventListener('keydown', async e => {
   const tag = document.activeElement && document.activeElement.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   const key = e.key.toLowerCase();
+  if (window.VillageOpening?.on && window.VillageOpening.key(e)) { e.preventDefault(); return; } // the Hub's opening: Esc / Space / Enter / O skip it
 
   if (document.getElementById('photoOverlay')?.classList.contains('on')) {
     if (key === 'enter' && e.target?.closest?.('#photoOverlay button')) return;   // Enter on the card's buttons presses them
@@ -31510,6 +31794,7 @@ engine.runRenderLoop(()=>{
     let dc=new BABYLON.Vector3(charMesh.position.x+Math.sin(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV),charMesh.position.y+_orbitDist*Math.sin(_orbitAngleV)+2,charMesh.position.z+Math.cos(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV));
     const _camTarget = new BABYLON.Vector3(charMesh.position.x,charMesh.position.y+2.8,charMesh.position.z);
     dc = applyHoldLook(dc, _camTarget, dt);
+    const _shk = window.VillageOpening?.shake?.(); if (_shk) _camTarget.addInPlace(_shk); // (the ground shaking in the Hub's opening)
     if (MiniGames.on && !MiniGames.roam) { /* the game drives the camera */ }
     else if (!ActiveInterior) {
       // a building between the head and the camera pulls the camera in front of it (snaps in, eases back out)
@@ -31530,13 +31815,19 @@ engine.runRenderLoop(()=>{
         setPlayerCameraFade(_camOcc.dist < 2.4 ? .35 : 1);
       }
     } else { _camOcc.dist = null; setPlayerCameraFade(1); }
-    if (!MiniGames.on || MiniGames.roam) {
+    if (window.VillageOpening?.camera?.()) { /* the Hub's opening films its own shots: set after its update, below */ }
+    else if (!MiniGames.on || MiniGames.roam) {
       walk.position=BABYLON.Vector3.Lerp(walk.position,ActiveInterior?clipInteriorCameraPosition(dc,_camTarget):dc,0.1);
       walk.setTarget(_camTarget);
     }
   }
   updateFootstepAudio();
   GrandRelay.tick(); // the relay's clock and gate beam
+  window.VillageOpening?.update(dt); // the Hub's opening scene (and the Hub Guide's place while the first step lasts)
+  // its film shot for this frame, set after the film's update so the camera and what it films move together (afterwards
+  // the follow eases back in from the last shot)
+  const _cine = walkMode ? window.VillageOpening?.camera?.() : null;
+  if (_cine) { walk.position.copyFrom(_cine.pos); walk.setTarget(_cine.target); if (_cine.fov) walk.fov = _cine.fov; }
   if (MiniGames.on) updateMiniGame(dt);
   else {
     updateInteractionPrompt();
@@ -31798,8 +32089,51 @@ async function loadForgeCollectionsConfig() {
 // while a talk box, a reading card, the gloves panel or the Rebel panel is open (they sat over the talk box's words and
 // the panel's buttons)
 const touchCovers = ['npcDialogueOverlay', 'panel', 'glovePanel', 'soundPanel', 'ctrlWrap', 'antTalk'];
-setInterval(() => window.VillageTouch?.update({ walking: !!walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing
+setInterval(() => window.VillageTouch?.update({ walking: !!walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !window.VillageOpening?.on
   && !touchCovers.some(id => document.getElementById(id)?.classList.contains('on')) && !document.body.classList.contains('rebel-panel-open') && !document.body.classList.contains('vc-open') }), 250);
+// the Hub's opening scene (assets/village-opening.js, Dec 16): a new player's first walk in the Hub: the tremor, birds, red
+// dust from the roots, the scout, the Hub Guide's "The tunnels have started breathing again." It also keeps the Hub Guide
+// by the great tree while the Hub Journey's first step lasts (talking to him is the step)
+window.VillageOpening?.init({
+  get scene() { return scene; },
+  village: CURRENT_VILLAGE_ID,
+  npc: id => getNPCById(id),
+  ground: (x, z) => getNPCGroundHeightAt(x, z),
+  player: () => charMesh,
+  admin: () => adminMode,
+  inRoom: () => !!ActiveInterior,
+  canRun: () => !!(walkMode && charMesh && !adminMode && !ActiveInterior && !PendingRoomRestore && !MiniGames.on && !DanceOff.on && !DanceOff.choosing),
+  // (the optional finds can come first, e.g. the light changes at dusk: they never end the first step)
+  firstStep: () => CURRENT_VILLAGE_ID === 'hub' && QuestState?.questId === 'hub-first-step' && QuestState.step === 'talk' && !QuestState.completed && (QuestState.completedQuestIds || []).every(id => HUB_FINDS.includes(id)),
+  jump: () => !!(GameJump || PlaytestNote),
+  freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
+  holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
+  releaseCards: () => setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 500),
+  faceCamera: yaw => { if (!charMesh) return; charMesh.rotation.y = yaw; _orbitAngleH = yaw + Math.PI; },
+  sound: name => MoonTaleSounds.play(name),
+  stopSound: () => MoonTaleSounds.stop(.6),
+  lite: () => !!LITE_GRAPHICS,
+  markers: () => { try { updateHubGuideQuestMarkers(); } catch (e) {} },
+  // the film: the walk camera it drives, where the walk camera sits behind the Rebel for a heading (the end of the film),
+  // the screen's shape, the score's level (the music's, a little over the village music: 0 = music off), the plain ground
+  camera: () => walk,
+  followPose: yaw => {
+    if (!charMesh) return null;
+    const a = yaw + Math.PI, d = 9, v = Number.isFinite(_orbitAngleV) ? _orbitAngleV : .35, P = charMesh.position;
+    return { pos:new BABYLON.Vector3(P.x + Math.sin(a) * d * Math.cos(v), P.y + d * Math.sin(v) + 2, P.z + Math.cos(a) * d * Math.cos(v)), target:new BABYLON.Vector3(P.x, P.y + 2.8, P.z) };
+  },
+  aspect: () => { try { return engine.getAspectRatio(walk); } catch (e) { return 16 / 9; } },
+  scoreLevel: () => !WeatherManager.musicEnabled || !WeatherManager.masterAudioEnabled ? 0 : Math.min(1, 3.5 * WeatherManager.masterVolume * WeatherManager.musicVolume * playerSound('music')),
+  baseGround: (x, z) => getVillageBaseGroundHeightAt(x, z),
+  hidePlayer: on => { scene.getTransformNodeByName('playerRoot')?.getChildMeshes(false).forEach(m => { if (on) { if (m._openingVis == null) { m._openingVis = m.isVisible; m.isVisible = false; } } else if (m._openingVis != null) { m.isVisible = m._openingVis; delete m._openingVis; } }); },
+  // the Hub Journey's second step: the memory the red dust pushed up between the roots
+  redDustStep: () => CURRENT_VILLAGE_ID === 'hub' && QuestState?.questId === 'hub-red-dust' && QuestState.step === 'find-memory' && !QuestState.completed,
+  pickSound: () => { try { playProgressionAudio('collectiblePickup'); } catch (e) {} },
+  collect: id => {
+    showToast('Picked up: Root Memory');
+    advanceHubTutorialObjective('collectCollectible', { collectibleId:id, targetObjectId:id, collectibleType:'root_memory', questItem:true, villageId:CURRENT_VILLAGE_ID });
+  }
+});
 // ── Multiplayer, step 2: the other players in this village (assets/village-multiplayer.js; the rooms: realtime/, tickets:
 // api/mp-ticket.mjs). This page sends where the Rebel is, its move and its room; the others are drawn by the client.
 // Step 3: the text chat (assets/village-chat.js), through the same room.
@@ -31870,7 +32204,7 @@ function startVillageMultiplayer() {
   // offered the journal's sign-in card (Discord, or a name and PIN)
   window.VillageChat?.start({
     scene, mp: window.VillageMP,
-    canChat: () => walkMode && !adminMode && !MiniGames.on && !DanceOff.on && !DanceOff.choosing && !SkillBar.on && !activeNPCDialogue && !isVillageGateMenuOpen() && !window.VillageAnthony?.open?.()
+    canChat: () => walkMode && !adminMode && !MiniGames.on && !DanceOff.on && !DanceOff.choosing && !SkillBar.on && !activeNPCDialogue && !isVillageGateMenuOpen() && !window.VillageAnthony?.open?.() && !window.VillageOpening?.on
       && !['panel', 'photoOverlay'].some(id => document.getElementById(id)?.classList.contains('on')),
     signedIn: () => !!Econ.on,
     signIn: () => { activeJournalTab = 'overview'; openProgressionJournal(); },
@@ -31898,7 +32232,7 @@ function startVillageMultiplayer() {
   window.VillageVoice?.start({
     scene, mp: window.VillageMP, group: window.VillageGroup, stage: window.VillageStage,
     signedIn: () => !!Econ.on,
-    canTalk: () => walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen(),
+    canTalk: () => walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen() && !window.VillageOpening?.on,
     channel: () => window.VillageChat?.state?.channel || 'n',
     listener: () => { const c = scene.activeCamera; if (!c) return null; const at = charMesh ? charMesh.position : c.globalPosition; return { pos: { x: at.x, y: at.y + 1.7, z: at.z }, fwd: c.getDirection(BABYLON.Axis.Z), up: c.getDirection(BABYLON.Axis.Y) }; },
     toast: m => showToast(m, 5000)
@@ -35554,7 +35888,8 @@ function getFakeLightStateFactor() {
     'heavy-rain': .42,
     storm: .7
   }[weatherMode] || 0;
-  return ensureInteriorEditVisible(Math.max(.04, Math.min(1.25, timeFactor + weatherDarkness)));
+  const _og = window.VillageOpening?.gradeWeight?.() || 0; // (the Hub's opening film: its sunset lights the lanterns)
+  return ensureInteriorEditVisible(Math.max(.04, .58 * _og, Math.min(1.25, timeFactor + weatherDarkness)));
 }
 
 function updateFakeLightTestReadout(factor = getFakeLightStateFactor()) {
@@ -35638,7 +35973,8 @@ function ensureFakeLightRegistrations(force = false) {
 }
 
 // birds roost at night and in storms, and keep out of a game's view (a flock passing the game camera crossed the board)
-function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain'].includes(WeatherManager.mode) && !window._miniGames?.on; }
+// and out of the Hub's opening film (its own birds burst from the great tree)
+function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain'].includes(WeatherManager.mode) && !window._miniGames?.on && !window.VillageOpening?.on; }
 function applyFakeLightState(force = false) {
   const now = performance.now();
   if (!force && now - _lastFakeLightStateUpdateAt < 900) return;

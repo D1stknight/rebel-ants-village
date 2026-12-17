@@ -425,6 +425,7 @@ details.how b{color:var(--fg)}
       </div>
       <section class="cc" aria-labelledby="p-vil-h"><div class="ch"><div><h2 id="p-vil-h">By village</h2><span class="sub" id="p-vil-sub"></span></div></div><div class="dt" id="p-villages"></div></section>
       <section class="cc" aria-labelledby="p-dev-h"><div class="ch"><div><h2 id="p-dev-h">By device</h2><span class="sub">which phones and browsers struggle</span></div></div><div class="dt" id="p-devices"></div></section>
+      <section class="cc" aria-labelledby="p-crowd-h"><div class="ch"><div><h2 id="p-crowd-h">By crowd</h2><span class="sub" id="p-crowd-sub">frame rate by how many other players were round the page, and the lighter mode a phone runs after a crash</span></div></div><div class="dt" id="p-crowd"></div></section>
     </section>
 
     <!-- ===== Issues ===== -->
@@ -1688,13 +1689,16 @@ function renderOverview() {
     $('t-fps-s').textContent = `${now.fpsD != null && now.fpsP != null ? `Phones ${fmtN(now.fpsP)} fps · ` : ''}${now.slowPct ?? 0}% under 30 fps · last 5 min`;
   } else { $('t-fps').textContent = '–'; $('t-fps').className = 'v'; $('t-fps-s').textContent = 'No game reports in the last 5 minutes'; }
   // connection
-  const lastHr = g ? g.rows.slice(-Math.max(1, Math.round(60 / (d.perf.step || 15)))) : [];
-  const drops = lastHr.reduce((a, r) => a + (r ? r.drops : 0), 0);
+  // drops in the last hour: the rooms count the real last 60 minutes (now.dropsHour, since their Dec 16 update); with
+  // older rooms only the 5- and 15-minute steps add up to about an hour (an hour or 3-hour step would count far more)
+  const step = d.perf?.step || 15, lastHr = g && step <= 15 ? g.rows.slice(-Math.round(60 / step)) : null;
+  const drops = now && now.dropsHour != null ? now.dropsHour : lastHr ? lastHr.reduce((a, r) => a + (r ? r.drops : 0), 0) : null;
+  const dropsTxt = drops == null ? 'drops: see the 24-hour view' : `${drops} ${drops === 1 ? 'drop' : 'drops'} in the last hour`;
   if (now && now.rtt != null) {
     $('t-ping').replaceChildren(document.createTextNode(fmtN(now.rtt)), mk('small', '', 'ms ping'));
     $('t-ping').className = 'v' + (now.rtt >= 200 ? ' warn' : '');
-    $('t-ping-s').textContent = `${now.lagPct ?? 0}% at 200 ms or more · ${drops} ${drops === 1 ? 'drop' : 'drops'} in the last hour`;
-  } else { $('t-ping').textContent = '–'; $('t-ping').className = 'v'; $('t-ping-s').textContent = `No ping reports in the last 5 minutes · ${drops} drops in the last hour`; }
+    $('t-ping-s').textContent = `${now.lagPct ?? 0}% at 200 ms or more · ${dropsTxt}`;
+  } else { $('t-ping').textContent = '–'; $('t-ping').className = 'v'; $('t-ping-s').textContent = `No ping reports in the last 5 minutes · ${dropsTxt}`; }
   // issues
   const t = d.telemetry;
   if (t?.ok) {
@@ -1760,6 +1764,12 @@ function renderPerformance() {
   const dv = d.perf?.ok ? d.perf.devices : [];
   table($('p-devices'), ['Device', 'Browser', 'Kind', 'Player-minutes', 'fps', 'Under 30 fps', 'Ping'],
     dv.map(x => [DEVN[x.o] || x.o, BRN[x.b] || x.b, x.d === 'p' ? 'phone / tablet' : 'computer', fmtN(x.reports), fmtN(x.fps), x.slowPct == null ? '–' : x.slowPct + '%', x.rtt == null ? '–' : fmtN(x.rtt) + ' ms']),
+    'No reports from players yet in this time.', [5]);
+  // (Dec 16) by crowd: the rooms keep it since their Dec 16 update; older rooms send none
+  const cr = d.perf?.ok ? d.perf.crowd : null, LIGHT = ['normal', 'lighter (after a crash)', 'lightest (after two)'];
+  if (!Array.isArray(cr)) $('p-crowd').replaceChildren(mk('p', 'note', d.perf?.ok ? 'The rooms need their update to keep this (crowd size and light level).' : perfErr()));
+  else table($('p-crowd'), ['Kind', 'Others round them', 'Graphics', 'Player-minutes', 'fps', 'Under 30 fps', 'Freezes'],
+    cr.map(x => [x.d === 'p' ? 'phone / tablet' : 'computer', x.crowd === 'alone' ? 'none' : x.crowd, LIGHT[x.l] || x.l, fmtN(x.reports), fmtN(x.fps), x.slowPct == null ? '–' : x.slowPct + '%', fmtN(x.freezes || 0)]),
     'No reports from players yet in this time.', [5]);
 }
 

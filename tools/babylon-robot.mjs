@@ -80,6 +80,11 @@ if (cmd === 'plan') {
     const counted = (level, note) => (A.unsettled || B.unsettled ? notes.push(note + ' (still loading when counted)') : mark(level, note));
     if (!near(A.meshes, B.meshes, 5, .02)) counted('review', `scene pieces ${A.meshes} -> ${B.meshes}`);
     if (!near(A.active, B.active, 10, .05)) counted('review', `pieces drawn ${A.active} -> ${B.active}`);
+    // (Dec 16) the work the page asks of the graphics card: more draw calls, texture memory or shader programs on the newer
+    // Babylon is a slower page on every phone, whatever the test machine's frame rate says
+    if (B.drawCalls > A.drawCalls && !near(A.drawCalls, B.drawCalls, 10, .05)) counted('review', `draw calls a frame ${A.drawCalls} -> ${B.drawCalls}`);
+    if (B.texMB > A.texMB && !near(A.texMB, B.texMB, 8, .1)) counted('review', `texture memory ${A.texMB} -> ${B.texMB} MB`);
+    if (B.shaders > A.shaders && !near(A.shaders, B.shaders, 5, .1)) counted('review', `shader programs ${A.shaders} -> ${B.shaders}`);
     if (A.kind === 'village' && A.player > 0 && B.player > 0 && A.player !== B.player) mark('review', `Rebel meshes ${A.player} -> ${B.player}`);
     if (A.rigCheck?.files && B.rigCheck?.files) {
       for (const fa of A.rigCheck.files) {
@@ -95,7 +100,8 @@ if (cmd === 'plan') {
         }
       }
     }
-    pages[id] = { verdict: v, notes: notes.slice(0, 12), now: { ok: A.ok, ms: A.ms, meshes: A.meshes, player: A.player }, new: { ok: B.ok, ms: B.ms, meshes: B.meshes, player: B.player } };
+    const nums = (X) => ({ ok: X.ok, ms: X.ms, meshes: X.meshes, player: X.player, drawCalls: X.drawCalls ?? null, texMB: X.texMB ?? null, shaders: X.shaders ?? null });
+    pages[id] = { verdict: v, notes: notes.slice(0, 12), now: nums(A), new: nums(B) };
   }
   const list = Object.values(pages), worst = list.reduce((w, p) => (RANK[p.verdict] > RANK[w] ? p.verdict : w), 'pass');
   const counts = { pages: list.length, pass: list.filter((p) => p.verdict === 'pass').length, review: list.filter((p) => p.verdict === 'review').length, fail: list.filter((p) => p.verdict === 'fail').length };

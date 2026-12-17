@@ -160,14 +160,14 @@ small{color:var(--dim)}
         <div id="handsCtl" style="display:none">
           <div class="row hands" style="margin-top:6px">
             <span class="seg" id="handSide"><button data-hs="both" class="on" onclick="pickHandSide('both')">Both hands</button><button data-hs="Left" onclick="pickHandSide('Left')">Left</button><button data-hs="Right" onclick="pickHandSide('Right')">Right</button></span>
-            <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-12" max="12" step="1" value="0" oninput="handInput()"><b id="hfAlongV">0</b></label>
-            <label>Forward / back <input type="range" id="hfThumb" min="-12" max="12" step="1" value="0" oninput="handInput()"><b id="hfThumbV">0</b></label>
-            <label>Away from / toward the body <input type="range" id="hfBack" min="-12" max="12" step="1" value="0" oninput="handInput()"><b id="hfBackV">0</b></label>
-            <label>Size <input type="range" id="hfSize" min="70" max="140" step="1" value="100" oninput="handInput()"><b id="hfSizeV">100%</b></label>
+            <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-24" max="24" step="1" value="0" oninput="handInput()"><b id="hfAlongV">0</b></label>
+            <label>Forward / back <input type="range" id="hfThumb" min="-24" max="24" step="1" value="0" oninput="handInput()"><b id="hfThumbV">0</b></label>
+            <label>Away from / toward the body <input type="range" id="hfBack" min="-24" max="24" step="1" value="0" oninput="handInput()"><b id="hfBackV">0</b></label>
+            <label>Size <input type="range" id="hfSize" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfSizeV">100%</b></label>
           </div>
           <div class="row hands" style="margin-top:6px">
-            <label>Cuff size <input type="range" id="hfCuffS" min="10" max="150" step="1" value="100" oninput="handInput()"><b id="hfCuffSV">100%</b></label>
-            <label>Cuff length <input type="range" id="hfCuffL" min="40" max="160" step="1" value="100" oninput="handInput()"><b id="hfCuffLV">100%</b></label>
+            <label>Cuff size <input type="range" id="hfCuffS" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfCuffSV">100%</b></label>
+            <label>Cuff length <input type="range" id="hfCuffL" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfCuffLV">100%</b></label>
           </div>
           <div class="row hands" style="margin-top:6px">
             <label>Glove <input type="color" id="hfGlove" oninput="handColour('glove')"></label><label><input type="checkbox" id="hfGloveAuto" onchange="handColour('glove')"> from the sculpt</label>
@@ -1096,7 +1096,7 @@ function rigLine(r) {
   return mendTodo(r) ? ` · <span class="bad">${v}: snaps not mended</span>` : ` · ${v}`;
 }
 async function mendSnaps() {
-  if (mendRun.on || gamesRun.on || !gamesList) return;
+  if (mendRun.on || gamesRun.on || alignRun.on || !gamesList) return;
   const todo = gamesList.filter(mendTodo); if (!todo.length) return;
   if (!confirm(`Mend the neck / head snaps in ${todo.length} rig${todo.length > 1 ? 's' : ''} made before rigger ${MEND_BEFORE}?\n\nOnly the frames where the neck or head turned round (the jump, the roundhouse kick, some weapon moves) change; everything else in each rig stays exactly as it is. A few seconds each. Saved characters follow the mended rigs.`)) return;
   mendRun.on = true; paintGames();
@@ -1190,11 +1190,96 @@ async function loadGamesPacks() {
   // jobs still running (started on this or another computer): watch them, so they finish and none is started twice
   const running = gamesList.filter((r) => packTodo(r) && r.job?.status === 'running');
   if (running.length && !gamesRun.on) runGamesJobs(running);
+  const rerigs = gamesList.filter((r) => alignAble(r) && r.rigStatus === 'running' && r.rerig?.startedAt && !r.rerig.doneAt && !r.rerig.failedAt);
+  if (rerigs.length && !alignRun.on) runAlign(rerigs, true);
 }
 function rerigBlock() {
   const todo = gamesList.filter(mendTodo).length, mended = gamesList.filter((r) => r.mended?.keys).length;
   return `<div class="state" style="margin-top:6px"><b>Neck / head snaps</b> (jump, roundhouse, weapon moves; fixed in rigger ${MEND_BEFORE}): ${todo ? `<span class="bad">${todo} rig${todo > 1 ? 's' : ''} made before it not mended yet</span>` : 'every rig mended or made on it ✓'}${mended ? ` · ${mended} mended` : ''}${mendRun.on ? ` · mending ${mendRun.active.size} now` : ''}</div>
-    <div class="row" style="margin-top:4px"><button class="teal" onclick="mendSnaps()" ${mendRun.on || gamesRun.on || !todo ? 'disabled' : ''}>${mendRun.on ? 'Mending…' : todo ? `Mend the snaps in ${todo} rig${todo > 1 ? 's' : ''}` : 'All rigs mended ✓'}</button></div>`;
+    <div class="row" style="margin-top:4px"><button class="teal" onclick="mendSnaps()" ${mendRun.on || gamesRun.on || alignRun.on || !todo ? 'disabled' : ''}>${mendRun.on ? 'Mending…' : todo ? `Mend the snaps in ${todo} rig${todo > 1 ? 's' : ''}` : 'All rigs mended ✓'}</button></div>`;
+}
+// Dec 17 (rigger 2.46) a Rebel's gloves on its forearm's own line, the cuff kept inside the sleeve. Rigs made before it
+// keep the glove on the wrist joint: the cuff shows through the sleeve or guard in the moves. An admin re-rig on a 2.46+
+// worker aligns them: same sculpt and settings (head size, glove fit and colours, forge-rig-start keeps them), no points;
+// a re-rig that fails or does not pass the rig checks keeps the rig it had (rerig.prev). Never #001 (the master),
+// friends (Chumpz / Saints / Universe players: their own glove path) or NPCs.
+const ALIGN_FROM = '2.46';
+const alignRun = { on: false, active: new Map(), off: new Set(), done: new Map() };
+const alignAble = (r) => r.collectionKey === 'battle_for_colony' && !/^0*1$/.test(String(r.tokenId)) && !r.friend;
+const alignTodo = (r) => alignAble(r) && !r.gloveAlign && r.rigStatus !== 'running';
+const alignWorkerOk = () => !!workerInfo?.snapshotId && !!workerInfo.version && !verNewer(ALIGN_FROM, workerInfo.version);
+function alignPick(id, on) { if (on) alignRun.off.delete(id); else alignRun.off.add(id); paintGames(); }
+function alignBlock() {
+  const rows = gamesList.filter((r) => alignAble(r) && (!r.gloveAlign || alignRun.done.has(r.buildId) || alignRun.active.has(r.buildId)));
+  const todo = gamesList.filter((r) => alignTodo(r) && !alignRun.off.has(r.buildId) && !alignRun.done.get(r.buildId)?.ok);
+  const old = gamesList.filter(alignTodo).length;
+  const line = (r) => {
+    const id = r.buildId, a = alignRun.active.get(id), d = alignRun.done.get(id);
+    const st = a ? ` · <b>re-rigging</b> · ${esc(a)}` : d ? (d.ok ? ' · <span style="color:var(--green)">re-rigged ✓</span>' : ` · <span class="bad">kept its rig: ${esc(d.error)}</span>`)
+      : r.rigStatus === 'running' ? ' · re-rigging (started elsewhere)' : r.rerig?.failedAt ? ` · <span class="bad">last re-rig kept its rig: ${esc(r.rerig.error || '')}</span>` : '';
+    const box = alignTodo(r) && !d?.ok ? `<input type="checkbox" data-align="${esc(id)}" ${alignRun.off.has(id) ? '' : 'checked'} ${alignRun.on ? 'disabled' : ''} onchange="alignPick('${esc(id)}', this.checked)">` : '<span style="display:inline-block;width:13px"></span>';
+    const nm = r.name && !r.name.includes('#' + r.tokenId) ? ` · ${esc(r.name)}` : '';
+    return `<label class="state" style="display:flex;gap:7px;align-items:center;padding:1px 0;color:var(--txt)">${box}<span>Rebel #${esc(r.tokenId)}${nm} <span style="opacity:.6">${r.rigger ? `rigger ${esc(r.rigger)}` : 'rigger ?'}${r.rigAt ? ` · rigged ${when(r.rigAt)}` : ''}</span>${st}</span></label>`;
+  };
+  const okW = alignWorkerOk(), busy = alignRun.on || mendRun.on || gamesRun.on;
+  const label = alignRun.on ? `Re-rigging ${alignRun.active.size} now…` : todo.length ? `Re-rig ${todo.length} for the new gloves` : old ? 'None ticked' : 'Every Rebel has the new gloves ✓';
+  return `<div class="state" style="margin-top:10px"><b>Gloves on the forearm</b> (rigger ${ALIGN_FROM}+: the glove on the forearm's line, the cuff inside the sleeve): ${old ? `<span class="bad">${old} Rebel${old > 1 ? 's' : ''} in play still ha${old > 1 ? 've' : 's'} the old gloves</span>` : 'every Rebel in play has them ✓'}</div>
+    ${rows.length ? `<div style="max-height:200px;overflow:auto;margin-top:2px">${rows.map(line).join('')}</div>` : ''}
+    ${okW ? '' : `<div class="state warn" style="margin-top:4px">The rig worker is on rigger ${esc(workerInfo?.version || '?')}: press Rebuild worker first (needs ${ALIGN_FROM} or newer).</div>`}
+    <div class="row" style="margin-top:4px"><button class="teal" data-align-go onclick="alignGloves()" ${busy || !todo.length || !okW || workerBuilding ? 'disabled' : ''}>${label}</button></div>
+    <div class="state" style="margin-top:4px">Each keeps its sculpt and settings (head size, glove fit and colours) and gets the latest rigger: about 7 minutes each, three at a time, no points. A re-rig that fails or does not pass the rig checks keeps the rig it has. Players get the new rig on their next visit. Keep this page open while they run.</div>`;
+}
+async function alignGloves() {
+  if (alignRun.on || mendRun.on || gamesRun.on || !gamesList) return;
+  if (!alignWorkerOk()) { toast(`The rig worker needs rigger ${ALIGN_FROM} or newer: press Rebuild worker first.`, 7000); return; }
+  if (workerBuilding) { toast('The rig worker is rebuilding: re-rig once it says rebuilt.', 6000); return; }
+  const todo = gamesList.filter((r) => alignTodo(r) && !alignRun.off.has(r.buildId) && !alignRun.done.get(r.buildId)?.ok); if (!todo.length) return;
+  const mins = Math.ceil(todo.length / 3) * 7;
+  if (!confirm(`Re-rig ${todo.length} Rebel${todo.length > 1 ? 's' : ''} for the new gloves on rigger ${workerInfo.version}: ${todo.map((r) => '#' + r.tokenId).join(', ')}?\n\nEach keeps its sculpt and settings (head size, glove fit and colours); only the rigging is made again: the gloves sit on the forearm with the cuff inside the sleeve, plus every rigger fix since its rig was made. No points. About 7 minutes each, three at a time (about ${mins} minutes). A re-rig that fails or does not pass the rig checks keeps the rig it has. Players get the new rig on their next visit.\n\nKeep this page open while they run.`)) return;
+  runAlign(todo, false);
+}
+// a re-rig per Rebel, three at a time; watchOnly = jobs already running (a reload): watched, never started again
+async function runAlign(list, watchOnly) {
+  alignRun.on = true; paintGames();
+  const status = (id) => twice(() => api('/api/forge-rig-status?buildId=' + encodeURIComponent(id)));
+  const one = async (r) => {
+    const id = r.buildId; alignRun.done.delete(id); alignRun.active.set(id, watchOnly ? 'running' : 'starting'); paintGames();
+    let started = watchOnly ? r.rerig?.startedAt || null : null;
+    try {
+      if (!watchOnly) {
+        try { started = (await api('/api/forge-rig-start', { buildId: id, force: true })).forgeRig?.startedAt || null; }
+        catch (e) {
+          if (e.status && e.status < 500) throw e;   // refused: nothing started
+          // no answer: it may have started; look before anything else (never two jobs for one rig)
+          await sleep(5000); const fr = (await status(id)).forgeRig || {};
+          if (fr.status !== 'running') throw e;
+          started = fr.startedAt || null;
+        }
+      }
+      for (let k = 0; k < 170; k++) {   // every 10 s, up to ~28 minutes (a job's own limit is 20)
+        await sleep(10000);
+        const s = await status(id), fr = s.forgeRig || {}, note = fr.rerig || null;
+        if (fr.status === 'running') { alignRun.active.set(id, fr.progress || 'running'); paintGames(); continue; }
+        const mine = !note || !started || note.startedAt === started;
+        // a job the production site's finisher collected keeps its note open until a read here settles it (the next one)
+        if (mine && note && !note.doneAt && !note.failedAt && k < 168) { alignRun.active.set(id, 'saving'); paintGames(); continue; }
+        if (fr.status === 'succeeded' && mine && (!note || note.doneAt)) {
+          alignRun.done.set(id, { ok: true }); Object.assign(r, { gloveAlign: !!fr.options?.gloveAlign, rigStatus: 'succeeded', rigUrl: s.forgeRigGlbUrl || r.rigUrl, rerig: note });
+        } else {
+          alignRun.done.set(id, { ok: false, error: (note?.failedAt && note.error) || fr.error || 'the re-rig did not finish' }); Object.assign(r, { rigStatus: fr.status || r.rigStatus, rerig: note });
+        }
+        break;
+      }
+      if (!alignRun.done.has(id)) alignRun.done.set(id, { ok: false, error: 'still running after 28 minutes: press Refresh later' });
+    } catch (e) { alignRun.done.set(id, { ok: false, error: e.message }); }
+    alignRun.active.delete(id); paintGames();
+  };
+  const queue = list.slice();
+  await Promise.all([0, 1, 2].map(async () => { while (queue.length) await one(queue.shift()); }));
+  alignRun.on = false;
+  const okN = list.filter((r) => alignRun.done.get(r.buildId)?.ok).length;
+  toast(okN === list.length ? `Done: ${okN} Rebel${okN === 1 ? '' : 's'} re-rigged with the new gloves. Players get ${okN === 1 ? 'it' : 'them'} on their next visit.` : `Re-rigged ${okN} of ${list.length}; the others kept their rigs (see the list).`, 10000);
+  loadGamesPacks();
 }
 function paintGames() {
   paintFree();
@@ -1217,11 +1302,12 @@ function paintGames() {
   box.innerHTML = `<div class="state"><b>Games packs</b>: ${have} of ${gamesList.length} Rebels in play${old ? ` · ${old} older (without the new moves)` : ''}${gamesRun.note ? ` · ${esc(gamesRun.note)}` : gamesRun.on ? ` · making ${gamesRun.active.size} now` : ''}</div>
     <div style="max-height:180px;overflow:auto;margin-top:4px">${gamesList.map((r) => `<div class="state">${esc(r.name || '#' + r.tokenId)} <span style="opacity:.6">${esc(r.collectionKey)} ${esc(r.tokenId)}</span> · ${line(r)}${rigLine(r)}</div>`).join('') || '<div class="state">No Rebels with a Forge rig in play.</div>'}</div>
     ${rerigBlock()}
-    <div class="row" style="margin-top:6px"><button class="teal" onclick="makeGamesPacks()" ${gamesRun.on || mendRun.on || !todo.length ? 'disabled' : ''}>${label}</button><button onclick="loadGamesPacks()" ${gamesRun.on || mendRun.on ? 'disabled' : ''}>Refresh</button></div>
+    ${alignBlock()}
+    <div class="row" style="margin-top:6px"><button class="teal" onclick="makeGamesPacks()" ${gamesRun.on || mendRun.on || alignRun.on || !todo.length ? 'disabled' : ''}>${label}</button><button onclick="loadGamesPacks()" ${gamesRun.on || mendRun.on || alignRun.on ? 'disabled' : ''}>Refresh</button></div>
     <div class="state" style="margin-top:4px">Each one re-runs the Rigger on that Rebel's own sculpt (about 4 minutes, two at a time) and keeps only the games moves; the rig and its weapon moves are not changed. Keep this page open while they run.</div>`;
 }
 async function makeGamesPacks() {
-  if (gamesRun.on || mendRun.on || !gamesList) return;
+  if (gamesRun.on || mendRun.on || alignRun.on || !gamesList) return;
   const todo = gamesList.filter(packTodo); if (!todo.length) return;
   // Oct 16: never on a worker image without the games moves (the Oct 16 runs were made on an image built before the upload)
   const gmiss = GAMES_PACK.filter((p) => !packUploaded.has(p));

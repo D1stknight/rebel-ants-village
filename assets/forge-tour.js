@@ -3,6 +3,10 @@
 // what the screen is and which button to press, the rest of the page dimmed round a ring (the lobby tour's way, in the
 // Forge's colours). The ? in the header shows the tips for the screen you are on again.
 // The screens are read off the page (the card's "STEP n / 5", the buttons on it), so the Forge's own code needs no hooks.
+// Dec 16 (Miguel: "Skipping the teaching should also be in forge. I keep having myself to go through it every time"):
+// "Skip the tips" on the first bubble and "Turn off tips" on every other one stop the tips coming up by themselves on every
+// screen, on this device and, signed in, on the account (api/player-prefs.mjs: other devices and both sites skip them too).
+// The ? still shows them.
 //   ForgeTour.start(id?)  the tips for that screen, or the one on show (the ? button)
 //   ForgeTour.screen()    which screen is on show (tests)
 (() => {
@@ -11,6 +15,12 @@
   const seenAll = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } };
   const seen = (id) => !!seenAll()[id];
   const markSeen = (id) => { try { const s = seenAll(); s[id] = 1; localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
+  const OFF = '_off';                      // every screen's tips off ("Skip the tips" / "Turn off tips", or the account's setting)
+  const tipsOff = () => !!seenAll()[OFF];
+  function turnOff() {
+    markSeen(OFF);
+    try { fetch('/api/player-prefs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ forgeTipsOff: true }), keepalive: true }).catch(() => {}); } catch (e) {}
+  }
   const col = new URLSearchParams(location.search).get('col');
   const NOUN = col === 'chumpz' ? 'Chumpz' : col === 'saints' ? 'Saint' : col === 'universe' ? 'Character' : 'Rebel';
   const $ = (s) => document.querySelector(s);
@@ -54,6 +64,7 @@
     ] },
     { id: 'pick', label: 'Step 4 · Forge', when: () => step() === 4 && first('#chooser.show', '#pickBtn'), steps: [
       { el: () => first('#chooser.show #chV', '#card .vers'), title: 'Three versions', text: 'Tap each version to see it turn in the hall.' },
+      { el: () => first('#chooser.show #chD'), title: 'Compare with your drawings', text: 'Tap a drawing: the version turns to that side and stands next to it, so you can check the antennae, the face and the back.' },
       { el: () => first('#chooser.show #chGo', '#pickBtn'), title: 'Forge your favourite', text: 'Then press here: the forge gives it a skeleton and 24 moves.' }
     ] },
     { id: 'forged', label: 'Step 4 · Forge', when: () => step() === 4 && vis('#toAwaken'), steps: [
@@ -118,6 +129,8 @@
 #ftBub .la .dots{display:flex;gap:5px;margin-right:auto}
 #ftBub .la .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,181,71,.25)}
 #ftBub .la .dots i.on{background:#FFB547}
+#ftBub .lo{display:block;margin:10px 0 -4px auto;min-height:28px;padding:0 2px;border:0;background:none;color:#8d8676;font:500 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:3px}
+#ftBub .lo:hover{color:#FFB547}
 #ftBub button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,181,71,.5);background:transparent;color:#FFB547;font:700 11px/1 Cinzel,Georgia,serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;display:inline-flex;align-items:center}
 #ftBub button.p{background:linear-gradient(135deg,#FF6A1F,#C8321E);border-color:#FF8A47;color:#fff}
 #ftBub button.x{position:absolute;right:8px;top:8px;width:30px;min-height:30px;padding:0;justify-content:center;border:0;color:#8d8676;font:400 16px/1 system-ui,sans-serif;letter-spacing:0}
@@ -177,9 +190,13 @@
     S.bub.querySelector('p').textContent = (val(st.text) || '').replace('{n}', ['one', 'two', 'three', 'four', 'five', 'six', 'seven'][S.list.length - 2] || String(S.list.length - 1));
     const la = S.bub.querySelector('.la'); la.innerHTML = S.list.length > 1 ? '<span class="dots">' + S.list.map((_, k) => `<i class="${k === S.i ? 'on' : ''}"></i>`).join('') + '</span>' : '<span class="dots"></span>';
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; b.onclick = (e) => { e.stopPropagation(); fn(); }; la.appendChild(b); };
-    if (intro) { btn('Skip', '', () => close()); btn('Show me', 'p', () => go(1)); }
+    if (intro) { btn('Skip the tips', '', () => { turnOff(); close(); }); btn('Show me', 'p', () => go(1)); }
     else if (S.list.length === 1) btn('Got it', 'p', () => close());
     else { if (S.i) btn('Back', '', () => go(-1)); btn(last ? 'Done' : 'Next', 'p', () => go(1)); }
+    // the way out of every screen's tips at once (the first bubble has its own: Skip the tips)
+    S.bub.querySelector('.lo')?.remove();
+    if (!intro) { const o = document.createElement('button'); o.type = 'button'; o.className = 'lo'; o.textContent = 'Turn off tips'; o.title = 'No more tips by themselves on the Forge’s steps (the ? still shows them)';
+      o.onclick = (e) => { e.stopPropagation(); turnOff(); close(); }; la.after(o); }
   }
   // the ring round the target, the bubble under it (or over it when there is no room), the arrow at the target
   function place() {
@@ -225,11 +242,17 @@
     if (S) return;
     const id = screen();
     if (id !== last) { last = id; since = Date.now(); return; }
-    if (!id || seen(id) || Date.now() - since < 1200 || /[?&]tips=0/.test(location.search)) return;
+    if (!id || seen(id) || tipsOff() || Date.now() - since < 1200 || /[?&]tips=0/.test(location.search)) return;
     if (document.hidden) return;
     start(id);
   }
-  function init() { button(); setInterval(watch, 700); }
+  function init() {
+    button(); setInterval(watch, 700);
+    // signed in: the account's setting (tips turned off on another device or the other site)
+    if (!tipsOff()) fetch('/api/player-prefs', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+      if (j?.prefs?.forgeTipsOff) { markSeen(OFF); if (S) close(false); }
+    }).catch(() => {});
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.ForgeTour = { start, close, screen, get open() { return S ? S.id : null; } };
 })();

@@ -59,6 +59,53 @@ export async function updateRigging(buildId, patch, outputPatch) {
   return next;
 }
 
+// Write the build's forgeRig as given (nothing of the one there is kept): putting a rig back exactly as it was.
+export async function replaceRigging(buildId, forgeRig, outputPatch) {
+  const rec = await loadBuild(buildId);
+  const next = { ...rec, updatedAt: new Date().toISOString(), forgeRig, output: outputPatch ? { ...(rec.output || {}), ...outputPatch } : rec.output };
+  await setJson(buildKey(buildId), next);
+  return next;
+}
+
+// Dec 17 an admin re-rig of a rigged player character keeps the rig it replaces on its note (forgeRig.rerig.prev) until
+// the new one is done (forge-rig-start). The finisher that collects the job (forge-rig-status: a page watching it, or
+// forge-sweep's cron, which runs the production site's code) closes the note, or puts the old rig back when the job failed
+// or its rig does not pass the checks the old one passed. A finisher from before the note (the production site's code
+// until dev -> main) collects the job without either: settleRerig() does it on the next read of the build.
+const RIG_BLOB = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
+export const rerigOpen = (fr) => !!(fr?.rerig?.prev && fr.rerig.startedAt === fr.startedAt && !fr.rerig.doneAt && !fr.rerig.failedAt);
+export const rerigQaError = (qa) => `The new rig did not pass the checks (${(qa?.reasons || []).slice(0, 2).join('; ') || 'QA'})`;
+// the old rig back exactly as it was (the job's own keys go), with what happened on the note
+export function rerigPutBack(buildId, fr, note, outputPatch) {
+  const { prev, ...n } = fr.rerig;
+  return replaceRigging(buildId, { ...prev, rerig: { ...n, ...note } }, outputPatch);
+}
+export async function settleRerig(buildId, rec) {
+  if (!rec?.forgeRig || rec.forgeRig.status === 'running' || !rerigOpen(rec.forgeRig)) return rec;
+  const [lock] = await redis([['SET', `forge:rig:settle:${buildId}`, '1', 'NX', 'EX', 30]]);
+  if (lock?.result !== 'OK') return rec;
+  try {
+    const cur = await loadBuild(buildId), f = cur.forgeRig;   // again, under the lock
+    if (!f || f.status === 'running' || !rerigOpen(f)) return cur;
+    const { prev, ...n } = f.rerig, at = f.finishedAt || new Date().toISOString();
+    const url = f.forgeRigGlbUrl || null, made = f.status === 'succeeded' && RIG_BLOB.test(url || '') && url !== n.from;
+    const was = prev.qa?.verdict || prev.verdict, qaFail = made && (f.qa?.verdict || f.verdict) === 'fail' && was !== 'fail';
+    if (made && !qaFail) {
+      if (RIG_BLOB.test(n.from || '')) { try { await redis([['SET', `forge:rig-latest:v1:${n.from}`, url]]); } catch (e) {} }
+      return updateRigging(buildId, { rerig: { ...n, doneAt: at, url } });
+    }
+    let outputPatch;
+    if (made) {
+      // the other finisher saved a rig that does not pass the checks: the rigs that led to it lead to the old one again
+      const back = [...new Set([...(f.rigHistory || []), n.from])].filter((u) => RIG_BLOB.test(u || '') && u !== url);
+      try { if (back.length) await redis(back.map((u) => (u === n.from ? ['DEL', `forge:rig-latest:v1:${u}`] : ['SET', `forge:rig-latest:v1:${u}`, n.from]))); } catch (e) {}
+      outputPatch = { forgeRigGlbUrl: n.from, ...(prev.thumbUrl ? { forgeRigThumbUrl: prev.thumbUrl } : {}) };
+    }
+    const error = qaFail ? rerigQaError(f.qa) : f.status === 'failed' ? f.error || 'the re-rig did not finish' : 'the re-rig did not finish';
+    return rerigPutBack(buildId, f, { failedAt: at, error, ...(f.failedStep ? { failedStep: f.failedStep, logTail: f.logTail } : {}) }, outputPatch);
+  } finally { try { await redis([['DEL', `forge:rig:settle:${buildId}`]]); } catch (e) {} }
+}
+
 export function sanitize(value, fallback) {
   return String(value || fallback || 'unknown').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || fallback || 'unknown';
 }
@@ -84,6 +131,24 @@ export const anthonyEnv = (rec) => (isRebel001(rec) ? { FORGE_ANTHONY: '1' } : {
 // chibi rules (FORGE_CHIBI), so they all make the same skeleton. Everyone else's jobs are unchanged.
 // (a Universe character painted grown from its artwork, bodyType 'universe_grown', has a normal body: the usual landmarks)
 export const chibiEnv = (rec) => (rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown' ? { FORGE_CHIBI: '1' } : {});
+
+// v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
+// #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had
+// (options.gloveAlign), so a later pack (a moves or games run, maybe on another worker version) makes the same skeleton
+// as the rig it goes with. A rig from before 2.46 has none: its packs stay without it.
+export const riggerNum = (v) => { const m = /^(\d+)\.(\d+)$/.exec(String(v || '').trim()); return m ? Number(m[1]) * 1000 + Number(m[2]) : 0; };
+export const GLOVE_ALIGN_FROM = 2046;
+export const gloveAlignEnv = (on) => ({ FORGE_GLOVE_ALIGN: on ? '1' : '0' });
+
+// the glove fit a rig was made with (forge-rig-start: the Rebel Forge's gloves, the NPC Forge's hands), as the job's env.
+// A pack made later gets it too, so its hand and finger joints sit where the rig's do.
+const srgb01 = (hex) => { const x = parseInt(hex.slice(1), 16); return [(x >> 16) & 255, (x >> 8) & 255, x & 255].map((c) => (c / 255).toFixed(3)).join(','); };
+export function handFitEnv(hf) {
+  if (!hf || typeof hf !== 'object') return {};
+  const fit = { ...(hf.Left ? { Left: hf.Left } : {}), ...(hf.Right ? { Right: hf.Right } : {}) };
+  const hex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+  return { ...(Object.keys(fit).length ? { FORGE_HAND_FIT: JSON.stringify(fit) } : {}), ...(hex(hf.glove) ? { FORGE_GLOVE_RGB: srgb01(hf.glove) } : {}), ...(hex(hf.cuff) ? { FORGE_CUFF_RGB: srgb01(hf.cuff) } : {}) };
+}
 
 // Credentials: Vercel OIDC inside the deployment (default). If OIDC is off for the project, set
 // FORGE_SANDBOX_TOKEN (a Vercel access token) and the team/project ids are filled in from the system env.

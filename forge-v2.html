@@ -116,7 +116,10 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .btn.fire:hover{box-shadow:0 10px 42px -6px rgba(79,184,255,.95),inset 0 1px 0 rgba(255,255,255,.6)}
 .btn.shu{border:0;background:linear-gradient(180deg,#9C8CFF,#5B4FE0);color:#fff;box-shadow:0 8px 30px -10px rgba(56,182,255,.85),inset 0 1px 0 rgba(255,255,255,.45)}
 .btn[disabled]{opacity:.35;pointer-events:none}
-.btn.wide{flex:1}
+.btn.wide{flex:1}.btn.full{flex:1 1 100%}
+.cta.stack .btn{flex:1 1 100%}   /* the summon card: one button a row (three side by side squeezed to 108 px) */
+.btn small{display:block;margin-top:4px;font-size:10px;letter-spacing:.2em;font-weight:600;opacity:.85}   /* a button's second line: its time or points */
+.btn.quiet{padding:10px 16px;font-size:11px;letter-spacing:.12em;color:var(--washi-dim);background:#101420}   /* solid: it can sit over the traits (sticky buttons) */
 .hold{position:relative}
 .hold .fill{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,243,214,.55),rgba(255,243,214,.2));transform-origin:left;transform:scaleX(0)}
 .hold span{position:relative}
@@ -146,12 +149,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .gl-r:active::-webkit-slider-thumb{transform:scale(1.18)}
 .gl-r::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#fff,#8FD0FF 40%,#2F5FE8);box-shadow:0 0 12px rgba(79,184,255,.85)}
 .gl-r:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(226,240,255,.6),0 0 14px rgba(79,184,255,.9)}
-.gl-more{margin-top:12px;border-top:1px solid var(--line)}
-.gl-more summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-family:Cinzel,serif;font-size:10.5px;font-weight:700;letter-spacing:.24em;color:var(--washi-dim);padding:12px 0 2px}
-.gl-more summary::-webkit-details-marker{display:none}
-.gl-more summary::after{content:'+';font-size:16px;line-height:1;color:var(--glow)}
-.gl-more[open] summary::after{content:'\2212'}
-.gl-more summary:hover{color:var(--washi)}
+.gl-place{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .gl-cap{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
 .gl-part{display:flex;gap:4px}
 .gl-part button{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border-radius:999px;border:1px solid var(--line);font-family:Cinzel,serif;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--washi-dim);white-space:nowrap;transition:all .2s}
@@ -221,6 +219,11 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .errbox{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(200,50,30,.5);background:rgba(200,50,30,.08);display:grid;gap:8px;font-size:13px}
 .errbox b{font-family:Cinzel,serif;letter-spacing:.1em;color:#ffb3a4;font-size:12px}
 .errbox span{color:#e6d6c8;line-height:1.5}
+.warnbox{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(232,170,60,.55);background:rgba(232,170,60,.09);display:grid;gap:6px;font-size:13px}
+.warnbox b{font-family:Cinzel,serif;letter-spacing:.1em;color:#ffd58a;font-size:12px}
+.warnbox span{color:#e6d6c8;line-height:1.5}
+.cta2{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}.cta2 .btn{padding:11px 14px;font-size:11.5px;letter-spacing:.1em}
+.chAlt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.chAlt .chip{cursor:pointer;background:none;font-family:inherit}.chAlt .chip:hover{border-color:var(--glow);color:var(--ice)}
 .vers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .ver{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:rgba(239,230,210,.03);display:grid;place-items:center;transition:all .25s var(--ease)}
 .ver img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -278,12 +281,15 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 #dock{position:fixed;z-index:16;--free:calc(100vw - 64px - min(400px,34vw));left:calc(20px + (var(--free) - min(980px,var(--free))) / 2);bottom:20px;transform:translateY(140%);width:min(980px,var(--free));background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 50%,rgba(90,150,255,.035)),rgba(6,10,22,.25);backdrop-filter:blur(2.5px) saturate(1.35);-webkit-backdrop-filter:blur(2.5px) saturate(1.35);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 30px 70px -24px rgba(0,0,0,.75);border-radius:22px;padding:12px 14px 12px;transition:transform .9s var(--ease)}
 #dock.show{transform:translateY(0)}
 @media (min-width:901px){body:has(#dock.show) #trail{bottom:calc(var(--dockH,140px) + 36px)}}   /* step 5 above the moves, not under them */
+@media (min-width:901px) and (min-height:501px){   /* a summon card taller than the window keeps its buttons in view, over the traits */
+  .card.ovf>.cta.stack{position:sticky;bottom:-22px;z-index:3;margin:12px -26px 0;padding:14px 26px 22px;background:linear-gradient(180deg,rgba(6,9,20,0),rgba(6,9,20,.97) 30%,#060914 60%)}   /* -22px: the card's own bottom padding */
+}
 #chooser{position:fixed;z-index:17;left:50%;bottom:22px;transform:translate(-50%,160%);display:grid;justify-items:center;gap:8px;padding:14px 18px 16px;border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 50%),rgba(5,8,18,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(79,184,255,.45);box-shadow:0 0 40px -6px rgba(61,123,255,.55),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .8s var(--ease)}
 #chooser.show{transform:translate(-50%,0)}
 .chT{font-family:Cinzel,serif;font-weight:900;font-size:17px;letter-spacing:.2em;color:#fff;text-shadow:0 0 16px rgba(79,184,255,.7)}
 .chS{font-size:12.5px;color:var(--washi-dim)}
-.chV{display:flex;gap:10px;margin:4px 0}
-.chv{position:relative;width:86px;height:112px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1020;transition:all .25s var(--ease)}
+.chV{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:4px 0}
+.chv{position:relative;width:var(--chvW,86px);height:calc(var(--chvW,86px) * 1.3);flex:none;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1020;transition:all .25s var(--ease)}
 .chv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .chv span{position:absolute;left:0;right:0;bottom:0;padding:12px 0 5px;font-family:Cinzel,serif;font-weight:700;font-size:12px;letter-spacing:.14em;background:linear-gradient(0deg,rgba(6,10,22,.95),transparent)}
 .chv:hover{transform:translateY(-3px);border-color:rgba(239,230,210,.45)}
@@ -291,6 +297,25 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .chv.fresh:not(.on){animation:chpulse 1.6s ease-in-out infinite}
 @keyframes chpulse{50%{box-shadow:0 0 0 2px rgba(79,184,255,.55),0 0 18px rgba(79,184,255,.45)}}
 #chGo{min-width:220px}
+/* Dec 16: the four drawings beside the versions; a tap turns the version to that side and stands the drawing next to it */
+.chD{display:grid;justify-items:center;gap:5px}
+.chDl{font-family:Cinzel,serif;font-size:10.5px;font-weight:700;letter-spacing:.16em;color:var(--washi-dim)}.chDl em{font-style:normal;color:var(--ice)}
+.chDr{display:flex;gap:8px;justify-content:center}
+.chd{position:relative;width:46px;height:69px;flex:none;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#dcdcdd;cursor:pointer;padding:0;transition:all .2s var(--ease)}
+.chd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.chd span{position:absolute;left:0;right:0;bottom:0;padding:9px 0 3px;font-family:Cinzel,serif;font-weight:700;font-size:8.5px;letter-spacing:.1em;color:#fff;background:linear-gradient(0deg,rgba(6,10,22,.92),transparent)}
+.chd:hover{transform:translateY(-2px);border-color:rgba(239,230,210,.45)}
+.chd.on{border-color:var(--glow);box-shadow:0 0 0 2px var(--glow),0 0 16px rgba(79,184,255,.55);transform:translateY(-3px)}
+.chd[disabled]{opacity:.35;cursor:default;transform:none;background:#0b1020}
+#cmp{position:fixed;z-index:14;display:none;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid rgba(79,184,255,.45);background:rgba(5,8,18,.82);box-shadow:0 0 34px -8px rgba(61,123,255,.55)}
+#cmp.show{display:flex}
+#cmp .ct{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 6px 0 12px;font-family:Cinzel,serif;font-size:11px;font-weight:700;letter-spacing:.16em;color:#fff;flex:none}
+#cmp .ct button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--washi);font-size:13px;line-height:1;cursor:pointer}
+#cmp .ct button:hover{border-color:var(--glow);color:var(--ice)}
+#cmp img{display:block;width:100%;flex:1;min-height:0;object-fit:contain;background:#dcdcdd}
+#cmpTag{position:fixed;z-index:14;display:none;transform:translateX(-50%);padding:6px 12px;border-radius:999px;border:1px solid rgba(79,184,255,.45);background:rgba(5,8,18,.82);font-family:Cinzel,serif;font-size:11px;font-weight:700;letter-spacing:.16em;color:#fff;white-space:nowrap;pointer-events:none}
+body.cmp-on #cmpTag{display:block}
+body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,body.cmp-on #bigKanji{display:none}   /* comparing: the bar keeps the versions, the drawings and the forge button */
 .dtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .groups{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none}
 .grp{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid transparent;font-size:13px;font-weight:600;color:var(--washi-dim);white-space:nowrap;transition:all .25s}
@@ -390,7 +415,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
   #sheetMore{display:inline-flex;position:absolute;z-index:4;right:12px;top:12px;pointer-events:auto;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);font-family:Cinzel,serif;font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--washi-dim);background:rgba(6,9,20,.7)}
   body:has(#dock.show) #sheetMore{right:20px}
   #panel.fixed #sheetGrip,#panel.fixed #sheetMore{display:none}
-  #panel.peek .card>:not(.eyebrow,h1,.cta,.errbox,.pct,.bar,.pk,.note.live){display:none}
+  #panel.peek .card>:not(.eyebrow,h1,.cta,.errbox,.warnbox,.pct,.bar,.pk,.note.live){display:none}
   #panel.peek h1 .tag{display:none}
   #panel.peek .pct{font-size:40px}
   #panel.peek .note.pk,#panel.peek .note.live{margin-top:6px}
@@ -442,8 +467,10 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
   .mv{width:88px;padding:8px 8px 7px}.mv .mn{margin-top:12px}
   #chooser{left:calc(var(--fl,56px) + 8px);right:8px;bottom:8px;width:auto;transform:translateY(160%);padding:10px 12px 12px;gap:6px}
   #chooser.show{transform:none}
-  .chV{gap:8px;margin:2px 0}.chv{width:64px;height:84px}
+  .chV{gap:8px;margin:2px 0}.chv{width:var(--chvW,64px);height:calc(var(--chvW,64px) * 1.31)}
   .chS{display:none}
+  .chd{width:40px;height:60px}
+  body.cmp-on #chooser{left:auto;right:8px;top:48px;bottom:8px;width:min(380px,44vw);align-content:center;overflow-y:auto}   /* comparing sideways: the bar becomes the right column, the drawing and the version share the rest */
   .nowplaying{left:calc((var(--fl,56px) + var(--fr,60vw)) / 2);bottom:calc(var(--fbb,30vh) + 8px)}
   .nowplaying b{font-size:20px}
   #toast{top:52px}
@@ -493,11 +520,16 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 <div class="nowplaying" id="nowPlaying"><b id="npN">FIGHT STANCE</b></div>
 
 <section id="chooser" aria-label="Choose your version">
-  <div class="chT">YOUR 3 VERSIONS ARE READY</div>
+  <div class="chT" id="chT">YOUR 3 VERSIONS ARE READY</div>
   <div class="chS">Tap each one to see it in the hall, then forge your favourite</div>
   <div class="chV" id="chV"></div>
+  <div class="chD" id="chD"></div>
   <button class="btn fire" id="chGo" disabled>TAP A VERSION</button>
+  <div class="chAlt"><button class="chip" id="chAgain">NONE LOOK RIGHT · SCULPT 3 MORE</button><button class="chip" id="chRedraw">REDRAW THE SIDES AND BACK</button><button class="chip" id="chOver">↺ START OVER</button></div>
 </section>
+
+<section id="cmp" aria-label="Your drawing"><div class="ct"><b id="cmpT">FRONT DRAWING</b><button id="cmpX" aria-label="Close the comparison">✕</button></div><img id="cmpImg" alt=""></section>
+<div id="cmpTag"></div>
 
 <section id="dock" aria-label="Moves">
   <div class="dtop">
@@ -1277,6 +1309,9 @@ const VARIANTS = Math.max(1, Math.min(3, parseInt(Q.get('variants') || '3', 10) 
 // v5: Meshy's A-pose by default. Keeping the drawing's own pose (?pose=none, used for #4998's bulky armour) leaves the
 // arms hanging against the hips, and the sculpt fuses the fists into the thighs (#893: gloves stayed at the hips).
 const POSE_NONE = Q.get('pose') === 'none';
+// Dec 16, admins: ?models=meshy-6,meshy-7.5,meshy-7.1 sculpts V1, V2, V3 with those Meshy models (a side by side of the same
+// four views). The server ignores it for anyone else, and every player forge keeps the default model (meshy-6).
+const MESHY_MODELS = (Q.get('models') || '').split(',').map((m) => m.trim()).filter((m) => /^(latest|meshy-[0-9.]+(-lite)?)$/.test(m)).slice(0, 3);
 // Expected seconds per phase (defaults; refined in this browser by real runs). seg = trail segment (1 Ink, 2 Blueprint, 3 Forge).
 const PHASES = [
   { id: 'concept', seg: 1, s: 50, label: 'Painting the concept' },
@@ -1503,7 +1538,11 @@ async function shrinkDataUrl(dataUrl) {
 async function upload(kind, dataUrl) {
   if (!dataUrl) throw new Error('The brush returned no image');
   const small = await shrinkDataUrl(dataUrl);
-  const j = await twice(() => api('/api/forge-concepts-upload-image', { conceptId: `${S.id}_${kind}`, rebelId: GI().rebelId, tokenId: String(state.token), collectionKey: COL, imageDataUrl: small }));
+  // Dec 16: every picture gets a name of its own. The store refuses to write over a stored picture, so PAINT AGAIN failed
+  // for good and a redrawn view was dropped (the sculpt then guessed that side: #898's second forge used the front only),
+  // and a stored picture is served from cache for a month, so a reused name could show (and sculpt) the old one.
+  const name = `${S.id}_${kind}_${Date.now().toString(36)}`;
+  const j = await twice(() => api('/api/forge-concepts-upload-image', { conceptId: name, rebelId: GI().rebelId, tokenId: String(state.token), collectionKey: COL, imageDataUrl: small }));
   if (!j.imageUrl) throw new Error('Upload returned no image URL');
   return j.imageUrl;
 }
@@ -1535,27 +1574,35 @@ const RUN = {
   },
   async back() {
     if (REF_VIEWS.back) { S.backUrl = await upload('prod_back', await dataUrlOf(REF_VIEWS.back)); return; }
+    // Dec 16: DRAW THE MISSING VIEWS draws only the views that are not there; a view that fails to draw again keeps the one
+    // drawn before, and the blueprint says which view is missing instead of sculpting without it
+    if (S.redo === 'missing' && S.backUrl) return;
     try {
       const d = await twice(() => api('/api/forge-generate-back-reference', { generationInput: GI(), productionImageUrl: S.prodUrl }));
       S.backUrl = await upload('prod_back', d.backImage?.dataUrl);
-    } catch (e) { if (e.status === 429) throw e; console.warn('back view skipped', e); S.backUrl = null; }
+    } catch (e) { if (e.status === 429) throw e; console.warn('back view not drawn', e); S.viewFail = { ...(S.viewFail || {}), back: 1 }; }
   },
   async sides() {
     if (REF_VIEWS.left || REF_VIEWS.right) { S.sideUrls = await Promise.all(['left', 'right'].map(async (side) => (REF_VIEWS[side] ? upload(`prod_${side}`, await dataUrlOf(REF_VIEWS[side])) : null))); return; }
-    try {
-      // v7: a profile drawn facing the wrong way is left out (null); Meshy gets only the views that are right
-      S.sideUrls = await Promise.all(['left', 'right'].map(async (side) => {
+    // v7: a profile drawn facing the wrong way is left out; Meshy gets only the views that are right. Dec 16: each side on its
+    // own (one failing side no longer loses the other), a redraw that fails keeps the side drawn before
+    const had = Array.isArray(S.sideUrls) ? S.sideUrls : [];
+    S.sideUrls = await Promise.all(['left', 'right'].map(async (side, k) => {
+      if (S.redo === 'missing' && had[k]) return had[k];
+      try {
         const d = await twice(() => api('/api/forge-generate-side-reference', { generationInput: GI(), productionImageUrl: S.prodUrl, backImageUrl: S.backUrl || null, side }));
-        if (d.wrongSide) { console.warn('side view', side, 'came out facing', d.facing, '- left out'); return null; }
-        return upload(`prod_${side}`, d.sideImage?.dataUrl);
-      }));
-    } catch (e) { if (e.status === 429) throw e; console.warn('side views skipped', e); S.sideUrls = []; }
+        if (d.wrongSide) { console.warn('side view', side, 'came out facing', d.facing, '- left out'); S.viewFail = { ...(S.viewFail || {}), [side]: 1 }; return had[k] || null; }
+        return await upload(`prod_${side}`, d.sideImage?.dataUrl);
+      } catch (e) { if (e.status === 429) throw e; console.warn('side view not drawn', side, e); S.viewFail = { ...(S.viewFail || {}), [side]: 1 }; return had[k] || null; }
+    }));
   },
   async meshy() {
     const ref = refConcept('prod', S.prodUrl, { backImageUrl: S.backUrl || null, forgeMode: 'production_reference', conceptType: 'production_reference' });
     const startOne = async (b) => {
+      if (!b.views) b.views = viewsNow();   // the drawings this version is sculpted from (the compare view shows them)
       try {
-        await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: b.id, generationInput: GI(), productionReference: ref, selectedConcept: ref, sideImageUrls: (S.sideUrls || []).filter(Boolean), ...(POSE_NONE ? { options: { pose_mode: 'none' } } : {}) }));
+        const options = { ...(POSE_NONE ? { pose_mode: 'none' } : {}), ...(MESHY_MODELS.length ? { ai_model: MESHY_MODELS[S.builds.indexOf(b) % MESHY_MODELS.length] } : {}) };
+        await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: b.id, generationInput: GI(), productionReference: ref, selectedConcept: ref, sideImageUrls: (S.sideUrls || []).filter(Boolean), ...(Object.keys(options).length ? { options } : {}) }));
         b.started = true;
       } catch (e) { if (e.status === 409) b.started = true; else { b.failed = e.message; b.status = e.status; } }
       saveS(); forgeTick();
@@ -1565,7 +1612,7 @@ const RUN = {
       let j;
       try { j = await twice(() => api('/api/forge-build-3d-character', { generationInput: GI(), selectedConcept: ref, productionReference: ref })); }
       catch (e) { if (S.builds.some((b) => b.started)) { S.variants = S.builds.length; break; } throw e; }
-      const b = { id: j.buildRequest?.buildId, p: 0 }; if (!b.id) throw new Error('The forge returned no build id');
+      const b = { id: j.buildRequest?.buildId, p: 0, round: S.rounds || 1, views: viewsNow() }; if (!b.id) throw new Error('The forge returned no build id');
       S.builds.push(b); saveS();
       await startOne(b);
       if (b.failed && b.status === 429) { S.variants = S.builds.length; if (!S.builds.some((x) => x.started)) { const e = new Error(b.failed); e.status = 429; throw e; } break; }
@@ -1676,23 +1723,115 @@ function onPhase(prev, next) {
 function enterPick() {
   if (state.step !== 3) go(3); else refreshStep();
   Snd.play('versions_ready'); flash(0.35, 1.0);
-  toast('Your 3 versions are ready. Choose one below.');
+  const nNew = S.builds.filter((b) => b.stored && (b.round || 1) === (S.rounds || 1)).length, nAll = S.builds.filter((b) => b.stored).length;
+  toast((S.rounds || 1) > 1 ? `${nNew} more versions are ready: ${nAll} to choose from below.` : `Your ${nAll} versions are ready. Choose one below.`);
   const first = S.builds.find((b) => b.stored);
   if (first && !previewId) setTimeout(() => { if (S?.phase === 'pick' && !previewId) previewVersion(first.id); }, 900);
   renderChooser();
 }
+function numWord(n) { return ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] || String(n); }
+/* the chooser's thumbnails fit the room it has: on a computer it stays clear of the card on the right (it is centred
+   on the screen), on a phone it spans the screen. More versions than fit in one row go on two. */
+function fitChooser(n) {
+  const el = $('#chooser'), row = $('#chV'); if (!el || !row || !n) return;
+  const side = matchMedia('(max-height:500px)').matches, phone = side || matchMedia('(max-width:900px)').matches;
+  const g = side ? 8 : 10, cap = side ? 64 : 86;
+  let room;
+  if (phone) room = el.getBoundingClientRect().width - 24;
+  else { const r = $('#panel').getBoundingClientRect(); room = (r.width ? Math.min(innerWidth - 80, 2 * (r.left - innerWidth / 2 - 10)) : innerWidth - 80) - 36; }
+  const fit = (k) => Math.floor((room - (k - 1) * g) / k);
+  let per = n, w = Math.min(cap, fit(n));
+  if (w < 56 && n > 3) { per = Math.ceil(n / 2); w = Math.min(side ? 56 : 76, fit(per)); }
+  w = Math.max(44, w);
+  el.style.setProperty('--chvW', w + 'px');
+  row.style.maxWidth = (per * w + (per - 1) * g) + 'px';
+}
+addEventListener('resize', () => { if (S && S.phase === 'pick') fitChooser(S.builds.filter((b) => b.stored).length); });
 /* the chooser bar: big, centred, impossible to miss */
 function renderChooser() {
   const el = $('#chooser'); if (!el) return;
   const show = S && S.phase === 'pick' && state.step === 3;
-  el.classList.toggle('show', !!show); if (!show) return;
+  el.classList.toggle('show', !!show); if (!show) { if (CMP.side) closeCompare(true); return; }
   const vs = S.builds.map((b, k) => ({ b, k })).filter((x) => x.b.stored);
   $('#chV').innerHTML = vs.map(({ b, k }) => `<button class="chv${previewId === b.id ? ' on' : ''}${b.seen ? '' : ' fresh'}" data-id="${esc(b.id)}">${b.thumb ? `<img src="${esc(viaSite(b.thumb))}" alt="">` : ''}<span>V${k + 1}</span></button>`).join('');
   $('#chV').querySelectorAll('.chv').forEach((x) => x.onclick = () => { const b = S.builds.find((y) => y.id === x.dataset.id); if (b) { b.seen = true; saveS(); } previewVersion(x.dataset.id); });
   const go_ = $('#chGo'); go_.disabled = !previewId;
   go_.textContent = previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION';
   go_.onclick = () => { if (previewId) pickVersion(previewId); };
+  $('#chT').textContent = `YOUR ${vs.length} VERSION${vs.length === 1 ? ' IS' : 'S ARE'} READY`;
+  fitChooser(vs.length);
+  const ag = $('#chAgain'); ag.hidden = (S.rounds || 1) >= MAX_ROUNDS; ag.onclick = sculptAgain;
+  const rd = $('#chRedraw'); rd.hidden = !canRedraw(); rd.onclick = redrawFromPick;
+  const ov = $('#chOver'); ov.textContent = overLabel(); ov.onclick = startOver;
+  const dv = viewsOf(S.builds.find((b) => b.id === previewId));
+  $('#chD').innerHTML = `<div class="chDl">YOUR DRAWINGS · <em>${CMP.side ? 'TAP AGAIN TO CLOSE' : 'TAP ONE TO COMPARE'}</em></div><div class="chDr">${CMP_SIDES.map(([k, n]) => `<button class="chd${CMP.side === k ? ' on' : ''}" data-side="${k}" ${dv[k] ? '' : 'disabled'} title="${dv[k] ? `Compare with the ${n.toLowerCase()} drawing` : `No ${n.toLowerCase()} drawing`}">${dv[k] ? `<img src="${esc(viaSite(dv[k]))}" alt="">` : ''}<span>${n}</span></button>`).join('')}</div>`;
+  $('#chD').querySelectorAll('.chd').forEach((x) => x.onclick = () => compareSide(x.dataset.side));
 }
+
+/* ---- Dec 16: compare a version with the drawings it was sculpted from ----
+   A tap on a drawing turns the version to that side (an orthographic-like level view) and stands the drawing next to it,
+   at the same size: the drawing in the left half of the free stage, the version in the right half (the camera's screen
+   offset moves it there, so dragging still turns it about itself). Tapping another version keeps the side. */
+const CMP_SIDES = [['front', 'FRONT'], ['left', 'LEFT'], ['back', 'BACK'], ['right', 'RIGHT']];
+// the camera's alpha that shows each side of a previewed sculpt (alpha pi/2 faces its front; 'left' = its own left side,
+// seen from its left, facing the screen's left edge as the left drawing does)
+const CMP_ALPHA = { front: Math.PI / 2, left: Math.PI, back: -Math.PI / 2, right: 0 };
+const CMP = { side: null, auto: false, upper: 9 };
+function viewsNow() { return { front: S?.prodUrl || null, back: S?.backUrl || null, left: S?.sideUrls?.[0] || null, right: S?.sideUrls?.[1] || null }; }
+function viewsOf(b) { return (b && b.views) || viewsNow(); }
+function compareSide(side) {
+  if (!S || S.phase !== 'pick') return;
+  if (CMP.side === side) { closeCompare(); return; }
+  const opening = !CMP.side; CMP.side = side;
+  if (opening) { CMP.auto = cam.useAutoRotationBehavior; CMP.upper = cam.upperRadiusLimit; cam.useAutoRotationBehavior = false; }
+  document.body.classList.add('cmp-on'); Snd.play('select');
+  if (!previewId) { const first = S.builds.find((b) => b.stored); if (first) { first.seen = true; saveS(); previewVersion(first.id); } }
+  renderChooser(); requestAnimationFrame(() => compareFrame(false));   // the bar settles first (it hides its title rows)
+}
+function closeCompare(quiet) {
+  if (!CMP.side) return;
+  CMP.side = null; document.body.classList.remove('cmp-on'); $('#cmp').classList.remove('show');
+  cam.useAutoRotationBehavior = CMP.auto;
+  gsap.to(cam.targetScreenOffset, { x: 0, duration: quiet ? 0 : 0.8, ease: 'power3.inOut', onComplete: () => { cam.upperRadiusLimit = CMP.upper || 9; } });
+  if (!quiet) { if (previewId) camTo(STEPS[4].cam, 1.0); renderChooser(); }
+}
+$('#cmpX').onclick = () => closeCompare();
+// the free stage split in two: the drawing's box (d) and the version's (m)
+function compareBoxes() {
+  const W = innerWidth, H = innerHeight, hd = $('header').getBoundingClientRect(), ch = $('#chooser').getBoundingClientRect(), tr = $('#trail').getBoundingClientRect();
+  let x0 = 10, x1 = W - 10, y0 = hd.bottom + 10, y1 = ch.top - 10;
+  if (SIDEWAYS.matches) { x0 = tr.right + 6; x1 = ch.left - 8; y1 = H - 10; }   // the bar is the right column there
+  else if (PORTRAIT.matches) y0 = tr.bottom + 6;
+  else { x0 = Math.max(x0, tr.right + 40); if (getComputedStyle(panelEl).display !== 'none') x1 = panelEl.getBoundingClientRect().left - 20; }
+  const gap = PORTRAIT.matches || SIDEWAYS.matches ? 6 : 16, xm = (x0 + x1) / 2;
+  return { d: { x: x0, y: y0, w: xm - gap / 2 - x0, h: y1 - y0 }, m: { x: xm + gap / 2, y: y0, w: x1 - xm - gap / 2, h: y1 - y0 } };
+}
+function compareFrame(instant) {
+  if (!CMP.side) return;
+  const k = CMP.side, n = CMP_SIDES.find((s) => s[0] === k)[1];
+  const vb = S.builds.find((b) => b.id === previewId), url = viewsOf(vb)[k];
+  const { d, m } = compareBoxes();
+  // the drawing: as big as its half allows (2:3 pictures), under a title bar
+  const bar = 34, iw = Math.max(40, Math.min(d.w, (d.h - bar) / 1.5)), ih = iw * 1.5;
+  const cp = $('#cmp'); Object.assign(cp.style, { left: Math.round(d.x + (d.w - iw) / 2) + 'px', top: Math.round(d.y + (d.h - ih - bar) / 2) + 'px', width: Math.round(iw) + 'px', height: Math.round(ih + bar) + 'px' });
+  $('#cmpT').textContent = `${n} DRAWING`;
+  const im = $('#cmpImg'), src = url ? viaSite(url) : ''; if (im.getAttribute('src') !== src) im.setAttribute('src', src);
+  cp.classList.add('show');
+  // the version: the same height on screen as the character in the drawing (head to feet = 94 % of the picture, its middle
+  // at 49 % down), level, from the same side, in the middle of its half
+  const cv = canvas.getBoundingClientRect(), tf = Math.tan(cam.fov / 2), H = cv.height || innerHeight;
+  const imgTop = d.y + (d.h - ih - bar) / 2 + bar, want = 0.94 * ih, Yc = imgTop + 0.49 * ih, Xc = m.x + m.w / 2;
+  const r = 1.9 * H / (2 * tf * want), s = 2 * r * tf / H;
+  const ty = 0.95 - (cv.top + H / 2 - Yc) * s, ox = (Xc - cv.left - cv.width / 2) * s;
+  cam.upperRadiusLimit = Math.max(CMP.upper || 9, r + 0.5);
+  let a = CMP_ALPHA[k]; a += 2 * Math.PI * Math.round((cam.alpha - a) / (2 * Math.PI));   // the nearest turn, never a full spin
+  const tag = $('#cmpTag'); tag.textContent = vb ? `V${S.builds.indexOf(vb) + 1} · ${n}` : n; tag.style.left = Math.round(Xc) + 'px'; tag.style.top = Math.round(d.y + (d.h - ih - bar) / 2) + 'px';
+  const dur = instant ? 0 : 1.1;
+  gsap.to(cam, { alpha: a, beta: Math.PI / 2, radius: r, duration: dur, ease: 'power3.inOut' });
+  gsap.to(cam.target, { y: ty, duration: dur, ease: 'power3.inOut' });
+  gsap.to(cam.targetScreenOffset, { x: ox, duration: dur, ease: 'power3.inOut' });
+}
+addEventListener('resize', () => { if (CMP.side) requestAnimationFrame(() => compareFrame(true)); });
 
 /* ---- approval (auto-continues after 30 s so the forge never stalls) ---- */
 let approveTimer = null, approveLeft = 0;
@@ -1709,16 +1848,80 @@ function acceptConcept() {
   clearInterval(approveTimer); if (!S || S.phase !== 'approve') return;
   S.approved = true; saveS(); Snd.play('stamp'); advance(); runPipeline();
 }
-function acceptViews() {
-  if (!S || S.phase !== 'views') return;
-  S.viewsOk = true; saveS(); Snd.play('seal'); advance(); runPipeline(); go(3);
+// the views the blueprint is missing (the front is the clean reference: always there by now)
+function missingViews() {
+  if (!S) return [];
+  const sd = S.sideUrls || [];
+  return [['BACK', S.backUrl], ['LEFT', sd[0]], ['RIGHT', sd[1]]].filter((v) => !v[1]).map((v) => v[0]);
 }
-function redrawViews() {
+function acceptViews(anyway) {
   if (!S || S.phase !== 'views') return;
-  S.history = S.history || []; S.backUrl = null; S.sideUrls = null; S.viewsOk = false;
-  S.phase = 'back'; S.t.back = { a: Date.now() }; delete S.t.sides; delete S.t.views; S._f = 0; saveS();
+  // Dec 16: no sculpt from fewer than four views unless the player says so (a missing view is guessed by the sculpt)
+  if (missingViews().length && anyway !== true) { drawMissingViews(); return; }
+  // redrawn from the versions screen: these views make a new round of three (the versions already sculpted stay)
+  if (redrawRound()) { S.rounds = (S.rounds || 1) + 1; S.variants = S.builds.length + VARIANTS; S.picked = null; S.redrawn = (S.redrawn || 0) + 1; }
+  S.viewsOk = true; S.redo = null; saveS(); Snd.play('seal'); advance(); runPipeline(); go(3);
+}
+// Dec 16: REDRAW THE SIDES AND BACK at the versions screen: the front painting stays, the back and both sides are drawn
+// again (with the rules that keep the antennae, knots and tails where the front has them), the player checks them on the
+// Blueprint, and LOOKS RIGHT sculpts three more from them: one of the forge's MAX_ROUNDS rounds, no new points. The
+// versions already sculpted stay to choose from, each with the drawings it came from (b.views: the compare view).
+const redrawRound = () => !!(S && S.builds.some((b) => b.stored));   // views drawn again while versions exist
+const canRedraw = () => !!(S && S.phase === 'pick' && S.prodUrl && (S.rounds || 1) < MAX_ROUNDS && !REF_VIEWS.back && !REF_VIEWS.left && !REF_VIEWS.right);
+function redrawFromPick() {
+  if (!canRedraw()) { if (S?.phase === 'pick' && (S.rounds || 1) >= MAX_ROUNDS) toast('This forge has sculpted all the versions it can. START OVER paints a new concept.'); return; }
+  clearPreview(); previewId = null;
+  S.redo = 'all'; S.viewFail = {}; S.viewsOk = false; S.picked = null;
+  S.phase = 'back'; S.t.back = { a: Date.now() }; delete S.t.sides; delete S.t.views; delete S.t.pick; S._f = 0; S.err = null; saveS();
+  Snd.play('stamp'); toast('Drawing the back and both sides again from your front painting. No new points: this forge is already paid.');
+  renderChooser(); go(2); runPipeline();
+}
+// the redrawn views can wait: back to the versions without sculpting (the new views stay for the next SCULPT 3 MORE)
+const canGoBackToVersions = () => !!(S && redrawRound() && !running && (S.phase === 'views' || (S.err && (S.phase === 'back' || S.phase === 'sides'))));
+function backToVersions() {
+  if (!canGoBackToVersions()) return;
+  S.redo = null; S.err = null; S.phase = 'pick'; S.t.pick = { a: Date.now() }; S._f = 0; saveS();
+  go(3); renderChooser();
+}
+function drawViews(mode) {
+  if (!S || S.phase !== 'views') return;
+  S.redo = mode; S.viewFail = {}; S.viewsOk = false; if (mode === 'missing') S.missTries = (S.missTries || 0) + 1;
+  S.phase = 'back'; S.t.back = { a: Date.now() }; delete S.t.sides; delete S.t.views; S._f = 0; S.err = null; saveS();
   renderForm(); runPipeline();
 }
+function redrawViews() { drawViews('all'); }
+function drawMissingViews() { drawViews('missing'); }
+// Dec 16: at the version chooser, three more sculpts from the same four views (the forge is paid already: no new points).
+// At most MAX_ROUNDS rounds a forge; the versions already sculpted stay to choose from.
+const MAX_ROUNDS = 3;
+function sculptAgain() {
+  if (!S || S.phase !== 'pick') return;
+  const rounds = S.rounds || 1;
+  if (rounds >= MAX_ROUNDS) { toast('This forge has sculpted all the versions it can. START OVER paints a new concept.'); return; }
+  clearPreview(); previewId = null;
+  S.rounds = rounds + 1; S.variants = S.builds.length + VARIANTS; S.picked = null;
+  S.phase = 'meshy'; S.t.meshy = { a: Date.now() }; delete S.t.store; delete S.t.pick; S._f = 0; S.err = null; saveS();
+  Snd.play('forge_start'); renderChooser(); refreshStep(); runPipeline();
+}
+// Dec 16: START OVER: a new painting inside the forge already paid for (no new points). Two taps, so a stray tap never
+// throws the forge away. Only while the forge waits on the player (approval, views, versions) or has stopped on an error.
+let overArmed = 0;
+function canStartOver() { return !!(S && !S.done && !running && (PH[S.phase].wait || S.err)); }
+function startOver() {
+  if (!canStartOver()) return;
+  if (!overArmed || Date.now() - overArmed > 6000) {
+    overArmed = Date.now(); refreshStep(); renderChooser();
+    setTimeout(() => { if (overArmed && Date.now() - overArmed >= 6000) { overArmed = 0; refreshStep(); renderChooser(); } }, 6100);
+    return;
+  }
+  overArmed = 0;
+  const keep = { history: [...(S.history || []), ...(S.prodUrl ? [{ conceptUrl: S.conceptUrl, prodUrl: S.prodUrl }] : [])].slice(-6), restarts: (S.restarts || 0) + 1 };
+  clearInterval(approveTimer); clearPreview(); previewId = null;
+  newSession(); Object.assign(S, keep); saveS();
+  Snd.play('stamp'); toast('Starting over with a new painting. No new points: this forge is already paid.');
+  renderChooser(); go(1); runPipeline();
+}
+const overLabel = () => (overArmed && Date.now() - overArmed < 6000 ? 'TAP AGAIN TO START OVER' : '↺ START OVER');
 function paintAgain() {
   clearInterval(approveTimer); if (!S) return;
   if (S.prodUrl) S.history = [...(S.history || []), { conceptUrl: S.conceptUrl, prodUrl: S.prodUrl }].slice(-6);   // keep every painting
@@ -1749,7 +1952,7 @@ async function downloadUrl(url, name) {
 /* ---- progress model: drives the ant, the %, the ETA ---- */
 function timeFrac(t, e) { if (e <= 0) return 1; const x = t / e; return x < 0.85 ? x : 0.85 + 0.13 * (1 - Math.exp(-(x - 0.85) / 0.6)); }
 function realFrac(id) {
-  if (id === 'meshy') { const bs = S.builds.filter((b) => !b.failed); return bs.length ? bs.reduce((a, b) => a + (b.p || 0), 0) / bs.length / 100 : 0; }
+  if (id === 'meshy') { const bs = S.builds.filter((b) => !b.failed && (b.round || 1) === (S.rounds || 1)); return bs.length ? bs.reduce((a, b) => a + (b.p || 0), 0) / bs.length / 100 : 0; }
   if (id === 'rig') return (S.rigPct || 0) / 100;
   return null;
 }
@@ -1940,9 +2143,12 @@ card.addEventListener('pointermove', (e) => { const r = card.getBoundingClientRe
 function fitWord() { const b = $('#bigKanji'), w = b.querySelector('.w'); const avail = b.clientHeight - 10; const n = w.textContent.length || 1; w.style.fontSize = Math.max(30, Math.min(66, avail / (n * 0.95))) + 'px'; }
 function setKanji(k) { const b = $('#bigKanji'), w = b.querySelector('.w'); if (w.textContent === k) return; gsap.to(b, { opacity: 0, duration: 0.3, onComplete: () => { w.textContent = k; fitWord(); gsap.fromTo(b, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.8 }); gsap.fromTo(b.querySelector('.o'), { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 1.1, ease: 'power3.out' }); } }); }
 addEventListener('resize', fitWord);
+// a card taller than its room says so (.ovf): the summon card's buttons then stay at its foot (sticky) instead of below the fold
+function markOverflow() { card.classList.toggle('ovf', card.scrollHeight > card.clientHeight + 4); }
+addEventListener('resize', () => { if (typeof card !== 'undefined' && card) markOverflow(); });
 function renderCard(html, quiet) {
   // content swaps in synchronously (so buttons can be bound right away), then animates in
-  card.innerHTML = html; if (quiet) return; card.scrollTop = 0;
+  card.innerHTML = html; markOverflow(); if (quiet) return; card.scrollTop = 0;
   gsap.fromTo(card, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out' });
   gsap.from(card.querySelectorAll('.eyebrow, h1, p.lead, .sep, .traits > *, .chips, .cta, .checks > *, .stages > *, .picker, .note, .vers'), { opacity: 0, y: 12, duration: 0.6, stagger: 0.04, ease: 'power3.out', delay: 0.1, clearProps: 'opacity,transform' });
 }
@@ -2005,6 +2211,7 @@ addEventListener('resize', layoutFreeSoon);
 function go(i) {
   if (i > state.maxStep && !(active() && i <= liveStep())) { toast('The forge has not reached this step yet'); return; }
   const prev = state.step; state.step = i; state.maxStep = Math.max(state.maxStep, i);
+  if (CMP.side) closeCompare(true);   // a step's own framing (the comparison's screen offset goes with it)
   markNodes(); antNow(false); setKanji(STEPS[i].name); camTo(STEPS[i].cam); Snd.play('step', { vol: 0.8 });
   if (i === 3 && (active() || state.forging)) Snd.loop('forge_loop', 0.3); else Snd.stop('forge_loop');
   Snd.warm([[], ['scroll_unroll', 'view_appear', 'seal', 'forge_start'], ['forge_loop', 'forge_start', 'anvil1', 'anvil2', 'anvil3', 'sparks', 'bellows'],
@@ -2032,9 +2239,16 @@ function refreshStep() {
 function errBox() {
   if (!S?.err) return '';
   const limit = S.errStatus === 429;
-  return `<div class="errbox"><b>${limit ? 'Daily forge limit reached' : 'The forge stumbled'}</b><span>${esc(S.err)}</span>${limit ? '' : `<button class="btn" id="retryBtn">↻ TRY AGAIN</button>`}</div>`;
+  return `<div class="errbox"><b>${limit ? 'Daily forge limit reached' : 'The forge stumbled'}</b><span>${esc(S.err)}</span>${limit ? '' : `<button class="btn" id="retryBtn">↻ TRY AGAIN</button>${canStartOver() ? `<button class="btn" data-act="over">${overLabel()}</button>` : ''}`}${canGoBackToVersions() ? '<button class="btn" data-act="versions">← BACK TO YOUR VERSIONS</button>' : ''}</div>`;
 }
-function bindErr() { const r = $('#retryBtn'); if (r) r.onclick = retry; }
+// (also binds the START OVER / SCULPT 3 MORE buttons of the card, wherever a card shows them)
+function bindErr() {
+  const r = $('#retryBtn'); if (r) r.onclick = retry;
+  document.querySelectorAll('#panel [data-act="over"]').forEach((b) => { b.onclick = startOver; });
+  document.querySelectorAll('#panel [data-act="again"]').forEach((b) => { b.onclick = sculptAgain; });
+  document.querySelectorAll('#panel [data-act="redraw"]').forEach((b) => { b.onclick = redrawFromPick; });
+  document.querySelectorAll('#panel [data-act="versions"]').forEach((b) => { b.onclick = backToVersions; });
+}
 // an art forge says what it paints from (admins only: the link's art, or the running forge's)
 function artNoteHTML() {
   const a = shownArt(), leave = active() ? S.leave || [] : linkLeave();
@@ -2059,13 +2273,13 @@ function renderSummon(prev, quiet) {
   if (active()) cta = `<button class="btn fire wide" id="watchBtn">WATCH THE FORGE →</button>`;
   else if (!state.summoned) cta = `<button class="btn fire wide" id="summonBtn">SUMMON YOUR ${NOUN.toUpperCase()}</button>`;
   else if (!canForge()) cta = state.own?.wallet ? '' : `<button class="btn fire wide" id="signBtn">${window.ethereum ? 'SIGN IN WITH YOUR WALLET TO FORGE' : 'CONNECT YOUR WALLET IN THE LOBBY'}</button>`;
-  else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn">CONTINUE YOUR FORGE · OPEN UNTIL ${openUntil()}</button>`;
+  else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn"><span>CONTINUE YOUR FORGE</span><small>OPEN UNTIL ${openUntil()}</small></button>`;
   else if (!state.own.admin && state.own.left <= 0) cta = '';
-  else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn">SIGN IN TO PAY FOR THE FORGE · ${fmtPts(forgePrice())} POINTS</button>`;
-  else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn">GET REBEL POINTS · YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</button>`;
-  else cta = `<button class="btn fire wide" id="beginBtn">${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'} · ${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</button>`;
+  else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn"><span>SIGN IN TO PAY FOR THE FORGE</span><small>${fmtPts(forgePrice())} POINTS</small></button>`;
+  else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn"><span>GET REBEL POINTS</span><small>YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</small></button>`;
+  else cta = `<button class="btn fire wide" id="beginBtn"><span>${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
   if (forged && !active()) cta += `<button class="btn shu wide" id="awakenOld">AWAKEN MY FORGED ${NOUN.toUpperCase()}</button>`;
-  if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
+  if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide quiet" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
   renderCard(`
     <div class="eyebrow">STEP 1 / 5</div>
     <h1>Summon your ${NOUN}<span class="tag">Read its blood-memory</span></h1>
@@ -2073,7 +2287,7 @@ function renderSummon(prev, quiet) {
     ${PICKER ? `<div class="picker">${PICKS.map((p) => `<button data-t="${p}" class="${p === state.token ? 'on' : ''}" title="Rebel #${p}"><img src="/api/nft-image?c=${COL}&t=${p}&s=thumb" alt="" loading="lazy"><small>#${p}</small></button>`).join('')}</div>` : ''}
     <div class="sep"></div>
     <div class="traits" id="traitList">${rows || '<div class="note">Reading traits…</div>'}</div>
-    <div class="cta">${cta}</div>
+    <div class="cta stack">${cta}</div>
     <div class="note">${active() ? `Forging now · about ${fmtMin(forgeProgress().rem)} left.` : `The forge paints your ${NOUN}, draws all four sides, sculpts three versions for you to choose from, then gives it a skeleton and 24 moves. About ${Math.round(total / 60)} minutes. ${allowanceNote()}`}</div>
     ${artNoteHTML()}
     ${m1BoxHTML()}
@@ -2088,8 +2302,8 @@ function renderSummon(prev, quiet) {
   const bb = $('#beginBtn');
   if (bb) bb.onclick = () => {                     // a paid forge asks once more before the points are taken
     if (!forgePrice() || openMine() || bb.dataset.sure) return beginForge();
-    const was = bb.textContent; bb.dataset.sure = '1'; bb.textContent = `TAP AGAIN · TAKE ${fmtPts(forgePrice())} POINTS AND FORGE`;
-    setTimeout(() => { if (bb.isConnected && bb.dataset.sure) { delete bb.dataset.sure; bb.textContent = was; } }, 5000);
+    const was = bb.innerHTML; bb.dataset.sure = '1'; bb.innerHTML = `<span>TAP AGAIN</span><small>TAKE ${fmtPts(forgePrice())} POINTS AND FORGE</small>`;
+    setTimeout(() => { if (bb.isConnected && bb.dataset.sure) { delete bb.dataset.sure; bb.innerHTML = was; } }, 5000);
   };
   const pi = $('#payInBtn'); if (pi) pi.onclick = renderPaySignIn;
   const gp = $('#getPtsBtn'); if (gp) gp.onclick = getPoints;
@@ -2250,6 +2464,7 @@ function renderForm(prev, quiet) {
   const a = S || {}; const past = S && PH[S.phase].i > PH.views.i; const check = S && S.phase === 'views';
   const views = [['FRONT', a.prodUrl], ['BACK', a.backUrl], ['LEFT', a.sideUrls?.[0]], ['RIGHT', a.sideUrls?.[1]]];
   const skipped = (past || check) && (!a.backUrl || !(a.sideUrls || []).filter(Boolean).length);
+  const miss = check ? missingViews() : [];
   renderCard(`
     <div class="eyebrow">STEP 3 / 5</div>
     <h1>The blueprint<span class="tag">All four sides</span></h1>
@@ -2260,10 +2475,12 @@ function renderForm(prev, quiet) {
     <div class="checks">
       ${['Clean, simple design that sculpts well', 'Arms clear of the body', 'Front, back and sides match', 'Head clean for antennae and masks'].map((c) => `<div class="check"><b>✓</b>${c}</div>`).join('')}
     </div>
-    ${check ? `<div class="cta"><button class="btn fire wide" id="viewsOk">LOOKS RIGHT · SCULPT IT →</button><button class="btn" id="viewsAgain">DRAW THE VIEWS AGAIN</button></div>` : ''}
+    ${check && miss.length ? `<div class="warnbox"><b>${miss.join(' AND ')} VIEW${miss.length > 1 ? 'S' : ''} MISSING</b><span>The brush could not draw ${miss.length > 1 ? 'them' : 'it'}. Without ${miss.length > 1 ? 'them' : 'it'} the 3D sculpt has to guess that side, and that is how a ${NOUN} comes out wrong.</span></div>
+    <div class="cta"><button class="btn fire wide" id="viewsMissing">DRAW THE MISSING VIEW${miss.length > 1 ? 'S' : ''} →</button>${S.missTries ? `<button class="btn" id="viewsAnyway">SCULPT WITHOUT ${miss.length > 1 ? 'THEM' : 'IT'}</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
+    ${check && !miss.length ? `<div class="cta"><button class="btn fire wide full" id="viewsOk">${redrawRound() ? 'LOOKS RIGHT · SCULPT 3 MORE →' : 'LOOKS RIGHT · SCULPT IT →'}</button><button class="btn" id="viewsAgain">DRAW THE VIEWS AGAIN</button>${redrawRound() ? '<button class="btn" id="viewsBack">← BACK TO YOUR VERSIONS</button>' : ''}<button class="btn" data-act="over">${overLabel()}</button></div>` : ''}
     ${past ? `<div class="cta"><button class="btn fire wide" id="nextBtn">TO THE FORGE →</button></div>` : ''}
     ${views.some((v) => v[1]) ? `<div class="dl"><span>KEEP THE ART</span><button class="chip" id="dlViews">⤓ All ${views.filter((v) => v[1]).length} views</button></div>` : ''}
-    <div class="note">${check ? `Check that front, back and both sides match your ${NOUN}. Nothing is sculpted until you say so.` : skipped ? 'A view could not be drawn, so the smith builds from the views it has.' : past ? 'Sealed and sent to the forge.' : 'Keep this page open while the views are drawn. When they are ready you check them before the forge starts.'}</div>
+    <div class="note">${check ? `Check that front, back and both sides match your ${NOUN}${redrawRound() ? ': the antennae, the face, and any knot or tails in the same place in every view' : ''}. Nothing is sculpted until you say so.${redrawRound() ? ' The versions you have stay to choose from.' : ''} START OVER paints a new concept, with no new points: this forge is already paid.` : skipped ? 'A view could not be drawn, so the smith builds from the views it has.' : past ? 'Sealed and sent to the forge.' : 'Keep this page open while the views are drawn. When they are ready you check them before the forge starts.'}</div>
   `, quiet);
   const sig = views.map((v) => v[1] || '').join('|');
   const sc = $('#scroll');
@@ -2295,6 +2512,9 @@ function renderForm(prev, quiet) {
   const nb = $('#nextBtn'); if (nb) nb.onclick = () => go(3);
   const vo = $('#viewsOk'); if (vo) vo.onclick = acceptViews;
   const va = $('#viewsAgain'); if (va) va.onclick = redrawViews;
+  const vk = $('#viewsBack'); if (vk) vk.onclick = backToVersions;
+  const vm = $('#viewsMissing'); if (vm) vm.onclick = drawMissingViews;
+  const vy = $('#viewsAnyway'); if (vy) vy.onclick = () => acceptViews(true);
   const dv = $('#dlViews'); if (dv) dv.onclick = async () => { for (const [n, u] of views) if (u) { await downloadUrl(u, `rebel-${state.token}-${n.toLowerCase()}`); await sleep(400); } };
 }
 function holdButton(btn, ms, done) {
@@ -2346,13 +2566,15 @@ function renderForge(prev, quiet) {
   const rigging = S?.phase === 'rig' || S?.done;
   renderCard(`
     <div class="eyebrow">STEP 4 / 5</div>
-    <h1>${pick ? `Choose your ${NOUN}` : S?.done ? 'Forged' : 'Forging'}<span class="tag">${pick ? 'Three versions, one warrior' : 'The hammer sings'}</span></h1>
+    <h1>${pick ? `Choose your ${NOUN}` : S?.done ? 'Forged' : 'Forging'}<span class="tag">${pick ? `${numWord(S.builds.filter((b) => b.stored).length)} versions, one warrior` : 'The hammer sings'}</span></h1>
     <div class="pct" id="pct">0<small>%</small></div>
     <div class="bar"><i id="barI"></i></div>
     <div class="note pk" id="eta">Heating the steel…</div>
     ${errBox()}
     ${versionsHTML()}
-    ${pick ? `<div class="cta"><button class="btn fire wide" id="pickBtn" ${previewId ? '' : 'disabled'}>${previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION TO SEE IT'}</button></div>` : ''}
+    ${pick ? `<div class="cta"><button class="btn fire wide" id="pickBtn" ${previewId ? '' : 'disabled'}>${previewId ? `FORGE V${S.builds.findIndex((b) => b.id === previewId) + 1} →` : 'TAP A VERSION TO SEE IT'}</button></div>
+    <div class="cta2">${(S.rounds || 1) < MAX_ROUNDS ? `<button class="btn" data-act="again">NONE LOOK RIGHT · SCULPT 3 MORE</button>` : ''}${canRedraw() ? `<button class="btn" data-act="redraw">REDRAW THE SIDES AND BACK</button>` : ''}<button class="btn" data-act="over">${overLabel()}</button></div>
+    <div class="note">${(S.rounds || 1) < MAX_ROUNDS ? 'SCULPT 3 MORE makes three new versions from the same four views. ' : ''}${canRedraw() ? 'REDRAW THE SIDES AND BACK keeps your front painting, draws the other three again and sculpts three more from them: use it when the drawings themselves are off (compare them with the versions). ' : ''}${(S.rounds || 1) < MAX_ROUNDS ? 'The versions you have stay. ' : ''}START OVER paints a new concept. None of these takes new points: this forge is already paid.</div>` : ''}
     <div class="sep"></div>
     <div class="stages">${FORGE_STAGES.map((s, i) => `<div class="stg ${st[i] === 'run' ? 'run' : st[i] === 'ok' ? 'ok' : ''}" data-i="${i}"><span class="sk">${String(i + 1).padStart(2, '0')}</span><div><div class="sn">${s.n}</div><div class="sd">${s.d}</div></div><span class="ss">${st[i] === 'run' ? (i === 1 ? 'YOUR TURN' : 'FORGING') : st[i] === 'ok' ? 'DONE' : 'WAIT'}</span></div>`).join('')}</div>
     <div class="comb ${rigging ? '' : 'hidden'}" id="comb">${ALL_MOVES.map((m) => `<div class="hex" title="${esc(m.n)}">${esc(SHORT[m.clip] || m.n)}</div>`).join('')}</div>
@@ -2408,12 +2630,14 @@ async function previewVersion(id) {
     const { min, max } = root.getHierarchyBoundingVectors(true); root.scaling.scaleInPlace(1.9 / ((max.y - min.y) || 1)); root.computeWorldMatrix(true);
     const b2 = root.getHierarchyBoundingVectors(true); root.position.x -= (b2.min.x + b2.max.x) / 2; root.position.z -= (b2.min.z + b2.max.z) / 2; root.position.y -= b2.min.y;
     res.meshes.forEach((m) => { m.isPickable = false; });
-    previewObj = res; gsap.to(U, { uAlpha: 0.1, duration: 0.8 }); camTo(STEPS[4].cam, 1.4);
+    previewObj = res; gsap.to(U, { uAlpha: 0.1, duration: 0.8 });
+    if (CMP.side) { compareFrame(false); renderChooser(); } else camTo(STEPS[4].cam, 1.4);   // comparing: the new version from the same side
   } catch (e) { console.warn('preview', e); toast('Could not load this version'); }
 }
 function clearPreview(keepId) {
   const had = !!previewObj || !!previewId;
   if (previewObj) { previewObj.meshes.forEach((m) => m.dispose()); previewObj.animationGroups.forEach((g) => g.dispose()); previewObj = null; }
+  if (!keepId && CMP.side) closeCompare(true);
   if (!keepId) { previewId = null; if (had && state.step === 3) { gsap.to(U, { uAlpha: 1, duration: 0.8 }); camTo(STEPS[3].cam, 1.2); } }   // back to the forge helix
 }
 async function finishForge() {
@@ -2559,8 +2783,12 @@ function rememberSelected(ac, buildId, url) {
 const GL_STEP = 0.025, GL0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1 }, GL_KEYS = Object.keys(GL0);
 const GL_PRESETS = [['Ink', '#1b1b1f'], ['Bone', '#e9e2d0'], ['Crimson', '#8c1c1c'], ['Ember', '#d9622b'], ['Gold', '#d8b35c'], ['Moss', '#4f6b3a'],
   ['Jade', '#2f8a6b'], ['Teal', '#1f5753'], ['Sky', '#4f8fd6'], ['Navy', '#1d2b4f'], ['Plum', '#5f1d45'], ['Rose', '#d98ba6']];   // the village's glove presets
-const GL_SIZE = [['size', 'SIZE', 70, 140], ['cuffSize', 'CUFF WIDTH', 10, 150], ['cuffLen', 'CUFF LENGTH', 40, 160]];
-const GL_PLACE = [['along', 'OUT OF SLEEVE'], ['thumb', 'FORWARD'], ['back', 'OUTWARD']];
+// Dec 17 (Miguel): every size from 1 % to 200 %, the three placement sliders always shown (as the NPC Forge's Hands
+// panel), each slider's left end is its label's first word: UP = into the sleeve, BACK = away from the thumb side,
+// IN = toward the body; 24 steps of 2.5 % of the hand's length either way (the rigger's full range)
+const GL_SIZE = [['size', 'SIZE', 1, 200], ['cuffSize', 'CUFF WIDTH', 1, 200], ['cuffLen', 'CUFF LENGTH', 1, 200]];
+const GL_PLACE = [['along', 'UP · DOWN', 'Into the sleeve (left) or out of it (right)'], ['thumb', 'BACK · FORTH', 'Back (left) or forth, toward the thumb (right)'], ['back', 'IN · OUT', 'Toward the body (left) or away from it (right)']];
+const GL_PLACE_N = 24;
 const GL_POSES = [['idle', 'CALM'], ['fight_idle', 'GUARD'], ['cross_punch', 'STRIKE'], ['walk', 'WALK']];
 // the rig job's steps (forge-rig-status) in four stages
 const GL_STAGES = [
@@ -2920,7 +3148,13 @@ async function rrPoll() {
   let d = null; try { d = await api(`/api/forge-rig-status?buildId=${encodeURIComponent(id)}`); } catch (e) { RR.poll = setTimeout(rrPoll, 9000); return; }
   const fr = d.forgeRig || {};
   if (fr.status === 'running') { if (fr.progress && fr.progress !== RR.step) { RR.step = fr.progress; rrProgressUI(); } RR.poll = setTimeout(rrPoll, 5000); return; }
+  // a job the production site's finisher collected keeps its note open until a read here settles it (a moment)
+  const nt = fr.rerig;
+  if (nt && nt.startedAt === fr.startedAt && !nt.doneAt && !nt.failedAt && (RR.settle = (RR.settle || 0) + 1) <= 6) { RR.poll = setTimeout(rrPoll, 3000); return; }
+  RR.settle = 0;
   RR.job = false; clearInterval(RR.tick);
+  // Dec 17 a re-rig that fails or does not pass the rig checks puts the old rig back (forge-rig-status): the note says why
+  if (fr.rerig?.failedAt && !fr.rerig.doneAt) { RR.err = `${fr.rerig.error || 'the re-rig did not finish'} · it keeps the rig it had`; rrBox(); return; }
   const url = d.forgeRigGlbUrl || fr.forgeRigGlbUrl;
   if (fr.status !== 'succeeded' || !url) { RR.err = fr.error || 'the rig did not finish'; rrBox(); return; }
   const secs = Math.round((Date.now() - RR.t0) / 1000);
@@ -3008,9 +3242,8 @@ function glRender(quiet) {
     <p class="lead">They change on your ${NOUN} as you go.</p>
     <div class="gl-seg" id="glSide">${sides.map(([s, n]) => `<button data-s="${s}" class="${GL.side === s ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${GL_SIZE.map(([k, n, lo, hi]) => `<div class="gl-row"><label for="gl_${k}">${n}</label><input class="gl-r" type="range" id="gl_${k}" min="${lo}" max="${hi}" step="1" data-k="${k}"><b id="gl_${k}V"></b></div>`).join('')}
-    <details class="gl-more" ${GL_PLACE.some(([k]) => glFitOf(GL.fit, 'Left')[k] || glFitOf(GL.fit, 'Right')[k]) ? 'open' : ''}><summary>PLACEMENT</summary>
-      ${GL_PLACE.map(([k, n]) => `<div class="gl-row"><label for="gl_${k}">${n}</label><input class="gl-r" type="range" id="gl_${k}" min="-12" max="12" step="1" data-k="${k}" data-p="1"><b id="gl_${k}V"></b></div>`).join('')}
-    </details>
+    <div class="gl-cap gl-place"><span>PLACEMENT</span></div>
+    ${GL_PLACE.map(([k, n, t]) => `<div class="gl-row" title="${t}"><label for="gl_${k}">${n}</label><input class="gl-r" type="range" id="gl_${k}" min="-${GL_PLACE_N}" max="${GL_PLACE_N}" step="1" data-k="${k}" data-p="1" aria-label="${t}"><b id="gl_${k}V"></b></div>`).join('')}
     ${colours}
     ${GL.hands?.oldCuff ? '<div class="note">Forged before gloves had cuffs of their own: once forged, the cuffs take your sleeve’s colour or the one you pick.</div>' : ''}
     <div class="gl-tools"><button class="ctl" id="glCompare" title="Hold to see the gloves your ${NOUN} has now">HOLD · BEFORE</button><button class="ctl" id="glReset" title="Back to the gloves your ${NOUN} was forged with">RESET</button>

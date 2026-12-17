@@ -2,15 +2,21 @@
 // While running it reports the current step; when the job ends it stores the rigged GLB in Blob,
 // writes output.forgeRigGlbUrl + forgeRig.qa to the build record and stops the sandbox.
 import { put } from '@vercel/blob';
-import { Sandbox, creds, JOB_DIR, JOB_TIMEOUT_MS, redis, loadBuild, updateRigging, readText, sanitize, body } from './_forge-rig.mjs';
+import { Sandbox, creds, JOB_DIR, JOB_TIMEOUT_MS, redis, loadBuild, updateRigging, readText, sanitize, body, rerigPutBack, rerigQaError, settleRerig } from './_forge-rig.mjs';
 import { keepForge } from './_forge-charge.mjs';
 
 // Rebel Forge gloves (rigger 2.33): a gloves re-rig that fails puts the rig back as it was (its file, options and QA) with
 // the error on the gloves note; one that succeeds links every rig the build had to the new file (forge-rig-latest), so
 // saved characters, the village and the Forge follow it.
+// Dec 17 an admin re-rig of a rigged player character (forge-rig-start: rerig.prev) the same way: a job that fails, times
+// out or does not pass the rig checks (when the old rig did) puts the old rig back exactly as it was, with the error on the
+// rerig note. A job the production site's finisher collected (forge-sweep's cron, code from before the note) is settled
+// the same way on the next read here (_forge-rig.mjs settleRerig).
 const BLOB = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
 const glovesJob = (fr) => !!(fr?.gloves?.prev && fr.gloves.startedAt === fr.startedAt);
+const rerigJob = (fr) => !!(fr?.rerig?.prev && fr.rerig.startedAt === fr.startedAt);
 async function failRig(buildId, fr, patch) {
+  if (rerigJob(fr)) return rerigPutBack(buildId, fr, { failedAt: patch.finishedAt || new Date().toISOString(), error: patch.error, ...(patch.failedStep ? { failedStep: patch.failedStep, logTail: patch.logTail } : {}) });
   if (!glovesJob(fr)) return updateRigging(buildId, patch);
   const { prev, ...g } = fr.gloves;
   const next = await updateRigging(buildId, { ...prev, gloves: { ...g, failedAt: patch.finishedAt || new Date().toISOString(), error: patch.error, ...(patch.failedStep ? { failedStep: patch.failedStep, logTail: patch.logTail } : {}) } });
@@ -25,7 +31,7 @@ export default async function handler(req, res) {
   const buildId = req.query?.buildId || body(req).buildId;
   if (!buildId) return res.status(400).json({ ok: false, error: 'Missing buildId' });
   try {
-    const rec = await loadBuild(buildId);
+    const rec = await settleRerig(buildId, await loadBuild(buildId));
     const fr = rec.forgeRig || null;
     if (!fr || fr.status !== 'running') return res.status(200).json({ ok: true, forgeRig: fr, forgeRigGlbUrl: rec.output?.forgeRigGlbUrl || null });
 
@@ -67,11 +73,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, forgeRig: next.forgeRig });
     }
 
-    // a gloves re-rig that fails the rig checks never replaces a rig that passed them
-    const was = fr.gloves?.prev?.qa?.verdict || fr.gloves?.prev?.verdict;
-    if (glovesJob(fr) && result.qa?.verdict === 'fail' && was !== 'fail') {
+    // a gloves re-rig (or, Dec 17, an admin re-rig) that fails the rig checks never replaces a rig that passed them
+    const pv = glovesJob(fr) ? fr.gloves.prev : rerigJob(fr) ? fr.rerig.prev : null, was = pv?.qa?.verdict || pv?.verdict;
+    if (pv && result.qa?.verdict === 'fail' && was !== 'fail') {
       try { await sandbox.stop(); } catch (e) {}
-      const next = await failRig(buildId, fr, { error: `The new rig did not pass the checks (${(result.qa.reasons || []).slice(0, 2).join('; ') || 'QA'})`, finishedAt: new Date().toISOString() });
+      const next = await failRig(buildId, fr, { error: rerigQaError(result.qa), finishedAt: new Date().toISOString() });
       return res.status(200).json({ ok: true, forgeRig: next.forgeRig });
     }
     const glb = await sandbox.readFileToBuffer({ path: `${JOB_DIR}/rig.glb` });
@@ -115,10 +121,11 @@ export default async function handler(req, res) {
     const relink = fr.rigHistory?.length || (['human', 'ape'].includes(fr.options?.friend) && rec.output?.forgeRigGlbUrl);
     const links = relink ? [...new Set([...(fr.rigHistory || []), rec.output?.forgeRigGlbUrl])].filter((u) => BLOB.test(u || '') && u !== blob.url).slice(-20) : [];
     if (links.length) { try { await redis(links.map((u) => ['SET', `forge:rig-latest:v1:${u}`, blob.url])); } catch (e) {} }
-    const at = new Date().toISOString(), gj = glovesJob(fr) ? (({ prev, ...g }) => g)(fr.gloves) : null;
+    const at = new Date().toISOString(), gj = glovesJob(fr) ? (({ prev, ...g }) => g)(fr.gloves) : null, rj = rerigJob(fr) ? (({ prev, ...n }) => n)(fr.rerig) : null;
     const next = await updateRigging(buildId, {
       status: 'succeeded', movesGlbUrl: movesUrl, gamesGlbUrl: gamesUrl, progress: 'done', forgeRigGlbUrl: blob.url, thumbUrl, bytes: glb.length, seconds: result.seconds,
-      qa: result.qa || null, verdict: result.qa?.verdict || null, finishedAt: at, ...(links.length ? { rigHistory: links } : {}), ...(gj ? { gloves: { ...gj, doneAt: at, url: blob.url } } : {})
+      qa: result.qa || null, verdict: result.qa?.verdict || null, finishedAt: at, ...(links.length ? { rigHistory: links } : {}), ...(gj ? { gloves: { ...gj, doneAt: at, url: blob.url } } : {}),
+      ...(rj ? { rerig: { ...rj, doneAt: at, url: blob.url } } : {})
     }, { forgeRigGlbUrl: blob.url, ...(thumbUrl ? { forgeRigThumbUrl: thumbUrl } : {}) });
     // a paid forge keeps its points once a rig of a build made in its window finishes (not a gloves re-rig, not an NPC)
     if (!gj && rec.collectionKey && rec.collectionKey !== 'npc' && !fr.options?.npc && !rec.master001) {   // (#001's own body: an admin rig, never a forge)

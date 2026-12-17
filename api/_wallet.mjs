@@ -18,7 +18,9 @@ export const TOKEN_LIFETIME = Math.max(FORGE_LIMIT, parseInt(process.env.FORGE_T
 export const WALLET_DAILY = Math.max(1, parseInt(process.env.FORGE_WALLET_DAILY || '6', 10));              // forge starts per wallet per day
 export const WINDOW_TTL = 60 * 60 * 24;            // an open forge lasts a day
 // per open forge: how many of each paid step may run (a forge = 1 concept + repaints, 3 sculpts, rig + fallbacks)
-export const STEP_MAX = { concept: 8, production: 8, back: 8, side: 16, upload: 60, build: 5, meshy: 5, store: 12, rig: 6 };
+// Dec 16: room for the Forge's do-overs inside one paid forge (SCULPT 3 MORE: up to 3 rounds of 3 sculpts; START OVER: a new
+// painting; DRAW THE MISSING VIEWS). Each step is still capped per forge.
+export const STEP_MAX = { concept: 12, production: 12, back: 12, side: 24, upload: 90, build: 9, meshy: 9, store: 20, rig: 6 };
 
 function secret() {
   const s = process.env.WALLET_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET;

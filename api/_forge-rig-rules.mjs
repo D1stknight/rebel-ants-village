@@ -87,6 +87,33 @@ function leaveOutLines(gi, view) {
   ];
 }
 
+// Dec 16: the four drawings must agree. The 3D sculpt takes its shape only from the pictures (Meshy's multi-image step
+// takes no text about the shape), so whatever differs between them comes out mixed: #898's side views drew both antennae
+// sweeping back while the front and back spread them to the sides (V1 got three antennae, V2 and V3 bent ones), and the
+// head wrap's knot sat in a different place in every view (the back mirrored it to the other side; each version put the
+// tails and seams somewhere else). The back follows the front; the sides follow the front and the back.
+// side: the view's side ('left' = we see the character's left side); hasBack: Image 2 is the back view.
+export function viewMatchLines(gi = {}, { view, side = 'left', hasBack = false } = {}) {
+  if (view !== 'back' && view !== 'side') return [];
+  const ant = !gi?.species || gi.species === 'ant';
+  const out = ['THE FOUR VIEWS MUST AGREE (the 3D model is sculpted from the front, the back and both sides together; anything that differs between the views comes out doubled, bent or in the wrong place):'];
+  if (ant) {
+    out.push(view === 'back'
+      ? "- ANTENNAE: exactly the two antennae of Image 1, never a third: the same length, thickness, shape and colour, attached at the same two points on top of the head and spreading out at the same angles (mirrored: the one on the image's left in Image 1 is on the image's right from behind)."
+      : '- ANTENNAE: exactly the two antennae of Image 1, never a third: the same length, thickness, shape (straight, curved or jointed), tips and colour, attached at the same two points on top of the head. Image 1 shows how they spread out to the sides; seen from the side they keep that same angle, so here they rise from the top of the head to the same height as in Image 1, the near antenna in front and the far one lined up right behind it (mostly hidden). They do NOT sweep backward or lean forward.');
+  }
+  if (view === 'back') {
+    out.push("- KNOTS AND HANGING TAILS (the knot of a head wrap, ninja mask, bandana or skully flap; a sash or belt knot): each one is in ONE place, the same in every view, never doubled. Find it in Image 1: if its tails hang beside one side of the head or body there, the knot is on the back toward THAT SAME side of the character, at the same height, with tails of the same length and shape. Mirror correctly: what hangs on the image's LEFT in Image 1 (the character's right side) is on the image's RIGHT from behind. Only if Image 1 shows no knot or tails does the knot sit in the middle of the back of the head.");
+  } else if (hasBack) {
+    const near = side === 'right' ? 'RIGHT' : 'LEFT';   // from behind, the character's own left side is on the image's left
+    out.push(`- KNOTS AND HANGING TAILS: each one is exactly where Image 2 (the back view) has it: the same height, the same size, the same tails, toward the same side of the character; never doubled and never moved. The ${near} half of Image 2 is the side nearest to us here: a knot or tails on that half of Image 2 show here at the back of the head or body; on the other half of Image 2 they are on the far side, hidden behind the head or body (at most the tips of hanging tails show).`);
+  } else {
+    const half = side === 'right' ? 'LEFT' : 'RIGHT';   // the half of the front view that is nearest to us in this profile
+    out.push(`- KNOTS AND HANGING TAILS: each one is where Image 1 has it; never doubled and never moved. The ${half} half of Image 1 is the side nearest to us here: tails hanging on that half of Image 1 show here at the back of the head or body; on the other half they are on the far side, hidden behind the head or body (at most their tips show).`);
+  }
+  return out;
+}
+
 // friend-collection characters forged from a finished reference render (generationInput.species, e.g. a Chumpz ape)
 function speciesRigRules(species, view) {
   const h = species === 'human';

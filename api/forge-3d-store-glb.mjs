@@ -184,7 +184,8 @@ export default async function handler(req, res) {
     const blob = await put(pathname, buffer, {
       access: 'public',
       contentType: 'model/gltf-binary',
-      addRandomSuffix: false
+      addRandomSuffix: false,
+      allowOverwrite: true   // the same build's sculpt stored again (a retry whose first answer was lost)
     });
 
     const updatedBuildRecord = await updateBuildRecordWithStoredGlb({

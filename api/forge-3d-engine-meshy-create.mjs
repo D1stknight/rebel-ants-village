@@ -1,10 +1,10 @@
 import { requireForgeStep } from './_wallet.mjs';
 import { enforceRateLimit, isAllowedAssetUrl } from './_guard.mjs';
 import { isAdminRequest } from './_admin-auth.mjs';
-const MESHY_CREATE_URL = 'https://api.meshy.ai/openapi/v1/image-to-3d';
-// Front + back views -> Meshy multi-image-to-3d (no guessed back of the head)
-const MESHY_MULTI_CREATE_URL = 'https://api.meshy.ai/openapi/v1/multi-image-to-3d';
-const MESHY_ENGINE_VERSION = 'meshy_v1_create';
+import { forgeSculptRequest, meshyCreate } from './_meshy.mjs';
+// Meshy v2 (api/_meshy.mjs): Image to 3D for the front alone, Multi-Image to 3D for front + back (+ the sides: no guessed
+// back of the head). Builds made before Dec 16 have engineVersion 'meshy_v1_create'.
+const MESHY_ENGINE_VERSION = 'meshy_v2_create';
 
 function getRedisConfig() {
   return {
@@ -87,26 +87,8 @@ function readMeshyCreatePayload(payload) {
 }
 
 function buildMeshyRequest({ imageUrl, backImageUrl, sideImageUrls, requestedOptions }) {
-  const options = requestedOptions || {};
-  // front + back (+ up to two side views, admin): more views, fewer guessed surfaces (mask on the back of the head etc.)
-  const multi = [imageUrl, backImageUrl, ...(sideImageUrls || [])].filter(Boolean).slice(0, 4);
-  const views = multi.length > 1 ? { image_urls: multi } : { image_url: imageUrl };
-
-  return {
-    ...views,
-    ai_model: options.ai_model || 'meshy-6',
-    should_texture: options.should_texture !== false,
-    enable_pbr: options.enable_pbr !== false,
-    should_remesh: options.should_remesh !== false,
-    topology: options.topology || 'quad',
-    // 30k flattened armor relief into the normal map; ~90k keeps silhouette detail while staying village-friendly
-    target_polycount: Number(options.target_polycount || process.env.FORGE_MESHY_POLYCOUNT || 90000),
-    // 'none' keeps the reference image's own pose (Meshy's forced A-pose spread #4998's bulky arms far from the body)
-    ...(options.pose_mode === 'none' ? {} : { pose_mode: options.pose_mode || 'a-pose' }),
-    target_formats: Array.isArray(options.target_formats) && options.target_formats.length
-      ? options.target_formats
-      : ['glb']
-  };
+  // front + back (+ up to two side views): more views, fewer guessed surfaces (mask on the back of the head etc.)
+  return forgeSculptRequest({ imageUrl, backImageUrl, sideImageUrls, options: requestedOptions || {} });
 }
 
 async function updateBuildWithMeshyTask({ buildId, meshyTaskId, meshyRequest, meshyResponse, meshyEndpoint = 'image-to-3d' }) {
@@ -150,6 +132,7 @@ async function updateBuildWithMeshyTask({ buildId, meshyTaskId, meshyRequest, me
       engineVersion: MESHY_ENGINE_VERSION,
       taskId: meshyTaskId,
       endpoint: meshyEndpoint,
+      api: 'v2',
       status: 'submitted',
       request: meshyRequest,
       response: meshyResponse
@@ -191,7 +174,7 @@ export default async function handler(req, res) {
     // with our reference images and the default model settings. Admins keep full control.
     const admin = isAdminRequest(req);
     if (!admin) {
-      if (!(await enforceRateLimit(req, res, 'meshy-create', 6, 86400, '3D generations today'))) return;
+      if (!(await enforceRateLimit(req, res, 'meshy-create', 18, 86400, '3D generations today'))) return;   // Dec 16: 9 sculpts a paid forge (SCULPT 3 MORE)
       if (!isAllowedAssetUrl(createPayload.imageUrl) || (createPayload.backImageUrl && !isAllowedAssetUrl(createPayload.backImageUrl))) {
         return res.status(400).json({ ok: false, error: 'Reference images must come from the Forge' });
       }
@@ -205,30 +188,16 @@ export default async function handler(req, res) {
       createPayload.requestedOptions = po.pose_mode === 'none' ? { pose_mode: 'none' } : {};
       createPayload.sideImageUrls = (createPayload.sideImageUrls || []).filter((u) => isAllowedAssetUrl(u)).slice(0, 2);   // side views must be Forge assets too
     }
-    const meshyRequest = buildMeshyRequest(createPayload);
+    const { endpoint: meshyEndpoint, body: meshyRequest } = buildMeshyRequest(createPayload);
+    const made = await meshyCreate(meshyEndpoint, meshyRequest, apiKey);
 
-    const meshyEndpoint = meshyRequest.image_urls ? 'multi-image-to-3d' : 'image-to-3d';
-    const meshyResponse = await fetch(meshyRequest.image_urls ? MESHY_MULTI_CREATE_URL : MESHY_CREATE_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(meshyRequest)
-    });
-
-    const meshyData = await meshyResponse.json();
-
-    if (!meshyResponse.ok) {
-      console.error('Meshy create error:', meshyData);
-      throw new Error(meshyData?.message || meshyData?.error || `Rebel Forge sculpt failed to start (status ${meshyResponse.status})`);
+    if (!made.ok) {
+      console.error('Meshy create error:', made.status, made.data);
+      throw new Error(made.taskId ? made.error : (made.status >= 200 && made.status < 300 ? 'The Rebel Forge sculpt did not start (no task ID)' : `Rebel Forge sculpt failed to start: ${made.error}`));
     }
 
-    const meshyTaskId = meshyData?.result || meshyData?.id || meshyData?.task_id || null;
-
-    if (!meshyTaskId) {
-      throw new Error('The Rebel Forge sculpt did not start (no task ID)');
-    }
+    const meshyTaskId = made.taskId;
+    const meshyData = made.data;
 
     const storageResult = await updateBuildWithMeshyTask({
       buildId: createPayload.buildId,
