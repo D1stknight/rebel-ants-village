@@ -288,7 +288,9 @@ for e in bm.edges:
     c = np.array((Bw @ e.verts[0].co)[:])
     if any(np.linalg.norm(c - pl['W0']) < 0.9 * pl['L0'] for pl in plan.values()): edges.append(e)
 n0 = len(bm.faces)
-res = bmesh.ops.holes_fill(bm, edges=edges, sides=64) if edges else {'faces': []}
+# v2.49 ALIGN: the glove sits inside the guard, so an open end shows round it; a sleeve end of more than 64 edges stayed
+# open (#262's right bracer in the worker's run, its cut a little longer there than in a local run)
+res = bmesh.ops.holes_fill(bm, edges=edges, sides=256 if ALIGN else 64) if edges else {'faces': []}
 for f in res['faces']:
     nb = [l.link_loop_radial_next.face for l in f.loops if l.link_loop_radial_next.face is not f]
     if nb: f.material_index = max(set(x.material_index for x in nb), key=[x.material_index for x in nb].count); f.smooth = True
