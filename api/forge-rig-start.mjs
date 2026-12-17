@@ -127,7 +127,9 @@ async function startGloves(req, res, rec, buildId, admin, gloves) {
     const o = cur.options || {}, hs = o.headScale == null || o.headScale === '' ? null : Number(o.headScale);
     const src = cur.sourceGlbUrl || sourceGlbUrl(rec);
     if (!src) throw Object.assign(new Error('Build has no stored GLB'), { status: 409 });
-    const headAuto = hs === null && !friend ? await headAutoFor(rec) : false;   // (friends: no head auto-size, as their forge)
+    // the head as the rig has it (Dec 17: it was worked out again from the NFT's traits, so a rig made before the head step,
+    // v2.9, got a head auto-size its holder never saw); friends: no head auto-size, as their forge
+    const headAuto = hs === null && !friend ? o.headAuto === true : false;
     const up = Number(o.headUp || 0);
     // v2.46 the glove stays on the line the rig has: a rig from before 2.46 keeps its glove where it is, so the Gloves
     // card's preview is what the holder gets (an admin re-rig puts an old rig's gloves on the forearm line)
@@ -244,15 +246,26 @@ export default async function handler(req, res) {
     if (jaw !== undefined && !admin) return res.status(401).json({ ok: false, error: 'jaw requires admin' });
     if (jaw !== undefined && jaw !== true && jaw !== false) return res.status(400).json({ ok: false, error: 'jaw must be true or false' });
     if (jaw === true && (npc || !isMaster(rec))) return res.status(400).json({ ok: false, error: 'Only Rebel #001 has a jaw', code: 'jaw_001_only' });
-    const hs = headScale == null || headScale === '' ? null : Number(headScale); if (hs !== null && (!Number.isFinite(hs) || hs < 0.8 || hs > 1.1)) return res.status(400).json({ ok: false, error: 'headScale must be 0.8..1.1' });
-    const up = Number(headUp || 0); if (!Number.isFinite(up) || up < -20 || up > 25) return res.status(400).json({ ok: false, error: 'headUp must be -20..25 degrees' });
-    if (sourceUrl && !SOURCE_OK.test(String(sourceUrl))) return res.status(400).json({ ok: false, error: 'sourceUrl must be a GLB in this repo or our Blob store' });
-    if (headUrl && !SOURCE_OK.test(String(headUrl))) return res.status(400).json({ ok: false, error: 'headUrl must be a GLB in this repo or our Blob store' });
-    if (armorUrl && !SOURCE_OK.test(String(armorUrl))) return res.status(400).json({ ok: false, error: 'armorUrl must be a GLB in this repo or our Blob store' });
-    if (!!armorUrl !== !!anchorsUrl || (anchorsUrl && !ANCHORS_OK.test(String(anchorsUrl)))) return res.status(400).json({ ok: false, error: 'armorUrl needs anchorsUrl (a .json in assets/forge/sources)' });
-    const src = sourceUrl || sourceGlbUrl(rec);
-    if (!src) return res.status(409).json({ ok: false, error: 'Build has no stored GLB yet (run forge-3d-store-glb first)' });
+    // Dec 17 an admin re-rig (force) of a player character keeps what its rig was made with, unless the request sends
+    // something else: the sculpt it was rigged from, its head (a set scale, the head auto-size it had, or none for a rig
+    // made before the head step, v2.9) and its skirt / head / armour fixes. Before, a re-rig dropped them: #4's 0.9 head
+    // scale went, and old plain heads (#893, #1555) got a head auto-size. NPC re-rigs send their own (the NPC Forge).
     const cur = rec.forgeRig || {};
+    const keep = !!force && admin && !npc && !!cur.options && typeof cur.options === 'object';
+    const ko = keep ? cur.options : {};
+    const given = (v) => !(v === undefined || v === null || v === '');
+    const pick = (v, k) => (given(v) ? v : ko[k]);
+    const eSkirt = !!pick(skirtfix, 'skirtfix'), eCut = !!pick(cutBridges, 'cutBridges');
+    const eHeadUrl = pick(headUrl, 'headUrl') || null, eArmor = pick(armorUrl, 'armorUrl') || null, eAnchors = pick(anchorsUrl, 'anchorsUrl') || null;
+    const eHs = pick(headScale, 'headScale'), eUp = pick(headUp, 'headUp');
+    const hs = !given(eHs) ? null : Number(eHs); if (hs !== null && (!Number.isFinite(hs) || hs < 0.8 || hs > 1.1)) return res.status(400).json({ ok: false, error: 'headScale must be 0.8..1.1' });
+    const up = Number(eUp || 0); if (!Number.isFinite(up) || up < -20 || up > 25) return res.status(400).json({ ok: false, error: 'headUp must be -20..25 degrees' });
+    if (sourceUrl && !SOURCE_OK.test(String(sourceUrl))) return res.status(400).json({ ok: false, error: 'sourceUrl must be a GLB in this repo or our Blob store' });
+    if (eHeadUrl && !SOURCE_OK.test(String(eHeadUrl))) return res.status(400).json({ ok: false, error: 'headUrl must be a GLB in this repo or our Blob store' });
+    if (eArmor && !SOURCE_OK.test(String(eArmor))) return res.status(400).json({ ok: false, error: 'armorUrl must be a GLB in this repo or our Blob store' });
+    if (!!eArmor !== !!eAnchors || (eAnchors && !ANCHORS_OK.test(String(eAnchors)))) return res.status(400).json({ ok: false, error: 'armorUrl needs anchorsUrl (a .json in assets/forge/sources)' });
+    const src = sourceUrl || (keep && cur.sourceGlbUrl) || sourceGlbUrl(rec);
+    if (!src) return res.status(409).json({ ok: false, error: 'Build has no stored GLB yet (run forge-3d-store-glb first)' });
     // v2.18 the NPC Forge's hand fit; a Rebel's re-rig keeps the gloves its holder forged (Rebel Forge gloves)
     const hf = npc ? cleanHandFit(handFit) : cleanHandFit(handFit !== undefined ? handFit : cur.options?.handFit);
     // v2.41 #001's jaw: asked for, or kept from the rig it replaces
@@ -277,14 +290,19 @@ export default async function handler(req, res) {
     // v2.13 NPC Forge (admin): the NPC clip set instead of the fight / weapon moves (job.sh FORGE_NPC)
     const name = npc ? `npc_${sanitize(rec.tokenId || rec.rebelId, 'x')}` : `rebel${sanitize(rec.tokenId || rec.rebelId, 'x')}`;
     const friend = npc ? '' : await friendSpeciesOf(rec);   // v2.36 Chumpz / Saints players
-    const headAuto = hs === null && !npc && !friend ? await headAutoFor(rec) : false;
+    const headAuto = hs === null && !npc && !friend ? (keep ? ko.headAuto === true : await headAutoFor(rec)) : false;
     // v2.23 NPC species (the NPC Forge's collection): Chumpz are apes, Saints are humans, from the page or the NPC's key
     // (chumpz_ / saints_). Only those get FORGE_NPC_SPECIES; Rebel villagers (ants) run exactly as before.
     const npcSpecies = !npc ? '' : ['ape', 'human'].includes(String(species)) ? String(species) : String(species) === 'ant' ? '' : /^chumpz_/.test(rec.tokenId || '') ? 'ape' : /^saints_/.test(rec.tokenId || '') ? 'human' : '';
     // v2.46 a Rebel's gloves on its forearm's own line: every new rig and every re-rig on a 2.46+ worker (never NPCs,
     // friends or #001, whose gloves stay as they are)
     const align = !npc && !friend && !isMaster(rec) && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
-    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix, up, headUrl, armorUrl, anchorsUrl, cutBridges, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...(npc ? {} : { ...anthonyEnv(rec), ...chibiEnv(rec) }), ...gloveAlignEnv(align) });
+    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...(npc ? {} : { ...anthonyEnv(rec), ...chibiEnv(rec) }), ...gloveAlignEnv(align) });
+    // Dec 17 an admin re-rig of a rigged player character keeps the rig it replaces (prev) until the new one is done: a job
+    // that fails, times out or does not pass the rig checks (when the old rig did) puts it back (forge-rig-status), so a
+    // character in play never loses a working rig
+    const at = new Date().toISOString(), oldRig = rec.output?.forgeRigGlbUrl || '';
+    const rerig = force && admin && !npc && cur.status === 'succeeded' && BLOB.test(oldRig) ? { from: oldRig, by: 'admin', startedAt: at, prev: (({ rerig: _r, ...p }) => p)(cur) } : null;
     const next = await updateRigging(buildId, {
       engine: 'forge-rigger',
       status: 'running',
@@ -293,17 +311,19 @@ export default async function handler(req, res) {
       cmdId: cmd.cmdId,
       workerCommit: worker.commit || null,
       sourceGlbUrl: src,
-      options: { skirtfix: !!skirtfix, headUp: up || 0, headUrl: headUrl || null, armorUrl: armorUrl || null, anchorsUrl: anchorsUrl || null, cutBridges: !!cutBridges, headScale: hs, headAuto, npc: !!npc, handFit: hf, species: npcSpecies || null, friend: friend || null, gloveAlign: align, ...(withJaw ? { jaw: true } : {}) },
+      options: { skirtfix: eSkirt, headUp: up || 0, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, headScale: hs, headAuto, npc: !!npc, handFit: hf, species: npcSpecies || null, friend: friend || null, gloveAlign: align, ...(withJaw ? { jaw: true } : {}) },
       // #001 (and, Nov 3, any admin re-rig of a player character: rigger 2.44's head / neck fix): the rig a re-rig replaces
       // leads to the new one (forge-rig-status links rigHistory), so saved characters follow it. NPCs keep their own
       // approvals (the NPC Forge approves a new rig).
       ...((isMaster(rec) || (force && admin && !npc)) && BLOB.test(rec.output?.forgeRigGlbUrl || '') ? { rigHistory: [...new Set([...(cur.rigHistory || []), rec.output.forgeRigGlbUrl])].filter((u) => BLOB.test(u || '')).slice(-20) } : {}),
-      startedAt: new Date().toISOString(),
+      rerig,
+      startedAt: at,
       finishedAt: null,
       error: null
     });
     try { await redis([['SADD', 'forge:pending:v1', String(buildId)]]); } catch (e) {}   // Phase 2: the finisher collects the result
-    return res.status(200).json({ ok: true, forgeRig: next.forgeRig });
+    const fr = next.forgeRig, out = fr.rerig ? { ...fr, rerig: (({ prev: _p, ...n }) => n)(fr.rerig) } : fr;
+    return res.status(200).json({ ok: true, forgeRig: out });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err?.message || String(err) });
   }

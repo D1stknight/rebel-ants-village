@@ -3149,6 +3149,8 @@ async function rrPoll() {
   const fr = d.forgeRig || {};
   if (fr.status === 'running') { if (fr.progress && fr.progress !== RR.step) { RR.step = fr.progress; rrProgressUI(); } RR.poll = setTimeout(rrPoll, 5000); return; }
   RR.job = false; clearInterval(RR.tick);
+  // Dec 17 a re-rig that fails or does not pass the rig checks puts the old rig back (forge-rig-status): the note says why
+  if (fr.rerig?.failedAt && !fr.rerig.doneAt) { RR.err = `${fr.rerig.error || 'the re-rig did not finish'} · it keeps the rig it had`; rrBox(); return; }
   const url = d.forgeRigGlbUrl || fr.forgeRigGlbUrl;
   if (fr.status !== 'succeeded' || !url) { RR.err = fr.error || 'the rig did not finish'; rrBox(); return; }
   const secs = Math.round((Date.now() - RR.t0) / 1000);
