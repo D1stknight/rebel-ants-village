@@ -403,7 +403,7 @@ html.vt-touch #antTalk input{font-size:16px}`;
     S.here = !!sch;
     if (!sch) { if (S.shown) hide(true); if (T.open) close(); return; }
     // (a phone in the lightest after-crash mode skips his model: he stays on the timetable and in the Rebel panel)
-    if (!S.model) { if ((H.light || 0) < 2 && me && Math.hypot(me.x - sch.x, me.z - sch.z) < SHOW_R * 1.5) loadModel(); return; }
+    if (!S.model) { if ((H.light || 0) < 2 && !H.hold?.() && me && Math.hypot(me.x - sch.x, me.z - sch.z) < SHOW_R * 1.5) loadModel(); return; }
     if (!canSee) { if (S.shown) hide(false); return; }
     const dPlayer = Math.hypot(me.x - S.x, me.z - S.z);
     if (!S.shown) { S.x = sch.x; S.z = sch.z; S.y = H.ground(S.x, S.z) || 0; S.yaw = sch.yaw; S.node.setEnabled(true); S.shown = true; if (sch.pose === 'arrive') flash(); }

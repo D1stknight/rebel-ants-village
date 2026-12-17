@@ -13,6 +13,12 @@
 // The film owns the walk camera while it plays (camera(): village.html's render loop) and asks for a golden-hour light
 // (gradeWeight(): applyWeatherLighting, the lanterns' factor), clear weather (holdClear()) and quiet village music
 // (duck()); afterwards the light eases back to the real hour over a few seconds.
+// Before its clock starts the film holds on black (PREP) until what it draws is ready: every mesh that can be seen has
+// its shaders built (a first play built some 80 of them while it ran, the cracks' and dust's at their own moments:
+// hitches the music's clock then jumped over), the models still loading are in (the villagers', the Hub Guide's and
+// the scout's above all) and the score is decoded; at most 8 s (2 s without progress: something that never gets
+// ready). village.html holds back its own heavy work meanwhile (the minimap's top-down picture, Ant-Thony's model,
+// other players' models, the games pack).
 // While the first step lasts the Hub Guide stands by the tree (talking to him is the step); after the scene the scout
 // waits beside him. Both go back to their own places, out of sight, once the guide has been spoken to and the player is
 // 45 m away or in a room, and at once in admin mode (a layout save never keeps where the scene put them).
@@ -38,6 +44,7 @@
     embers:5.4, embersEnd:12.6, dust:5.0, dustEnd:9.5, after:7.75, run:8.6, shotC:9.0, arrive:12.4, shotD:12.4,
     say1:12.85, say1End:15.25, shotE:15.4, turn:15.5, say2:15.85, say2End:18.5, shotF:18.6, settle:19.6, card:18.9, cardOut:21.5,
     end:22.0, skipAfter:1.2 };
+  const PREP = { max:8000, stall:2000, every:120, wait:900 }; // ms: the hold on black before the film's clock starts
   const SAY = { scout:['Ashigaru Scout', 'Red dust, from the roots. Just like the old stories.'], guide:['Hub Guide', 'The tunnels have started breathing again.'] };
   const QUEST = { title:'The First Step', text:'Talk to the Hub Guide.' };
   const LINES = {
@@ -133,11 +140,12 @@
   function loadScore() {
     if (A.loading) return A.loading;
     const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!OC || window._openingDt) return (A.loading = Promise.resolve(null));
+    if (!OC || window._openingDt) { A.done = true; return (A.loading = Promise.resolve(null)); }
     A.loading = fetch(SCORE).then(r => { if (!r.ok) throw new Error('score ' + r.status); return r.arrayBuffer(); })
       .then(b => new Promise((ok, no) => { const d = new OC(2, 44100, 44100).decodeAudioData(b, ok, no); if (d && d.then) d.then(ok, no); }))
       .then(buf => { A.buf = buf; return buf; })
-      .catch(e => { console.warn('Opening: the score did not load', e); return null; });
+      .catch(e => { console.warn('Opening: the score did not load', e); return null; })
+      .finally(() => { A.done = true; });
     return A.loading;
   }
   function scoreStart() {
@@ -152,7 +160,7 @@
   }
   // the source starts once the context runs and the score is decoded, at the film's own time (a late start stays in step)
   function scoreTick() {
-    if (!A.ctx || A.src || !A.buf || A.ctx.state !== 'running' || !S.on) return;
+    if (!A.ctx || A.src || !A.buf || A.ctx.state !== 'running' || !S.on || S.prep) return;
     const off = Math.max(0, S.t);
     if (off > A.buf.duration - 1) return;
     const src = A.ctx.createBufferSource(); src.buffer = A.buf; src.connect(A.gain);
@@ -189,6 +197,10 @@
     try { makeCracks(); } catch (e) { console.warn('Opening: cracks', e); }
     try { makeBirds(); } catch (e) { console.warn('Opening: birds', e); }
     try { makeEmbers(); } catch (e) { console.warn('Opening: embers', e); }
+    try { makeDust(); } catch (e) { console.warn('Opening: dust', e); }   // (started at its moment)
+    try { makeSky(); } catch (e) { console.warn('Opening: the sky', e); }
+    S.dustOn = false;
+    S.prep = { at:performance.now(), last:0, best:Infinity, bestAt:performance.now(), pending:null };
     buildUi();
     document.body.classList.add('vo-on');
     H.markers?.(); // (the quest markers hide while it plays)
@@ -533,12 +545,12 @@ void main(void) {
     return S.sky;
   }
   function updateSky() {
-    const w = S.gw;
-    if (w <= 0) { dropSky(); return; }
+    const w = Math.max(0, S.gw);
+    if (w <= 0 && !S.on) { dropSky(); return; }   // (kept, switched off, while the film is on: built once)
     const K = makeSky(), sc = S.H.scene;
     K.mat.setFloat('uW', w);
     if (sc.fogColor) K.mat.setColor3('uHorizon', sc.fogColor);
-    K.mesh.setEnabled(true);
+    K.mesh.setEnabled(w > 0);
     K.hidden.forEach(m => { if (!m.isDisposed()) m.visibility = 1 - w; });
   }
   function dropSky() {
@@ -555,6 +567,9 @@ void main(void) {
     st.textContent = `
 #voOverlay{position:fixed;inset:0;z-index:9000;touch-action:none;user-select:none;-webkit-user-select:none}
 #voOverlay .vo-black{position:absolute;inset:0;background:#000;opacity:1}
+#voOverlay .vo-wait{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:2px solid rgba(226,184,92,.2);
+  border-top-color:rgba(226,184,92,.85);opacity:0;transition:opacity .5s;animation:voSpin 1.1s linear infinite}
+@keyframes voSpin{to{transform:rotate(360deg)}}
 #voOverlay .vo-title{position:absolute;left:50%;top:66%;transform:translate(-50%,-50%);width:min(92vw,760px);text-align:center;opacity:0;
   color:#f4ead6;text-shadow:0 2px 18px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.7)}
 #voOverlay .vo-kick{font:700 clamp(10px,1.35vw,16px)/1.4 'Cinzel Decorative',Georgia,serif;letter-spacing:.4em;color:#f0dcaa;margin-bottom:.3em;padding-left:.4em}
@@ -593,14 +608,14 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
   function buildUi() {
     dropUi(true);
     const d = document.createElement('div'); d.id = 'voOverlay';
-    d.innerHTML = '<div class="vo-black"></div>'
+    d.innerHTML = '<div class="vo-black"></div><div class="vo-wait" aria-hidden="true"></div>'
       + '<div class="vo-title" aria-hidden="true"><div class="vo-kick">REBEL ANTS UNIVERSE</div><div class="vo-name">HUB VILLAGE</div><div class="vo-orn"><i></i><span>\u25C6</span><i></i></div></div>'
       + '<div class="vo-cap" role="status" aria-live="polite"><div class="vo-who"><i></i><b></b><i></i></div><div class="vo-line"></div></div>'
       + `<div class="vo-quest"><div class="vo-q-ic"><b></b></div><div><div class="vo-q-k">NEW QUEST</div><div class="vo-q-t">${QUEST.title}</div><div class="vo-q-x">${QUEST.text}</div></div></div>`
       + '<button type="button" class="vo-skip">Skip \u203a</button>';
     d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S.on && S.t >= T.skipAfter) skip(); });
     document.body.appendChild(d);
-    S.ui = d; S.uiEl = { black:d.querySelector('.vo-black'), title:d.querySelector('.vo-title'), cap:d.querySelector('.vo-cap'), quest:d.querySelector('.vo-quest') };
+    S.ui = d; S.uiEl = { black:d.querySelector('.vo-black'), wait:d.querySelector('.vo-wait'), title:d.querySelector('.vo-title'), cap:d.querySelector('.vo-cap'), quest:d.querySelector('.vo-quest') };
     paintUi(0);
   }
   function caption(who) {
@@ -830,6 +845,40 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
     return { pos, target, fov:fovFor(fov) };
   }
 
+  // -- the hold on black: true once the film can start (PREP) --
+  // what can be seen that is not ready yet (its shaders still to build, a texture still loading): every enabled, visible
+  // mesh (an instance through its source), the film's own (the cracks, birds and sky are off until their moment), the
+  // Hub Guide's and the scout's meshes (the scout is out of sight until he runs in) and the dust and embers
+  function notReady() {
+    const sc = S.H.scene, seen = new Set(); let n = 0;
+    const own = [S.crk?.mesh, S.birds?.mesh, S.sky?.mesh];
+    for (const id of [GUIDE, SCOUT]) { const r = npc(id); if (r) own.push(...r.getChildMeshes(false)); }
+    for (const m of own) { if (!m || seen.has(m) || !m.subMeshes?.length) continue; seen.add(m); try { if (!m.isReady(true)) n++; } catch (e) {} }
+    for (const ps of [S.dust, S.embers]) { try { if (ps && !ps.isReady()) n++; } catch (e) {} }
+    for (const m of sc.meshes) {
+      if (seen.has(m) || !m.subMeshes?.length || !m.isEnabled() || !m.isVisible || !(m.visibility > 0)) continue;
+      const inst = m.getClassName?.() === 'InstancedMesh', src = inst ? m.sourceMesh : m;
+      if (!src || seen.has(src)) continue;
+      seen.add(src);
+      try { if (!src.isReady(true, inst)) n++; } catch (e) {}
+    }
+    return n;
+  }
+  function prepTick() {
+    const P = S.prep, H = S.H, now = performance.now();
+    if (now - P.at > PREP.max) { P.why = 'cap'; return true; }
+    if (now - P.last < PREP.every) return false;
+    P.last = now;
+    let meshes = 0; try { meshes = notReady(); } catch (e) {}
+    const npcs = [GUIDE, SCOUT].filter(id => H.npcPending?.(id)).length + (Number(H.npcsLoading?.()) || 0);
+    const score = A.ctx && !A.done ? 1 : 0;   // (music on: the score still decoding)
+    let files = 0; try { files = H.scene.getWaitingItemsCount?.() || 0; } catch (e) {}   // (models and pictures still loading)
+    P.pending = { meshes, npcs, score, files };
+    if (meshes < P.best) { P.best = meshes; P.bestAt = now; }
+    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files) { P.why = meshes ? 'stalled' : 'ready'; return true; }
+    return false;
+  }
+
   // -- each frame --
   function update(dt) {
     const H = S.H; if (!H) return;
@@ -841,6 +890,14 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
     try { updateCracksAfter(dt); } catch (e) { if (!S.crkWarned) { S.crkWarned = true; console.warn('Opening: the cracks', e); } }
     if (!S.on) { if (S.gw > 0 || S.sky) { S.gw = Math.max(0, S.gw - dt / 6); try { updateSky(); } catch (e) {} } return; }
     if (!H.canRun?.()) { finish(true); return; }
+    // on black until what the film draws is ready (its clock and the score start after)
+    if (S.prep) {
+      const done = prepTick(), P = S.prep;
+      if (S.uiEl?.wait) S.uiEl.wait.style.opacity = !done && performance.now() - P.at > PREP.wait ? '1' : '0';
+      if (!done) { frame(0, dt); return; }
+      S.prepInfo = { ms:Math.round(performance.now() - P.at), why:P.why, pending:P.pending };
+      S.prep = null; dt = 0;
+    }
     // the film's clock: the score's own once it plays (a slow frame never puts the pictures behind the music)
     scoreTick();
     let t = S.t + dt;
@@ -860,7 +917,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
     const hide = t < T.shotF; if (hide !== S.hid) { S.hid = hide; H.hidePlayer?.(hide); }
     // birds, dust, cracks, embers
     updateBirds();
-    if (!S.dust && t >= T.dust && t < T.dustEnd) { makeDust(); S.dust.start(); }
+    if (S.dust && !S.dustOn && t >= T.dust && t < T.dustEnd) { S.dust.start(); S.dustOn = true; }
     if (S.dust && t >= T.dustEnd && S.dust.isStarted?.()) S.dust.stop();
     const reveal = t < T.cracks ? 0 : 4.4 + (CRACK_R - 4.4) * ease(span(t, T.cracks, T.cracksFull));
     const bright = t < T.cracks ? 0 : Math.min(1, span(t, T.cracks, T.cracks + .35)) * (t > T.shotF ? .85 : 1);
@@ -902,7 +959,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
 
   function finish(skipped) {
     if (!S.on) return;
-    S.on = false;
+    S.on = false; S.prep = null;
     const H = S.H, g = npc(GUIDE), s = npc(SCOUT), p = H.player?.();
     if (S.hid) { S.hid = false; H.hidePlayer?.(false); }
     dropBirds(); dropDust(!skipped);
@@ -946,6 +1003,6 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
     init, walkStarted, update, key, look, shake, skip, lines, guideTarget, camera, gradeWeight, holdClear, duck, again,
     get on() { return S.on; },
     _test:{ S, A, T, sync, start, finish, frame, wanted, shot, GUIDE, SCOUT, KEY, GUIDE_AT, SCOUT_AT, RUN, MEM_AT, MEM_ID, makeMemory, dropMemory,
-      seek:t => { if (S.on) frame(t, 1 / 30); }, cracks:() => S.crk, loadScore }
+      seek:t => { if (S.on) { S.prep = null; frame(t, 1 / 30); } }, cracks:() => S.crk, loadScore, notReady, PREP }
   };
 })();

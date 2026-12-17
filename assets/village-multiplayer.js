@@ -659,7 +659,7 @@
     list.forEach((p, i) => {
       if (i >= maxFull || p.d >= fullIn || !able(p)) { p.nearAt = 0; return; }
       if (!p.nearAt) p.nearAt = now;
-      if (p.model || p.loading || (held && H.lite)) return;
+      if (p.model || p.loading || (held && H.lite) || H.film?.()) return;
       // its light copy first (quick; one still being made holds the full model up only a moment); a kit ape is built here
       const url = fullUrl(p), here = !url || !!files.get(url)?.c, waited = now - p.nearAt;
       if (!here && (waited < fullWait || (liteAble(p) && !p.lite && waited < (H.lite ? 8000 : 3000)) || !lane(url))) { startLite(p); return; }

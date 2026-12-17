@@ -2265,6 +2265,7 @@ const npcForgedReady = (async () => {
     if (typeof refreshForgedNPCs === 'function') refreshForgedNPCs();
   } catch (e) { console.warn('NPC library unavailable:', e?.message || e); }
 })();
+let npcForgedSettled = false; npcForgedReady.finally(() => { npcForgedSettled = true; });
 const NPC_DIALOGUES = {
   'hub-first-warning': [
     'The tunnels have started breathing again. The old roots remember things we tried to forget.',
@@ -21062,6 +21063,7 @@ function npcClothActive(root) {
 
 async function tryLoadNPCModel(root, npc) {
   if (!npc.modelUrl) return;
+  if (root?.metadata) root.metadata.modelLoading = true;   // (the Hub's opening film waits for its two NPCs' models)
   try {
     const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", npc.modelUrl, scene);
     if (!root || root.isDisposed?.()) return;
@@ -21109,6 +21111,8 @@ async function tryLoadNPCModel(root, npc) {
     updateHubGuideQuestMarker(root);
   } catch (_) {
     root.metadata.modelFailed = true;
+  } finally {
+    if (root?.metadata) root.metadata.modelLoading = false;
   }
 }
 
@@ -27519,7 +27523,8 @@ function rigFallbackToStarter(err) {
     window._forgeClipSlots = _slot; // mini-games play moves by name
     window._playerImport = r;       // ... and lend weapons to its hands
     PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
-    setTimeout(() => { if (window._playerImport === r) loadGamesPack(); }, 15000); // the games pack, once the village has settled
+    const gp = () => { if (window._playerImport !== r) return; if (window.VillageOpening?.on) setTimeout(gp, 2000); else loadGamesPack(); };
+    setTimeout(gp, 15000); // the games pack, once the village has settled (and after the Hub's opening film)
     window._forgeIdleOrig = null; window._forgeFightStance = false;
     r.animationGroups.forEach(g => {
       g.stop();
@@ -32101,6 +32106,10 @@ window.VillageOpening?.init({
   get scene() { return scene; },
   village: CURRENT_VILLAGE_ID,
   npc: id => getNPCById(id),
+  // (the film waits for these two: the forged NPCs' list still to come, or the NPC's model on its way; and for any
+  // other NPC model on its way, so none pops in while it plays)
+  npcPending: id => !npcForgedSettled || !!getNPCById(id)?.metadata?.modelLoading,
+  npcsLoading: () => NPCManager.roots.filter(r => r?.metadata?.modelLoading && !r.isDisposed?.()).length,
   ground: (x, z) => getNPCGroundHeightAt(x, z),
   player: () => charMesh,
   admin: () => adminMode,
@@ -32175,6 +32184,7 @@ function startVillageAnthony() {
     light: CRASH_LIGHT || 0, // (the lightest after-crash level: no model for him)
     // (on stage at the Comedy Club while a live event there has a show: off his rounds)
     busy: () => (window.VillageStage?.antOnStage?.() ? "On stage \u00b7 Antthony's Comedy Club" : null),
+    hold: () => !!window.VillageOpening?.on, // (his model loads after the Hub's opening film)
     // his house (Nov 2): the kit room the player is in (its holder, the player's place), acting in a room, the reading card, a door
     room: () => {
       if (!ActiveInterior || !walkMode || adminMode || !charMesh) return null;
@@ -32198,6 +32208,7 @@ function startVillageMultiplayer() {
     canSend: () => walkMode && !adminMode,
     // for the dashboard's minute reports: a touch screen, the after-crash light level, in a game or dance-off
     phone: () => !!window.VillageTouch?.on, light: CRASH_LIGHT, inGame: () => !!(MiniGames.on || DanceOff.on),
+    film: () => !!window.VillageOpening?.on, // (no new full models while the Hub's opening film plays)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
     toast: m => showToast(m, 6000)
@@ -32342,8 +32353,12 @@ function buildVillageHudMap() {
   if (!window.VillageHud?.buildMap || buildVillageHudMap.done) return;
   buildVillageHudMap.done = true;
   const mapPx = LITE_GRAPHICS ? (CRASH_LIGHT ? 512 : 768) : 1536; // (a phone shows it as a 124 px circle: 768 is still sharper than that, at a quarter of the memory)
-  setTimeout(() => window.VillageHud.buildMap(320, mapPx), 600);
-  setTimeout(() => window.VillageHud.buildMap(320, mapPx), 30000);
+  // (not while the Hub's opening film plays, nor as it hands over to the walk: the map is hidden then, and its
+  // top-down picture is a heavy frame)
+  const build = () => window.VillageHud.buildMap(320, mapPx);
+  const afterFilm = () => { if (!window.VillageOpening?.on) return build(); const w = () => window.VillageOpening?.on ? setTimeout(w, 1000) : setTimeout(build, 2500); w(); };
+  setTimeout(afterFilm, 600);
+  setTimeout(afterFilm, 30000);
 }
 
 function markVillageStartupInteractive() {
