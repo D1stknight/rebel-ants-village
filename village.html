@@ -6137,6 +6137,7 @@ function startStoryOver() {
   ProgressionState.spotsUsed = (ProgressionState.spotsUsed || []).filter(id => !questSpot(id));
   ProgressionState.collectiblesFound = (ProgressionState.collectiblesFound || []).filter(key => !questItem(key));
   saveProgressionState();
+  window.VillageOpening?.again?.();   // the Hub's opening film plays again on the next first walk in the Hub
   try { localStorage.setItem(STORY_LS.startedOver, String(Date.now())); } catch (e) {}   // other tabs of this browser load it
   storyStartOver();
 }
@@ -10105,6 +10106,7 @@ function storyCommit(res, d) {
   snap.hashes = Object.fromEntries(StorySave.STORY_KEYS.map(k => [k, storyHash((d.story || { keys:{} }).keys[k] ?? null)]));
   snap.t = { ...(d.story?.t || {}), ...res.next.t }; snap.account = d.account; snap.restart = Number(d.restart) || 0;
   storyLsSet(STORY_LS.sync, JSON.stringify(snap));
+  if (res.restart) window.VillageOpening?.again?.();   // started over on another device: the opening film plays again here too
 }
 // the story was started over elsewhere while this page had the old one: never sent or saved again here; the account's
 // story is written just before the page loads again (nothing of the old one can get in between)
@@ -10119,6 +10121,7 @@ function storyRestartedElsewhere(d, why = 'on another device') {
       storyLsSet(STORY_LS.owner, d.account);
       storyLsSet(STORY_LS.sync, JSON.stringify({ hashes:Object.fromEntries(StorySave.STORY_KEYS.map(k => [k, storyHash(story.keys?.[k] ?? null)])), t:{ ...(story.t || {}) }, account:d.account, restart:Number(d.restart) || 0 }));
       storyLsSet(STORY_LS.startedOver, String(Date.now()));   // this browser's other tabs load it too
+      window.VillageOpening?.again?.();   // (the opening film plays again)
     }
     location.reload();
   }), 1400);

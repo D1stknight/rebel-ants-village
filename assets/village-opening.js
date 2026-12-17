@@ -7,7 +7,8 @@
 // roots. Just like the old stories."); the Hub Guide turns to the player ("The tunnels have started breathing again.");
 // over the player's shoulder the NEW QUEST card comes up and the camera settles behind the Rebel. About 22 seconds with
 // its own score (assets/audio/music/hub-opening.mp3; the village music waits meanwhile). Esc, Space, Enter, O, a tap or
-// Skip ends it after the first moment. Once a device (localStorage rebelAntsOpening:v1); ?opening=1 plays it again,
+// Skip ends it after the first moment. Once a device (localStorage rebelAntsOpening:v1) until the story starts over
+// (again(): the journal's Start over, or a start over on another device reaching this one); ?opening=1 plays it again,
 // ?opening=0 never (tests, previews).
 // The film owns the walk camera while it plays (camera(): village.html's render loop) and asks for a golden-hour light
 // (gradeWeight(): applyWeatherLighting, the lanterns' factor), clear weather (holdClear()) and quiet village music
@@ -20,7 +21,7 @@
 // roots of the great tree with a little red dust still rising round it, drawn while that step lasts; walking up to it
 // picks it up (host.collect: the step's collect event). Not a layout collectible: it never counts toward the collections.
 // window.VillageOpening = { init(host), walkStarted(), update(dt), key(e), look(), shake(), camera(), gradeWeight(),
-//   holdClear(), duck(), skip(), lines(npc), guideTarget(want), on }
+//   holdClear(), duck(), skip(), lines(npc), guideTarget(want), again(), on }
 (function () {
   'use strict';
   const KEY = 'rebelAntsOpening:v1';
@@ -115,6 +116,8 @@
   // -- when to play --
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function mayPlay() { const q = param(); return q === '1' || (q !== '0' && !seen()); }
+  // the story started over: the film plays again on the next first walk in the Hub
+  function again() { try { localStorage.removeItem(KEY); } catch (e) {} }
   function wanted() {
     const H = S.H, q = param();
     if (!H || H.village !== 'hub' || q === '0' || !H.canRun?.()) return false;
@@ -940,7 +943,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
   }
 
   window.VillageOpening = {
-    init, walkStarted, update, key, look, shake, skip, lines, guideTarget, camera, gradeWeight, holdClear, duck,
+    init, walkStarted, update, key, look, shake, skip, lines, guideTarget, camera, gradeWeight, holdClear, duck, again,
     get on() { return S.on; },
     _test:{ S, A, T, sync, start, finish, frame, wanted, shot, GUIDE, SCOUT, KEY, GUIDE_AT, SCOUT_AT, RUN, MEM_AT, MEM_ID, makeMemory, dropMemory,
       seek:t => { if (S.on) frame(t, 1 / 30); }, cracks:() => S.crk, loadScore }
