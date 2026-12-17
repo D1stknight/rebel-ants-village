@@ -276,7 +276,9 @@ for f in res['faces']:
         # v2.35 Chumpz / Saints: the rim's UVs come from several texture islands, so across the cap the texture ran
         # through the atlas (orange / blue shards in the cuff once the wrist moved to the narrow forearm, Pengu): the
         # whole cap takes one rim point's UV (the one nearest the rim's middle UV), one colour of the rim
-        if SPECIES and len(f.loops) > 2:
+        # v2.47 Rebels with the glove on the forearm line (ALIGN) too: the glove sits inside the guard now, so the cap's
+        # ring between the glove and the guard is in sight (#898: red / blue shards from below in the flip kick)
+        if (SPECIES or ALIGN) and len(f.loops) > 2:
             uvs = np.array([l[uvL].uv[:] for l in f.loops]); k = int(np.argmin(np.linalg.norm(uvs - np.median(uvs, 0), axis=1)))
             for l in f.loops: l[uvL].uv = uvs[k]
 print('handswap sleeve-end caps', len(res['faces']), 'from boundary edges', len(edges))
