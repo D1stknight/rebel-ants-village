@@ -64,6 +64,7 @@
     ] },
     { id: 'pick', label: 'Step 4 · Forge', when: () => step() === 4 && first('#chooser.show', '#pickBtn'), steps: [
       { el: () => first('#chooser.show #chV', '#card .vers'), title: 'Three versions', text: 'Tap each version to see it turn in the hall.' },
+      { el: () => first('#chooser.show #chD'), title: 'Compare with your drawings', text: 'Tap a drawing: the version turns to that side and stands next to it, so you can check the antennae, the face and the back.' },
       { el: () => first('#chooser.show #chGo', '#pickBtn'), title: 'Forge your favourite', text: 'Then press here: the forge gives it a skeleton and 24 moves.' }
     ] },
     { id: 'forged', label: 'Step 4 · Forge', when: () => step() === 4 && vis('#toAwaken'), steps: [

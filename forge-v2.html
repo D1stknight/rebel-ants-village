@@ -302,6 +302,25 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .chv.fresh:not(.on){animation:chpulse 1.6s ease-in-out infinite}
 @keyframes chpulse{50%{box-shadow:0 0 0 2px rgba(79,184,255,.55),0 0 18px rgba(79,184,255,.45)}}
 #chGo{min-width:220px}
+/* Dec 16: the four drawings beside the versions; a tap turns the version to that side and stands the drawing next to it */
+.chD{display:grid;justify-items:center;gap:5px}
+.chDl{font-family:Cinzel,serif;font-size:10.5px;font-weight:700;letter-spacing:.16em;color:var(--washi-dim)}.chDl em{font-style:normal;color:var(--ice)}
+.chDr{display:flex;gap:8px;justify-content:center}
+.chd{position:relative;width:46px;height:69px;flex:none;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#dcdcdd;cursor:pointer;padding:0;transition:all .2s var(--ease)}
+.chd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.chd span{position:absolute;left:0;right:0;bottom:0;padding:9px 0 3px;font-family:Cinzel,serif;font-weight:700;font-size:8.5px;letter-spacing:.1em;color:#fff;background:linear-gradient(0deg,rgba(6,10,22,.92),transparent)}
+.chd:hover{transform:translateY(-2px);border-color:rgba(239,230,210,.45)}
+.chd.on{border-color:var(--glow);box-shadow:0 0 0 2px var(--glow),0 0 16px rgba(79,184,255,.55);transform:translateY(-3px)}
+.chd[disabled]{opacity:.35;cursor:default;transform:none;background:#0b1020}
+#cmp{position:fixed;z-index:14;display:none;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid rgba(79,184,255,.45);background:rgba(5,8,18,.82);box-shadow:0 0 34px -8px rgba(61,123,255,.55)}
+#cmp.show{display:flex}
+#cmp .ct{display:flex;align-items:center;justify-content:space-between;gap:8px;height:34px;padding:0 6px 0 12px;font-family:Cinzel,serif;font-size:11px;font-weight:700;letter-spacing:.16em;color:#fff;flex:none}
+#cmp .ct button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--washi);font-size:13px;line-height:1;cursor:pointer}
+#cmp .ct button:hover{border-color:var(--glow);color:var(--ice)}
+#cmp img{display:block;width:100%;flex:1;min-height:0;object-fit:contain;background:#dcdcdd}
+#cmpTag{position:fixed;z-index:14;display:none;transform:translateX(-50%);padding:6px 12px;border-radius:999px;border:1px solid rgba(79,184,255,.45);background:rgba(5,8,18,.82);font-family:Cinzel,serif;font-size:11px;font-weight:700;letter-spacing:.16em;color:#fff;white-space:nowrap;pointer-events:none}
+body.cmp-on #cmpTag{display:block}
+body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,body.cmp-on #bigKanji{display:none}   /* comparing: the bar keeps the versions, the drawings and the forge button */
 .dtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .groups{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none}
 .grp{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:999px;border:1px solid transparent;font-size:13px;font-weight:600;color:var(--washi-dim);white-space:nowrap;transition:all .25s}
@@ -455,6 +474,8 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
   #chooser.show{transform:none}
   .chV{gap:8px;margin:2px 0}.chv{width:var(--chvW,64px);height:calc(var(--chvW,64px) * 1.31)}
   .chS{display:none}
+  .chd{width:40px;height:60px}
+  body.cmp-on #chooser{left:auto;right:8px;top:48px;bottom:8px;width:min(380px,44vw);align-content:center;overflow-y:auto}   /* comparing sideways: the bar becomes the right column, the drawing and the version share the rest */
   .nowplaying{left:calc((var(--fl,56px) + var(--fr,60vw)) / 2);bottom:calc(var(--fbb,30vh) + 8px)}
   .nowplaying b{font-size:20px}
   #toast{top:52px}
@@ -507,9 +528,13 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
   <div class="chT" id="chT">YOUR 3 VERSIONS ARE READY</div>
   <div class="chS">Tap each one to see it in the hall, then forge your favourite</div>
   <div class="chV" id="chV"></div>
+  <div class="chD" id="chD"></div>
   <button class="btn fire" id="chGo" disabled>TAP A VERSION</button>
   <div class="chAlt"><button class="chip" id="chAgain">NONE LOOK RIGHT · SCULPT 3 MORE</button><button class="chip" id="chOver">↺ START OVER</button></div>
 </section>
+
+<section id="cmp" aria-label="Your drawing"><div class="ct"><b id="cmpT">FRONT DRAWING</b><button id="cmpX" aria-label="Close the comparison">✕</button></div><img id="cmpImg" alt=""></section>
+<div id="cmpTag"></div>
 
 <section id="dock" aria-label="Moves">
   <div class="dtop">
@@ -1579,6 +1604,7 @@ const RUN = {
   async meshy() {
     const ref = refConcept('prod', S.prodUrl, { backImageUrl: S.backUrl || null, forgeMode: 'production_reference', conceptType: 'production_reference' });
     const startOne = async (b) => {
+      if (!b.views) b.views = viewsNow();   // the drawings this version is sculpted from (the compare view shows them)
       try {
         const options = { ...(POSE_NONE ? { pose_mode: 'none' } : {}), ...(MESHY_MODELS.length ? { ai_model: MESHY_MODELS[S.builds.indexOf(b) % MESHY_MODELS.length] } : {}) };
         await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: b.id, generationInput: GI(), productionReference: ref, selectedConcept: ref, sideImageUrls: (S.sideUrls || []).filter(Boolean), ...(Object.keys(options).length ? { options } : {}) }));
@@ -1591,7 +1617,7 @@ const RUN = {
       let j;
       try { j = await twice(() => api('/api/forge-build-3d-character', { generationInput: GI(), selectedConcept: ref, productionReference: ref })); }
       catch (e) { if (S.builds.some((b) => b.started)) { S.variants = S.builds.length; break; } throw e; }
-      const b = { id: j.buildRequest?.buildId, p: 0, round: S.rounds || 1 }; if (!b.id) throw new Error('The forge returned no build id');
+      const b = { id: j.buildRequest?.buildId, p: 0, round: S.rounds || 1, views: viewsNow() }; if (!b.id) throw new Error('The forge returned no build id');
       S.builds.push(b); saveS();
       await startOne(b);
       if (b.failed && b.status === 429) { S.variants = S.builds.length; if (!S.builds.some((x) => x.started)) { const e = new Error(b.failed); e.status = 429; throw e; } break; }
@@ -1730,7 +1756,7 @@ addEventListener('resize', () => { if (S && S.phase === 'pick') fitChooser(S.bui
 function renderChooser() {
   const el = $('#chooser'); if (!el) return;
   const show = S && S.phase === 'pick' && state.step === 3;
-  el.classList.toggle('show', !!show); if (!show) return;
+  el.classList.toggle('show', !!show); if (!show) { if (CMP.side) closeCompare(true); return; }
   const vs = S.builds.map((b, k) => ({ b, k })).filter((x) => x.b.stored);
   $('#chV').innerHTML = vs.map(({ b, k }) => `<button class="chv${previewId === b.id ? ' on' : ''}${b.seen ? '' : ' fresh'}" data-id="${esc(b.id)}">${b.thumb ? `<img src="${esc(viaSite(b.thumb))}" alt="">` : ''}<span>V${k + 1}</span></button>`).join('');
   $('#chV').querySelectorAll('.chv').forEach((x) => x.onclick = () => { const b = S.builds.find((y) => y.id === x.dataset.id); if (b) { b.seen = true; saveS(); } previewVersion(x.dataset.id); });
@@ -1741,7 +1767,75 @@ function renderChooser() {
   fitChooser(vs.length);
   const ag = $('#chAgain'); ag.hidden = (S.rounds || 1) >= MAX_ROUNDS; ag.onclick = sculptAgain;
   const ov = $('#chOver'); ov.textContent = overLabel(); ov.onclick = startOver;
+  const dv = viewsOf(S.builds.find((b) => b.id === previewId));
+  $('#chD').innerHTML = `<div class="chDl">YOUR DRAWINGS · <em>${CMP.side ? 'TAP AGAIN TO CLOSE' : 'TAP ONE TO COMPARE'}</em></div><div class="chDr">${CMP_SIDES.map(([k, n]) => `<button class="chd${CMP.side === k ? ' on' : ''}" data-side="${k}" ${dv[k] ? '' : 'disabled'} title="${dv[k] ? `Compare with the ${n.toLowerCase()} drawing` : `No ${n.toLowerCase()} drawing`}">${dv[k] ? `<img src="${esc(viaSite(dv[k]))}" alt="">` : ''}<span>${n}</span></button>`).join('')}</div>`;
+  $('#chD').querySelectorAll('.chd').forEach((x) => x.onclick = () => compareSide(x.dataset.side));
 }
+
+/* ---- Dec 16: compare a version with the drawings it was sculpted from ----
+   A tap on a drawing turns the version to that side (an orthographic-like level view) and stands the drawing next to it,
+   at the same size: the drawing in the left half of the free stage, the version in the right half (the camera's screen
+   offset moves it there, so dragging still turns it about itself). Tapping another version keeps the side. */
+const CMP_SIDES = [['front', 'FRONT'], ['left', 'LEFT'], ['back', 'BACK'], ['right', 'RIGHT']];
+// the camera's alpha that shows each side of a previewed sculpt (alpha pi/2 faces its front; 'left' = its own left side,
+// seen from its left, facing the screen's left edge as the left drawing does)
+const CMP_ALPHA = { front: Math.PI / 2, left: Math.PI, back: -Math.PI / 2, right: 0 };
+const CMP = { side: null, auto: false, upper: 9 };
+function viewsNow() { return { front: S?.prodUrl || null, back: S?.backUrl || null, left: S?.sideUrls?.[0] || null, right: S?.sideUrls?.[1] || null }; }
+function viewsOf(b) { return (b && b.views) || viewsNow(); }
+function compareSide(side) {
+  if (!S || S.phase !== 'pick') return;
+  if (CMP.side === side) { closeCompare(); return; }
+  const opening = !CMP.side; CMP.side = side;
+  if (opening) { CMP.auto = cam.useAutoRotationBehavior; CMP.upper = cam.upperRadiusLimit; cam.useAutoRotationBehavior = false; }
+  document.body.classList.add('cmp-on'); Snd.play('select');
+  if (!previewId) { const first = S.builds.find((b) => b.stored); if (first) { first.seen = true; saveS(); previewVersion(first.id); } }
+  renderChooser(); requestAnimationFrame(() => compareFrame(false));   // the bar settles first (it hides its title rows)
+}
+function closeCompare(quiet) {
+  if (!CMP.side) return;
+  CMP.side = null; document.body.classList.remove('cmp-on'); $('#cmp').classList.remove('show');
+  cam.useAutoRotationBehavior = CMP.auto;
+  gsap.to(cam.targetScreenOffset, { x: 0, duration: quiet ? 0 : 0.8, ease: 'power3.inOut', onComplete: () => { cam.upperRadiusLimit = CMP.upper || 9; } });
+  if (!quiet) { if (previewId) camTo(STEPS[4].cam, 1.0); renderChooser(); }
+}
+$('#cmpX').onclick = () => closeCompare();
+// the free stage split in two: the drawing's box (d) and the version's (m)
+function compareBoxes() {
+  const W = innerWidth, H = innerHeight, hd = $('header').getBoundingClientRect(), ch = $('#chooser').getBoundingClientRect(), tr = $('#trail').getBoundingClientRect();
+  let x0 = 10, x1 = W - 10, y0 = hd.bottom + 10, y1 = ch.top - 10;
+  if (SIDEWAYS.matches) { x0 = tr.right + 6; x1 = ch.left - 8; y1 = H - 10; }   // the bar is the right column there
+  else if (PORTRAIT.matches) y0 = tr.bottom + 6;
+  else { x0 = Math.max(x0, tr.right + 40); if (getComputedStyle(panelEl).display !== 'none') x1 = panelEl.getBoundingClientRect().left - 20; }
+  const gap = PORTRAIT.matches || SIDEWAYS.matches ? 6 : 16, xm = (x0 + x1) / 2;
+  return { d: { x: x0, y: y0, w: xm - gap / 2 - x0, h: y1 - y0 }, m: { x: xm + gap / 2, y: y0, w: x1 - xm - gap / 2, h: y1 - y0 } };
+}
+function compareFrame(instant) {
+  if (!CMP.side) return;
+  const k = CMP.side, n = CMP_SIDES.find((s) => s[0] === k)[1];
+  const vb = S.builds.find((b) => b.id === previewId), url = viewsOf(vb)[k];
+  const { d, m } = compareBoxes();
+  // the drawing: as big as its half allows (2:3 pictures), under a title bar
+  const bar = 34, iw = Math.max(40, Math.min(d.w, (d.h - bar) / 1.5)), ih = iw * 1.5;
+  const cp = $('#cmp'); Object.assign(cp.style, { left: Math.round(d.x + (d.w - iw) / 2) + 'px', top: Math.round(d.y + (d.h - ih - bar) / 2) + 'px', width: Math.round(iw) + 'px', height: Math.round(ih + bar) + 'px' });
+  $('#cmpT').textContent = `${n} DRAWING`;
+  const im = $('#cmpImg'), src = url ? viaSite(url) : ''; if (im.getAttribute('src') !== src) im.setAttribute('src', src);
+  cp.classList.add('show');
+  // the version: the same height on screen as the character in the drawing (head to feet = 94 % of the picture, its middle
+  // at 49 % down), level, from the same side, in the middle of its half
+  const cv = canvas.getBoundingClientRect(), tf = Math.tan(cam.fov / 2), H = cv.height || innerHeight;
+  const imgTop = d.y + (d.h - ih - bar) / 2 + bar, want = 0.94 * ih, Yc = imgTop + 0.49 * ih, Xc = m.x + m.w / 2;
+  const r = 1.9 * H / (2 * tf * want), s = 2 * r * tf / H;
+  const ty = 0.95 - (cv.top + H / 2 - Yc) * s, ox = (Xc - cv.left - cv.width / 2) * s;
+  cam.upperRadiusLimit = Math.max(CMP.upper || 9, r + 0.5);
+  let a = CMP_ALPHA[k]; a += 2 * Math.PI * Math.round((cam.alpha - a) / (2 * Math.PI));   // the nearest turn, never a full spin
+  const tag = $('#cmpTag'); tag.textContent = vb ? `V${S.builds.indexOf(vb) + 1} · ${n}` : n; tag.style.left = Math.round(Xc) + 'px'; tag.style.top = Math.round(d.y + (d.h - ih - bar) / 2) + 'px';
+  const dur = instant ? 0 : 1.1;
+  gsap.to(cam, { alpha: a, beta: Math.PI / 2, radius: r, duration: dur, ease: 'power3.inOut' });
+  gsap.to(cam.target, { y: ty, duration: dur, ease: 'power3.inOut' });
+  gsap.to(cam.targetScreenOffset, { x: ox, duration: dur, ease: 'power3.inOut' });
+}
+addEventListener('resize', () => { if (CMP.side) requestAnimationFrame(() => compareFrame(true)); });
 
 /* ---- approval (auto-continues after 30 s so the forge never stalls) ---- */
 let approveTimer = null, approveLeft = 0;
@@ -2098,6 +2192,7 @@ addEventListener('resize', layoutFreeSoon);
 function go(i) {
   if (i > state.maxStep && !(active() && i <= liveStep())) { toast('The forge has not reached this step yet'); return; }
   const prev = state.step; state.step = i; state.maxStep = Math.max(state.maxStep, i);
+  if (CMP.side) closeCompare(true);   // a step's own framing (the comparison's screen offset goes with it)
   markNodes(); antNow(false); setKanji(STEPS[i].name); camTo(STEPS[i].cam); Snd.play('step', { vol: 0.8 });
   if (i === 3 && (active() || state.forging)) Snd.loop('forge_loop', 0.3); else Snd.stop('forge_loop');
   Snd.warm([[], ['scroll_unroll', 'view_appear', 'seal', 'forge_start'], ['forge_loop', 'forge_start', 'anvil1', 'anvil2', 'anvil3', 'sparks', 'bellows'],
@@ -2513,12 +2608,14 @@ async function previewVersion(id) {
     const { min, max } = root.getHierarchyBoundingVectors(true); root.scaling.scaleInPlace(1.9 / ((max.y - min.y) || 1)); root.computeWorldMatrix(true);
     const b2 = root.getHierarchyBoundingVectors(true); root.position.x -= (b2.min.x + b2.max.x) / 2; root.position.z -= (b2.min.z + b2.max.z) / 2; root.position.y -= b2.min.y;
     res.meshes.forEach((m) => { m.isPickable = false; });
-    previewObj = res; gsap.to(U, { uAlpha: 0.1, duration: 0.8 }); camTo(STEPS[4].cam, 1.4);
+    previewObj = res; gsap.to(U, { uAlpha: 0.1, duration: 0.8 });
+    if (CMP.side) { compareFrame(false); renderChooser(); } else camTo(STEPS[4].cam, 1.4);   // comparing: the new version from the same side
   } catch (e) { console.warn('preview', e); toast('Could not load this version'); }
 }
 function clearPreview(keepId) {
   const had = !!previewObj || !!previewId;
   if (previewObj) { previewObj.meshes.forEach((m) => m.dispose()); previewObj.animationGroups.forEach((g) => g.dispose()); previewObj = null; }
+  if (!keepId && CMP.side) closeCompare(true);
   if (!keepId) { previewId = null; if (had && state.step === 3) { gsap.to(U, { uAlpha: 1, duration: 0.8 }); camTo(STEPS[3].cam, 1.2); } }   // back to the forge helix
 }
 async function finishForge() {
