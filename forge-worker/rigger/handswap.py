@@ -258,6 +258,25 @@ if crumbs: bmesh.ops.delete(bm, geom=list(set(crumbs)), context='VERTS')
 print('handswap hand crumbs removed', len(set(crumbs)))
 # v2.6 close the openings the cut leaves at the end of the sleeve / arm guard: from outside, an open end showed the
 # dark inside of the shell around a bare wrist (#1555). The caps take the rim's material and texture.
+_cap_px = {}
+def _cap_pixels(mi):
+    # the base colour texture of a material as a float array (rows from the bottom, as Blender's UVs), or None
+    if mi in _cap_px: return _cap_px[mi]
+    arr = None
+    try:
+        m_ = me.materials[mi]
+        for n_ in m_.node_tree.nodes:
+            if n_.type == 'BSDF_PRINCIPLED':
+                ln_ = n_.inputs['Base Color'].links
+                if ln_ and ln_[0].from_node.type == 'TEX_IMAGE' and ln_[0].from_node.image is not None:
+                    im_ = ln_[0].from_node.image; w_, h_ = im_.size
+                    if w_ and h_:
+                        arr = np.empty(w_ * h_ * im_.channels, np.float32); im_.pixels.foreach_get(arr)
+                        arr = arr.reshape(h_, w_, im_.channels)[:, :, :3]
+                break
+    except Exception as e_:
+        print('handswap cap texture not read', e_); arr = None
+    _cap_px[mi] = arr; return arr
 uvL = bm.loops.layers.uv.active
 edges = []
 for e in bm.edges:
@@ -280,6 +299,16 @@ for f in res['faces']:
         # ring between the glove and the guard is in sight (#898: red / blue shards from below in the flip kick)
         if (SPECIES or ALIGN) and len(f.loops) > 2:
             uvs = np.array([l[uvL].uv[:] for l in f.loops]); k = int(np.argmin(np.linalg.norm(uvs - np.median(uvs, 0), axis=1)))
+            # v2.48 Rebels: the rim's middle UV can sit on another part of the texture (#262's right bracer: a lilac
+            # ring round the glove, from the front). The cap is the inside of the sleeve's end: it takes a dark colour of
+            # the rim itself (the rim point at the darkest tenth of the rim's colours), like the shade inside an opening
+            if ALIGN:
+                px = _cap_pixels(f.material_index)
+                if px is not None:
+                    hh_, ww_ = px.shape[:2]
+                    tx = px[np.clip((uvs[:, 1] % 1.0 * hh_).astype(int), 0, hh_ - 1), np.clip((uvs[:, 0] % 1.0 * ww_).astype(int), 0, ww_ - 1)]
+                    lum = tx[:, 0] * 0.2126 + tx[:, 1] * 0.7152 + tx[:, 2] * 0.0722
+                    k = int(np.argsort(lum)[int(0.1 * (len(lum) - 1))])
             for l in f.loops: l[uvL].uv = uvs[k]
 print('handswap sleeve-end caps', len(res['faces']), 'from boundary edges', len(edges))
 bm.to_mesh(me); bm.free(); me.update()
