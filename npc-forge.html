@@ -160,14 +160,14 @@ small{color:var(--dim)}
         <div id="handsCtl" style="display:none">
           <div class="row hands" style="margin-top:6px">
             <span class="seg" id="handSide"><button data-hs="both" class="on" onclick="pickHandSide('both')">Both hands</button><button data-hs="Left" onclick="pickHandSide('Left')">Left</button><button data-hs="Right" onclick="pickHandSide('Right')">Right</button></span>
-            <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-12" max="12" step="1" value="0" oninput="handInput()"><b id="hfAlongV">0</b></label>
-            <label>Forward / back <input type="range" id="hfThumb" min="-12" max="12" step="1" value="0" oninput="handInput()"><b id="hfThumbV">0</b></label>
-            <label>Away from / toward the body <input type="range" id="hfBack" min="-12" max="12" step="1" value="0" oninput="handInput()"><b id="hfBackV">0</b></label>
-            <label>Size <input type="range" id="hfSize" min="70" max="140" step="1" value="100" oninput="handInput()"><b id="hfSizeV">100%</b></label>
+            <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-24" max="24" step="1" value="0" oninput="handInput()"><b id="hfAlongV">0</b></label>
+            <label>Forward / back <input type="range" id="hfThumb" min="-24" max="24" step="1" value="0" oninput="handInput()"><b id="hfThumbV">0</b></label>
+            <label>Away from / toward the body <input type="range" id="hfBack" min="-24" max="24" step="1" value="0" oninput="handInput()"><b id="hfBackV">0</b></label>
+            <label>Size <input type="range" id="hfSize" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfSizeV">100%</b></label>
           </div>
           <div class="row hands" style="margin-top:6px">
-            <label>Cuff size <input type="range" id="hfCuffS" min="10" max="150" step="1" value="100" oninput="handInput()"><b id="hfCuffSV">100%</b></label>
-            <label>Cuff length <input type="range" id="hfCuffL" min="40" max="160" step="1" value="100" oninput="handInput()"><b id="hfCuffLV">100%</b></label>
+            <label>Cuff size <input type="range" id="hfCuffS" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfCuffSV">100%</b></label>
+            <label>Cuff length <input type="range" id="hfCuffL" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfCuffLV">100%</b></label>
           </div>
           <div class="row hands" style="margin-top:6px">
             <label>Glove <input type="color" id="hfGlove" oninput="handColour('glove')"></label><label><input type="checkbox" id="hfGloveAuto" onchange="handColour('glove')"> from the sculpt</label>

@@ -149,12 +149,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .gl-r:active::-webkit-slider-thumb{transform:scale(1.18)}
 .gl-r::-moz-range-thumb{width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:radial-gradient(circle at 35% 30%,#fff,#8FD0FF 40%,#2F5FE8);box-shadow:0 0 12px rgba(79,184,255,.85)}
 .gl-r:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px rgba(226,240,255,.6),0 0 14px rgba(79,184,255,.9)}
-.gl-more{margin-top:12px;border-top:1px solid var(--line)}
-.gl-more summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-family:Cinzel,serif;font-size:10.5px;font-weight:700;letter-spacing:.24em;color:var(--washi-dim);padding:12px 0 2px}
-.gl-more summary::-webkit-details-marker{display:none}
-.gl-more summary::after{content:'+';font-size:16px;line-height:1;color:var(--glow)}
-.gl-more[open] summary::after{content:'\2212'}
-.gl-more summary:hover{color:var(--washi)}
+.gl-place{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .gl-cap{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:10px}
 .gl-part{display:flex;gap:4px}
 .gl-part button{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border-radius:999px;border:1px solid var(--line);font-family:Cinzel,serif;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--washi-dim);white-space:nowrap;transition:all .2s}
@@ -2788,8 +2783,12 @@ function rememberSelected(ac, buildId, url) {
 const GL_STEP = 0.025, GL0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1 }, GL_KEYS = Object.keys(GL0);
 const GL_PRESETS = [['Ink', '#1b1b1f'], ['Bone', '#e9e2d0'], ['Crimson', '#8c1c1c'], ['Ember', '#d9622b'], ['Gold', '#d8b35c'], ['Moss', '#4f6b3a'],
   ['Jade', '#2f8a6b'], ['Teal', '#1f5753'], ['Sky', '#4f8fd6'], ['Navy', '#1d2b4f'], ['Plum', '#5f1d45'], ['Rose', '#d98ba6']];   // the village's glove presets
-const GL_SIZE = [['size', 'SIZE', 70, 140], ['cuffSize', 'CUFF WIDTH', 10, 150], ['cuffLen', 'CUFF LENGTH', 40, 160]];
-const GL_PLACE = [['along', 'OUT OF SLEEVE'], ['thumb', 'FORWARD'], ['back', 'OUTWARD']];
+// Dec 17 (Miguel): every size from 1 % to 200 %, the three placement sliders always shown (as the NPC Forge's Hands
+// panel), each slider's left end is its label's first word: UP = into the sleeve, BACK = away from the thumb side,
+// IN = toward the body; 24 steps of 2.5 % of the hand's length either way (the rigger's full range)
+const GL_SIZE = [['size', 'SIZE', 1, 200], ['cuffSize', 'CUFF WIDTH', 1, 200], ['cuffLen', 'CUFF LENGTH', 1, 200]];
+const GL_PLACE = [['along', 'UP · DOWN', 'Into the sleeve (left) or out of it (right)'], ['thumb', 'BACK · FORTH', 'Back (left) or forth, toward the thumb (right)'], ['back', 'IN · OUT', 'Toward the body (left) or away from it (right)']];
+const GL_PLACE_N = 24;
 const GL_POSES = [['idle', 'CALM'], ['fight_idle', 'GUARD'], ['cross_punch', 'STRIKE'], ['walk', 'WALK']];
 // the rig job's steps (forge-rig-status) in four stages
 const GL_STAGES = [
@@ -3237,9 +3236,8 @@ function glRender(quiet) {
     <p class="lead">They change on your ${NOUN} as you go.</p>
     <div class="gl-seg" id="glSide">${sides.map(([s, n]) => `<button data-s="${s}" class="${GL.side === s ? 'on' : ''}">${n}</button>`).join('')}</div>
     ${GL_SIZE.map(([k, n, lo, hi]) => `<div class="gl-row"><label for="gl_${k}">${n}</label><input class="gl-r" type="range" id="gl_${k}" min="${lo}" max="${hi}" step="1" data-k="${k}"><b id="gl_${k}V"></b></div>`).join('')}
-    <details class="gl-more" ${GL_PLACE.some(([k]) => glFitOf(GL.fit, 'Left')[k] || glFitOf(GL.fit, 'Right')[k]) ? 'open' : ''}><summary>PLACEMENT</summary>
-      ${GL_PLACE.map(([k, n]) => `<div class="gl-row"><label for="gl_${k}">${n}</label><input class="gl-r" type="range" id="gl_${k}" min="-12" max="12" step="1" data-k="${k}" data-p="1"><b id="gl_${k}V"></b></div>`).join('')}
-    </details>
+    <div class="gl-cap gl-place"><span>PLACEMENT</span></div>
+    ${GL_PLACE.map(([k, n, t]) => `<div class="gl-row" title="${t}"><label for="gl_${k}">${n}</label><input class="gl-r" type="range" id="gl_${k}" min="-${GL_PLACE_N}" max="${GL_PLACE_N}" step="1" data-k="${k}" data-p="1" aria-label="${t}"><b id="gl_${k}V"></b></div>`).join('')}
     ${colours}
     ${GL.hands?.oldCuff ? '<div class="note">Forged before gloves had cuffs of their own: once forged, the cuffs take your sleeve’s colour or the one you pick.</div>' : ''}
     <div class="gl-tools"><button class="ctl" id="glCompare" title="Hold to see the gloves your ${NOUN} has now">HOLD · BEFORE</button><button class="ctl" id="glReset" title="Back to the gloves your ${NOUN} was forged with">RESET</button>
