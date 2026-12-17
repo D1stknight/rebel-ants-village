@@ -515,7 +515,7 @@
     const slerpM = (Rm, w) => { const q = new Q(); Rm.decompose(undefined, q); const q2 = Q.Slerp(Q.Identity(), q, w); const out = new M(); M.FromQuaternionToRef(q2, out); return out; };
     const cap = (a, b, deg) => { const ang = Math.acos(Math.max(-1, Math.min(1, V3.Dot(a, b)))); if (ang * 57.3 <= deg) return b; const ax = V3.Cross(a, b).normalize(); return V3.TransformNormal(a, M.RotationAxis(ax, deg / 57.3)).normalize(); };
     const bp = (b) => pos(b);
-    let wR = 0, wL = 0, on = false;
+    let wR = 0, wL = 0, on = false, nSide = null;
     const obs = scene.onAfterAnimationsObservable.add(() => {
       restore();
       // fingers closed on the handle(s) actually in the hands
@@ -543,6 +543,13 @@
       const near = dist < 0.13 * H ? 1 : dist > 0.2 * H ? 0 : 1 - (dist - 0.13 * H) / (0.07 * H);
       wL += (near * wR - wL) * 0.3; dbg.before = perp; dbg.along = along; dbg.w = wL; dbg.after = null; if (wL < 0.01) return;
       let P = G.add(D.scale(Math.max(R0.grip2.sMin, Math.min(R0.grip2.sMax, along))));
+      // the side the elbow bends to: the clip's own arm (its elbow off its shoulder -> wrist line), read before any turn this
+      // frame. The IK took the elbow's side of the shoulder -> TARGET line, which flips whenever that line passes the clip's
+      // elbow: Dec 17, #898's sword run, the left elbow jumped 8.8 cm in one frame, twice a loop. A clip arm held straight
+      // keeps the last frame's side.
+      const Sc = pos(bs.la), sw = pos(bs.lh).subtract(Sc).normalize();
+      const nc = pos(bs.lf).subtract(Sc); nc.subtractInPlace(sw.scale(V3.Dot(nc, sw)));
+      if (nc.length() > 0.004 * H) nSide = nc.normalize();
       for (let it = 0; it < 3; it++) {
         // turn the fist onto the handle (index toward the blade)
         const L1 = fistCenter(bp, bone, 'Left'); const Rl = rotBetween(L1.A, D.scale(-1)); if (Rl) turn(bs.lh, slerpM(Rl, wL), pos(bs.lh));
@@ -555,8 +562,14 @@
         }
         // two-bone IK: shoulder S, elbow E, wrist Wr
         const S = pos(bs.la), E = pos(bs.lf), Wr = pos(bs.lh);
-        const a = V3.Distance(S, E), b2 = V3.Distance(E, Wr); let tv = target.subtract(S); const c = Math.max(1e-4, Math.min(a + b2 - 1e-4, tv.length())); const u = tv.normalize();
-        let n = E.subtract(S); n.subtractInPlace(u.scale(V3.Dot(n, u))); if (n.length() < 1e-6) n = new V3(0, -1, 0); n.normalize();
+        // the reach eases in over the last 4 % of the arm's length, so the arm never locks straight: near full stretch a
+        // straight two-bone arm swings its elbow centimetres for a millimetre of hand (the hand stops up to ~1 % of the arm
+        // short of the hilt there instead)
+        const a = V3.Distance(S, E), b2 = V3.Distance(E, Wr); let tv = target.subtract(S); const L = a + b2, d = tv.length(), k0 = 0.96 * L;
+        const c = Math.max(1e-4, d <= k0 ? d : k0 + (L - k0) * (1 - Math.exp(-(d - k0) / (L - k0)))); const u = tv.normalize();
+        let n = nSide ? nSide.subtract(u.scale(V3.Dot(nSide, u))) : V3.Zero();
+        if (n.length() < 1e-6) { n = E.subtract(S); n.subtractInPlace(u.scale(V3.Dot(n, u))); }
+        if (n.length() < 1e-6) n = new V3(0, -1, 0); n.normalize();
         const x = (a * a - b2 * b2 + c * c) / (2 * c), y = Math.sqrt(Math.max(0, a * a - x * x));
         const E2 = S.add(u.scale(x)).add(n.scale(y));
         const R1 = rotBetween(E.subtract(S).normalize(), E2.subtract(S).normalize()); if (R1) turn(bs.la, R1, S);
