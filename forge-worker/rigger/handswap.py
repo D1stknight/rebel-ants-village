@@ -424,6 +424,10 @@ for side, pl in plan.items():
             t_ = float((wp - pl['W']) @ pl['x'])
             if t_ < rim_ + 0.004 or (cuffpt and rimw is not None):
                 rt = wall_at(t_) if t_ < rim_ + 0.004 else rimw
+                # where the sleeve's ragged end leaves no wall round more than a third of the way (the last mm or so before
+                # and after the end), the cuff keeps the wall just inside the end: #4's left bandage left a row of cuff
+                # points at full width there, a thin ring 1-6 mm proud of the bandage
+                if rt is None and cuffpt: rt = rimw
                 if rt is not None:
                     ca = pl['W'] + t_ * pl['x']; d_ = wp - ca; r_ = float(np.linalg.norm(d_)); lim = rt - 0.0025
                     if r_ > lim and r_ > 1e-6: wp = ca + d_ / r_ * max(0.35 * r_, lim); n_in += 1
