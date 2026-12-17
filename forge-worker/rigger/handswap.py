@@ -451,8 +451,12 @@ for side, pl in plan.items():
         kr_ = int(round((rim_ + 0.004) * 1000)); full_ = [q for q in range(kr_ - 60, kr_) if wall_at(q / 1000.0) is not None]
         for q in range(full_[0] + 1, full_[-1]) if full_ else ():
             if wall_at(q / 1000.0) is None:
-                lo_ = max(z for z in full_ if z < q); hi_ = min(z for z in full_ if z > q)
-                hole[q] = min([wall_at(lo_ / 1000.0), wall_at(hi_ / 1000.0)] + [h for h in ring(q) if h is not None])
+                # v2.49 the wall it has (the nearest of its own hits); only a ring with almost none takes the full ring before
+                # it (toward the elbow). 2.48 took the tighter of the full rings either side, and the ring past the gap can be a
+                # stub of the sculpted wrist inside the end (#262's right bracer: 17.6 mm against the bracer's 24): the glove
+                # pinched there in a narrow neck
+                own_ = [h for h in ring(q) if h is not None]; lo_ = max(z for z in full_ if z < q)
+                hole[q] = min(own_) if len(own_) >= 4 else wall_at(lo_ / 1000.0)
         if hole: print(f'handswap {side}: wall gaps between full rings at {sorted(hole)} mm (rim {rim_ * 1000:.1f})')
     # v2.48 and when such a gap is at the sleeve's end, the end is ragged (teeth): from that first ring to the last tooth
     # the glove keeps within the nearest wall it meets (it was free under the teeth past the gap), stepping down no
@@ -470,7 +474,9 @@ for side, pl in plan.items():
             limj = [(h if h is not None else far) * 1.5 + 0.005 for h in ref]   # the same sleeve, not a cape or a hip
             Araw = {}; kb_ = k; gap = 0; q = ka
             while q <= kr0_ + 15:
-                cons = [h for j, h in enumerate(ring(q)) if h is not None and h <= limj[j]]
+                # v2.49 a tooth is the sleeve's own end: hits well inside the last full ring's wall are something inside the
+                # opening (a stub of the sculpted wrist, #262), not a tooth, and narrowed the glove to it (a pinched neck)
+                cons = [h for j, h in enumerate(ring(q)) if h is not None and A0 - 0.002 <= h <= limj[j]]
                 if len(cons) >= 4: kb_ = q; gap = 0; Araw[q] = min(A0, min(cons))
                 else:
                     gap += 1
