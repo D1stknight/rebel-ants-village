@@ -416,17 +416,23 @@ for side, pl in plan.items():
     base = len(bm.verts)
     vmap = {}
     s_ = pl['L'] / 0.95; tgt = 1.0 * pl['girth']; n_in = 0
-    rim_ = float(pl['bend'] - (pl['W'] - pl['W0']) @ pl['x']); wall_c = {}
-    def wall_at(t_, pl=pl, wall_c=wall_c):
+    rim_ = float(pl['bend'] - (pl['W'] - pl['W0']) @ pl['x']); wall_c = {}; ring_c = {}
+    def ring(kb, pl=pl, ring_c=ring_c):
+        # the arm wall's distance from the glove's axis at this depth (1 mm steps) in 36 directions, None where none
+        if kb not in ring_c:
+            o = mu.Vector((pl['W'] + (kb / 1000.0) * pl['x']).tolist()); r = []
+            for j in range(36):
+                th_ = 2 * math.pi * j / 36; d3 = math.cos(th_) * pl['y'] + math.sin(th_) * pl['z']
+                h_ = CUFF_IN.ray_cast(o, mu.Vector(d3.tolist()), 0.12)
+                r.append(h_[3] if h_[0] is not None else None)
+            ring_c[kb] = r
+        return ring_c[kb]
+    def wall_at(t_, wall_c=wall_c):
         # the nearest arm wall round the glove's axis at this depth (1 mm steps, 36 directions); None where the sleeve has
         # ended on more than a third of the way round (past the rim)
         kb = int(round(t_ * 1000))
         if kb not in wall_c:
-            o = mu.Vector((pl['W'] + (kb / 1000.0) * pl['x']).tolist()); hits = []
-            for j in range(36):
-                th_ = 2 * math.pi * j / 36; d3 = math.cos(th_) * pl['y'] + math.sin(th_) * pl['z']
-                h_ = CUFF_IN.ray_cast(o, mu.Vector(d3.tolist()), 0.12)
-                if h_[0] is not None: hits.append(h_[3])
+            hits = [h for h in ring(kb) if h is not None]
             wall_c[kb] = min(hits) if len(hits) >= 24 else None
         return wall_c[kb]
     # the wall just inside the sleeve's end: the cuff past the end stays this narrow (a loose / short sleeve ending before
@@ -436,6 +442,52 @@ for side, pl in plan.items():
         for k_ in range(1, 9):
             rimw = wall_at(rim_ - 0.001 * k_)
             if rimw is not None: break
+    # v2.48 a ring with the wall a little under two thirds of the way round between full rings (#262's right bracer: a
+    # notch at 3 mm, full rings either side, in the worker's run only; 23 directions of 36): the glove stood out at full
+    # width in that one ring, a spike in the notch with a ragged lip below. Such a ring keeps the glove within the nearer
+    # full wall either side (or a nearer wall it still meets)
+    hole = {}
+    if CUFF_IN is not None:
+        kr_ = int(round((rim_ + 0.004) * 1000)); full_ = [q for q in range(kr_ - 60, kr_) if wall_at(q / 1000.0) is not None]
+        for q in range(full_[0] + 1, full_[-1]) if full_ else ():
+            if wall_at(q / 1000.0) is None:
+                lo_ = max(z for z in full_ if z < q); hi_ = min(z for z in full_ if z > q)
+                hole[q] = min([wall_at(lo_ / 1000.0), wall_at(hi_ / 1000.0)] + [h for h in ring(q) if h is not None])
+        if hole: print(f'handswap {side}: wall gaps between full rings at {sorted(hole)} mm (rim {rim_ * 1000:.1f})')
+    # v2.48 and when such a gap is at the sleeve's end, the end is ragged (teeth): from that first ring to the last tooth
+    # the glove keeps within the nearest wall it meets (it was free under the teeth past the gap), stepping down no
+    # steeper than 45 deg, then takes its own width back past the last tooth: at once when that is a small step (up to
+    # 5 mm, hidden by the sleeve's end as at a clean rim), else over 10 mm (#262: 14 -> 33 mm), so no shelf shows
+    rag = None
+    kr0_ = int(round(rim_ * 1000))
+    if CUFF_IN is not None and any(kr0_ - 12 <= q <= kr0_ + 4 for q in hole):
+        full = lambda k: sum(h is not None for h in ring(k)) >= 24
+        k = kr0_ - 12
+        while k > kr0_ - 30 and not full(k): k -= 1
+        if full(k):
+            while k < kr0_ + 15 and full(k + 1): k += 1
+            ka = k + 1; ref = ring(k); hs = [h for h in ref if h is not None]; A0 = min(hs); far = max(hs)
+            limj = [(h if h is not None else far) * 1.5 + 0.005 for h in ref]   # the same sleeve, not a cape or a hip
+            Araw = {}; kb_ = k; gap = 0; q = ka
+            while q <= kr0_ + 15:
+                cons = [h for j, h in enumerate(ring(q)) if h is not None and h <= limj[j]]
+                if len(cons) >= 4: kb_ = q; gap = 0; Araw[q] = min(A0, min(cons))
+                else:
+                    gap += 1
+                    if gap >= 2: break
+                q += 1
+            if kb_ - ka >= 1:
+                A = {z: wall_at(z / 1000.0) for z in range(k - 25, ka)}
+                for z in range(ka, kb_ + 1):
+                    vs = [Araw[y] for y in (z - 1, z, z + 1) if y in Araw]
+                    A[z] = min(vs) if vs else A0
+                As = {}
+                for z in A:
+                    As[z] = None if A[z] is None else min(A[y] + abs(z - y) / 1000.0 for y in A if A[y] is not None)
+                r0_ = 0.158 * s_; lb_ = As[kb_] - 0.0025
+                gb_ = (lb_ + 0.005) / r0_ if r0_ - lb_ > 0.005 else None
+                rag = dict(ka=ka, kb=kb_, A=As, gb=gb_)
+                print(f'handswap {side}: ragged sleeve end {ka}..{kb_} mm (rim {rim_ * 1000:.1f}): glove within {lb_ * 1000:.1f} mm at the last tooth' + (f', grows back from {gb_:.2f} of its width' if gb_ else ''))
     tw = {}
     for v in gb.verts:
         p = np.array(v.co[:], float); cuffpt = p[0] < 0
@@ -449,12 +501,29 @@ for side, pl in plan.items():
             p[0] *= pl['cuffl']
         wp = pl['world'](p)
         if ALIGN: tw[v.index] = float((wp - pl['W']) @ pl['x'])
-        if CUFF_IN is not None:
+        if CUFF_IN is not None and rag is not None:
+            # v2.48 the ragged end (above): within the wall through the teeth, then the glove's own width back
+            t_ = float((wp - pl['W']) @ pl['x']); kq = int(round(t_ * 1000)); tb = rag['kb'] / 1000.0
+            ca = pl['W'] + t_ * pl['x']; d_ = wp - ca; r_ = float(np.linalg.norm(d_))
+            if kq <= rag['kb']:
+                rt = rag['A'][kq] if kq in rag['A'] else wall_at(t_)
+                if rt is None and cuffpt: rt = rimw
+                if rt is not None:
+                    lim = rt - 0.0025
+                    if r_ > lim and r_ > 1e-6: wp = ca + d_ / r_ * max(0.35 * r_, lim); n_in += 1
+            elif rag['gb'] is not None and t_ < tb + 0.010:
+                # the glove's own cross-section, scaled from its width at the last tooth back to its own (smoothstep), so
+                # it neither steps out under a tooth nor squeezes the palm
+                u_ = (t_ - tb) / 0.010; u_ = u_ * u_ * (3 - 2 * u_); wp = ca + d_ * (rag['gb'] + (1 - rag['gb']) * u_); n_in += 1
+            elif cuffpt and rimw is not None:
+                lim = rimw - 0.0025
+                if r_ > lim and r_ > 1e-6: wp = ca + d_ / r_ * max(0.35 * r_, lim); n_in += 1
+        elif CUFF_IN is not None:
             # round about the glove's own axis (the cuff bone turns about it with the hand's twist) and no wider than the
             # nearest wall at its depth, so no twist brings any of it through the sleeve
             t_ = float((wp - pl['W']) @ pl['x'])
             if t_ < rim_ + 0.004 or (cuffpt and rimw is not None):
-                rt = wall_at(t_) if t_ < rim_ + 0.004 else rimw
+                rt = (hole.get(int(round(t_ * 1000))) or wall_at(t_)) if t_ < rim_ + 0.004 else rimw
                 # where the sleeve's ragged end leaves no wall round more than a third of the way (the last mm or so before
                 # and after the end), the cuff keeps the wall just inside the end: #4's left bandage left a row of cuff
                 # points at full width there, a thin ring 1-6 mm proud of the bandage
