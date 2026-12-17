@@ -11,7 +11,7 @@
 // Oct 20 publicRig = the Rebel has a public forged character with a rig (what guests load), so it can be on the Free to
 // play roster (api/free-roster.mjs)
 import { isAdminRequest } from './_admin-auth.mjs';
-import { redis, buildKey, REPO } from './_forge-rig.mjs';
+import { redis, buildKey, REPO, rerigOpen, settleRerig } from './_forge-rig.mjs';
 
 const BLOB = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
 async function scan(match) {
@@ -58,6 +58,10 @@ export default async function handler(req, res) {
     recs.forEach((a) => { if (a && typeof a === 'object' && a.activeForgeBuildId && !byBuild.has(a.activeForgeBuildId)) byBuild.set(a.activeForgeBuildId, a); });
     const ids = [...byBuild.keys()];
     const builds = await getMany(ids.map(buildKey));
+    // a re-rig the production site's finisher collected keeps its note open: settle it first (_forge-rig.mjs settleRerig)
+    await Promise.all(builds.map(async (b, i) => {
+      if (b && typeof b === 'object' && b.forgeRig?.status !== 'running' && rerigOpen(b.forgeRig)) { try { builds[i] = await settleRerig(ids[i], b); } catch (e) {} }
+    }));
     const rebels = ids.map((id, i) => {
       const b = builds[i] && typeof builds[i] === 'object' ? builds[i] : {}, a = byBuild.get(id);
       const rigUrl = b.output?.forgeRigGlbUrl || b.forgeRig?.forgeRigGlbUrl || a.forgeRigGlbUrl || null;
