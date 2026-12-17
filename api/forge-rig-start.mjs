@@ -21,7 +21,7 @@ import { getToken } from './_nft.mjs';
 import { getCollection } from './_collections.mjs';
 import { requireForgeStep, walletOf, holderOf } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
-import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv } from './_forge-rig.mjs';
+import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
 
 const SOURCE_OK = /^https:\/\/(raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.glb|[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[\w./-]+\.glb)$/;
 const ANCHORS_OK = /^https:\/\/raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.json$/;
@@ -59,12 +59,6 @@ function cleanHandFit(h) {
   const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : null);
   const out = { Left: side('Left'), Right: side('Right'), glove: hex(h.glove), cuff: hex(h.cuff) };
   return out.Left || out.Right || out.glove || out.cuff ? out : null;
-}
-const srgb01 = (hex) => { const x = parseInt(hex.slice(1), 16); return [(x >> 16) & 255, (x >> 8) & 255, x & 255].map((c) => (c / 255).toFixed(3)).join(','); };
-function handFitEnv(hf) {
-  if (!hf) return {};
-  const fit = { ...(hf.Left ? { Left: hf.Left } : {}), ...(hf.Right ? { Right: hf.Right } : {}) };
-  return { ...(Object.keys(fit).length ? { FORGE_HAND_FIT: JSON.stringify(fit) } : {}), ...(hf.glove ? { FORGE_GLOVE_RGB: srgb01(hf.glove) } : {}), ...(hf.cuff ? { FORGE_CUFF_RGB: srgb01(hf.cuff) } : {}) };
 }
 // the job's env for a build's rig options
 function optionEnv({ skirtfix, up, headUrl, armorUrl, anchorsUrl, cutBridges, hs, headAuto, npc, npcSpecies, friend, hf }) {
@@ -134,8 +128,11 @@ async function startGloves(req, res, rec, buildId, admin, gloves) {
     if (!src) throw Object.assign(new Error('Build has no stored GLB'), { status: 409 });
     const headAuto = hs === null && !friend ? await headAutoFor(rec) : false;   // (friends: no head auto-size, as their forge)
     const up = Number(o.headUp || 0);
+    // v2.46 the glove stays on the line the rig has: a rig from before 2.46 keeps its glove where it is, so the Gloves
+    // card's preview is what the holder gets (an admin re-rig puts an old rig's gloves on the forearm line)
+    const align = !friend && !!o.gloveAlign && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
     const { sandbox, cmd } = await runJob(worker, buildId, src, `rebel${sanitize(rec.tokenId || rec.rebelId, 'x')}`,
-      { ...optionEnv({ skirtfix: o.skirtfix, up, headUrl: o.headUrl, armorUrl: o.armorUrl, anchorsUrl: o.anchorsUrl, cutBridges: o.cutBridges, hs, headAuto, npc: false, npcSpecies: '', friend, hf }), ...chibiEnv(rec) });
+      { ...optionEnv({ skirtfix: o.skirtfix, up, headUrl: o.headUrl, armorUrl: o.armorUrl, anchorsUrl: o.anchorsUrl, cutBridges: o.cutBridges, hs, headAuto, npc: false, npcSpecies: '', friend, hf }), ...chibiEnv(rec), ...gloveAlignEnv(align) });
     // prev: the rig as it is, put back if the job fails; rigHistory: every rig this build had, linked to the new one when
     // it is done (saved characters keep the URL they were saved with)
     const prev = { ...cur }; delete prev.gloves;
@@ -147,7 +144,7 @@ async function startGloves(req, res, rec, buildId, admin, gloves) {
     const next = await updateRigging(buildId, {
       engine: 'forge-rigger', status: 'running', progress: 'starting', sandboxName: sandbox.name, cmdId: cmd.cmdId,
       workerCommit: worker.commit || null, sourceGlbUrl: src,
-      options: { ...o, headUp: up, headScale: hs, headAuto, npc: false, handFit: hf, species: null, friend: friend || null },
+      options: { ...o, headUp: up, headScale: hs, headAuto, npc: false, handFit: hf, species: null, friend: friend || null, gloveAlign: align },
       gloves: { from: rigUrl, by: admin ? 'admin' : 'holder', startedAt: at, prev },
       rigHistory: [...new Set([...(cur.rigHistory || []), rigUrl])].filter((u) => BLOB.test(u)).slice(-20), autoColors,
       startedAt: at, finishedAt: null, error: null
@@ -214,8 +211,8 @@ async function startRebel001(req, res, { force, rec }) {
     const buildId = rec.buildId, src = cur.sourceGlbUrl || sourceGlbUrl(rec);
     const hf = cleanHandFit({ glove: M1.glove, cuff: M1.glove });
     const o = { skirtfix: false, headUp: 0, headUrl: null, armorUrl: null, anchorsUrl: null, cutBridges: false, headScale: null, headAuto: false, npc: false, handFit: hf, species: null, friend: null,
-      master001: true, joints, decimate: M1.decimate };
-    const { sandbox, cmd } = await runJob(worker, buildId, src, 'rebel1', { ...optionEnv({ up: 0, hs: null, hf }), ...jointsEnv(o), FORGE_ANTHONY: '1' });
+      master001: true, joints, decimate: M1.decimate, gloveAlign: false };
+    const { sandbox, cmd } = await runJob(worker, buildId, src, 'rebel1', { ...optionEnv({ up: 0, hs: null, hf }), ...jointsEnv(o), FORGE_ANTHONY: '1', ...gloveAlignEnv(false) });
     // a re-rig: the rig it replaces leads to the new one (forge-rig-status links rigHistory), so a saved #001 follows it
     const rigHistory = [...new Set([...(cur.rigHistory || []), rec.output?.forgeRigGlbUrl])].filter((u) => BLOB.test(u || '')).slice(-20);
     const next = await updateRigging(buildId, {
@@ -283,7 +280,10 @@ export default async function handler(req, res) {
     // v2.23 NPC species (the NPC Forge's collection): Chumpz are apes, Saints are humans, from the page or the NPC's key
     // (chumpz_ / saints_). Only those get FORGE_NPC_SPECIES; Rebel villagers (ants) run exactly as before.
     const npcSpecies = !npc ? '' : ['ape', 'human'].includes(String(species)) ? String(species) : String(species) === 'ant' ? '' : /^chumpz_/.test(rec.tokenId || '') ? 'ape' : /^saints_/.test(rec.tokenId || '') ? 'human' : '';
-    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix, up, headUrl, armorUrl, anchorsUrl, cutBridges, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...(npc ? {} : { ...anthonyEnv(rec), ...chibiEnv(rec) }) });
+    // v2.46 a Rebel's gloves on its forearm's own line: every new rig and every re-rig on a 2.46+ worker (never NPCs,
+    // friends or #001, whose gloves stay as they are)
+    const align = !npc && !friend && !isMaster(rec) && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
+    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix, up, headUrl, armorUrl, anchorsUrl, cutBridges, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...(npc ? {} : { ...anthonyEnv(rec), ...chibiEnv(rec) }), ...gloveAlignEnv(align) });
     const next = await updateRigging(buildId, {
       engine: 'forge-rigger',
       status: 'running',
@@ -292,7 +292,7 @@ export default async function handler(req, res) {
       cmdId: cmd.cmdId,
       workerCommit: worker.commit || null,
       sourceGlbUrl: src,
-      options: { skirtfix: !!skirtfix, headUp: up || 0, headUrl: headUrl || null, armorUrl: armorUrl || null, anchorsUrl: anchorsUrl || null, cutBridges: !!cutBridges, headScale: hs, headAuto, npc: !!npc, handFit: hf, species: npcSpecies || null, friend: friend || null, ...(withJaw ? { jaw: true } : {}) },
+      options: { skirtfix: !!skirtfix, headUp: up || 0, headUrl: headUrl || null, armorUrl: armorUrl || null, anchorsUrl: anchorsUrl || null, cutBridges: !!cutBridges, headScale: hs, headAuto, npc: !!npc, handFit: hf, species: npcSpecies || null, friend: friend || null, gloveAlign: align, ...(withJaw ? { jaw: true } : {}) },
       // #001 (and, Nov 3, any admin re-rig of a player character: rigger 2.44's head / neck fix): the rig a re-rig replaces
       // leads to the new one (forge-rig-status links rigHistory), so saved characters follow it. NPCs keep their own
       // approvals (the NPC Forge approves a new rig).

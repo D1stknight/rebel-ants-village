@@ -85,6 +85,24 @@ export const anthonyEnv = (rec) => (isRebel001(rec) ? { FORGE_ANTHONY: '1' } : {
 // (a Universe character painted grown from its artwork, bodyType 'universe_grown', has a normal body: the usual landmarks)
 export const chibiEnv = (rec) => (rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown' ? { FORGE_CHIBI: '1' } : {});
 
+// v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
+// #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had
+// (options.gloveAlign), so a later pack (a moves or games run, maybe on another worker version) makes the same skeleton
+// as the rig it goes with. A rig from before 2.46 has none: its packs stay without it.
+export const riggerNum = (v) => { const m = /^(\d+)\.(\d+)$/.exec(String(v || '').trim()); return m ? Number(m[1]) * 1000 + Number(m[2]) : 0; };
+export const GLOVE_ALIGN_FROM = 2046;
+export const gloveAlignEnv = (on) => ({ FORGE_GLOVE_ALIGN: on ? '1' : '0' });
+
+// the glove fit a rig was made with (forge-rig-start: the Rebel Forge's gloves, the NPC Forge's hands), as the job's env.
+// A pack made later gets it too, so its hand and finger joints sit where the rig's do.
+const srgb01 = (hex) => { const x = parseInt(hex.slice(1), 16); return [(x >> 16) & 255, (x >> 8) & 255, x & 255].map((c) => (c / 255).toFixed(3)).join(','); };
+export function handFitEnv(hf) {
+  if (!hf || typeof hf !== 'object') return {};
+  const fit = { ...(hf.Left ? { Left: hf.Left } : {}), ...(hf.Right ? { Right: hf.Right } : {}) };
+  const hex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || ''));
+  return { ...(Object.keys(fit).length ? { FORGE_HAND_FIT: JSON.stringify(fit) } : {}), ...(hex(hf.glove) ? { FORGE_GLOVE_RGB: srgb01(hf.glove) } : {}), ...(hex(hf.cuff) ? { FORGE_CUFF_RGB: srgb01(hf.cuff) } : {}) };
+}
+
 // Credentials: Vercel OIDC inside the deployment (default). If OIDC is off for the project, set
 // FORGE_SANDBOX_TOKEN (a Vercel access token) and the team/project ids are filled in from the system env.
 export function creds() {
