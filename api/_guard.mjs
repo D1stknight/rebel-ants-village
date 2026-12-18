@@ -49,7 +49,14 @@ export function requireAdmin(req, res) {
   return false;
 }
 
-const BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/i;
+// (Dec 18) our own Blob store only: the one vercel.json's /blob/ serves. Any other *.public.blob.vercel-storage.com
+// store is someone else's (anyone can make one), so its files are never taken as Forge or site files.
+// BLOB_STORE_HOST overrides it (tests, a moved store).
+export const OWN_STORE_HOST = String(process.env.BLOB_STORE_HOST || 'vg8yazzy1wnobiup.public.blob.vercel-storage.com').toLowerCase();
+const BLOB_HOST = { test: (host) => String(host || '').toLowerCase() === OWN_STORE_HOST };
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// https://<our store>/ at the start of a URL, as a regular expression source (for route patterns)
+export const OWN_STORE_RE = `https:\\/\\/${escRe(OWN_STORE_HOST)}\\/`;
 const ASSET_HOSTS = [
   BLOB_HOST,
   /^assets\.meshy\.ai$/i,
@@ -58,7 +65,9 @@ const ASSET_HOSTS = [
   /(^|\.)seadn\.io$/i,
   /(^|\.)openseauserdata\.com$/i,
   /(^|\.)rebelants\.io$/i,
-  /^rebel-ants-village[a-z0-9-]*\.vercel\.app$/i
+  // (Dec 18) this project's own deployments only (a project of any account can be named rebel-ants-village-something)
+  /^rebel-ants-village(-[a-z0-9-]+)?-miguel-concepcions-projects\.vercel\.app$/i,
+  /^rebel-ants-village\.vercel\.app$/i
 ];
 
 // https URL on a known asset host, no quotes/whitespace/brackets (safe to drop into HTML attributes).
