@@ -139,7 +139,7 @@
       ctx.player.placeWorld(start[0], start[1], yaw0);
       ctx.player.hold(true);
       H.title(def.title || 'Village Run'); H.score('0.0'); H.info(`${gates.length} gates · gold ${gold} s`);
-      H.hint(`${def.text ? def.text + ' · ' : ''}Hold <kbd>R</kbd> to run · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> steer · the gold light marks the next gate`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Hold <kbd>R</kbd> to run · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> steer · the gold light marks the next gate`);
       showNext();
       return {
         update(dt) {

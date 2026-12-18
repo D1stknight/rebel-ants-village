@@ -96,7 +96,7 @@
       }
       ctx.player.hold(true);
       H.title(def.title || 'Keep Them Lit'); H.score('—'); H.info(`${N} ${name}s · ${secs} s`);
-      H.hint(`${def.text ? def.text + ' · ' : ''}Hold <kbd>R</kbd> to run · come close to a ${name} to fill it · the wind burns one fast`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Hold <kbd>R</kbd> to run · come close to a ${ctx.util.esc(name)} to fill it · the wind burns one fast`);
       lamps.forEach(L => paint(L, 0));
       // the one to go to next (the beam and the minimap): the least time to spare once you get there (a dark one has
       // none), full ones left alone; kept until you reach it, so the beam does not hop about

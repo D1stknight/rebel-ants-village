@@ -67,7 +67,7 @@
       }
       ctx.player.hold(true);
       H.title(def.title || 'Treasure Dig'); hud();
-      H.hint(`${def.text ? def.text + ' · ' : ''}Walk the beach with the detector, <kbd>Space</kbd> to dig. The fuller the bar, the nearer a chest.`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Walk the beach with the detector, <kbd>Space</kbd> to dig. The fuller the bar, the nearer a chest.`);
       H.msg(def.title || 'Treasure Dig', 1400, `${chests.length} chests · ${DUR} s`);
       return {
         update(dt) {

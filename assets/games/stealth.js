@@ -97,7 +97,7 @@
       // picked up then
       let sneaking = !!ctx.player.walkAs?.('game_sneak');
       H.title(def.title || 'Silent Steps'); H.score('0.0'); H.info(`${guards.length} watchmen · gold ${gold} s`);
-      H.hint(`${def.text ? def.text + ' · ' : ''}Keep out of the lantern light · walk (running makes them look) · blue rings are posts`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Keep out of the lantern light · walk (running makes them look) · blue rings are posts`);
       return {
         update(dt) {
           if (!sneaking && st.phase !== 'done' && ctx.player.has?.('game_sneak')) sneaking = !!ctx.player.walkAs?.('game_sneak');

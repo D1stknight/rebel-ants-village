@@ -76,7 +76,7 @@
       }
       ctx.player.hold(true);
       H.title(def.title || 'Water Bowl'); H.score('100%'); H.info(`To ${goalName} · ${SECS} s`);
-      H.hint(`${def.text ? def.text + ' · ' : ''}Walk to ${goalName} · <kbd>Q</kbd> <kbd>E</kbd> keep the bowl level · running and steps make it slop`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Walk to ${ctx.util.esc(goalName)} · <kbd>Q</kbd> <kbd>E</kbd> keep the bowl level · running and steps make it slop`);
       drawBowl();
       return {
         update(dt) {

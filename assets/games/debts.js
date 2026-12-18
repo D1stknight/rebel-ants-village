@@ -59,7 +59,7 @@
       const card = () => {
         const r = asked[st.k]; if (!r) { H.card(''); return; }
         H.card(panel(`<div style="font:600 13px/1.3 Georgia,serif;letter-spacing:.12em;color:#d8b35c;text-transform:uppercase">Cut into the door · ${st.k + 1} of ${asked.length}</div>
-          <div style="font:500 19px/1.45 Georgia,serif;margin:8px 0 10px;color:#f4ecd8">${r.q}</div>
+          <div style="font:500 19px/1.45 Georgia,serif;margin:8px 0 10px;color:#f4ecd8">${ctx.util.esc(r.q)}</div>
           <div style="font:12px/1.4 system-ui;color:#c9c0aa">${STONES.map((s, i) => `<b style="color:#f3c84a">${i + 1}</b> ${s.name}`).join(' · ')}</div>`));
       };
       const info = () => H.info(`Riddle ${Math.min(st.k + 1, asked.length)} / ${asked.length} · ${st.wrong === 0 ? 'two wrong stones forgiven' : st.wrong === 1 ? 'one more wrong stone forgiven' : 'the next wrong stone closes the door'}`);
@@ -71,7 +71,7 @@
         else { st.wrong++; stones[i].crack = 1; ctx.sound('thock'); stones[r.stone].glow = 1.4; H.msg(`Not ${STONES[i].name}`, 1100); st.lock = 2.2; }
         // the reason stays in the door's card until the next riddle
         H.card(panel(`<div style="font:600 13px/1.3 Georgia,serif;letter-spacing:.12em;color:${ok ? '#9be38f' : '#ff9a8a'};text-transform:uppercase">${ok ? 'The debt is named' : 'The stone cracks'}</div>
-          <div style="font:500 18px/1.45 Georgia,serif;margin:8px 0 4px;color:#f4ecd8"><b style="color:#f3c84a">${STONES[r.stone].name}.</b> ${r.why || ''}</div>`));
+          <div style="font:500 18px/1.45 Georgia,serif;margin:8px 0 4px;color:#f4ecd8"><b style="color:#f3c84a">${STONES[r.stone].name}.</b> ${ctx.util.esc(r.why || '')}</div>`));
         H.score(st.score); st.k++;
         if (st.wrong > 2 || st.k >= asked.length) { st.phase = 'end'; st.wait = st.lock + .3; H.card(''); }
         else { st.next = st.lock; }
