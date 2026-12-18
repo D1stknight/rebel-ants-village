@@ -18,7 +18,7 @@
 //                 {t:'send'} the event is over (then the socket closes, 4004)
 // ev = {id, title, place: {village, room|null, label}, starts, ends, hosts: [{u, n}], show: {title, len, audio|null, cues}|null}
 // show while it runs = ev.show + startAt (server time, ms)
-import { MAX_CHARS, cleanText, charCount, filterText } from './chat.js';
+import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.js';
 import { DEFAULT_CFG, normCfg, withTimeout } from './control.js';
 import { Voice } from './voice.js';
 import { EVENT_ID, isLive, pubEvent, showOf } from './events.js';
@@ -68,14 +68,14 @@ export class StageHall {
   isHostSub(sub) { return (this.ev()?.hosts || []).some(h => h.sub === sub); }
   isHostU(u) { return (this.ev()?.hosts || []).some(h => h.u === u); }
   isSpeaker(u) { return !!this.sql.exec('SELECT 1 FROM speakers WHERE u = ?', u).toArray()[0]; }
-  speakers() { return this.sql.exec('SELECT u, n FROM speakers ORDER BY at').toArray(); }
-  hands() { return this.sql.exec('SELECT u, n, at FROM hands ORDER BY at').toArray(); }
+  speakers() { return this.sql.exec('SELECT u, n FROM speakers ORDER BY at').toArray().map(r => ({ ...r, n: cleanName(r.n, r.u) })); }
+  hands() { return this.sql.exec('SELECT u, n, at FROM hands ORDER BY at').toArray().map(r => ({ ...r, n: cleanName(r.n, r.u) })); }
   all(o, except) { const s = JSON.stringify(o); for (const w of this.socks.keys()) if (w !== except) try { w.send(s); } catch (e) {} }
   hosts(o) { const s = JSON.stringify(o); for (const [w, p] of this.socks) if (p.host) try { w.send(s); } catch (e) {} }
   control() { return this.env.CONTROL.get(this.env.CONTROL.idFromName(this.site + ':control')); }
   toControl(path, body) { const p = this.control().fetch('https://control' + path, { method: 'POST', body: JSON.stringify(body) }).catch(() => {}); try { this.ctx.waitUntil(p); } catch (e) {} }
   async ask(path, body) { const r = await withTimeout(this.control().fetch('https://control' + path, { method: 'POST', body: JSON.stringify(body) }), 2500); return r.json(); }
-  history() { return this.sql.exec('SELECT i, at, u, n, k, h, x FROM chat WHERE del = 0 ORDER BY i DESC LIMIT ?', HISTORY).toArray().reverse(); }
+  history() { return this.sql.exec('SELECT i, at, u, n, k, h, x FROM chat WHERE del = 0 ORDER BY i DESC LIMIT ?', HISTORY).toArray().reverse().map(r => ({ ...r, n: cleanName(r.n, r.u) })); } // (names kept before they were cleaned: cleaned now)
   count(force) { // (at most one a 3 s; one held back is sent when the 3 s are up, so the last number always arrives)
     const now = Date.now();
     if (!force && now - this.nAt < 3000) { if (!this.nTimer) this.nTimer = setTimeout(() => { this.nTimer = null; this.count(true); }, 3000 - (now - this.nAt)); return; }
@@ -102,6 +102,7 @@ export class StageHall {
     if (url.pathname === '/ctl') return this.ctl(await req.json().catch(() => ({})));
     const ident = JSON.parse(req.headers.get('x-ru-ident') || 'null'), id = url.searchParams.get('id') || '';
     if (!ident || req.headers.get('upgrade') !== 'websocket' || !UID.test(ident.u || '') || !EVENT_ID.test(id)) return json({ ok: false }, 400);
+    ident.n = cleanName(ident.n, ident.u); // (the worker cleaned it already: chat.js; the same again changes nothing)
     const ev = await this.load(id, !this.socks.size);
     if (!ev) return json({ ok: false, error: 'no such event' }, 404);
     if (ev.ended || now >= ev.ends) return json({ ok: false, error: 'over' }, 410);

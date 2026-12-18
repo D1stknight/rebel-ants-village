@@ -53,7 +53,7 @@
 // player's page opens the group, which lets in only its members and the players invited lately.
 // Events (stage.js, events.js: the Colony Stage): the Admin Hub makes them on the control desk; GET /v1/events lists the
 // ones on now and next (public), /v1/stage?id=<event> opens an event's hall with the same tickets (guests too).
-import { MAX_CHARS, cleanText, charCount, filterText } from './chat.js';
+import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.js';
 import { RoomControl, DEFAULT_CFG, normCfg, withTimeout, COPIES_DEFAULT, COPIES_MAX } from './control.js';
 import { PartyGroup } from './group.js';
 import { VILLAGES } from './villages.js';
@@ -116,9 +116,10 @@ async function copiesOf(env) {
 // the account's own short code, the same in every room: what a player's Block remembers (never the account id itself)
 async function uidOf(sub) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rebel-universe:uid:v1:' + sub))); return btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16); }
 
-// who a ticket says the player is, as the rooms and groups keep it
-const identOf = async t => ({ sub: t.sub, u: await uidOf(t.sub), n: String(t.n || 'Rebel').slice(0, 40), k: ['discord', 'name', 'guest'].includes(t.k) ? t.k : 'guest', av: typeof t.av === 'string' && /^https:\/\/cdn\.discordapp\.com\//.test(t.av) ? t.av.slice(0, 160) : '', look: t.look && typeof t.look === 'object' ? t.look : { t: 'starter' },
-  tix: Array.isArray(t.tix) ? t.tix.filter(x => EVENT_ID.test(String(x))).slice(0, 4) : [] }); // (the shows this player holds a ticket for: the site signs them in)
+// who a ticket says the player is, as the rooms and groups keep it (the name cleaned: chat.js cleanName, the same in the
+// rooms, groups and event halls)
+const identOf = async t => { const u = await uidOf(t.sub); return { sub: t.sub, u, n: cleanName(t.n, u), k: ['discord', 'name', 'guest'].includes(t.k) ? t.k : 'guest', av: typeof t.av === 'string' && /^https:\/\/cdn\.discordapp\.com\//.test(t.av) ? t.av.slice(0, 160) : '', look: t.look && typeof t.look === 'object' ? t.look : { t: 'starter' },
+  tix: Array.isArray(t.tix) ? t.tix.filter(x => EVENT_ID.test(String(x))).slice(0, 4) : [] }; }; // (the shows this player holds a ticket for: the site signs them in)
 const protocolsOf = req => String(req.headers.get('sec-websocket-protocol') || '').split(',').map(s => s.trim());
 // a group's socket: signed-in players only; 'new' makes one (its id here: 9 random bytes)
 async function openGroup(req, env, url) {
@@ -255,7 +256,7 @@ export class RoomCopy {
   async config() { if (!this.cfg) await this.check(null); return this.cfg || normCfg(DEFAULT_CFG); }
   history() {
     return this.sql.exec("SELECT i, at, pid, n, k, u, x FROM chat WHERE ch = 'v' AND del = 0 ORDER BY i DESC LIMIT ?", HISTORY).toArray().reverse()
-      .map(r => ({ i: r.i, ch: 'v', id: r.pid, n: r.n, k: r.k, u: r.u, x: r.x, at: r.at }));
+      .map(r => ({ i: r.i, ch: 'v', id: r.pid, n: cleanName(r.n, r.u), k: r.k, u: r.u, x: r.x, at: r.at })); // (names kept before they were cleaned: cleaned now)
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -440,7 +441,7 @@ export class RoomCopy {
     if (op.op === 'clear') { this.sql.exec('UPDATE chat SET del = 1'); all({ t: 'cc' }); hit = 1; }
     if (op.op === 'say') { this.say = op.say && op.say.x ? op.say : null; all({ t: 'say', say: this.say }); hit = this.peers.size; } // (the admins' message to everyone)
     if (op.op === 'gi' && UID.test(String(op.u || '')) && typeof op.g === 'string' && GROUP_ID.test(op.g) && op.from) { // (a far invite: a player found by name)
-      const from = { id: 0, u: String(op.from.u || ''), n: String(op.from.n || 'A Rebel').slice(0, 40), k: op.from.k === 'name' ? 'name' : 'discord' };
+      const from = { id: 0, u: String(op.from.u || ''), n: cleanName(String(op.from.n || 'A Rebel'), String(op.from.u || '')), k: op.from.k === 'name' ? 'name' : 'discord' };
       for (const [w, q] of this.peers) if (q.u === op.u && q.k !== 'guest') { if (q.nf) { hidden++; continue; } hit++; try { w.send(JSON.stringify({ t: 'gi', g: op.g, from, far: 1 })); } catch (e) {} }
     }
     return json({ ok: true, room: this.name, hit, ...(hidden ? { hidden } : {}) });

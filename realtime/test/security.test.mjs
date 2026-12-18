@@ -1,0 +1,120 @@
+// node test/security.test.mjs   (env PORT, SPORT, KEEP=1 leaves the dev server running)
+// The fixes from the security review before the rooms open to everyone (Dec 18). Starts the room server locally
+// (wrangler dev --env dev, test keys, its own storage, small limits so they are reached with a few bots) and checks:
+// names (no direction, invisible or control characters, two marks at most, no markup, slurs starred, nobody passes for
+// the team) in the rooms, groups and event halls.
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cleanName, impersonates } from '../src/chat.js';
+
+const PORT = +process.env.PORT || 8805, SPORT = +process.env.SPORT || 8806, ROOT = fileURLToPath(new URL('..', import.meta.url));
+const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+const PUB = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64url');
+const ADMIN = crypto.generateKeyPairSync('ed25519');
+const ADMIN_PUB = ADMIN.publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64url');
+const STATE = fs.mkdtempSync(path.join(os.tmpdir(), 'security-test-'));
+const ticket = (o = {}) => {
+  const now = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(JSON.stringify({ v: 1, site: 'dev', sub: 'u:' + crypto.randomBytes(6).toString('hex'), n: 'Bot', k: 'discord', av: '', village: 'hub', look: { t: 'starter' }, iat: now, exp: now + 120, ...o })).toString('base64url');
+  return body + '.' + crypto.sign(null, Buffer.from(body), privateKey).toString('base64url');
+};
+const uidOf = sub => crypto.createHash('sha256').update('rebel-universe:uid:v1:' + sub).digest('base64url').slice(0, 16);
+let pass = 0, fail = 0;
+const ok = (c, what, x) => { if (c) { pass++; console.log('  ok  ', what); } else { fail++; console.log('  FAIL', what, x !== undefined ? JSON.stringify(x).slice(0, 600) : ''); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function sock(url, t) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${PORT}${url}`, ['rebel-universe.v1', 't.' + t]);
+    const b = { ws, msgs: [], waiters: [], closed: null, reason: '' };
+    ws.onmessage = e => { const m = JSON.parse(e.data); for (const w of b.waiters) if (w(m)) return; b.msgs.push(m); };
+    ws.onopen = () => resolve(b); ws.onerror = () => reject(new Error('socket error')); ws.onclose = e => { b.closed = e.code; b.reason = e.reason; };
+    b.send = o => ws.send(typeof o === 'string' ? o : JSON.stringify(o));
+    b.next = (pred, ms = 5000) => new Promise((yes, no) => {
+      const i = b.msgs.findIndex(pred); if (i >= 0) return yes(b.msgs.splice(i, 1)[0]);
+      const to = setTimeout(() => { b.waiters = b.waiters.filter(w => w !== f); no(new Error('timeout')); }, ms);
+      const f = m => { if (!pred(m)) return false; clearTimeout(to); b.waiters = b.waiters.filter(w => w !== f); yes(m); return true; };
+      b.waiters.push(f);
+    });
+    b.none = async (pred, ms = 700) => { await sleep(ms); return !b.msgs.some(pred); };
+    b.close = () => { try { ws.close(); } catch (e) {} };
+  });
+}
+// an account (sub, its code u), its tickets, and its sockets: the room of a village, a group, an event's hall
+function who(n, o = {}) {
+  const sub = o.sub || 'u:' + crypto.randomBytes(6).toString('hex');
+  const P = { n, sub, u: uidOf(sub), o, t: (x = {}) => ticket({ sub, n, ...o, ...x }) };
+  P.join = async (village = 'hub', q = '') => { P.room = await sock(`/v1/room?village=${village}${q}`, P.t({ village })); P.hi = await P.room.next(m => m.t === 'hi'); P.id = P.hi.you; return P; };
+  P.group = async id => { P.g = await sock('/v1/group?id=' + id, P.t()); P.ghi = await P.g.next(m => m.t === 'ghi'); return P.g; };
+  P.enter = async id => { P.s = await sock('/v1/stage?id=' + id, P.t()); P.shi = await P.s.next(m => m.t === 'shi'); return P.s; };
+  P.close = () => { P.room?.close(); P.g?.close(); P.s?.close(); };
+  return P;
+}
+const command = (cmd, args = {}) => {
+  const now = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(JSON.stringify({ v: 1, typ: 'mp-admin', site: 'dev', cmd, args, iat: now, exp: now + 60, nonce: crypto.randomBytes(12).toString('base64url') })).toString('base64url');
+  return body + '.' + crypto.sign(null, Buffer.from(body), ADMIN.privateKey).toString('base64url');
+};
+const admin = async (cmd, args) => (await fetch(`http://127.0.0.1:${PORT}/v1/admin`, { method: 'POST', body: command(cmd, args) })).json();
+const CLUB = { village: 'hub', room: 'hub_comedy_club', label: "Antthony's Comedy Club" };
+
+console.log('names (chat.js cleanName, no server)');
+const U = 'Ab3dEfGhIjKlMnOp';
+ok(cleanName('Mi\u200bgu\ufeffel', U) === 'Miguel', 'zero-width characters go');
+ok(cleanName('evil\u202egnp.exe', U) === 'evilgnp.exe' && cleanName('a\u2066b\u2069c\u202ad', U) === 'abcd', 'direction overrides and isolates go');
+ok(cleanName('Tab\there\nnew\u0007line', U) === 'Tab here new line', 'control characters become a space, one line');
+ok(cleanName('  lots    of   space ', U) === 'lots of space', 'whitespace collapsed and trimmed');
+{ const z = cleanName('Z\u0301\u0302\u0303\u0304\u0305alg\u0306\u0307\u0308\u0309o', U); ok(!/\p{M}{3}/u.test(z) && z.startsWith('\u0179'), 'stacked marks: two at most on a letter', z); }
+ok(cleanName('\u0301\u0301hi', U) === 'hi', 'marks with no letter under them go');
+ok(cleanName('<b>Bold</b>', U) === 'Bold' && cleanName('a<script>alert(1)</script>b', U) === 'a alert(1) b', 'markup tags go');
+ok(cleanName('I <3 ants', U) === 'I \u20393 ants' && !/[<>]/.test(cleanName('<img src=x onerror=alert(1)//', U)), 'a lone < or > is never sent (‹ ›)');
+ok(cleanName('x'.repeat(60), U).length === 40, '40 characters at most');
+ok(cleanName('nigger', U) === 'n*****' && cleanName('f u c k you', U) === 'f*** you', 'slurs and swear words starred (spaced-out letters too)');
+for (const n of ['Rebel Ants Team', 'rebel_ants-team!', 'Ant-Thony', 'AntThony2', 'Moderator Max', 'ADMIN', 'Administrator', 'The Official One', 'Staff', 'Mod', 'MOD!', 'm0d', '4dm1n', 'St4ff', '\u1d00\u1d05\u1d0d\u026a\u0274', '\u0430dmin', '\u0391D\u039c\u0399\u039d', '\ud835\udcd0\ud835\udced\ud835\udcf6\ud835\udcf2\ud835\udcf7', '\uff2d\uff4f\uff44', 'Ad\u200bmin'])
+  ok(cleanName(n, U) === 'Rebel Ab3d', `"${n}" passes for the team: "Rebel " + the first 4 characters of the account's code`, cleanName(n, U));
+for (const n of ['Anthony', 'Modding', 'Miguel', 'vitalik.eth', 'Rebel #262', 'Nguy\u1ec5n V\u0103n A', '\u0645\u062d\u0645\u062f', '\ud83d\udc1c Ant Fan \ud83d\udc1c'])
+  ok(cleanName(n, U) === n.normalize('NFKC') && !impersonates(n), `"${n}" stays as it is`, cleanName(n, U));
+ok(cleanName('', U) === 'Rebel' && cleanName('   \u200b\u3164\u2800', U) === 'Rebel' && cleanName(undefined, U) === 'Rebel' && cleanName(42, U) === 'Rebel', 'nothing left: Rebel');
+ok(['Mi\u200bguel', 'Rebel Ants Team', 'f u c k', 'x'.repeat(60), 'Z\u0301\u0302\u0303\u0304', '<b>B</b>'].every(n => cleanName(cleanName(n, U), U) === cleanName(n, U)), 'cleaning a clean name changes nothing');
+
+const dev = spawn(ROOT + 'node_modules/.bin/wrangler', ['dev', '--env', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `TICKET_KEYS:${JSON.stringify({ dev: [PUB] })}`, '--var', `ADMIN_KEYS:${JSON.stringify({ dev: [ADMIN_PUB] })}`, '--var', 'ALLOW_NO_ORIGIN:1',
+  '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
+  { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} };
+process.on('exit', () => { if (!process.env.KEEP) { stop(); try { fs.rmSync(STATE, { recursive: true, force: true }); } catch (e) {} } });
+let out = ''; dev.stdout.on('data', d => (out += d)); dev.stderr.on('data', d => (out += d));
+try { await fetch(`http://127.0.0.1:${PORT}/v1/health`); console.log(`port ${PORT} is already in use`); process.exit(1); } catch (e) {}
+const t0 = Date.now(); let up = false;
+while (Date.now() - t0 < 90000 && !up) { await sleep(500); try { up = (await fetch(`http://127.0.0.1:${PORT}/v1/health`)).ok; } catch (e) {} }
+if (!up) { console.log('dev server did not start\n' + out.slice(-3000)); stop(); process.exit(1); }
+console.log('dev server up in', ((Date.now() - t0) / 1000).toFixed(1), 's');
+try {
+  console.log('names in the rooms, groups and event halls');
+  const Ev = who('Ev\u202eil\u200b <b>One</b>'), Team = who('Rebel Ants Team'), Fan = who('Plain Fan'), Gt = who('\u0410dmin', { k: 'guest', sub: 'g:' + crypto.randomBytes(6).toString('hex') });
+  await Fan.join('kenshi'); await Ev.join('kenshi'); await Team.join('kenshi'); await Gt.join('kenshi');
+  ok(Gt.hi.peers.find(p => p.u === Ev.u)?.n === 'Evil One' && Gt.hi.peers.find(p => p.u === Team.u)?.n === 'Rebel ' + Team.u.slice(0, 4), "the hello's peers: the names cleaned, the team's name not taken", Gt.hi.peers.map(p => p.n));
+  const j = await Fan.room.next(m => m.t === 'j' && m.u === Gt.u); ok(j.n === 'Rebel ' + Gt.u.slice(0, 4), 'a guest called "\u0410dmin" (a Cyrillic A) comes in as Rebel + its code', j.n);
+  Team.room.send({ t: 'c', ch: 'v', x: 'hello all' });
+  const c1 = await Fan.room.next(m => m.t === 'c'); ok(c1.m.n === 'Rebel ' + Team.u.slice(0, 4) && c1.m.x === 'hello all', 'a chat line carries the cleaned name', c1.m);
+  const N2 = who('Late Fan'); await N2.join('kenshi');
+  ok(N2.hi.hist.some(m => m.n === 'Rebel ' + Team.u.slice(0, 4)) && !JSON.stringify(N2.hi).includes('Rebel Ants Team'), 'the history a newcomer gets has it too');
+  const ga = await Ev.group('new'), gid = Ev.ghi.g; ga.send({ t: 'gi', u: Team.u, n: 'Team' }); await ga.next(m => m.t === 'gi');
+  await Team.group(gid);
+  ok(Team.ghi.members.every(m => m.n === 'Evil One' || m.n === 'Rebel ' + Team.u.slice(0, 4)), 'a group: the members\' names cleaned', Team.ghi.members.map(m => m.n));
+  const now = Date.now(), ev = await admin('event-save', { title: 'Names Night', place: CLUB, starts: now - 60000, ends: now + 3600000 });
+  await Ev.enter(ev.ev.id); await Fan.enter(ev.ev.id);
+  Ev.s.send({ t: 'sc', x: 'hi hall' });
+  ok((await Fan.s.next(m => m.t === 'sc')).m.n === 'Evil One', 'an event hall: chat lines carry the cleaned name');
+  for (const P of [Ev, Team, Fan, Gt, N2]) P.close();
+  await admin('event-delete', { id: ev.ev.id });
+} catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));
+if (!process.env.KEEP) stop();
+await sleep(300);
+process.exit(fail ? 1 : 0);

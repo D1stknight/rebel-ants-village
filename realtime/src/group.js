@@ -23,7 +23,7 @@
 // The sockets close with 4004 when a member is off the group (left, taken off, away) or the group ends.
 // Messages and reports go to the control desk like the rooms' (its room name '<site>:group:<id>'), so the admins see them
 // and reach the group: their mutes, kicks, bans, deletes and settings count here too.
-import { MAX_CHARS, cleanText, charCount, filterText } from './chat.js';
+import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.js';
 import { DEFAULT_CFG, normCfg, withTimeout } from './control.js';
 import { VILLAGES } from './villages.js';
 import { Voice } from './voice.js';
@@ -68,7 +68,7 @@ export class PartyGroup {
   online(u) { for (const p of this.socks.values()) if (p.u === u) return true; return false; }
   pub(r) {
     let look = null; try { look = JSON.parse(r.look || 'null'); } catch (e) {}
-    return { u: r.u, n: r.n, k: r.k, look, v: r.v || null, c: r.c || null, i: r.i || null, p: r.v ? [r.px, r.pz] : null, on: this.online(r.u), lead: this.kv('lead') === r.u, ...(this.voice?.isOn(r.u) ? { vo: 1 } : {}) };
+    return { u: r.u, n: cleanName(r.n, r.u), k: r.k, look, v: r.v || null, c: r.c || null, i: r.i || null, p: r.v ? [r.px, r.pz] : null, on: this.online(r.u), lead: this.kv('lead') === r.u, ...(this.voice?.isOn(r.u) ? { vo: 1 } : {}) };
   }
   all(o, except) { const s = JSON.stringify(o); for (const w of this.socks.keys()) if (w !== except) try { w.send(s); } catch (e) {} }
   control() { return this.env.CONTROL.get(this.env.CONTROL.idFromName(this.site + ':control')); }
@@ -81,7 +81,7 @@ export class PartyGroup {
       return { ban: +d.ban || 0, mute: +d.mute || 0, tooMany: !!d.tooMany };
     } catch (e) { return { ban: 0, mute: 0, tooMany: false }; }
   }
-  history() { return this.sql.exec('SELECT i, at, u, n, k, x FROM chat WHERE del = 0 ORDER BY i DESC LIMIT ?', HISTORY).toArray().reverse(); }
+  history() { return this.sql.exec('SELECT i, at, u, n, k, x FROM chat WHERE del = 0 ORDER BY i DESC LIMIT ?', HISTORY).toArray().reverse().map(r => ({ ...r, n: cleanName(r.n, r.u) })); } // (names kept before they were cleaned: cleaned now)
   async alarmSoon() { if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + this.away); }
 
   async fetch(req) {
@@ -89,6 +89,7 @@ export class PartyGroup {
     if (url.pathname === '/ctl') return this.ctl(await req.json().catch(() => ({})));
     const ident = JSON.parse(req.headers.get('x-ru-ident') || 'null');
     if (!ident || req.headers.get('upgrade') !== 'websocket' || !UID.test(ident.u || '')) return json({ ok: false }, 400);
+    ident.n = cleanName(ident.n, ident.u); // (the worker cleaned it already: chat.js; the same again changes nothing)
     const id = url.searchParams.get('id') || '', fresh = url.searchParams.get('new') === '1';
     if (fresh ? this.kv('id') : this.kv('id') !== id) return json({ ok: false, error: fresh ? 'taken' : 'no such group' }, fresh ? 409 : 404);
     if (!fresh && !this.sql.exec('SELECT u FROM members WHERE u = ?', ident.u).toArray()[0]) {
