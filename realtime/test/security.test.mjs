@@ -2,7 +2,8 @@
 // The fixes from the security review before the rooms open to everyone (Dec 18). Starts the room server locally
 // (wrangler dev --env dev, test keys, its own storage, small limits so they are reached with a few bots) and checks:
 // names (no direction, invisible or control characters, two marks at most, no markup, slurs starred, nobody passes for
-// the team) in the rooms, groups and event halls; reports from signed-in players only.
+// the team) in the rooms, groups and event halls; reports from signed-in players only; floods of frames that are too big
+// or binary closed like any other flood (4008).
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -125,7 +126,31 @@ try {
   const rps = await admin('reports');
   ok(rps.rows.filter(r => r.room === 'dev:kenshi:1').length === 1 && !rps.rows.some(r => r.by?.k === 'guest'), 'the desk has the signed-in report only', rps.rows.map(r => r.by));
   for (const P of [Ev, Team, Fan, Gt, N2]) P.close();
-  await admin('event-delete', { id: ev.ev.id });
+
+  console.log('floods: every frame counts (too big, binary)');
+  const W = who('Watcher'), Big = who('Big Frames'), Bin = who('Binary Frames'), Few = who('A Few Big Ones');
+  await W.join('bushi'); await Big.join('bushi'); await Bin.join('bushi'); await Few.join('bushi');
+  for (let k = 0; k < 5; k++) Few.room.send('x'.repeat(2000));
+  await sleep(500); ok(Few.room.ws.readyState === 1 && Few.room.closed == null, 'a few frames over 1 KB: dropped, the socket stays');
+  for (let k = 0; k < 120; k++) Big.room.send('{"t":"s","pad":"' + 'x'.repeat(2000) + '"}');
+  await sleep(800); ok(Big.room.closed === 4008, 'a flood of frames over 1 KB closes the socket (4008)', Big.room.closed);
+  ok((await W.room.next(m => m.t === 'l' && m.id === Big.id).catch(() => null))?.id === Big.id, 'the others hear it leave at once');
+  for (let k = 0; k < 120; k++) Bin.room.ws.send(new Uint8Array(64));
+  await sleep(800); ok(Bin.room.closed === 4008, 'a flood of binary frames closes the socket (4008)', Bin.room.closed);
+  ok((await W.room.next(m => m.t === 'l' && m.id === Bin.id).catch(() => null))?.id === Bin.id, 'and it leaves');
+  const ev2 = await admin('event-save', { title: 'Flood Night', place: CLUB, starts: Date.now() - 60000, ends: Date.now() + 3600000 });
+  const Hb = who('Hall Flood'), Hw = who('Hall Watch'); await Hw.enter(ev2.ev.id); await Hb.enter(ev2.ev.id);
+  await Hw.s.next(m => m.t === 'sn' && m.n === 2, 6000); Hw.s.msgs.length = 0;
+  for (let k = 0; k < 120; k++) Hb.s.send('x'.repeat(2000));
+  await sleep(800); ok(Hb.s.closed === 4008, 'an event hall: a flood of big frames closes the socket (4008)', Hb.s.closed);
+  ok((await Hw.s.next(m => m.t === 'sn' && m.n === 1, 6000).catch(() => null))?.n === 1, 'and the hall counts it out');
+  const ga2 = await W.group('new'), gid2 = W.ghi.g; ga2.send({ t: 'gi', u: Few.u, n: 'Few' }); await ga2.next(m => m.t === 'gi');
+  await Few.group(gid2);
+  for (let k = 0; k < 120; k++) Few.g.ws.send(new Uint8Array(64));
+  await sleep(800); ok(Few.g.closed === 4008, 'a group: a flood of binary frames closes the socket (4008)', Few.g.closed);
+  ok((await W.g.next(m => m.t === 'gon' && m.u === Few.u && m.on === false).catch(() => null)) != null, 'the group sees the member go offline');
+  for (const P of [W, Big, Bin, Few, Hb, Hw]) P.close();
+  await admin('event-delete', { id: ev.ev.id }); await admin('event-delete', { id: ev2.ev.id });
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));

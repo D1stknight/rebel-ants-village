@@ -132,10 +132,11 @@ export class StageHall {
   }
   async webSocketMessage(ws, data) {
     const p = this.socks.get(ws); if (!p) return;
-    if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     const now = Date.now();
+    // every frame counts toward the limit before anything is dropped (too big, binary): a flood of those is closed too
     if (now - p.win > 2000) { p.win = now; p.cnt = 0; }
-    if (++p.cnt > 24) { if (p.cnt > 96) try { ws.close(4008, 'too many messages'); } catch (e) {} return; }
+    if (++p.cnt > 24) { if (p.cnt > 96) this.gone(ws, 4008, 'too many messages'); return; }
+    if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
     if (VOICE_T.has(m.t)) return this.voice.message(ws, p, m);
@@ -251,6 +252,9 @@ export class StageHall {
     }
     this.count();
   }
+  // a socket sent away by the hall itself (a flood): marked gone (a hall waking from hibernation must not take it back),
+  // closed, and out at once
+  gone(ws, code, reason) { try { ws.serializeAttachment({ gone: true }); } catch (e) {} try { ws.close(code, reason); } catch (e) {} this.drop(ws); }
   webSocketClose(ws, code) { this.drop(ws); try { ws.close(code === 1005 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.drop(ws); }
 }

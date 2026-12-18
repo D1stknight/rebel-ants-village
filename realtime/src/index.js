@@ -41,7 +41,8 @@
 //           s: state|null}
 //   msg  = {i, ch, id, n, k, u, x: the text as shown, at, to + tn (a whisper: to whom)}
 // Near players (same interior, < NEAR m) get every state; further ones one every 0.5 s (< MID m) or 2 s; a final
-// state always goes through. Limits: 1 KB a message, 24 messages / 2 s a player, emotes 1 / 1.2 s. A socket that sends
+// state always goes through. Limits: 1 KB a message, 24 messages / 2 s a player (every frame counts, also the ones
+// dropped as too big or binary; past 96 the socket is closed, 4008), emotes 1 / 1.2 s. A socket that sends
 // nothing for STALE_S seconds (150; not even its ping every 25 s: a phone put away, a connection gone half-open, which
 // the room never hears close) is closed (4002) and its player leaves.
 // Chat (signed-in players only; guests read): MAX_CHARS characters, one message every 2 s (or the slow mode's gap), the
@@ -290,11 +291,12 @@ export class RoomCopy {
   }
   async webSocketMessage(ws, data) {
     const p = this.peers.get(ws); if (!p) return;
-    if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     const now = Date.now();
     p.seen = now; this.sweep(now);
+    // every frame counts toward the limit before anything is dropped (too big, binary): a flood of those is closed too
     if (now - p.win > 2000) { p.win = now; p.cnt = 0; }
-    if (++p.cnt > 24) { if (p.cnt > 96) try { ws.close(4008, 'too many messages'); } catch (e) {} return; }
+    if (++p.cnt > 24) { if (p.cnt > 96) this.shut(ws, 4008, 'too many messages'); return; }
+    if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (m && VOICE_T.has(m.t)) return this.voice.message(ws, p, m);
     if (m && m.t === 's') this.state(ws, p, m, now);
