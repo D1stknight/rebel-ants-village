@@ -19,13 +19,28 @@ export const ECON_USER = /^[a-z0-9]{10,40}$/i;   // (the economy's member.userId
 const day = () => new Date().toISOString().slice(0, 10);
 const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 24);
 
-// who is talking: a signed-in player (their economy account and name) or a guest (by the page's guest key, else IP)
-export function asker(req, guestKey) {
+// an address as the limits see it: IPv4 as it is, IPv6 by its /64 (a home or phone network holds a whole /64 and can pick
+// any address in it), an IPv4-mapped IPv6 address (::ffff:1.2.3.4) as its IPv4. Anything else as it came.
+export function netOf(ip) {
+  const s = String(ip || '').toLowerCase().slice(0, 64);
+  if (!s.includes(':')) return s || 'unknown';
+  if (/^(::|0{1,4}:0{1,4}:0{1,4}:0{1,4}:0{1,4}:)ffff:\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s)) return s.slice(s.lastIndexOf(':') + 1);
+  const halves = s.split('::');
+  if (halves.length > 2) return s;
+  const head = halves[0] ? halves[0].split(':') : [], tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const groups = halves.length === 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return s;
+  return groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':') + '::/64';
+}
+
+// who is talking: a signed-in player (their economy account and name) or a guest. A guest's limits and greeting go by
+// their address only (id 'ip:...'): the page's guest key is the page's own choice, so a new one must never start them over.
+export function asker(req) {
   const s = econSessionOf(req);
   if (s?.u && ECON_USER.test(String(s.u))) return { id: 'u:' + s.u, userId: String(s.u), name: String(s.n || s.un || 'a rebel').slice(0, 40), signedIn: true,
     discordId: /^\d{5,25}$/.test(String(s.d || '')) ? String(s.d) : null };   // (a Discord player: he remembers them across his apps)
-  const gk = /^[A-Za-z0-9_-]{16,64}$/.test(String(guestKey || '')) ? String(guestKey) : '';
-  return { id: 'g:' + hash(gk || clientIp(req)), ip: hash(clientIp(req)), userId: null, name: 'a guest', signedIn: false };
+  const ip = hash(netOf(clientIp(req)));
+  return { id: 'ip:' + ip, ip, userId: null, name: 'a guest', signedIn: false };
 }
 
 // fixed windows: every [key, limit, seconds] must be under its limit (each counted). Fails open: the economy caps too.
@@ -37,12 +52,11 @@ export async function underLimits(list) {
   } catch (e) { return true; }
 }
 
-// the once-a-day greeting: true the first time today for this player (and for their IP as a guest)
+// the once-a-day greeting: true the first time today for this player (a guest: for their address)
 export async function firstGreetToday(who) {
   try {
-    const keys = [`anthony:greet:v1:${SITE}:${day()}:${who.id}`]; if (who.ip) keys.push(`anthony:greet:v1:${SITE}:${day()}:ip:${who.ip}`);
-    const r = await redis(keys.map((k) => ['SET', k, '1', 'NX', 'EX', 90000]));
-    return r.every((x) => x?.result === 'OK');
+    const r = await redis([['SET', `anthony:greet:v1:${SITE}:${day()}:${who.id}`, '1', 'NX', 'EX', 90000]]);
+    return r?.[0]?.result === 'OK';
   } catch (e) { return false; }
 }
 

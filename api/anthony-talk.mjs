@@ -7,7 +7,8 @@
 // His brain is the Rebel Economy's (POST /api/anthony/reply with this app's key): it knows Universe from the guide
 // this site sends it (Admin Hub > Ant-Thony). Signed-in players are named by their economy account (member.userId,
 // the id the points use) and he may tip them a few points (canTip): the economy pays that itself, with its caps; the
-// page only shows it. Guests can talk too, without tips.
+// page only shows it. Guests can talk too, without tips; their limits and greeting go by their address (an IPv6
+// address by its /64), never by the guest key the page sends (a new key must not start them over).
 import { econCall } from './_econ.mjs';
 import { asker, underLimits, firstGreetToday, voiceToken, clean, VILLAGE_NAMES, isCreator, DAD } from './_anthony.mjs';
 import { limitOf } from './_limits.mjs'; // (the Admin Hub's Limits page)
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
   if (!kind) return res.status(400).json({ ok: false, error: 'kind must be greet, ask or wake' });
   const village = VILLAGE_NAMES[String(b.village || '')] ? String(b.village) : null;
   if (!village) return res.status(400).json({ ok: false, error: 'Unknown village' });
-  const who = asker(req, b.guestKey);
+  const who = asker(req);   // (a guest by their address: never by the guest key the page sends)
   const place = clean(b.place, 80);
   const where = `${VILLAGE_NAMES[village]}${place ? ` (${place})` : ''}`;
   const name = who.signedIn ? who.name : 'a guest';
@@ -46,7 +47,7 @@ export default async function handler(req, res) {
   } else if (kind === 'wake') {
     const ok = who.signedIn
       ? await underLimits([[`wake:${who.id}:10m`, 8, 600], [`wake:${who.id}:d`, 30, 86400], ['wake:site:d', await limitOf('antWakeDay'), 86400]])
-      : await underLimits([[`wake:${who.id}:10m`, 4, 600], [`wake:${who.id}:d`, 12, 86400], [`wake:ip:${who.ip}:d`, 30, 86400], ['wake:site:d', await limitOf('antWakeDay'), 86400]]);
+      : await underLimits([[`wake:${who.id}:10m`, 4, 600], [`wake:${who.id}:d`, 30, 86400], ['wake:site:d', await limitOf('antWakeDay'), 86400]]);
     if (!ok) return res.status(429).json({ ok: false, error: 'Ant-Thony rolled over and went back to sleep.' });
     body = {
       scene: `You were fast asleep in your little house by the pond in the Hub of Rebel Universe, the Rebel Ants' 3D world (you sleep there from 2 to 7 in the morning, New York time). ${dad ? `Your dad just walked in and woke you up. ${DAD}` : `${who.signedIn ? name : 'A guest player'} just walked into your house and woke you up.`} Sit up and say one short, funny, sleepy line in character: groggy, a little grumpy, but glad to see them, and happy to help with Universe. No questions back needed.`,
@@ -57,7 +58,7 @@ export default async function handler(req, res) {
     if (question.length < 2) return res.status(400).json({ ok: false, error: 'Type a question first' });
     const ok = who.signedIn
       ? await underLimits([[`ask:${who.id}:10m`, 12, 600], [`ask:${who.id}:d`, 60, 86400], ['ask:site:d', await limitOf('antAskDay'), 86400]])
-      : await underLimits([[`ask:${who.id}:10m`, 6, 600], [`ask:${who.id}:d`, 20, 86400], [`ask:ip:${who.ip}:d`, 40, 86400], ['ask:site:d', await limitOf('antAskDay'), 86400]]);
+      : await underLimits([[`ask:${who.id}:10m`, 6, 600], [`ask:${who.id}:d`, 40, 86400], ['ask:site:d', await limitOf('antAskDay'), 86400]]);
     if (!ok) return res.status(429).json({ ok: false, error: 'Ant-Thony needs a breather: ask again in a few minutes.' });
     const lines = (Array.isArray(b.transcript) ? b.transcript : []).slice(-10)
       .map((l) => ({ name: l?.who === 'him' ? 'Ant-Thony' : (who.signedIn ? name : 'Guest'), text: clean(l?.text, 400) })).filter((l) => l.text);
