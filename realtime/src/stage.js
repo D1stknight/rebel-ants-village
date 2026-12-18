@@ -8,7 +8,7 @@
 //                 {t:'hand', on}               raise / lower my hand (signed-in, not a host or speaker)
 //                 {t:'up', u} {t:'down', u}    a host brings a raised hand up to speak / sends a speaker down
 //                 {t:'show', go}               a host starts (go 1: from the top, 3 s from now) / stops (go 0) the show
-//                 {t:'rp', i, why}             report a chat line
+//                 {t:'rp', i, why}             report a chat line (signed-in players; a guest: scx guest)
 //                 vp vs va vx                  voice (voice.js): hosts and speakers talk, everyone here hears them
 //   hall -> page  {t:'shi', ev, you, host, speakers, hands, hand, show, now, n, cfg, hist, mute}   the hello
 //   hall -> page  {t:'stix', id, title} then close 4005                 a show that needs a ticket this player has not got
@@ -197,8 +197,9 @@ export class StageHall {
     if (!fromDesk) this.toControl('/showat', { id: ev.id, at: ev.showAt });
     this.all({ t: 'sshow', show: showOf(ev), now: Date.now() });
   }
-  report(ws, p, m, now) {
+  report(ws, p, m, now) { // (signed-in players only, as in the rooms)
     const no = why => { try { ws.send(JSON.stringify({ t: 'scx', why })); } catch (e) {} };
+    if (p.k === 'guest') return no('guest');
     if (now - p.rep < 15000 || p.reps >= 20) return no('report-slow');
     const r = Number.isInteger(m.i) ? this.sql.exec('SELECT * FROM chat WHERE i = ?', m.i).toArray()[0] : null;
     if (!r || r.sub === p.sub) return no('report-none');

@@ -33,7 +33,7 @@
 //                   {t:'cx', why, until|wait}   a message not sent: guest, off, muted, slow, same, empty, long, nopos, gone
 //                   {t:'cd', i}   a message deleted (admin)      {t:'cc'}   the chat cleared (admin)
 //                   {t:'cfg', chat, slow}   the chat switched on / off, slow mode      {t:'cm', until}   you are muted
-//                   {t:'rpok'} / {t:'cx', why:'report-…'}   a report taken / not
+//                   {t:'rpok'} / {t:'cx', why:'report-…'|'guest'}   a report taken / not (signed-in players only)
 //                   {t:'kick', why:'kick'|'banned', until}   then the socket closes (4003)
 //                   {t:'dup'}   the same account opened the room somewhere else (this one closes)
 //                   {t:'gi', g:groupId, from:{id, u, n, k}}   a group invite from that player (see below)
@@ -408,9 +408,11 @@ export class RoomCopy {
     this.toControl('/log', { room: this.name, m: msg, sub: p.sub, raw: raw !== text ? raw : null, tsub: to ? to.sub : null });
   }
   // a player's report: the message (kept here; a whisper only by someone it was between) or the player, with the
-  // chat around it, to the control desk
+  // chat around it, to the control desk. Signed-in players only (guests read and watch: a guest id costs nothing, so
+  // guests could flood the reports)
   report(ws, p, m, now) {
     const no = why => { try { ws.send(JSON.stringify({ t: 'cx', why })); } catch (e) {} };
+    if (p.k === 'guest') return no('guest');
     if (now - p.rep < 15000 || p.reps >= 20) return no('report-slow');
     let msg = null, target = null;
     if (Number.isInteger(m.i)) {

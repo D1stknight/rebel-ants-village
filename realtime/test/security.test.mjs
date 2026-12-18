@@ -2,7 +2,7 @@
 // The fixes from the security review before the rooms open to everyone (Dec 18). Starts the room server locally
 // (wrangler dev --env dev, test keys, its own storage, small limits so they are reached with a few bots) and checks:
 // names (no direction, invisible or control characters, two marks at most, no markup, slurs starred, nobody passes for
-// the team) in the rooms, groups and event halls.
+// the team) in the rooms, groups and event halls; reports from signed-in players only.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -110,6 +110,20 @@ try {
   await Ev.enter(ev.ev.id); await Fan.enter(ev.ev.id);
   Ev.s.send({ t: 'sc', x: 'hi hall' });
   ok((await Fan.s.next(m => m.t === 'sc')).m.n === 'Evil One', 'an event hall: chat lines carry the cleaned name');
+
+  console.log('reports: signed-in players only');
+  Gt.room.send({ t: 'rp', i: c1.m.i, why: 'abuse' });
+  ok((await Gt.room.next(m => m.t === 'cx' || m.t === 'rpok')).why === 'guest', 'a guest\'s report in a room: refused (cx guest)');
+  Gt.room.send({ t: 'rp', id: Team.id, why: 'spam' });
+  ok((await Gt.room.next(m => m.t === 'cx' || m.t === 'rpok')).why === 'guest', 'a guest\'s report of a player: refused too');
+  const lineI = (await Ev.s.next(m => m.t === 'sc')).m.i;
+  await Gt.enter(ev.ev.id); Gt.s.send({ t: 'rp', i: lineI, why: 'abuse' });
+  ok((await Gt.s.next(m => m.t === 'scx' || m.t === 'rpok')).why === 'guest', 'a guest\'s report in an event hall: refused (scx guest)');
+  Fan.room.send({ t: 'rp', i: c1.m.i, why: 'abuse' });
+  ok((await Fan.room.next(m => m.t === 'cx' || m.t === 'rpok')).t === 'rpok', 'a signed-in player\'s report: taken');
+  await sleep(300);
+  const rps = await admin('reports');
+  ok(rps.rows.filter(r => r.room === 'dev:kenshi:1').length === 1 && !rps.rows.some(r => r.by?.k === 'guest'), 'the desk has the signed-in report only', rps.rows.map(r => r.by));
   for (const P of [Ev, Team, Fan, Gt, N2]) P.close();
   await admin('event-delete', { id: ev.ev.id });
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
