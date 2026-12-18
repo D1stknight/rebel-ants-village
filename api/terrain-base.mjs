@@ -19,6 +19,7 @@ function moduleBytes() {
   return null;
 }
 let CODE = null;
+const MADE = new Map();   // village -> the gzipped base, for this module version (this instance's life)
 function codeHash() {
   if (CODE === null) { const b = moduleBytes(); CODE = b ? crypto.createHash('sha256').update(b).digest('hex') : ''; }
   return CODE;
@@ -35,10 +36,16 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(404).json({ ok: false, error: !recipe ? 'No such village' : 'Another version of the terrain' });
   }
+  // (Dec 18) the same request written another way (keys swapped, letters %-encoded) is another CDN address and used to
+  // work the terrain out again each time (2-3 s of a function): a village worked out is now kept for this instance's life
   try {
-    const packed = packHeightmapBase(heightmapBase(recipe), code, village);
-    if (!packed) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ ok: false, error: 'Nothing to send' }); }
-    const body = zlib.gzipSync(Buffer.from(packed.buffer, packed.byteOffset, packed.byteLength), { level: 9, memLevel: 9 });
+    let body = MADE.get(village);
+    if (!body) {
+      const packed = packHeightmapBase(heightmapBase(recipe), code, village);
+      if (!packed) { res.setHeader('Cache-Control', 'no-store'); return res.status(404).json({ ok: false, error: 'Nothing to send' }); }
+      body = zlib.gzipSync(Buffer.from(packed.buffer, packed.byteOffset, packed.byteLength), { level: 9, memLevel: 9 });
+      MADE.set(village, body);
+    }
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
     return res.status(200).send(body);
