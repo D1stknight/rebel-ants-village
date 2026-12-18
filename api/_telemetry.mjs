@@ -27,17 +27,28 @@ async function redis(commands) {
 
 const one = (v, set, d) => (set.includes(v) ? v : d);
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : null);
-// an error message or source as it may be kept: no query strings, wallet addresses, e-mail addresses or long ids
+// a text from a page as the patterns below may look at it: at most 1 KB (cut back to a space in its second half, so no
+// address or e-mail is left half there for the patterns to miss). A page's message is 400 characters at most.
+export const TEXT_MAX = 1024;
+export function cap(s, n = TEXT_MAX) {
+  const t = String(s == null ? '' : s);
+  if (t.length <= n) return t;
+  const c = t.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf('\n'), c.lastIndexOf('\t'));
+  return i > n / 2 ? c.slice(0, i) : c;
+}
+// an error message or source as it may be kept: no query strings, wallet addresses, e-mail addresses or long ids. Cut to
+// 1 KB first, and no pattern can run away on what a page sends (its time grows with the text, never its square): an
+// address is taken whole and cut at its ? or #, an e-mail's parts are bounded (64 / 253 / 63, the most they can be)
 export function scrub(s, max = 300) {
-  return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/(https?:\/\/[^\s?#)'"]*)[?#][^\s)'"]*/g, '$1')
-    .replace(/\b0x[a-fA-F0-9]{40}\b/g, '[wallet]').replace(/[^\s@'"()<>]+@[^\s@'"()<>]+\.[a-z]{2,}/gi, '[email]')
+  return cap(s).replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/https?:\/\/[^\s)'"]*/g, (u) => { const i = u.search(/[?#]/); return i < 0 ? u : u.slice(0, i); })
+    .replace(/\b0x[a-fA-F0-9]{40}\b/g, '[wallet]').replace(/[^\s@'"()<>]{1,64}@[^\s@'"()<>]{1,253}\.[a-z]{2,63}/gi, '[email]')
     .replace(/[A-Za-z0-9_-]{32,}/g, '[id]').replace(/\s+/g, ' ').trim().slice(0, max);
 }
 // a script address with its line and column kept at the end (scrub would take them with a query string)
 export function src(s, max = 160) {
-  const m = String(s == null ? '' : s).match(/^(.*?)(:\d+(?::\d+)?)$/);
-  return m ? scrub(m[1], max - m[2].length) + m[2] : scrub(s, max);
+  const t = cap(s), m = t.match(/^(.*?)(:\d{1,9}(?::\d{1,9})?)$/);
+  return m ? scrub(m[1], max - m[2].length) + m[2] : scrub(t, max);
 }
 // a source as file:line (no column, no folders: the same mistake from two builds groups together)
 const where = s => src(s).replace(/^.*\//, '').replace(/:(\d+):\d+$/, ':$1');
