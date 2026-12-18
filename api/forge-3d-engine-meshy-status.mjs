@@ -1,4 +1,5 @@
 import { isAdminRequest } from './_admin-auth.mjs';
+import { enforceRateLimit } from './_guard.mjs';
 import { meshyGetTask } from './_meshy.mjs';
 // Meshy v2 reads every task at GET /v2/tasks/{id}, the ones made on v1 too (api/_meshy.mjs)
 
@@ -77,6 +78,7 @@ async function loadBuildRecord(buildId) {
   try {
     return {
       recordKey,
+      rawRecord,
       buildRecord: JSON.parse(rawRecord)
     };
   } catch(e) {
@@ -117,7 +119,7 @@ function extractGlbUrl(meshyData) {
   );
 }
 
-async function updateBuildRecordWithMeshyStatus({ recordKey, buildRecord, meshyTaskId, meshyData }) {
+async function updateBuildRecordWithMeshyStatus({ recordKey, rawRecord, buildRecord, buildId, meshyTaskId, meshyData }) {
   const meshyStatus = meshyData?.status || meshyData?.task_status || meshyData?.state || 'unknown';
   const nextStatus = normalizeMeshyStatus(meshyStatus);
   const glbUrl = extractGlbUrl(meshyData);
@@ -144,11 +146,43 @@ async function updateBuildRecordWithMeshyStatus({ recordKey, buildRecord, meshyT
     nextStep: glbUrl ? 'download_or_store_glb' : 'poll_meshy_status'
   };
 
-  await redisPipeline([
-    ['SET', recordKey, JSON.stringify(updatedRecord)]
+  // (Dec 18) written only if the record is still the one read before asking Meshy: a store, a rig or another poll that
+  // changed it meanwhile is never overwritten with the older copy; then the record as it is now is answered
+  const wrote = await redisPipeline([
+    ['EVAL', CAS_SET, '1', recordKey, rawRecord, JSON.stringify(updatedRecord)]
   ]);
+  if (Number(wrote?.[0]?.result) !== 1) {
+    const now = await loadBuildRecord(buildId);
+    return now.buildRecord;
+  }
 
   return updatedRecord;
+}
+
+const CAS_SET = "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
+
+// (Dec 18) a build whose sculpt is stored in our Blob store (or rigged) is past Meshy: its record is answered as it is,
+// without asking Meshy or writing (a late poll used to put Meshy's short-lived link and status back over the stored ones)
+function pastMeshy(rec) {
+  return Boolean(rec?.output?.rebelGlbUrl || rec?.forgeRig || rec?.status === 'completed_stored_in_rebel_blob');
+}
+
+function answerOf(buildId, meshyTaskId, rec, meshyData) {
+  const meshyStatus = meshyData?.status || meshyData?.task_status || meshyData?.state || rec?.engine?.status || 'unknown';
+  return {
+    ok: true,
+    provider: 'meshy',
+    buildId,
+    meshyTaskId,
+    meshyStatus,
+    buildStatus: rec.status,
+    glbUrl: rec.output?.glbUrl || null,
+    meshyResponse: meshyData || rec.engine?.response || null,
+    buildRecord: rec,
+    message: rec.output?.glbUrl
+      ? 'Rebel Forge sculpt is complete. GLB URL is ready.'
+      : 'Rebel Forge sculpt is still processing.'
+  };
 }
 
 export default async function handler(req, res) {
@@ -167,10 +201,19 @@ export default async function handler(req, res) {
       });
     }
 
+    const admin = isAdminRequest(req);
+    // (Dec 18) a forge polls each sculpt every 8 s (three at a time, up to three rounds): 1,200 an hour per address is
+    // several forges' worth; each poll costs a Meshy API call, so it can't be used to flood Meshy any more
+    if (!admin && !(await enforceRateLimit(req, res, 'meshy-status', 1200, 3600, 'sculpt checks'))) return;
+
     const statusPayload = readStatusPayload(req.body || {});
-    const { recordKey, buildRecord } = await loadBuildRecord(statusPayload.buildId);
+    const { recordKey, rawRecord, buildRecord } = await loadBuildRecord(statusPayload.buildId);
     // Phase 0: players can only poll the task that belongs to this build.
-    const meshyTaskId = (isAdminRequest(req) ? statusPayload.meshyTaskId : null) || buildRecord.engine?.taskId || null;
+    const meshyTaskId = (admin ? statusPayload.meshyTaskId : null) || buildRecord.engine?.taskId || null;
+
+    if (pastMeshy(buildRecord) && !(admin && statusPayload.meshyTaskId)) {
+      return res.status(200).json(answerOf(statusPayload.buildId, buildRecord.engine?.taskId || null, buildRecord, null));
+    }
 
     if (!meshyTaskId) {
       return res.status(400).json({
@@ -189,25 +232,14 @@ export default async function handler(req, res) {
 
     const updatedBuildRecord = await updateBuildRecordWithMeshyStatus({
       recordKey,
+      rawRecord,
       buildRecord,
+      buildId: statusPayload.buildId,
       meshyTaskId,
       meshyData
     });
 
-    return res.status(200).json({
-      ok: true,
-      provider: 'meshy',
-      buildId: statusPayload.buildId,
-      meshyTaskId,
-      meshyStatus: meshyData?.status || meshyData?.task_status || meshyData?.state || 'unknown',
-      buildStatus: updatedBuildRecord.status,
-      glbUrl: updatedBuildRecord.output?.glbUrl || null,
-      meshyResponse: meshyData,
-      buildRecord: updatedBuildRecord,
-      message: updatedBuildRecord.output?.glbUrl
-        ? 'Rebel Forge sculpt is complete. GLB URL is ready.'
-        : 'Rebel Forge sculpt is still processing.'
-    });
+    return res.status(200).json(answerOf(statusPayload.buildId, meshyTaskId, updatedBuildRecord, meshyData));
   } catch (err) {
     console.error('forge-3d-engine-meshy-status error:', err);
 
