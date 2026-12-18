@@ -55,7 +55,12 @@ async function draw(tk, ek, n, now) {
   const won = pool.slice(0, n);
   await redis([...won.map((u) => ['HSET', tk, 'won:' + u, String(now)]), ['HSET', tk, 'winners', String(won.length)], ['EXPIRE', tk, String(KEEP)], ['EXPIRE', ek, String(KEEP)]]);
 }
-// a ticket held for a buyer before the points are taken (or the one they already have): 1 new, 2 theirs already, 0 sold out
+// 'sold' = the buy:<u> records that are 'paying' (a ticket held while its points are taken) or 'bought', always: every
+// change to it goes with its record in one script. A held record carries the token of the request paying for it
+// (hold), and only that request lets it go, so two tries at once (a second tab, a double tap) never count one ticket
+// back twice (Dec 18: both used to take 1 off when both payments were refused, and the tickets could be oversold).
+// a ticket held for a buyer before the points are taken (or the one they already have): 1 new, 2 theirs already (the
+// record), 3 they won one, 0 sold out
 const HOLD = `local cur = redis.call('HGET', KEYS[1], 'buy:' .. ARGV[1])
 if cur then return {2, cur} end
 if redis.call('HGET', KEYS[1], 'won:' .. ARGV[1]) then return {3, ''} end
@@ -65,6 +70,30 @@ redis.call('HINCRBY', KEYS[1], 'sold', 1)
 redis.call('HSET', KEYS[1], 'buy:' .. ARGV[1], ARGV[3])
 redis.call('EXPIRE', KEYS[1], ARGV[4])
 return {1, ARGV[3]}`;
+// an earlier try's hold (its answer was lost, or another tab is paying): this request takes it over (its own token), only
+// while it is still that very record; 1 taken, 0 changed meanwhile
+const TAKE = `if redis.call('HGET', KEYS[1], 'buy:' .. ARGV[1]) ~= ARGV[2] then return 0 end
+redis.call('HSET', KEYS[1], 'buy:' .. ARGV[1], ARGV[3])
+return 1`;
+// the points were refused (nothing taken): the hold goes back, only when it is still this request's own record; 1 let
+// go, 0 another try holds it now (that one lets it go) or it is gone
+const RELEASE = `if redis.call('HGET', KEYS[1], 'buy:' .. ARGV[1]) ~= ARGV[2] then return 0 end
+redis.call('HDEL', KEYS[1], 'buy:' .. ARGV[1])
+redis.call('HINCRBY', KEYS[1], 'sold', -1)
+return 1`;
+// paid: a held record (this request's or another try's) becomes the ticket; a hold let go meanwhile (another try's
+// refusal, then these points went through after all) is counted again; a ticket bought or paid back already stays as it is
+const BOUGHT = `local cur = redis.call('HGET', KEYS[1], 'buy:' .. ARGV[1])
+if cur and not string.find(cur, '"status":"paying"', 1, true) then return 0 end
+if not cur then redis.call('HINCRBY', KEYS[1], 'sold', 1) end
+redis.call('HSET', KEYS[1], 'buy:' .. ARGV[1], ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+return 1`;
+// paid back: a bought ticket becomes refunded and is counted out once, even when two refunds run at once
+const REFUNDED = `if redis.call('HGET', KEYS[1], ARGV[1]) ~= ARGV[2] then return 0 end
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[3])
+redis.call('HINCRBY', KEYS[1], 'sold', -1)
+return 1`;
 
 async function stateOf(ev, cfg, u, { doDraw = true } = {}) {
   const tk = K.time(ev.id, ev.starts), ek = K.entries(ev.id, ev.starts), now = Date.now();
@@ -94,16 +123,18 @@ export async function ticketClaim(id, u, admin) {
   return st.mine === 'bought' || st.mine === 'won';
 }
 
-async function pay(ev, cfg, s, rec, tk) {
+// held = this request's own hold record (the exact string in Redis)
+async function pay(ev, cfg, s, held, tk) {
   const key = `village:golden:${ev.id}:${ev.starts}:${s.u}`;
   try {
     const d = await econDebit({ userId: s.u, amount: cfg.price, idempotencyKey: key, reason: `${cfg.entry ? 'A ticket' : 'A golden ticket'}: ${String(ev.title || 'a Colony Stage event').slice(0, 80)}`,
       metadata: { kind: 'golden_ticket', eventId: ev.id, starts: ev.starts } });
-    await redis([['HSET', tk, 'buy:' + s.u, JSON.stringify({ ...rec, status: 'bought', tx: d.transactionId, paidAt: Date.now() })]]);
+    const { hold, ...rec } = JSON.parse(held);
+    await redis([['EVAL', BOUGHT, '1', tk, s.u, JSON.stringify({ ...rec, status: 'bought', tx: d.transactionId, paidAt: Date.now() }), String(KEEP)]]);
     return { ok: true, balance: d.newBalance };
   } catch (e) {
-    if (DEFINITE.has(e.code)) { // (nothing was taken: the ticket goes back)
-      await redis([['HDEL', tk, 'buy:' + s.u], ['HINCRBY', tk, 'sold', '-1']]);
+    if (DEFINITE.has(e.code)) { // (nothing was taken: the ticket goes back, by the request that holds it)
+      await redis([['EVAL', RELEASE, '1', tk, s.u, held]]);
       return { ok: false, status: e.code === 'insufficient_balance' ? 402 : 409, error: e.code === 'insufficient_balance' ? `${cfg.entry ? 'A ticket' : 'A golden ticket'} takes ${cfg.price.toLocaleString('en-US')} Rebel Points.` : (e.message || 'The Rebel Economy did not take the points'), code: e.code === 'insufficient_balance' ? 'not_enough_points' : 'econ_refused' };
     }
     return { ok: false, status: 502, error: 'The Rebel Economy did not answer. Try again: you are never charged twice.', code: 'econ_retry', retry: true };
@@ -146,7 +177,9 @@ export default async function handler(req, res) {
         if (o.status !== 'bought') continue;
         const who = all[i].slice(4);
         try { await econCredit({ userId: who, amount: o.price || cfg?.price || 0, type: 'refund', idempotencyKey: `village:golden-refund:${ev.id}:${ev.starts}:${who}`, reason: 'A golden ticket paid back', metadata: { kind: 'golden_refund', eventId: ev.id, starts: ev.starts } });
-          await redis([['HSET', tk, all[i], JSON.stringify({ ...o, status: 'refunded', refundedAt: Date.now() })], ['HINCRBY', tk, 'sold', '-1']]); back++; } catch (e) { failed++; }
+          // (counted out once: a second refund running at once finds the record changed; the economy pays one key once)
+          const [r1] = await redis([['EVAL', REFUNDED, '1', tk, all[i], all[i + 1], JSON.stringify({ ...o, status: 'refunded', refundedAt: Date.now() })]]);
+          if (+r1?.result === 1) back++; } catch (e) { failed++; }
       }
       return res.status(200).json({ ok: true, refunded: back, failed });
     }
@@ -163,16 +196,26 @@ export default async function handler(req, res) {
     if (b.action === 'buy') {
       if (!cfg.buy || !cfg.price) return res.status(409).json({ ok: false, error: 'No tickets for sale for this event' });
       if (now >= ev.ends) return res.status(409).json({ ok: false, error: 'This event is over' });
-      const rec = { status: 'paying', price: cfg.price, at: now };
-      const [held] = await redis([['EVAL', HOLD, '1', tk, u, String(cfg.buy), JSON.stringify(rec), String(KEEP)]]);
-      const [code, cur] = Array.isArray(held?.result) ? held.result : [0, ''];
-      if (+code === 0) return res.status(409).json({ ok: false, error: 'Sold out', code: 'sold_out', golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
-      if (+code === 3) return res.status(200).json({ ok: true, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } }); // (they won one)
-      let r0 = rec; try { r0 = JSON.parse(cur || 'null') || rec; } catch (e) {}
-      if (r0.status === 'bought') return res.status(200).json({ ok: true, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
-      if (r0.status === 'refunded') return res.status(409).json({ ok: false, error: 'Your ticket for this time was paid back', code: 'refunded' });
-      // (a new hold, or an earlier try whose answer was lost: the same key, so the points are never taken twice)
-      const p = await pay(ev, { ...cfg, price: r0.price || cfg.price }, s, r0, tk);
+      const tok = crypto.randomBytes(12).toString('base64url'); // (this request's hold token)
+      let mine = null, price = cfg.price;
+      for (let tries = 0; tries < 2 && !mine; tries++) {
+        const rec = JSON.stringify({ status: 'paying', price: cfg.price, at: now, hold: tok });
+        const [held] = await redis([['EVAL', HOLD, '1', tk, u, String(cfg.buy), rec, String(KEEP)]]);
+        const [code, cur] = Array.isArray(held?.result) ? held.result : [0, ''];
+        if (+code === 0) return res.status(409).json({ ok: false, error: 'Sold out', code: 'sold_out', golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
+        if (+code === 3) return res.status(200).json({ ok: true, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } }); // (they won one)
+        if (+code === 1) { mine = rec; break; }
+        let r0 = null; try { r0 = JSON.parse(cur || 'null'); } catch (e) {}
+        if (r0?.status === 'bought') return res.status(200).json({ ok: true, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
+        if (r0?.status === 'refunded') return res.status(409).json({ ok: false, error: 'Your ticket for this time was paid back', code: 'refunded' });
+        // an earlier try's hold (its answer was lost, or another tab is paying now): this request takes it over at that
+        // hold's price, so it alone lets it go if the points are refused; the same key, so the points are never taken twice
+        const p0 = r0?.price || cfg.price, take = JSON.stringify({ status: 'paying', price: p0, at: r0?.at || now, hold: tok });
+        const [took] = await redis([['EVAL', TAKE, '1', tk, u, String(cur), take]]);
+        if (+took?.result === 1) { mine = take; price = p0; }   // (else it changed meanwhile: look again once)
+      }
+      if (!mine) return res.status(409).json({ ok: false, error: 'Your ticket is being paid for in another tab: try again in a moment.', code: 'paying', retry: true, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
+      const p = await pay(ev, { ...cfg, price }, s, mine, tk);
       if (!p.ok) return res.status(p.status).json({ ok: false, error: p.error, code: p.code, retry: p.retry, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
       return res.status(200).json({ ok: true, balance: p.balance, golden: { ...(await stateOf(ev, cfg, u)), signedIn: true } });
     }
