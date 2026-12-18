@@ -27,6 +27,9 @@ export default async function handler(req, res) {
   const wallet = walletOf(req);
   try {
     if (req.method === 'GET') {
+      // (Dec 18) each read asks the chain for the holder: 300 an hour per address (the Forge page reads it a few times a
+      // visit); admins have no limit
+      if (!(await enforceRateLimit(req, res, 'forge-status', 300, 3600, 'forge checks'))) return;
       const h = await holderOf(col, tokenId, wallet, { fresh: true }); const owner = h.owner;
       // a paid forge whose window ended without a character gives its points (and the forge) back here too
       if (FORGE_PRICE > 0) { try { await settleDue({ col, tok: tokenId }); } catch (e) { console.warn('[forge-start] settle', e.message); } }
