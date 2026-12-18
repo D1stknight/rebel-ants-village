@@ -1376,7 +1376,7 @@ function buildCard(rebel) {
   if (forgeThumb) card.classList.add('has-forge-thumb');
   const cardImage = forgeThumb || rebel.image;
   const imageHtml = cardImage
-    ? `<div class="ant-card-placeholder" style="display:none;">🐜</div><img crossorigin="anonymous" src="${viaSite(cardImage)}" onload="matchAntCardBackground(this)" onerror="this.onerror=null; this.style.display='none'; this.previousElementSibling.style.display='grid';"/>`
+    ? `<div class="ant-card-placeholder" style="display:none;">🐜</div><img crossorigin="anonymous" src="${lobbyEsc(viaSite(cardImage))}" onload="matchAntCardBackground(this)" onerror="this.onerror=null; this.style.display='none'; this.previousElementSibling.style.display='grid';"/>`
     : '<div class="ant-card-placeholder">🐜</div>';
 
   card.innerHTML = `${imageHtml}
