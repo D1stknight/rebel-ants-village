@@ -284,6 +284,12 @@ body.in-game #questLine,body.in-game:not(.game-roam) #miniMap,body.in-game #phot
   // text from outside a game (a layout's def.text, names and titles, riddles) that goes into the HUD's HTML (hint, card,
   // level picker): shown as text, never as markup; the games keep their own <kbd> and the like around it
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // a link from a layout (the Library book's buttons): http(s) or a path on this site, else '' (the game keeps its own
+  // link): never javascript:, data:, vbscript: or another scheme
+  const safeUrl = (v) => {
+    const s = String(v ?? '').trim(); if (!s) return '';
+    try { const u = new URL(s, location.href); return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : ''; } catch (e) { return ''; }
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // a value sweeping 0..1..0 (a ping-pong meter) at speed sweeps per second, from phase t
   const pingPong = (t, speed) => { const u = (t * speed) % 2; return u < 1 ? u : 2 - u; };
@@ -326,5 +332,5 @@ body.in-game #questLine,body.in-game:not(.game-roam) #miniMap,body.in-game #phot
       return n ? clamp(need / t16, Math.min(1, tMin / t16), 1) : 1;
     }
   };
-  window.RebelGames = { register, load, games, HUD, showResult, hideResult, resultOpen, resultBoard, util: { clamp, pingPong, levelStore, upright, esc } };
+  window.RebelGames = { register, load, games, HUD, showResult, hideResult, resultOpen, resultBoard, util: { clamp, pingPong, levelStore, upright, esc, safeUrl } };
 })();

@@ -5880,6 +5880,16 @@ function getCollectibleCountsByType() {
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 }
+// a link from a layout (sign buttons, room hotspots and displays, video screens, NFT frames): http(s) or a path on this
+// site only, never javascript:, data:, vbscript: or another scheme; '' = refused (the button or link is left out)
+function safeLinkUrl(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw, location.href);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+  } catch (e) { return ''; }
+}
 
 function getBadgeProgressValue(badge) {
   if (isProgressBadgeType(badge.requirementType)) return Number(ProgressionState.xp) || 0;
@@ -29489,9 +29499,10 @@ function openPanel(b){
   document.getElementById('pdesc').textContent=b.desc;
   const acts=document.getElementById('pact');acts.innerHTML='';
   b.actions.forEach(a=>{
+    const href=safeLinkUrl(a.href); if(!href) return; // (a sign's link from the layout: http(s) or this site only)
     const btn=document.createElement('a');
     btn.className='pb'+(a.g?' g':a.t?' t':a.r?' r':'');
-    btn.textContent=a.label;btn.href=a.href;btn.target='_blank';btn.rel='noopener';
+    btn.textContent=a.label;btn.href=href;btn.target='_blank';btn.rel='noopener';
     btn.addEventListener('click', () => {
       const actionType = classifyEcosystemAction(b, a);
       const badge = actionType === 'arcade' ? 'Arcade Initiate'
@@ -36925,8 +36936,9 @@ function openInteriorInfoPanel(title, description, kicker = 'Interior Record', o
     }
   }
   if (linkEl) {
-    if (options.linkUrl) {
-      linkEl.href = options.linkUrl;
+    const linkUrl = safeLinkUrl(options.linkUrl); // (http(s) or this site only)
+    if (linkUrl) {
+      linkEl.href = linkUrl;
       linkEl.textContent = options.linkLabel || 'Open Collection';
       linkEl.classList.add('on');
     } else {
@@ -36962,8 +36974,9 @@ function interactInteriorDisplay(display) {
   if (!display || display.metadata?.enabled === false) return false;
   const meta = display.metadata || {};
   recordInteriorQuestHook({ metadata: { interiorType: ActiveInterior?.interiorType, targetInteriorId: ActiveInterior?.targetInteriorId, interiorName: meta.label || ActiveInterior?.targetInteriorId, displayId:meta.displayId, label:meta.label, title:meta.label, url:meta.url, actionType:meta.actionType } }, 'interactInteriorDisplay');
-  if (meta.actionType === 'openUrl' && meta.url) {
-    window.open(meta.url, '_blank', 'noopener');
+  const openUrl = meta.actionType === 'openUrl' ? safeLinkUrl(meta.url) : ''; // (http(s) or this site only)
+  if (openUrl) {
+    window.open(openUrl, '_blank', 'noopener');
     showToast('Opening: ' + (meta.label || 'Interior link'));
     return true;
   }
@@ -37098,8 +37111,9 @@ function interactInteriorHotspot(hotspot) {
     startMiniGame({ type:'book', id:'book:' + meta.hotspotId, title:meta.book.title || 'The Warning', ...meta.book, text:meta.description || '' }, { kind:'hotspot', root:hotspot, meta });
     return true;
   }
-  if (meta.actionType === 'openUrl' && meta.url) {
-    window.open(meta.url, '_blank', 'noopener');
+  const openUrl = meta.actionType === 'openUrl' ? safeLinkUrl(meta.url) : ''; // (http(s) or this site only)
+  if (openUrl) {
+    window.open(openUrl, '_blank', 'noopener');
     showToast('Opening: ' + (meta.linkName || 'Interior link'));
     return true;
   }
@@ -37317,7 +37331,7 @@ function interactInteriorVideoScreen(screen) {
   if (!screen || screen.metadata?.enabled === false) return false;
   const meta = screen.metadata || {};
   recordInteriorQuestHook({ metadata: { interiorType: ActiveInterior?.interiorType, targetInteriorId: ActiveInterior?.targetInteriorId, interiorName: meta.screenName, screenId:meta.screenId, label:meta.screenName, title:meta.screenName, url:meta.clickUrl || meta.liveUrl || meta.fallbackUrl || meta.videoUrl, actionType:'videoScreen' } }, 'interactInteriorVideoScreen');
-  const url = meta.clickUrl || meta.liveUrl || meta.fallbackUrl || '';
+  const url = [meta.clickUrl, meta.liveUrl, meta.fallbackUrl].map(safeLinkUrl).find(Boolean) || ''; // (http(s) or this site only)
   if (url) {
     window.open(url, '_blank', 'noopener');
     showToast('Opening: ' + (meta.screenName || 'Video screen'));
