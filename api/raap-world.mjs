@@ -41,6 +41,8 @@ async function redis(args){
 }
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
+  // never on production, whatever is set there (as the other RAAP routes: api/_raap-universe-http.mjs refusal)
+  if(process.env.VERCEL_ENV==='production')return res.status(403).json({error:'World connection unavailable'});
   if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Method not allowed'});}
   try{
     const key=process.env.RAAP_WORLD_CONNECTION_KEY;
