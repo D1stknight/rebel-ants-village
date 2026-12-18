@@ -6014,7 +6014,9 @@ function renderProgressionJournal() {
       ...getBook1StoryJournalEntries(),
       ...customEntries
     ];
-    grid.innerHTML = hubJourneyJournalCard() + entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? title : 'Unknown Entry'}</b><br>${unlocked ? text : 'Locked story memory.'}</div>`).join('') + storyOverCard();
+    // titles and texts are shown as text: a layout's quest_builder_config can rename quests and their journal lines,
+    // and an unlocked entry stays in the player's save (customJournalEntries)
+    grid.innerHTML = hubJourneyJournalCard() + entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? escapeHTML(title) : 'Unknown Entry'}</b><br>${unlocked ? escapeHTML(text) : 'Locked story memory.'}</div>`).join('') + storyOverCard();
     return;
   }
   if (activeJournalTab === 'villages') {
