@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { isAdminRequest } from './_admin-auth.mjs';
 import { getToken } from './_nft.mjs';
 import { getCollection } from './_collections.mjs';
-import { requireForgeStep, walletOf, holderOf } from './_wallet.mjs';
+import { requireForgeStep, walletOf, holderOf, TOKEN_ID } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
 
@@ -108,7 +108,7 @@ async function startGloves(req, res, rec, buildId, admin, gloves) {
   if (!admin) {
     const wallet = walletOf(req);
     if (!wallet) return res.status(401).json({ ok: false, error: 'Sign in with your wallet to forge its gloves', code: 'wallet_required' });
-    if (!/^\d{1,78}$/.test(tok)) return res.status(400).json({ ok: false, error: 'This build has no Rebel token', code: 'bad_token' });
+    if (!TOKEN_ID.test(tok)) return res.status(400).json({ ok: false, error: 'This build has no Rebel token', code: 'bad_token' });
     const h = await holderOf(col, tok, wallet, { fresh: true });
     if (!h.holder) return res.status(403).json({ ok: false, error: `Only the wallet that holds this ${noun} (or its delegate.xyz delegate) can forge its gloves`, code: 'not_owner' });
     if (!(await enforceRateLimit(req, res, 'rig-gloves', 6, 86400, 'glove forgings today'))) return;

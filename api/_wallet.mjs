@@ -30,6 +30,11 @@ function secret() {
 const sign = (b64) => crypto.createHmac('sha256', 'wallet:' + secret()).update(b64).digest('base64url');
 function safeEqual(a, b) { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && crypto.timingSafeEqual(x, y); }
 
+// (Dec 18) a token number written the one usual way: digits, no leading zeros. '0262' and '262' are the same token on
+// the chain but different keys here (forges left, the open forge, its step counts, charges, builds), so only this form
+// is taken anywhere a token number keys something.
+export const TOKEN_ID = /^(0|[1-9]\d{0,77})$/;
+
 export function isAddr(v) { return /^0x[0-9a-fA-F]{40}$/.test(String(v || '')); }
 
 export function walletSessionCookie(address) {
@@ -109,7 +114,7 @@ export async function ownerOfCached(collectionKey, tokenId) {
 // live owner of an ERC-721 token (lowercase) or null
 export async function ownerOf(collectionKey, tokenId) {
   const col = await getCollection(collectionKey || 'battle_for_colony');
-  if (!col || !/^\d{1,78}$/.test(String(tokenId || ''))) return null;
+  if (!col || !TOKEN_ID.test(String(tokenId || ''))) return null;
   const data = '0x6352211e' + BigInt(tokenId).toString(16).padStart(64, '0');
   const r = await fetch(alchemyUrl(col.chain), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: col.contract, data }, 'latest'] }) });
   const j = await r.json().catch(() => ({}));
@@ -146,7 +151,7 @@ async function readDelegate(chain, to, functionName, args) {
 export async function isDelegate(collectionKey, tokenId, vault, hot) {
   if (!isAddr(vault) || !isAddr(hot) || vault.toLowerCase() === hot.toLowerCase()) return false;
   const col = await getCollection(collectionKey || 'battle_for_colony');
-  if (!col || !/^\d{1,78}$/.test(String(tokenId || ''))) return false;
+  if (!col || !TOKEN_ID.test(String(tokenId || ''))) return false;
   const k = `forge:delegate:v1:${col.key || collectionKey}:${tokenId}:${vault.toLowerCase()}:${hot.toLowerCase()}`;
   try { const [c] = await redis([['GET', k]]); if (c?.result === '1' || c?.result === '0') return c.result === '1'; } catch (e) {}
   let ok = false;
@@ -229,7 +234,7 @@ export async function requireForgeStep(req, res, { collectionKey, tokenId, step 
   const deny = (status, error, code) => { res.status(status).json({ ok: false, error, code }); return false; };
   const wallet = walletOf(req);
   if (!wallet) return deny(401, 'Sign in with your wallet to forge', 'wallet_required');
-  if (!/^\d{1,78}$/.test(t)) return deny(400, 'Missing Rebel token', 'bad_token');
+  if (!TOKEN_ID.test(t)) return deny(400, 'Missing Rebel token', 'bad_token');
   try {
     const [o] = await redis([['GET', oKey(c, t)]]);
     let open = null; try { open = o?.result ? JSON.parse(o.result) : null; } catch (e) {}

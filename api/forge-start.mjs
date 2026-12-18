@@ -9,7 +9,7 @@
 // like a holder, price included. FORGE_PRICE_POINTS=0 = free forges (the old flow).
 import { isAdminRequest } from './_admin-auth.mjs';
 import { enforceRateLimit } from './_guard.mjs';
-import { walletOf, ownerOf, holderOf, forgeStatus, openForge, resetForges, FORGE_LIMIT } from './_wallet.mjs';
+import { walletOf, ownerOf, holderOf, forgeStatus, openForge, resetForges, FORGE_LIMIT, TOKEN_ID } from './_wallet.mjs';
 import { econReady, econSessionOf } from './_econ.mjs';
 import { FORGE_PRICE, newQuote, lastCharge, startPaidForge, settleDue } from './_forge-charge.mjs';
 import { bump } from './_site-stats.mjs';
@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body); } catch (e) { return {}; } })() : (req.body || {});
   const tokenId = String(req.query?.tokenId || body.tokenId || '');
   const col = String(req.query?.collectionKey || body.collectionKey || 'battle_for_colony');
-  if (!/^\d{1,78}$/.test(tokenId) || !/^[a-z0-9_]{1,60}$/.test(col)) return res.status(400).json({ ok: false, error: 'Missing Rebel token' });
+  if (!TOKEN_ID.test(tokenId) || !/^[a-z0-9_]{1,60}$/.test(col)) return res.status(400).json({ ok: false, error: 'Missing Rebel token' });
   // Oct 21: an admin can try a paid forge as a player (the Forge's "Pay as a player"): every check and the price then
   // apply as for any holder
   const asPlayer = req.query?.asPlayer === '1' || body.asPlayer === true;
