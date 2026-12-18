@@ -3,7 +3,7 @@
 //   ask:   a player typed a question; transcript = the last lines between them [{ who: 'me' | 'him', text }]
 //   wake:  a player woke him in his house by the Hub's pond (Nov 2: he sleeps there from 2 to 7 a.m. New York time); home: true
 //          = an ask while he sits up in bed there
-// -> { ok, reply, tipped?, voiceToken } (voiceToken lets /api/anthony-voice speak exactly this reply)
+// -> { ok, reply, tipped?, voiceToken } (voiceToken lets /api/anthony-voice speak exactly this reply, once, for this player)
 // His brain is the Rebel Economy's (POST /api/anthony/reply with this app's key): it knows Universe from the guide
 // this site sends it (Admin Hub > Ant-Thony). Signed-in players are named by their economy account (member.userId,
 // the id the points use) and he may tip them a few points (canTip): the economy pays that itself, with its caps; the
@@ -85,5 +85,5 @@ export default async function handler(req, res) {
   let reply = clean(d.reply, 900);
   const slip = CASINO.exec(reply);
   if (slip) { console.warn('[anthony] reply held back:', slip[0].toLowerCase()); reply = HELD; }
-  return res.status(200).json({ ok: true, reply, ...(slip ? { held: true } : {}), ...(Number(d.tipped) > 0 ? { tipped: Math.round(Number(d.tipped)) } : {}), voiceToken: voiceToken(reply) });
+  return res.status(200).json({ ok: true, reply, ...(slip ? { held: true } : {}), ...(Number(d.tipped) > 0 ? { tipped: Math.round(Number(d.tipped)) } : {}), voiceToken: voiceToken(reply, who) });
 }

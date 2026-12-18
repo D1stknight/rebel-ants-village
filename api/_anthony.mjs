@@ -80,15 +80,32 @@ export async function isCreator(who) {
 // what his brain hears about his dad (with every line he says to him)
 export const DAD = 'This player is Miguel, your dad: 1stKnight on Discord, also called Knight. He founded Rebel Ants and created everything here: the Rebel Ants NFTs, Rebel Universe and its villages, the Rebel Economy and its apps, and you, Ant-Thony (Rebel #001). Call him Dad, talk to him like his son and biggest fan, warm and funny, never formal.';
 
-// his voice speaks only lines his brain gave: each reply carries a token (10 minutes)
+// his voice speaks only lines his brain gave: each reply carries a token for exactly that line and the player it was
+// given to (who.id: their account; a guest: their address), good for one use within 10 minutes (the voice route claims
+// it), so a token passed around or sent again makes nobody's voice line
 const secret = () => env('VILLAGE_SESSION_SECRET');
-const mac = (exp, text) => crypto.createHmac('sha256', secret()).update(`anthony-voice:v1:${SITE}:${exp}:${text}`).digest('base64url');
-export function voiceToken(text) { if (!secret()) return null; const exp = Math.floor(Date.now() / 1000) + 600; return `${exp}.${mac(exp, text)}`; }
-export function voiceTokenOk(text, token) {
-  if (!secret()) return false;
-  const m = /^(\d{10})\.([A-Za-z0-9_-]{43})$/.exec(String(token || '')); if (!m || Number(m[1]) < Date.now() / 1000) return false;
-  const a = Buffer.from(m[2]), b = Buffer.from(mac(m[1], text));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+const VOICE_S = 600;
+const mac = (exp, nonce, id, text) => crypto.createHmac('sha256', secret()).update(`anthony-voice:v2:${SITE}:${exp}:${nonce}:${id}:${text}`).digest('base64url');
+export function voiceToken(text, who) {
+  if (!secret() || !who?.id) return null;
+  const exp = Math.floor(Date.now() / 1000) + VOICE_S, nonce = crypto.randomBytes(12).toString('base64url');
+  return `${exp}.${nonce}.${mac(exp, nonce, who.id, text)}`;
+}
+// -> the token's end (unix seconds) when it is for this text and this player and not past it, else 0
+export function voiceTokenOk(text, token, who) {
+  if (!secret() || !who?.id) return 0;
+  const m = /^(\d{10})\.([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/.exec(String(token || ''));
+  if (!m || Number(m[1]) < Date.now() / 1000) return 0;
+  const a = Buffer.from(m[3]), b = Buffer.from(mac(m[1], m[2], who.id, text));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? Number(m[1]) : 0;
+}
+// one use: true the first time a token is claimed (a hash of it kept until it ends), false after. Throws when Redis can't
+// keep it: the voice route then says no (a line that can't be marked as said could be said again)
+export async function claimVoiceToken(token, exp) {
+  const k = `anthony:voice:said:v1:${SITE}:${crypto.createHash('sha256').update(String(token)).digest('base64url').slice(0, 32)}`;
+  const r = await redis([['SET', k, '1', 'NX', 'EX', Math.max(1, exp - Math.floor(Date.now() / 1000) + 5)]]);
+  if (r?.[0]?.error) throw new Error(r[0].error);
+  return r?.[0]?.result === 'OK';
 }
 
 // the economy's voice answers a WAV (or JSON on an error)
