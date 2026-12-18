@@ -2296,7 +2296,7 @@ function renderSummon(prev, quiet) {
   `, quiet);
   if (isM1()) { rrBox(); m1PickUp(); }
   if (!quiet) {
-    center.innerHTML = `<div class="nftcard" id="nftCard"><img src="${viaSite(state.meta?.img || '')}" alt=""><div class="cap"><div><b>#${esc(state.token)}</b><br><span>${esc(REF ? REF_NAME : FRIEND ? state.meta?.name || FRIEND.name : traitVal('Gang Names') || 'Rebel Ants')}</span></div><span>${REF ? esc(COL[0].toUpperCase() + COL.slice(1)) : FRIEND ? esc(FRIEND.name) : 'Battle for the Colony'}</span></div></div>`;
+    center.innerHTML = `<div class="nftcard" id="nftCard"><img src="${esc(viaSite(state.meta?.img || ''))}" alt=""><div class="cap"><div><b>#${esc(state.token)}</b><br><span>${esc(REF ? REF_NAME : FRIEND ? state.meta?.name || FRIEND.name : traitVal('Gang Names') || 'Rebel Ants')}</span></div><span>${REF ? esc(COL[0].toUpperCase() + COL.slice(1)) : FRIEND ? esc(FRIEND.name) : 'Battle for the Colony'}</span></div></div>`;
     const nc = $('#nftCard'); if (state.summoned) gsap.set(nc, { opacity: 0 }); else inkSmokeIn(nc);
   }
   card.querySelectorAll('.picker button').forEach((b) => b.onclick = () => selectToken(b.dataset.t));
@@ -3471,7 +3471,10 @@ function updateTokPill() { const g = FRIEND ? FRIEND.name : traitVal('Gang Names
    ========================================================= */
 (async function boot() {
   let sel = null; try { sel = JSON.parse(localStorage.getItem('selectedRebel') || 'null'); } catch (e) {}
-  state.token = Q.get('token') || ((!sel?.collectionKey || sel.collectionKey === COL) && sel?.tokenId ? String(sel.tokenId) : null) || (PICKER ? PICKS[0] : null);
+  // (Dec 18) a token number is digits only, written the usual way (no leading zeros): anything else in the link is
+  // ignored, so a link can never put markup into the page
+  const tokOk = (v) => (/^(0|[1-9]\d{0,77})$/.test(String(v ?? '')) ? String(v) : null);
+  state.token = tokOk(Q.get('token')) || ((!sel?.collectionKey || sel.collectionKey === COL) ? tokOk(sel?.tokenId) : null) || (PICKER ? PICKS[0] : null);
   layoutTrail(); markNodes();
   if (state.token) {
     S = loadS(state.token);
