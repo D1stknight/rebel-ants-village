@@ -33,14 +33,16 @@ export function netOf(ip) {
   return groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':') + '::/64';
 }
 
-// who is talking: a signed-in player (their economy account and name) or a guest. A guest's limits and greeting go by
-// their address only (id 'ip:...'): the page's guest key is the page's own choice, so a new one must never start them over.
-export function asker(req) {
+// who is talking: a signed-in player (their economy account and name) or a guest. A guest's limits, greeting and voice
+// lines go by their address only (id 'ip:...'): the page's guest key is the page's own choice, so a new one must never
+// start them over. The guest key only keeps two guests on one wifi apart in their talks with him (conv).
+export function asker(req, guestKey) {
   const s = econSessionOf(req);
-  if (s?.u && ECON_USER.test(String(s.u))) return { id: 'u:' + s.u, userId: String(s.u), name: String(s.n || s.un || 'a rebel').slice(0, 40), signedIn: true,
+  if (s?.u && ECON_USER.test(String(s.u))) return { id: 'u:' + s.u, conv: 'u:' + s.u, userId: String(s.u), name: String(s.n || s.un || 'a rebel').slice(0, 40), signedIn: true,
     discordId: /^\d{5,25}$/.test(String(s.d || '')) ? String(s.d) : null };   // (a Discord player: he remembers them across his apps)
   const ip = hash(netOf(clientIp(req)));
-  return { id: 'ip:' + ip, ip, userId: null, name: 'a guest', signedIn: false };
+  const gk = /^[A-Za-z0-9_-]{16,64}$/.test(String(guestKey || '')) ? String(guestKey) : '';
+  return { id: 'ip:' + ip, conv: 'g:' + hash(ip + '|' + gk), ip, userId: null, name: 'a guest', signedIn: false };
 }
 
 // fixed windows: every [key, limit, seconds] must be under its limit (each counted). Fails open: the economy caps too.
@@ -58,6 +60,27 @@ export async function firstGreetToday(who) {
     const r = await redis([['SET', `anthony:greet:v1:${SITE}:${day()}:${who.id}`, '1', 'NX', 'EX', 90000]]);
     return r?.[0]?.result === 'OK';
   } catch (e) { return false; }
+}
+
+// his talk with each player, kept here and never taken from a page (a page that sent "his earlier lines" could put words
+// in his mouth, and then in his voice): the last lines between them, the player's questions as asked and his replies as
+// given, until 30 minutes after the last one. Players by account; guests by address + guest key.
+const CONV_LINES = 10, CONV_S = 1800;
+const convKey = (who) => `anthony:conv:v1:${SITE}:${who.conv}`;
+export async function convLines(who) {
+  if (!who?.conv) return [];
+  try {
+    const r = await redis([['LRANGE', convKey(who), -CONV_LINES, -1]]);
+    return (Array.isArray(r?.[0]?.result) ? r[0].result : []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } })
+      .filter((l) => (l?.w === 'me' || l?.w === 'him') && typeof l.t === 'string' && l.t);
+  } catch (e) { return []; }
+}
+// lines = [{ w: 'me' | 'him', t }] in the order they were said
+export async function convAdd(who, lines) {
+  const items = (lines || []).filter((l) => l?.t).map((l) => JSON.stringify({ w: l.w === 'me' ? 'me' : 'him', t: String(l.t).slice(0, 900) }));
+  if (!who?.conv || !items.length) return;
+  const k = convKey(who);
+  try { await redis([['RPUSH', k, ...items], ['LTRIM', k, -CONV_LINES, -1], ['EXPIRE', k, CONV_S]]); } catch (e) {}
 }
 
 // his dad (Nov 2, Miguel: "he should call me dad, he should know its me from discord and that im the creator of

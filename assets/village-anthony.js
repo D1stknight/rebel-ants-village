@@ -4,8 +4,9 @@
 // a loop round it, stops now and then (idle, a stand-up bit, a wave), and leaves in a flash when his time is up.
 // Walk up and he waves and says hello (once a day per player: /api/anthony-talk greet); press O (Use on a phone) to open
 // his talk box and ask anything about Universe (/api/anthony-talk ask: the Rebel Economy's brain, which knows Universe from
-// the guide this site sends it). His answers show in a bubble and the box, and he says them (/api/anthony-voice: only lines
-// his brain gave), his jaw moving with the voice. A signed-in player may get a tip: the economy pays it, the page shows it.
+// the guide this site sends it; the page sends only the new question, the server keeps the talk so far). His answers show
+// in a bubble and the box, and he says them (/api/anthony-voice: only lines his brain gave, each once), his jaw moving
+// with the voice. A signed-in player may get a tip: the economy pays it, the page shows it.
 // window.VillageAnthony.start(host) from village.html, host = { scene, village, player() -> { x, z, yaw } | null,
 //   ground(x, z), free(x, z), clear(ax, az, bx, bz), canAct(), signedIn(), signIn(), points(), volume(), sound(name),
 //   viaSite(url), shadows(), toast(msg), light (the after-crash level: 2 = no model), room() -> { kit, holder, me } | null (in a
@@ -254,7 +255,7 @@
     if (!token || !text) return;
     try {
       const ctx = audio(); if (!ctx) return;
-      const r = await fetch('/api/anthony-voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, token, guestKey: guestKey() }) });
+      const r = await fetch('/api/anthony-voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, token }) }); // (the token is this player's, good once)
       if (!r.ok) { log('voice', r.status); return; }
       const buf = await ctx.decodeAudioData(await r.arrayBuffer());
       stopVoice();
@@ -372,8 +373,8 @@ html.vt-touch #antTalk input{font-size:16px}`;
     addLine('me', q);
     const wait = document.createElement('div'); wait.className = 'ln him dots'; wait.textContent = 'Thinking'; T.log.appendChild(wait); T.log.scrollTop = T.log.scrollHeight;
     try {
-      const transcript = T.lines.filter((l) => l.who === 'me' || l.who === 'him').slice(-11, -1).map((l) => ({ who: l.who, text: l.text }));
-      const { ok, d } = await talkApi({ kind: 'ask', question: q, transcript, ...(HM.on ? { home: true } : {}) });
+      // only the new question: the server keeps its own copy of the talk so far (T.lines is this box's, for the screen)
+      const { ok, d } = await talkApi({ kind: 'ask', question: q, ...(HM.on ? { home: true } : {}) });
       wait.remove();
       if (!ok) { addLine('sys', d.error || 'Ant-Thony did not answer: try again.'); return; }
       addLine('him', d.reply); showBubble(d.reply); say(d.reply, d.voiceToken);
