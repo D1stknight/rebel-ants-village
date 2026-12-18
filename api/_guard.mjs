@@ -109,6 +109,24 @@ export function sanitizeDeep(value, depth = 0) {
   return value;
 }
 
+// (Dec 18) the folder in our store where a Rebel's Forge pictures are uploaded (api/forge-concepts-upload-image.mjs):
+// forge/concepts/<collection>/<token>/. Path parts made the same way as there.
+export function forgePathPart(value, fallback) {
+  return String(value || fallback || 'unknown')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || fallback || 'unknown';
+}
+export function forgeConceptPrefix(collectionKey, tokenId) {
+  return `forge/concepts/${forgePathPart(collectionKey, 'battle-for-colony')}/${forgePathPart(tokenId, 'unknown-token')}/`;
+}
+// true when the URL is one of this Rebel's own Forge pictures in our store
+export function isOwnForgePicture(value, collectionKey, tokenId) {
+  const path = blobPathOf(value);
+  return Boolean(path) && !path.includes('..') && path.startsWith(forgeConceptPrefix(collectionKey, tokenId));
+}
+
 // Blob pathname (no leading slash) of an allowed Blob URL, or null.
 export function blobPathOf(value) {
   if (!isAllowedAssetUrl(value, { blobOnly: true })) return null;

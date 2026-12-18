@@ -1,5 +1,5 @@
 import { requireForgeStep } from './_wallet.mjs';
-import { enforceRateLimit, isCleanId } from './_guard.mjs';
+import { enforceRateLimit, isCleanId, forgePathPart } from './_guard.mjs';
 import { put } from '@vercel/blob';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -12,13 +12,8 @@ export const config = {
   }
 };
 
-function sanitizePathPart(value, fallback) {
-  return String(value || fallback || 'unknown')
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80) || fallback || 'unknown';
-}
+// (Dec 18) one rule with api/_guard.mjs forgeConceptPrefix (the sculpt step checks pictures are in this folder)
+const sanitizePathPart = forgePathPart;
 
 function parseImageDataUrl(imageDataUrl) {
   if (!imageDataUrl || typeof imageDataUrl !== 'string') {
