@@ -8,7 +8,7 @@
 import { enforceRateLimit } from './_guard.mjs';
 import { econSessionOf } from './_econ.mjs';
 import { award, payOwed, ID, lookup, KEYS } from './_econ-ledger.mjs';
-import { chestPace, notePace, checkRun, endRun } from './_econ-pace.mjs';
+import { chestPaceTake, checkRun, endRun } from './_econ-pace.mjs';
 import { redis } from './_econ.mjs';
 import { bump } from './_site-stats.mjs';
 
@@ -48,7 +48,8 @@ export default async function handler(req, res) {
       const [had] = await redis([['SISMEMBER', KEYS.claimed(s.u), `${kind}:${id}`]]);
       if (Number(had?.result) !== 1) {
         if (kind === 'chest') {
-          pace = await chestPace(s.u, id, lookup(kind, id)?.village);
+          // (Dec 18) checked and taken in one step: claims sent together are taken one at a time
+          pace = await chestPaceTake(s.u, id, lookup(kind, id)?.village);
           if (!pace.ok) return res.status(200).json({ ok: false, signedIn: true, kind, id, code: 'too_fast', wait: pace.wait, retry: true });
         } else {
           const run = await checkRun(s.u, id);
@@ -58,8 +59,9 @@ export default async function handler(req, res) {
     }
     const consent = process.env.RAAP_UNIVERSE_DEV_CONNECTION ? await consentBefore(s.u) : null;
     const info = {};
-    const r = await award(s.u, kind, id, info);
-    if (kind === 'chest' && pace?.next && (r.paid || r.held)) await notePace(s.u, pace.next);
+    let r;
+    try { r = await award(s.u, kind, id, info); } catch (e) { if (pace?.restore) await pace.restore(); throw e; }
+    if (kind === 'chest' && pace?.restore && !(r.paid || r.held)) await pace.restore();   // nothing paid: the pace goes back
     if (kind === 'game' && (r.paid || r.held || r.already)) await endRun(s.u, id);
     if (r.paid || r.held) await bump(r.paid ? { ['pts:' + kind]: r.paid, ['awards:' + kind]: 1 } : { ['held:' + kind]: r.held }); // (the dashboard)
     if (info.settled && consent) await shareExperience(s.u, kind, id, r, info, consent);
