@@ -1,4 +1,4 @@
-import { enforceRateLimit, isAllowedAssetUrl, isCleanId, sanitizeDeep } from './_guard.mjs';
+import { enforceRateLimit, isAllowedAssetUrl, isCleanId, sanitizeDeep, requireAdmin } from './_guard.mjs';
 const MAX_METADATA_BYTES = 64 * 1024;
 
 function getRedisConfig() {
@@ -153,6 +153,10 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
+
+  // (Dec 18) only the old admin Forge (forge.html) uses this route: admins only, so nobody else can save,
+  // change or delete another player's Forge pictures
+  if (!requireAdmin(req, res)) return;
 
   if (!(await enforceRateLimit(req, res, 'concept-save', 120, 3600, 'saves'))) return;
 
