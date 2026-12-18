@@ -663,6 +663,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 .econ-btn.econ-discord{background:#5865f2;border-color:#5865f2;color:#fff}
 .econ-btn.econ-discord:hover{background:#4752c4}
 .econ-meta{margin-top:8px;font-size:11px;color:rgba(255,255,255,.6);line-height:1.4}
+.econ-legal a{color:#9ee7e2;text-decoration:underline;text-underline-offset:2px}
 .econ-alt{margin-top:9px;font-size:11px;color:rgba(255,255,255,.55)}
 .econ-link{background:none;border:0;padding:0;color:#5ecfca;font:inherit;text-decoration:underline;cursor:pointer}
 .econ-name{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;margin-top:10px}
@@ -10406,7 +10407,8 @@ function econJournalCard() {
     return `<div class="journal-card full econ-card"><strong>Practice Points</strong><div class="econ-row"><div class="econ-num"><b>${local}</b>`
       + `<small>Practice points stay on this device and don't carry over.</small></div><button type="button" class="econ-btn econ-discord" onclick="econSignIn()">Sign in with Discord</button></div>`
       + form
-      + `<div class="econ-meta">Signed in, every chest, first game clear and riddle pays real Rebel points to your account (the points that forge your Rebel), and your story is saved there for any device.</div></div>`;
+      + `<div class="econ-meta">Signed in, every chest, first game clear and riddle pays real Rebel points to your account (the points that forge your Rebel), and your story is saved there for any device.</div>`
+      + `<div class="econ-meta econ-legal">By signing in you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. 13 and older.</div></div>`;
   }
   const pct = Math.min(100, Math.round(100 * (Econ.today || 0) / (Econ.cap || 2000)));
   const bal = Econ.balance == null ? '—' : Number(Econ.balance).toLocaleString('en-US');

@@ -156,6 +156,14 @@
     {
       "source": "/blob/:path*",
       "destination": "https://vg8yazzy1wnobiup.public.blob.vercel-storage.com/:path*"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
     }
   ]
 }

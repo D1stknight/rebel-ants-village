@@ -242,6 +242,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
   background:linear-gradient(135deg,#c8922a,#8a5e1a);color:#fff;box-shadow:0 4px 16px rgba(200,146,42,0.45), 0 0 0 1px rgba(200,146,42,0.3);}
 #econMenu .em-shop:hover{box-shadow:0 6px 24px rgba(200,146,42,0.65), 0 0 0 1px rgba(200,146,42,0.5);}
 #econMenu .em-shop + p{margin-top:6px;}
+#econMenu p.em-legal{font-size:9.5px;color:#8aa3a5;} #econMenu p.em-legal a,#wallet-modal .wm-legal a{color:#9ee7e2;text-decoration:underline;text-underline-offset:2px;}
+#wallet-modal .wm-legal{font-size:11px;line-height:1.5;color:#9fb6b8;margin:10px 0 0;text-align:center;}
 #econMenu .em-or{margin:14px 0 8px;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:#8a7a5a;text-align:center;}
 #econMenu .em-name{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;}
 #econMenu .em-name input{min-width:0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(200,146,42,0.3);color:#f3e6bf;font-family:'Cinzel',serif;font-size:12px;letter-spacing:1px;outline:none;}
@@ -717,6 +719,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
       </button>
     </div>
     <p id="wallet-modal-status">Wallet not detected? Unlock your extension and refresh, or use WalletConnect.</p>
+    <p class="wm-legal">Connecting signs a message, never a transaction. By connecting you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     <button class="wallet-modal-close" type="button" onclick="closeWalletModal()">Close</button>
   </div>
 </div>
@@ -2378,7 +2381,8 @@ function renderLobbyEcon() {
         + `<input id="lobbyPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN">`
         + `<div class="em-acts"><button type="submit">Sign in</button><button type="button" onclick="lobbyEconNameSubmit('register')">New account</button></div>`
         + `<div id="lobbyNameMsg" class="em-msg"></div></form>`
-        + `<p>A new name gets a PIN of 4 to 6 digits. Signed out, points are practice points on this device only.</p>`;
+        + `<p>A new name gets a PIN of 4 to 6 digits. Signed out, points are practice points on this device only.</p>`
+        + `<p class="em-legal">By signing in you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. 13 and older.</p>`;
     }
   } else {
     const discord = LobbyEcon.kind === 'discord', av = LobbyEcon.avatar || (LobbyEcon.kind === 'name' ? lobbyNameAvatar(LobbyEcon.name) : null);
@@ -2396,7 +2400,8 @@ function renderLobbyEcon() {
         + `<p>Chests, first game clears and place riddles in the village pay Rebel points to this account, on any device you sign in on.</p>`
         + `<a class="em-shop" href="${lobbyEsc(lobbyShopHref())}" target="_blank" rel="opener" onclick="lobbyShopOpened()">Get Rebel Points</a>`
         + `<p>The Rebel Economy shop opens in a new tab, signed in as ${lobbyEsc(LobbyEcon.name || 'Rebel')}${discord ? ' (Discord)' : ''}: the points come to this account.</p>`
-        + `<button type="button" onclick="lobbyEconSignOut()">Sign out</button>`;
+        + `<button type="button" onclick="lobbyEconSignOut()">Sign out</button>`
+        + `<p class="em-legal"><a href="/terms.html" target="_blank" rel="noopener">Terms</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
     }
   }
   window._liveNowPlace?.(); // (the chip's width changed: the LIVE NOW banner keeps clear of it)
