@@ -6,28 +6,9 @@ import { resolveForgeSourceImage } from './_forge-source-image.mjs';
 
 const DEFAULT_SIZE = '1024x1536';
 
-async function fetchImageUrlAsDataUrl(imageUrl) {
-  const response = await fetch(imageUrl, {
-    headers: {
-      Accept: 'image/png,image/jpeg,image/webp,image/gif'
-    }
-  });
-
-  if (!response.ok) {
-    throw new Error('Could not fetch selected concept image. Status: ' + response.status);
-  }
-
-  const contentType = response.headers.get('content-type') || '';
-
-  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(contentType)) {
-    throw new Error('Unsupported selected concept image type: ' + (contentType || 'unknown'));
-  }
-
-  const arrayBuffer = await response.arrayBuffer();
-  const base64 = Buffer.from(arrayBuffer).toString('base64');
-
-  return `data:${contentType};base64,${base64}`;
-}
+// (Dec 18) the same checked fetch as every other Forge picture (public addresses only, redirects checked, 25 MB): this
+// one fetched any address it was given, internal ones too
+const fetchImageUrlAsDataUrl = (imageUrl) => fetchImageAsDataUrl(imageUrl);
 
 function parseInputImage({ selectedConceptImageDataUrl }) {
   if (selectedConceptImageDataUrl && typeof selectedConceptImageDataUrl === 'string') {

@@ -2,6 +2,8 @@
 // Uses the Responses API image_generation tool and pins the image model to GPT Image 2.5.
 // Tries the best model first, then falls back so a model/param rejection never breaks Forge.
 
+import { lookup as dnsLookup } from 'dns/promises';
+import { isIP } from 'net';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -69,28 +71,70 @@ function assertPublicImageUrl(imageUrl) {
       /^[0-9.]+$/.test(h) || h.includes(':') || h.startsWith('[')) {
     throw new Error('Image URL must be a public https address');
   }
+  return u;
+}
+
+// (Dec 18) the name must also lead to public addresses only (a public-looking name can point at a private or cloud-
+// internal one), each redirect is checked the same way before it is followed, and a picture is read up to 25 MB
+const MAX_PICTURE = 25 * 1024 * 1024, MAX_HOPS = 3;
+export function isPrivateIp(ip) {
+  const v = String(ip || '').toLowerCase();
+  if (isIP(v) === 4) {
+    const [a, b] = v.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
+  }
+  if (isIP(v) === 6) {
+    const m = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(v);
+    if (m) return isPrivateIp(m[1]);
+    return v === '::' || v === '::1' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || /^ff/.test(v) || v.startsWith('::ffff:') || v.startsWith('64:ff9b:');
+  }
+  return true;
+}
+async function assertPublicHost(u, lookupImpl = dnsLookup) {
+  let addrs;
+  try { addrs = await lookupImpl(u.hostname, { all: true }); } catch (e) { throw new Error('Image host not found'); }
+  if (!addrs?.length || addrs.some((a) => isPrivateIp(a.address))) throw new Error('Image URL must be a public https address');
+}
+async function readCapped(response) {
+  if (Number(response.headers.get('content-length') || 0) > MAX_PICTURE) throw new Error('Image is too large');
+  const reader = response.body?.getReader?.();
+  if (!reader) { const b = Buffer.from(await response.arrayBuffer()); if (b.length > MAX_PICTURE) throw new Error('Image is too large'); return b; }
+  const parts = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_PICTURE) { try { await reader.cancel(); } catch (e) {} throw new Error('Image is too large'); }
+    parts.push(value);
+  }
+  return Buffer.concat(parts.map((p) => Buffer.from(p)));
+}
+// GET a public picture: every hop checked (https, a public name and public addresses), at most 3 redirects, 20 s, 25 MB
+export async function fetchPublicPicture(imageUrl, { lookupImpl } = {}) {
+  let url = String(imageUrl);
+  for (let hop = 0; hop <= MAX_HOPS; hop++) {
+    const u = assertPublicImageUrl(url);
+    await assertPublicHost(u, lookupImpl);
+    const response = await fetch(u.href, { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { Accept: 'image/png,image/jpeg,image/webp,image/gif' } });
+    if (response.status >= 300 && response.status < 400) {
+      const next = response.headers.get('location');
+      if (!next) throw new Error('Could not fetch image. Status: ' + response.status);
+      url = new URL(next, u.href).href;
+      continue;
+    }
+    if (!response.ok) throw new Error('Could not fetch image. Status: ' + response.status + ' (' + imageUrl + ')');
+    const contentType = (response.headers.get('content-type') || '').split(';')[0].trim();
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(contentType)) throw new Error('Unsupported image type: ' + (contentType || 'unknown'));
+    return `data:${contentType};base64,${(await readCapped(response)).toString('base64')}`;
+  }
+  throw new Error('Image URL redirects too many times');
 }
 
 export async function fetchImageAsDataUrl(imageUrl) {
   const site = await sitePictureAsDataUrl(imageUrl);
   if (site) return site;
-  assertPublicImageUrl(imageUrl);
-  const response = await fetch(imageUrl, {
-    headers: { Accept: 'image/png,image/jpeg,image/webp,image/gif' }
-  });
-
-  if (!response.ok) {
-    throw new Error('Could not fetch image. Status: ' + response.status + ' (' + imageUrl + ')');
-  }
-
-  const contentType = (response.headers.get('content-type') || '').split(';')[0].trim();
-
-  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(contentType)) {
-    throw new Error('Unsupported image type: ' + (contentType || 'unknown'));
-  }
-
-  const arrayBuffer = await response.arrayBuffer();
-  return `data:${contentType};base64,${Buffer.from(arrayBuffer).toString('base64')}`;
+  return fetchPublicPicture(imageUrl);
 }
 
 function buildAttempts() {
