@@ -21048,8 +21048,15 @@ function refreshForgedNPCs() {
 function renderForgedNPCAdmin() {
   const keys = Object.keys(NPC_FORGED).sort();
   const grid = document.getElementById('forgedNPCGrid'), head = document.getElementById('forgedNPCHead');
-  if (grid) grid.innerHTML = keys.map(k => { const e = NPC_FORGED[k]; const img = e.thumbUrl ? `<img src="${viaSite(e.thumbUrl)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:4px">` : '<span class="ap-icon">🐜</span>';
-    return `<div class="ap-card" onclick="spawnNPCFromPanel('${k}')" title="${k}">${img}<span class="ap-name">${String(e.displayName || k).replace(/[<>&"]/g, '')}</span></div>`; }).join('');
+  // (built as elements: the keys, picture links and names come from the NPC library, never as markup)
+  if (grid) grid.replaceChildren(...keys.map(k => {
+    const e = NPC_FORGED[k], card = document.createElement('div');
+    card.className = 'ap-card'; card.title = k; card.addEventListener('click', () => spawnNPCFromPanel(k));
+    if (e.thumbUrl) { const img = document.createElement('img'); img.src = viaSite(e.thumbUrl); img.alt = ''; img.style.cssText = 'width:34px;height:34px;object-fit:cover;border-radius:4px'; card.append(img); }
+    else { const icon = document.createElement('span'); icon.className = 'ap-icon'; icon.textContent = '🐜'; card.append(icon); }
+    const name = document.createElement('span'); name.className = 'ap-name'; name.textContent = String(e.displayName || k); card.append(name);
+    return card;
+  }));
   const sel = document.getElementById('npcModelInput');
   if (sel) {
     [...sel.querySelectorAll('option[data-forged]')].forEach(o => o.remove());
@@ -32532,12 +32539,10 @@ function populateSignButtons(buttons) {
   const container = document.getElementById('signBtnsContainer');
   container.innerHTML = '';
   (buttons||[]).forEach(btn => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:3px;margin-bottom:3px';
-    row.innerHTML = '<input placeholder="Label" style="flex:1;background:#1a1a2e;border:1px solid #333;color:#fff;padding:3px 5px;font-size:10px" value="'+btn.label+'">' +
-      '<input placeholder="https://..." style="flex:2;background:#1a1a2e;border:1px solid #333;color:#aaa;padding:3px 5px;font-size:10px" value="'+(btn.href||'')+'">' +
-      '<button onclick="this.parentNode.remove()" style="background:#c0392b;color:#fff;border:none;padding:2px 6px;cursor:pointer;font-size:10px">x</button>';
-    container.appendChild(row);
+    addSignButton(); // the same row as a new button, then the saved label and link as the fields' values (never markup)
+    const inputs = container.lastElementChild.querySelectorAll('input');
+    inputs[0].value = String(btn?.label ?? '');
+    inputs[1].value = String(btn?.href ?? '');
   });
 }
 

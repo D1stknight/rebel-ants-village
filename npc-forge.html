@@ -283,6 +283,9 @@ async function syncDown() {
   save(); renderList();
 }
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// a value from a record (its id, a key, a clip name) as a JS string inside an onclick="..." attribute: f(${jsq(x)}), quoted
+// and escaped, so a stray quote in it can never end the string or the attribute
+const jsq = (v) => esc(JSON.stringify(String(v == null ? '' : v)));
 const slug = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
 async function api(path, body, method) {
   const r = await fetch(path, body ? { method: method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
@@ -384,9 +387,9 @@ function restoreRefs(id) {
 function redrawStrip(n) {
   const r = n.redraw; if (!r) return '';
   if (!r.refs) return `<div class="info">Redrawing renders: ${{ front: 'the front', back: 'the back', sides: 'both sides' }[r.phase] || r.phase}…</div>`;
-  return `<div class="info" style="margin-top:6px">Redrawn renders${r.at ? ' · ' + when(r.at) : ''}${r.wrong?.length ? ` · <span class="err" style="display:inline">${r.wrong.join(' + ')} side faced the wrong way: redraw again</span>` : ''}</div>
-    <div class="slots">${SLOTS.map((s) => `<div class="slot">${r.refs[s] ? `<img src="${viaSite(r.refs[s])}" alt="">` : '?'}<b>${s}</b></div>`).join('')}</div>
-    <div class="row" style="margin-top:6px"><button class="gold" onclick="useRedraw('${n.id}')">Use them${n.buildId ? ': sculpt again' : ''}</button><button onclick="dropRedraw('${n.id}')">Drop</button></div>`;
+  return `<div class="info" style="margin-top:6px">Redrawn renders${r.at ? ' · ' + when(r.at) : ''}${r.wrong?.length ? ` · <span class="err" style="display:inline">${esc(r.wrong.join(' + '))} side faced the wrong way: redraw again</span>` : ''}</div>
+    <div class="slots">${SLOTS.map((s) => `<div class="slot">${r.refs[s] ? `<img src="${esc(viaSite(r.refs[s]))}" alt="">` : '?'}<b>${s}</b></div>`).join('')}</div>
+    <div class="row" style="margin-top:6px"><button class="gold" onclick="useRedraw(${jsq(n.id)})">Use them${n.buildId ? ': sculpt again' : ''}</button><button onclick="dropRedraw(${jsq(n.id)})">Drop</button></div>`;
 }
 
 /* ---------- the pipeline (same steps as the Rebel Forge, NPC rig job) ---------- */
@@ -485,7 +488,7 @@ async function forgeAll() {
 function stateLine(n) {
   if (n.phase === 'sculpting') return `${PHASES.sculpting} ${n.meshy?.p || 0}%`;
   if (n.phase === 'rigging') return `${PHASES.rigging}: ${esc(n.rig?.step || 'starting')} ${n.rig?.p || 0}%`;
-  return PHASES[n.phase] || n.phase;
+  return PHASES[n.phase] || esc(n.phase);
 }
 function pct(n) { return n.phase === 'done' ? 100 : n.phase === 'rigging' ? 60 + 0.4 * (n.rig?.p || 0) : n.phase === 'storing' ? 58 : n.phase === 'sculpting' ? 8 + 0.5 * (n.meshy?.p || 0) : n.phase === 'building' ? 6 : n.phase === 'uploading' ? 3 : 0; }
 function renderList() {
@@ -500,23 +503,23 @@ function renderList() {
 }
 function card(n) {
   const busy = running.has(n.id); const qa = n.rig?.qa?.verdict;
-  const slots = SLOTS.map((s) => { const r = n.refs[s] || {}; const src = r.url || r.local; const up = r.uploading ? '<i class="up">uploading…</i>' : ''; return `<div class="slot" onclick="pick('${n.id}','${s}')" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropTo(event,'${n.id}','${s}')">${src ? `<img src="${viaSite(src)}" alt="">` : '+'}<b>${s}</b>${up}</div>`; }).join('');
-  return `<div class="card ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('input,select,button,.slot'))select('${n.id}')">
-    <div class="row">${n.rig?.thumb ? `<img class="thumb" src="${viaSite(n.rig.thumb)}" alt="">` : ''}<input class="grow" placeholder="Name (e.g. Samurai Villager)" value="${esc(n.name)}" onchange="setField('${n.id}','name',this.value)" ${busy ? 'disabled' : ''}>
-      ${qa ? `<span class="verdict v-${qa}">${qa}</span>` : ''}</div>
-    <div class="row" style="margin-top:6px"><select onchange="setField('${n.id}','collection',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Collection">${Object.entries(COLLECTIONS).map(([k, c]) => `<option value="${k}" ${k === (n.collection || 'rebel') ? 'selected' : ''}>${c.label}</option>`).join('')}</select><input class="grow" placeholder="library key" value="${esc(n.key)}" onchange="setField('${n.id}','key',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Library key (samurai_villager replaces that villager's placeholder; chumpz_bartender replaces Big Chain)"></div>
+  const slots = SLOTS.map((s) => { const r = n.refs[s] || {}; const src = r.url || r.local; const up = r.uploading ? '<i class="up">uploading…</i>' : ''; return `<div class="slot" onclick="pick(${jsq(n.id)},${jsq(s)})" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropTo(event,${jsq(n.id)},${jsq(s)})">${src ? `<img src="${esc(viaSite(src))}" alt="">` : '+'}<b>${s}</b>${up}</div>`; }).join('');
+  return `<div class="card ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('input,select,button,.slot'))select(${jsq(n.id)})">
+    <div class="row">${n.rig?.thumb ? `<img class="thumb" src="${esc(viaSite(n.rig.thumb))}" alt="">` : ''}<input class="grow" placeholder="Name (e.g. Samurai Villager)" value="${esc(n.name)}" onchange="setField(${jsq(n.id)},'name',this.value)" ${busy ? 'disabled' : ''}>
+      ${qa ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}</div>
+    <div class="row" style="margin-top:6px"><select onchange="setField(${jsq(n.id)},'collection',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Collection">${Object.entries(COLLECTIONS).map(([k, c]) => `<option value="${k}" ${k === (n.collection || 'rebel') ? 'selected' : ''}>${c.label}</option>`).join('')}</select><input class="grow" placeholder="library key" value="${esc(n.key)}" onchange="setField(${jsq(n.id)},'key',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Library key (samurai_villager replaces that villager's placeholder; chumpz_bartender replaces Big Chain)"></div>
     ${n.buildId ? '' : `<div class="slots">${slots}</div>`}
     ${n.buildId || colOf(n).species === 'ant' ? '' : `<div class="info">Renders for ${colOf(n).label}: A-pose, a clear gap between each arm and the body all the way down (background showing under the armpits) and the hands open, away from the hips. Arms or hands touching the body are fused in the sculpt and tear when they move.</div>`}
     ${redrawStrip(n)}
     <div class="state">${stateLine(n)}</div><div class="bar"><i style="width:${pct(n)}%"></i></div>
-    <div class="info" id="info_${n.id}">${statusLines(n).join('<br>')}</div>
+    <div class="info" id="info_${esc(n.id)}">${statusLines(n).join('<br>')}</div>
     ${n.err ? `<div class="err">${esc(n.err)}</div>` : ''}
     <div class="row" style="margin-top:8px">
-      ${n.phase === 'done' ? `<button class="teal" onclick="select('${n.id}')">Test</button><button onclick="reRig('${n.id}')" title="Run the Forge Rigger again on the same sculpt">Re-rig</button>` : `<button class="gold" onclick="forgeOne('${n.id}')" ${busy || !ready(n) ? 'disabled' : ''}>${n.phase === 'failed' ? 'Retry' : ['uploading', 'building', 'sculpting', 'storing', 'rigging'].includes(n.phase) && !busy ? 'Continue' : 'Forge'}</button>`}
-      ${n.buildId && !busy ? `<button onclick="if(confirm('Sculpt this NPC again from the same renders? (a new Rebel Forge sculpt)'))forgeOne('${n.id}',{resculpt:true})">Re-sculpt</button>` : ''}
-      ${colOf(n).species === 'human' && !busy && !n.redraw && SLOTS.every((s) => n.refs[s]?.url) ? `<button onclick="redrawRenders('${n.id}')" title="Redraw the four renders: natural skin, real eyes, clothes that fit, arms clear of the body">Redraw renders</button>` : ''}
-      ${n.prevRefs && !busy ? `<button onclick="restoreRefs('${n.id}')" title="Put back the renders the last redraw replaced">Old renders</button>` : ''}
-      <button class="red" style="margin-left:auto" onclick="removeNPC('${n.id}')" ${busy ? 'disabled' : ''}>Remove</button></div></div>`;
+      ${n.phase === 'done' ? `<button class="teal" onclick="select(${jsq(n.id)})">Test</button><button onclick="reRig(${jsq(n.id)})" title="Run the Forge Rigger again on the same sculpt">Re-rig</button>` : `<button class="gold" onclick="forgeOne(${jsq(n.id)})" ${busy || !ready(n) ? 'disabled' : ''}>${n.phase === 'failed' ? 'Retry' : ['uploading', 'building', 'sculpting', 'storing', 'rigging'].includes(n.phase) && !busy ? 'Continue' : 'Forge'}</button>`}
+      ${n.buildId && !busy ? `<button onclick="if(confirm('Sculpt this NPC again from the same renders? (a new Rebel Forge sculpt)'))forgeOne(${jsq(n.id)},{resculpt:true})">Re-sculpt</button>` : ''}
+      ${colOf(n).species === 'human' && !busy && !n.redraw && SLOTS.every((s) => n.refs[s]?.url) ? `<button onclick="redrawRenders(${jsq(n.id)})" title="Redraw the four renders: natural skin, real eyes, clothes that fit, arms clear of the body">Redraw renders</button>` : ''}
+      ${n.prevRefs && !busy ? `<button onclick="restoreRefs(${jsq(n.id)})" title="Put back the renders the last redraw replaced">Old renders</button>` : ''}
+      <button class="red" style="margin-left:auto" onclick="removeNPC(${jsq(n.id)})" ${busy ? 'disabled' : ''}>Remove</button></div></div>`;
 }
 function select(id, quiet) { selId = id; selKit = null; renderList(); showNPC(id); const n = npc(id); mViewer(n?.name || n?.key, !quiet && !!(n?.rig?.url || isKit(n))); }
 // phones (Nov 4): the list and the viewer are two tabs; picking a forged NPC (or a kit one) opens the viewer
@@ -544,14 +547,14 @@ function kitGroup(list) {
 }
 function kitReqCard(n) {   // a new C&C NPC: the art and notes Claude builds it from
   const art = SLOTS.filter((s) => n.refs[s]?.url), up = SLOTS.some((s) => n.refs[s]?.uploading);
-  const slots = SLOTS.map((s, i) => { const r = n.refs[s] || {}, src = r.url || r.local; return `<div class="slot" onclick="pick('${n.id}','${s}')" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropTo(event,'${n.id}','${s}')">${src ? `<img src="${viaSite(src)}" alt="">` : '+'}<b>${i ? s : 'art'}</b>${r.uploading ? '<i class="up">uploading…</i>' : ''}</div>`; }).join('');
-  return `<div class="card ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('input,textarea,button,.slot'))select('${n.id}')">
-    <div class="row"><input class="grow" placeholder="Name (e.g. Lunar Witch)" value="${esc(n.name)}" onchange="setField('${n.id}','name',this.value)"><span class="kitbadge">kit request</span></div>
+  const slots = SLOTS.map((s, i) => { const r = n.refs[s] || {}, src = r.url || r.local; return `<div class="slot" onclick="pick(${jsq(n.id)},${jsq(s)})" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropTo(event,${jsq(n.id)},${jsq(s)})">${src ? `<img src="${esc(viaSite(src))}" alt="">` : '+'}<b>${i ? s : 'art'}</b>${r.uploading ? '<i class="up">uploading…</i>' : ''}</div>`; }).join('');
+  return `<div class="card ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('input,textarea,button,.slot'))select(${jsq(n.id)})">
+    <div class="row"><input class="grow" placeholder="Name (e.g. Lunar Witch)" value="${esc(n.name)}" onchange="setField(${jsq(n.id)},'name',this.value)"><span class="kitbadge">kit request</span></div>
     <div class="slots">${slots}</div>
-    <textarea placeholder="Notes for Claude: the moon, colours, what they hold, how they move, anything from the tale" onchange="setField('${n.id}','notes',this.value)">${esc(n.notes)}</textarea>
+    <textarea placeholder="Notes for Claude: the moon, colours, what they hold, how they move, anything from the tale" onchange="setField(${jsq(n.id)},'notes',this.value)">${esc(n.notes)}</textarea>
     <div class="state">${art.length ? 'Art ready: Claude builds it in the kit next' : up ? 'Uploading the art…' : 'Add the art (your image; more views help)'}</div>
     <div class="info">Kit type <b>${esc(n.key || 'cc_…')}</b>. Press Copy for Claude and paste it in the chat: Claude builds it in the kit from this card, the way the Mystic Moons were made, and it shows here once built.</div>
-    <div class="row" style="margin-top:8px"><button class="teal" onclick="copyKitRequest('${n.id}')" ${art.length ? '' : 'disabled'}>Copy for Claude</button><button class="red" style="margin-left:auto" onclick="removeNPC('${n.id}')">Remove</button></div></div>`;
+    <div class="row" style="margin-top:8px"><button class="teal" onclick="copyKitRequest(${jsq(n.id)})" ${art.length ? '' : 'disabled'}>Copy for Claude</button><button class="red" style="margin-left:auto" onclick="removeNPC(${jsq(n.id)})">Remove</button></div></div>`;
 }
 function addKitNPC(key) {
   const n = { id: 'n' + Date.now().toString(36), name: (key && CC_PLANNED[key]?.name) || '', key: key || '', keyTouched: !!key, collection: 'cc', factionId: 'cute-creepy', role: 'villager', refs: {}, phase: 'draft' };
@@ -727,7 +730,7 @@ async function showNPC(id) {
 }
 function renderClips() {
   const names = Object.keys(view.groups); const order = [...NPC_CLIPS.filter((c) => names.includes(c)), ...names.filter((c) => !NPC_CLIPS.includes(c))];
-  $('#clips').innerHTML = order.map((c) => `<button data-clip="${c}" onclick="playClip('${c}')">${c.replace(/_/g, ' ')}</button>`).join('');
+  $('#clips').innerHTML = order.map((c) => `<button data-clip="${esc(c)}" onclick="playClip(${jsq(c)})">${esc(c.replace(/_/g, ' '))}</button>`).join('');
 }
 function playClip(name) {
   const g = view.groups[name]; if (!g) return;
@@ -987,7 +990,7 @@ function renderApproved() {   // (with the list: a re-rig there shows here as a 
   const row = (k) => {
     const e = approved[k], rec = st.npcs.find((n) => n.rig?.url === e.modelUrl) || st.npcs.find((n) => n.approvedKey === k);
     const newer = rec && rec.rig?.url && rec.rig.url !== e.modelUrl;   // re-rigged since: approve again to send it
-    return `<div class="card row">${e.thumbUrl ? `<img class="thumb" src="${viaSite(e.thumbUrl)}" alt="">` : ''}<div class="grow"><b>${esc(e.displayName)}</b><br><small>${k} · ${esc(e.role || '')}${e.qa?.verdict ? ` · checks ${e.qa.verdict}` : ''}</small><div class="info" style="margin-top:2px">Approved <b>${when(e.approvedAt)}</b>${newer ? ` · <span class="warn">newer rig${rec.rig.at ? ' ' + when(rec.rig.at) : ''}: approve again</span>` : ''}</div></div><button class="red" onclick="unapprove('${k}')">Remove</button></div>`;
+    return `<div class="card row">${e.thumbUrl ? `<img class="thumb" src="${esc(viaSite(e.thumbUrl))}" alt="">` : ''}<div class="grow"><b>${esc(e.displayName)}</b><br><small>${esc(k)} · ${esc(e.role || '')}${e.qa?.verdict ? ` · checks ${esc(e.qa.verdict)}` : ''}</small><div class="info" style="margin-top:2px">Approved <b>${when(e.approvedAt)}</b>${newer ? ` · <span class="warn">newer rig${rec.rig.at ? ' ' + when(rec.rig.at) : ''}: approve again</span>` : ''}</div></div><button class="red" onclick="unapprove(${jsq(k)})">Remove</button></div>`;
   };
   $('#approvedList').innerHTML = GROUPS.map(([g, label]) => {
     const mine = keys.filter((k) => keyGroup(k) === g), c = COLLECTIONS[g];

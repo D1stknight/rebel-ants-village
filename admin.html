@@ -707,8 +707,12 @@ async function antLoad() {
     const when = (t) => { try { return new Date(t).toLocaleString(); } catch (e) { return t; } };
     const has = d.stored ? `the economy has ${d.stored.chars.toLocaleString()} characters${d.stored.at ? ' (' + when(d.stored.at) + ')' : ''}` : `the economy has none yet${d.storedError && !/404|none/.test(d.storedError) ? ' (' + d.storedError + ')' : ''}`;
     const by = d.sent && d.current ? ` · sent ${d.sent.auto ? 'by itself' : 'by hand'} ${when(d.sent.at)}` : '';
-    const st = d.auto?.state === 'waiting' || d.auto?.state === 'failed' ? ' · <b class="warn">the economy refused the last try: it tries again within 10 minutes</b>' : '';
-    box.innerHTML = `This site's guide: ${d.guide.chars.toLocaleString()} characters · ${has} · ` + (d.current ? '<b class="good">up to date ✓</b>' + by : d.stored ? '<b class="warn">older guide</b>' : '<b class="warn">not sent yet</b>') + st;
+    // (put together as text and elements: the economy's own words, such as its error, are shown as text, never as markup)
+    const bold = (t, cls) => { const b = document.createElement('b'); b.className = cls; b.textContent = t; return b; };
+    const line = [`This site's guide: ${d.guide.chars.toLocaleString()} characters · ${has} · `];
+    if (d.current) line.push(bold('up to date ✓', 'good'), by); else line.push(bold(d.stored ? 'older guide' : 'not sent yet', 'warn'));
+    if (d.auto?.state === 'waiting' || d.auto?.state === 'failed') line.push(' · ', bold('the economy refused the last try: it tries again within 10 minutes', 'warn'));
+    box.replaceChildren(...line);
     const dad = document.getElementById('ant-dad'), c = d.creator;
     dad.textContent = c ? `His dad: ${c.name || 'set'} (${c.kind === 'name' ? 'name account' : 'Discord'}) · set ${when(c.at)} · he calls him Dad and knows he made everything` : 'His dad: not set. Sign in to Universe in this browser as yourself, then press I\'m his dad.';
     document.getElementById('ant-dad-clear').hidden = !c;
