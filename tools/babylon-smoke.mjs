@@ -229,7 +229,15 @@ for (const pg of RUN) {
           lights: s.lights.length, notReady, notReadyNames, player: pr ? pr.getChildMeshes().length : null, frames: s.getFrameId(), fps: Math.round(e?.getFps?.() || 0) };
         // (the engine's draw-call counter keeps adding up unless something resets it: this frame's = after minus now)
         const dc0 = e?._drawCalls?.current;
-        s.onAfterRenderObservable.addOnce(() => done({ ...data, drawCalls: typeof dc0 === 'number' ? e._drawCalls.current - dc0 : null }));
+        // (Dec 18) programs: the shader programs this frame's pieces are drawn with. The same view every run, so it compares
+        // across runs; 'shaders' above counts every program built since the page opened, which depends on what the page
+        // happened to show while it loaded (the same Babylon counted 121 and 137 in the Hub on two runs)
+        const programs = () => {
+          const seen = new Set(), act = s.getActiveMeshes();
+          for (let i = 0; i < act.length; i++) for (const sm of act.data[i].subMeshes || []) { try { const fx = sm.effect; if (fx) seen.add(fx); } catch (er) {} }
+          return seen.size;
+        };
+        s.onAfterRenderObservable.addOnce(() => done({ ...data, drawCalls: typeof dc0 === 'number' ? e._drawCalls.current - dc0 : null, programs: programs() }));
       };
       const o = s.onAfterActiveMeshesEvaluationObservable.addOnce(count);
       setTimeout(() => { s.onAfterActiveMeshesEvaluationObservable.remove(o); count(); }, 20000);
@@ -243,7 +251,7 @@ for (const pg of RUN) {
   for (const k of ['errors', 'bjs', 'console', 'warnings', 'missing', 'babylonSites', 'outsideFailed']) rec[k] = uniq(rec[k]).slice(0, 40);
   rec.ms = Date.now() - t0;
   result.pages[pg.id] = rec;
-  console.log(`${rec.ok ? 'ok  ' : 'FAIL'} ${pg.id.padEnd(12)} ${String(Math.round(rec.ms / 1000)).padStart(4)} s  settle ${Math.round((rec.settleMs || 0) / 1000)} s${rec.unsettled ? '!' : ''}  meshes ${rec.meshes ?? '-'}  active ${rec.active ?? '-'}  draws ${rec.drawCalls ?? '-'}  tex ${rec.texMB ?? '-'} MB  shaders ${rec.shaders ?? '-'}  notReady ${rec.notReady ?? '-'}  player ${rec.player ?? '-'}  errors ${rec.errors.length}  bjs ${rec.bjs.length}${rec.failed ? '  ' + rec.failed : ''}`);
+  console.log(`${rec.ok ? 'ok  ' : 'FAIL'} ${pg.id.padEnd(12)} ${String(Math.round(rec.ms / 1000)).padStart(4)} s  settle ${Math.round((rec.settleMs || 0) / 1000)} s${rec.unsettled ? '!' : ''}  meshes ${rec.meshes ?? '-'}  active ${rec.active ?? '-'}  draws ${rec.drawCalls ?? '-'}  tex ${rec.texMB ?? '-'} MB  programs ${rec.programs ?? '-'} (built ${rec.shaders ?? '-'})  notReady ${rec.notReady ?? '-'}  player ${rec.player ?? '-'}  errors ${rec.errors.length}  bjs ${rec.bjs.length}${rec.failed ? '  ' + rec.failed : ''}`);
   await ctx.close();
 }
 await browser.close();

@@ -84,7 +84,12 @@ if (cmd === 'plan') {
     // Babylon is a slower page on every phone, whatever the test machine's frame rate says
     if (B.drawCalls > A.drawCalls && !near(A.drawCalls, B.drawCalls, 10, .05)) counted('review', `draw calls a frame ${A.drawCalls} -> ${B.drawCalls}`);
     if (B.texMB > A.texMB && !near(A.texMB, B.texMB, 8, .1)) counted('review', `texture memory ${A.texMB} -> ${B.texMB} MB`);
-    if (B.shaders > A.shaders && !near(A.shaders, B.shaders, 5, .1)) counted('review', `shader programs ${A.shaders} -> ${B.shaders}`);
+    // (Dec 18) the programs this frame is drawn with decide it; the programs built since the page opened vary from run to run
+    // with what the page showed while it loaded (the same Babylon: Hub 121 / 137, Shogun 50 / 63), so they are only noted
+    if (A.programs != null && B.programs != null) {
+      if (B.programs > A.programs && !near(A.programs, B.programs, 3, .05)) counted('review', `shader programs in a frame ${A.programs} -> ${B.programs}`);
+      if (B.shaders > A.shaders && !near(A.shaders, B.shaders, 5, .1)) notes.push(`shader programs built while loading ${A.shaders} -> ${B.shaders} (this varies from run to run: not counted)`);
+    } else if (B.shaders > A.shaders && !near(A.shaders, B.shaders, 5, .1)) counted('review', `shader programs ${A.shaders} -> ${B.shaders}`);
     if (A.kind === 'village' && A.player > 0 && B.player > 0 && A.player !== B.player) mark('review', `Rebel meshes ${A.player} -> ${B.player}`);
     if (A.rigCheck?.files && B.rigCheck?.files) {
       for (const fa of A.rigCheck.files) {
@@ -100,7 +105,7 @@ if (cmd === 'plan') {
         }
       }
     }
-    const nums = (X) => ({ ok: X.ok, ms: X.ms, meshes: X.meshes, player: X.player, drawCalls: X.drawCalls ?? null, texMB: X.texMB ?? null, shaders: X.shaders ?? null });
+    const nums = (X) => ({ ok: X.ok, ms: X.ms, meshes: X.meshes, player: X.player, drawCalls: X.drawCalls ?? null, texMB: X.texMB ?? null, shaders: X.shaders ?? null, programs: X.programs ?? null });
     pages[id] = { verdict: v, notes: notes.slice(0, 12), now: nums(A), new: nums(B) };
   }
   const list = Object.values(pages), worst = list.reduce((w, p) => (RANK[p.verdict] > RANK[w] ? p.verdict : w), 'pass');
