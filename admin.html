@@ -156,6 +156,8 @@ a.tile:hover{border-color:#343846;color:var(--fg)}
 .svc .r{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
 .svc .r .nm{font-weight:600;flex:1}
 .svc .r .ms{font:12px var(--mono);color:var(--muted)}
+.cc h3.fh{font:600 13px var(--sans);color:var(--gold2);margin-top:4px}
+.dt.kv td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}.dt.kv td:first-child{width:40%}
 .note{font-size:13px;color:var(--muted);line-height:1.6}
 .note b{color:var(--fg);font-weight:600}
 
@@ -461,6 +463,10 @@ details.how b{color:var(--fg)}
     <section class="page" id="pg-services" aria-labelledby="h-svc">
       <header class="phead"><div><span class="k">What Universe needs to run, checked each time this page reads</span><h1 id="h-svc">Services</h1></div><div class="ctrls"><button class="ibtn" type="button" onclick="dashLoad(true)" aria-label="Check again">↻ Check again</button></div></header>
       <div class="svc" id="s-list"></div>
+      <section class="cc"><div class="ch"><h2>The Forge</h2><span class="sub" id="s-forge-sub"></span></div><div class="dt kv" id="s-forge"></div>
+        <h3 class="fh">Waiting for the Forge</h3><div class="dt" id="s-forge-wait"></div>
+        <h3 class="fh">Turned away today: the Forge was full</h3><div class="dt" id="s-forge-full"></div>
+        <p class="note">Each version of a Rebel takes about 30 Meshy credits: 90 for the three a forge makes, up to 270 if the player asks for all nine. Under 270 credits the Forge rests by itself: new forges are refused before anything is charged, and it opens again within a minute of a top-up at meshy.ai. Holders who come to forge while it rests are listed above, one line a wallet.</p></section>
       <section class="cc"><div class="ch"><h2>This site</h2></div><div class="dt" id="s-site"></div>
         <p class="note">The multiplayer rooms run on Cloudflare (one set for the live site, one for the dev preview); the database is Upstash Redis; Rebel Points, accounts and the Badge Wall are the Rebel Economy. A red line here is also a red alert on the Dashboard.</p></section>
     </section>
@@ -1731,8 +1737,8 @@ function dashRender() {
 const ICON_WARN = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>';
 const ICON_DOWN = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>';
 const ICON_OK = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5 5.5-6"/></svg>';
-const AREA_PAGE = { rooms: 'services', redis: 'services', economy: 'services', fps: 'performance', lag: 'performance', drops: 'performance', errors: 'issues', start: 'issues' };
-const AREA_NAME = { rooms: 'Rooms', redis: 'Database', economy: 'Rebel Economy', fps: 'Frame rate', lag: 'Lag', drops: 'Connections', errors: 'Errors', start: 'Startup' };
+const AREA_PAGE = { rooms: 'services', redis: 'services', economy: 'services', forge: 'services', fps: 'performance', lag: 'performance', drops: 'performance', errors: 'issues', start: 'issues' };
+const AREA_NAME = { rooms: 'Rooms', redis: 'Database', economy: 'Rebel Economy', forge: 'Forge', fps: 'Frame rate', lag: 'Lag', drops: 'Connections', errors: 'Errors', start: 'Startup' };
 function renderAlerts() {
   const box = $('alerts'), out = [];
   const chip = (cls, icon, head, text, href, al) => {
@@ -1760,8 +1766,9 @@ function sideBadges() {
   setBadge('nb-alerts', al.length ? String(al.length) : '', red ? 'bad' : al.length ? 'warn' : '');
   setBadge('nb-perf', n(['fps', 'lag', 'drops']).length ? '!' : '', n(['fps', 'lag', 'drops']).length ? 'warn' : '');
   setBadge('nb-issues', n(['errors', 'start']).length ? '!' : '', n(['errors', 'start']).length ? 'warn' : '');
-  const down = (d.health || []).filter(h => !h.ok).length;
-  setBadge('nb-svc', down ? String(down) + ' down' : '', down ? 'bad' : '');
+  const down = (d.health || []).filter(h => !h.ok).length, f = d.forge?.ok ? d.forge : null;
+  const low = f && f.meshy.ok && f.meshy.balance < f.dayNeed;
+  setBadge('nb-svc', down ? String(down) + ' down' : f?.resting ? 'resting' : low ? 'low' : '', down || f?.resting ? 'bad' : low ? 'warn' : '');
   setBadge('nb-online', d.online?.ok ? String(d.online.total) : '');
 }
 // reports open and an event live: read on their own (the Players page's tools would redraw what the admin is typing)
@@ -1905,8 +1912,38 @@ function renderServices() {
     r.append(mk('span', 'chip ' + (h.ok ? 'ok' : 'bad'), h.ok ? '● working' : '● down'), mk('span', 'nm', h.label), mk('span', 'note', h.ok ? '' : h.note || ''), mk('span', 'ms', h.ms ? h.ms + ' ms' : ''));
     rows.push(r);
   }
+  const f = d.forge;
+  if (f) {   // (Dec 19) Meshy credits: the Forge's sculpts
+    const m = f.ok ? f.meshy : null, r = mk('div', 'r');
+    const [cls, txt] = !m ? ['bad', '● not read'] : !m.ok ? ['bad', '● not read'] : f.resting ? ['bad', '● resting'] : m.balance < f.dayNeed ? ['warn', '● low'] : ['ok', '● working'];
+    r.append(mk('span', 'chip ' + cls, txt), mk('span', 'nm', "Meshy (the Forge's sculpts)"), mk('span', 'note', !m ? f.error : m.ok ? `${fmtN(m.balance)} credits` : m.error), mk('span', 'ms', ''));
+    rows.push(r);
+  }
   $('s-list').replaceChildren(...rows);
+  renderForge(f);
   table($('s-site'), ['', ''], [['Site', d.site === 'prod' ? 'rebeluniverse.io (live)' : 'dev preview'], ['Deploy', d.deploy?.env || '–'], ['Version (commit)', d.deploy?.commit || '–'], ['Branch', d.deploy?.branch || '–'], ['Read at', new Date(d.at).toLocaleString()]], '', [], true);
+}
+
+// The Forge (Dec 19): Meshy credits, what they cover, resting, who waited, who found it full today (api/_forge-rest.mjs)
+const COLN = { battle_for_colony: 'Rebel', chumpz: 'Chumpz', saints: 'Saint', universe: 'Universe character' };
+const when = ms => (ms ? new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '–');
+function renderForge(f) {
+  const box = $('s-forge'), sub = $('s-forge-sub'), wait = $('s-forge-wait'), full = $('s-forge-full');
+  if (!f || !f.ok) { sub.textContent = ''; box.replaceChildren(mk('p', 'note', f ? 'The Forge could not be read: ' + f.error : 'Not read yet.')); wait.replaceChildren(); full.replaceChildren(); return; }
+  const m = f.meshy, cr = m.ok ? m.balance : null;
+  sub.textContent = f.resting ? 'Resting' : 'Open';
+  table(box, ['', ''], [
+    ['Meshy credits', cr == null ? m.error || '–' : `${fmtN(cr)} · read ${ago(m.at)}`],
+    ['Forges they cover', cr == null ? '–' : `about ${fmtN(Math.floor(cr / f.perSet))}, or ${fmtN(Math.floor(cr / f.perForgeMax))} if every player asks for all 9 versions`],
+    [`One day at the limit (${f.siteDaily} ${f.siteDaily === 1 ? 'forge' : 'forges'})`, `${fmtN(f.dayNeed)} credits, up to ${fmtN(f.dayNeedMax)}`],
+    ['The Forge', f.resting ? `Resting since ${when(f.rest?.since)}: credits under ${fmtN(f.restBelow)}` : `Open · rests by itself under ${fmtN(f.restBelow)} credits`],
+    ['Waiting now', f.resting ? `${fmtN(f.rest?.waiting || 0)} ${f.rest?.waiting === 1 ? 'holder' : 'holders'}` : 'Nobody: the Forge is open'],
+    ['Last rest', f.last ? `${when(f.last.since)} to ${when(f.last.until)} · ${fmtN(f.last.waited)} waited` : 'None yet'],
+    ['Turned away today: full', `${fmtN(f.fullToday?.count || 0)} ${f.fullToday?.count === 1 ? 'holder' : 'holders'} · the limit is ${f.siteDaily} paid ${f.siteDaily === 1 ? 'forge' : 'forges'} a day`]
+  ], '', [], true);
+  const who = list => (list || []).map(w => [ago(w.at), `${COLN[w.col] || w.col} #${w.tok}`, { mono: w.wallet }]);
+  table(wait, ['When', 'Came to forge', 'Wallet'], f.resting ? who(f.rest?.list) : [], f.resting ? 'Nobody has come to forge since it started resting.' : 'Nobody is waiting: the Forge is open.');
+  table(full, ['When', 'Came to forge', 'Wallet'], who(f.fullToday?.list), `Nobody turned away today (${f.siteDaily} paid ${f.siteDaily === 1 ? 'forge' : 'forges'} a day).`);
 }
 
 // ---- tables: rows of text, or { wrap } (long text) / { mono } cells
