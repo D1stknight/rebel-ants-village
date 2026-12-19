@@ -37,7 +37,9 @@ const { chromium } = pw;
 
 const VILLAGES = ['hub', ...fs.readdirSync(path.join(ROOT, 'assets/world-layouts')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort()];
 const PAGES = [
-  ...VILLAGES.map((v) => ({ id: v, kind: 'village', url: `/village.html?village=${encodeURIComponent(v)}&rig=${RIG}` })),
+  // &weather=clear: a village's weather comes from the clock (assets/village-climate.js); the test pins a clear sky and a
+  // dry ground so every run draws the same scene
+  ...VILLAGES.map((v) => ({ id: v, kind: 'village', url: `/village.html?village=${encodeURIComponent(v)}&rig=${RIG}&weather=clear` })),
   { id: 'forge', kind: 'forge', url: '/forge-v2.html?col=battle_for_colony&token=262' },
   { id: 'npcforge', kind: 'npcforge', url: '/npc-forge.html', admin: true },
   { id: 'terrainlab', kind: 'terrainlab', url: '/terrain-lab.html' },

@@ -624,6 +624,7 @@ body:has(#skillBar.on) #interactionPrompt,body:has(#danceOff.on) #interactionPro
 #villageGatePanel h2{font-family:'Cinzel Decorative',serif;font-size:18px;color:#e8c56a;letter-spacing:3px;text-align:center;margin-bottom:6px}
 #villageGatePanel .gate-sub{font-size:10px;color:#5ecfca;letter-spacing:3px;text-align:center;text-transform:uppercase;margin-bottom:20px}
 #villageGateList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.village-gate-option .vg-wx{display:block;font-style:normal;font-size:11px;letter-spacing:.5px;opacity:.75;margin-top:2px;font-family:system-ui,sans-serif}
 .village-gate-option{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.72);padding:11px 12px;text-align:left;cursor:pointer;font-family:'Cinzel Decorative',serif;font-size:10px;letter-spacing:1px;transition:all .15s}
 .village-gate-option:hover{background:rgba(232,197,106,.13);border-color:rgba(232,197,106,.48);color:#e8c56a}
 .village-gate-option:disabled{cursor:default;background:rgba(94,207,202,.08);border-color:rgba(94,207,202,.36);color:#5ecfca}
@@ -1667,20 +1668,10 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
   <hr class="ap-divider">
   <div class="ap-section">Weather</div>
   <div class="admin-section-body" data-admin-section-body="weather">
-  <div class="admin-note">Tap a weather to see it now. Rain falls as streaks and splashes and wets the ground; storms bring clouds, bolts and thunder that comes later the further away it strikes; snow lies on the ground; fog lies low; heat shimmers; the cold frosts the ground and shows the Rebel's breath.</div>
+  <div class="admin-note">Each village has its own climate and follows the real season (December to February is winter). Its weather comes from the clock, so everyone in the village sees the same sky at the same moment; each weather lasts hours. Tap a weather to preview it on your screen only; Live weather goes back. Rain falls as streaks and splashes and wets the ground; storms bring clouds, bolts and thunder that comes later the further away it strikes; snow lies on the ground; fog lies low; heat shimmers; the cold frosts the ground and shows the Rebel's breath.</div>
   <div id="weatherModeGrid" style="padding:0 8px 6px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px"></div>
-  <div style="padding:0 8px 6px;display:grid;grid-template-columns:1fr 1fr;gap:5px">
-    <button class="ctrl-btn" id="weatherPauseBtn" onclick="setWeatherCyclePaused(true)">Pause Cycle</button>
-    <button class="ctrl-btn" id="weatherResumeBtn" onclick="setWeatherCyclePaused(false)">Resume Cycle</button>
-  </div>
-  <div style="padding:0 8px 6px">
-    <select id="weatherCycleSpeedSelect" class="admin-select" onchange="setWeatherCycleSpeed(this.value)">
-      <option value="slow">Slow</option>
-      <option value="normal">Normal</option>
-      <option value="fast">Fast</option>
-      <option value="test">Test</option>
-    </select>
-  </div>
+  <div style="padding:0 8px 6px"><button class="ctrl-btn full" id="weatherLiveBtn" onclick="setWeatherLive()">Live weather (the village's own)</button></div>
+  <div id="weatherForecast" class="admin-note" style="padding:0 10px 8px;font-size:10px;line-height:1.5"></div>
   <div class="admin-note">The ground: drag to see it wet or snowy at once (the weather carries on from there).</div>
   <div style="padding:0 8px 6px;display:grid;gap:5px">
     <label style="font-size:9px;color:#8aa;letter-spacing:1px">Wet ground <input id="weatherWetSlider" type="range" min="0" max="1" step="0.05" value="0" oninput="setWeatherGround('wetness', this.value)" style="width:100%"></label>
@@ -1922,9 +1913,10 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
     <div id="selectedRebelForm">Starter 3D Form</div>
     <div id="selectedRebelWorldStatus">
       <div class="world-status-row"><span>Village</span><span class="world-status-value" id="hudVillageName">Hub Village</span></div>
+      <div class="world-status-row"><span>Season</span><span class="world-status-value" id="hudSeasonName">–</span></div>
       <div class="world-status-row"><span>Current</span><span class="world-status-value" id="hudWeatherName">Clear</span></div>
-      <div class="world-status-row"><span>Next</span><span class="world-status-value" id="hudNextWeatherName">Light Rain</span></div>
-      <div class="world-status-row"><span>Changes In</span><span class="world-status-value" id="hudWeatherCountdown">--:--</span></div>
+      <div class="world-status-row"><span>Next</span><span class="world-status-value" id="hudNextWeatherName">–</span></div>
+      <div class="world-status-row"><span>Changes In</span><span class="world-status-value" id="hudWeatherCountdown">–</span></div>
       <div class="world-status-row"><span>Badge</span><span class="world-status-value" id="hudBadgeName">Sprout Explorer</span></div>
       <div id="hudProgressBar"><div id="hudProgressFill"></div></div>
       <div id="hudNextBadgeProgress">Next Badge: Forest Wanderer — 0 / 100 progress</div>
@@ -1972,6 +1964,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/forge-core.js"></script>
 <script src="assets/village-hud.js"></script>
 <script src="assets/village-weather.js"></script>
+<script src="assets/village-climate.js"></script>
 <script src="assets/badge-art.js"></script>
 <script src="assets/photo-share.js"></script>
 <script src="assets/clip-recorder.js"></script>
@@ -12033,6 +12026,16 @@ function isQuestSpotTargetedByActiveQuest(spotId) {
   return action === 'useQuestSpot' && target === spotId;
 }
 
+// when the weather a spot needs next comes to this village (its weather is the same for everyone: village-climate.js)
+function questSpotWeatherWhen(modes) {
+  try {
+    const n = window.VillageClimate?.nextOf(CURRENT_VILLAGE_ID, modes, Date.now(), 96);
+    if (!n) return '';
+    const name = (WEATHER_MODES[n.mode]?.label || n.mode).replace(/ \/.*| Haze/g, '');
+    return ` ${name} comes here in ${formatWeatherCountdown(n.at - Date.now())} (${formatWeatherClock(n.at)}).`;
+  } catch (e) { return ''; }
+}
+
 function questSpotRequirementMiss(cfg) {
   const r = cfg.requires || {};
   if (r.time) {
@@ -12043,7 +12046,7 @@ function questSpotRequirementMiss(cfg) {
   if (r.weather?.length) {
     let mode = 'clear';
     try { mode = WeatherManager?.mode || 'clear'; } catch(e) {}
-    if (!r.weather.includes(mode)) return r.hint || 'The air is too calm here. Come back in other weather.';
+    if (!r.weather.includes(mode)) return (r.hint || 'The air is too calm here. Come back in other weather.') + questSpotWeatherWhen(r.weather);
   }
   if (Number.isFinite(r.minY) && charMesh && charMesh.position.y < r.minY) return r.hint || 'Higher.';
   return null;
@@ -15098,12 +15101,14 @@ function openVillageGateMenu() {
   const list = document.getElementById('villageGateList');
   if (!overlay || !list) return false;
 
+  // each village's weather there now (the same for everyone: assets/village-climate.js), to go where it rains or snows
+  const wx = (id) => { const w = villageWeatherNow(id); return w ? `<em class="vg-wx" title="The weather there now">${w.icon} ${w.name}</em>` : ''; };
   const hubDisabled = CURRENT_VILLAGE_ID === 'hub' ? ' disabled' : '';
-  const hubOption = `<button class="village-gate-option" type="button" data-village-id="hub" onclick="selectVillageGateDestination('hub')"${hubDisabled}><span>0</span>Hub Village${CURRENT_VILLAGE_ID === 'hub' ? ' (Current)' : ''}</button>`;
+  const hubOption = `<button class="village-gate-option" type="button" data-village-id="hub" onclick="selectVillageGateDestination('hub')"${hubDisabled}><span>0</span>Hub Village${CURRENT_VILLAGE_ID === 'hub' ? ' (Current)' : ''}${wx('hub')}</button>`;
   const factionOptions = FACTION_VILLAGES.map((id, index) => {
     const village = VILLAGE_REGISTRY[id];
     const disabled = CURRENT_VILLAGE_ID === id ? ' disabled' : '';
-    return `<button class="village-gate-option" type="button" data-village-id="${id}" onclick="selectVillageGateDestination('${id}')"${disabled}><span>${index + 1}</span>${village.displayName}${CURRENT_VILLAGE_ID === id ? ' (Current)' : ''}</button>`;
+    return `<button class="village-gate-option" type="button" data-village-id="${id}" onclick="selectVillageGateDestination('${id}')"${disabled}><span>${index + 1}</span>${village.displayName}${CURRENT_VILLAGE_ID === id ? ' (Current)' : ''}${wx(id)}</button>`;
   }).join('');
   list.innerHTML = hubOption + factionOptions;
   overlay.classList.add('on');
@@ -15728,12 +15733,8 @@ const WEATHER_ICONS = {
   snow: '🌨️'
 };
 
-const WEATHER_CYCLE_SPEEDS = {
-  slow: 172800000,
-  normal: 240000,
-  fast: 90000,
-  test: 20000
-};
+// a scheduled change fades in over 90 s (rain builds up); a preview, a quest's weather and the film's over 8 s
+const WEATHER_FADE_MS = 90000, WEATHER_QUICK_FADE_MS = 8000;
 
 const WEATHER_AUDIO_TRACKS = {
   'light-rain': [{ id:'rain-light', path:'/assets/audio/weather/rain-light.mp3', volume:.34 }],
@@ -15804,13 +15805,11 @@ const INTERACTION_AUDIO = {
 
 const WeatherManager = {
   mode: 'clear',
-  cycleSpeed: 'normal',
-  cycleMs: WEATHER_CYCLE_SPEEDS.normal,
-  nextCycleAt: performance.now() + WEATHER_CYCLE_SPEEDS.normal,
-  paused: false,
+  live: null,           // the village's own weather (liveWeather(): assets/village-climate.js)
+  preview: null,        // a weather shown on this screen only (admin's Weather buttons, tests, ?weather= on previews)
   transitionFrom: 'clear',
   transitionStartedAt: performance.now(),
-  transitionMs: 8000,
+  transitionMs: WEATHER_QUICK_FADE_MS,
   lightningUntil: 0,
   thunderCueUntil: 0,
   nextLightningAt: performance.now() + 9000,
@@ -15979,10 +15978,25 @@ function getWeatherModeIds() {
   return Object.keys(WEATHER_MODES);
 }
 
-function getNextWeatherMode(mode = WeatherManager.mode) {
-  const modes = getWeatherModeIds();
-  const index = modes.indexOf(mode);
-  return modes[(index + 1 + modes.length) % modes.length] || 'clear';
+// the village's own weather now, from its climate, the season and the clock (assets/village-climate.js): the same for
+// everyone here at the same moment. Kept until its next change (a new one past it, or when the clock jumps back).
+function liveWeather(now = Date.now()) {
+  const C = window.VillageClimate;
+  if (!C) return null;
+  const L = WeatherManager.live;
+  if (L && L.village === CURRENT_VILLAGE_ID && now >= L.since && now < L.until) return L;
+  try { return (WeatherManager.live = C.at(CURRENT_VILLAGE_ID, now)); } catch (e) { return null; }
+}
+// a village's weather now (the gate menu): its icon and short name
+function villageWeatherNow(villageId) {
+  try {
+    const mode = window.VillageClimate?.at(villageId, Date.now())?.mode;
+    return mode ? { mode, icon: WEATHER_ICONS[mode] || '', name: (WEATHER_MODES[mode]?.label || mode).replace(/ \/.*| Haze/g, '') } : null;
+  } catch (e) { return null; }
+}
+
+function getNextWeatherMode() {
+  return liveWeather()?.next || WeatherManager.mode;
 }
 
 function getWeatherDisplayText(mode) {
@@ -15991,12 +16005,19 @@ function getWeatherDisplayText(mode) {
   return `${icon ? icon + ' ' : ''}${cfg.label}`;
 }
 
+// how long until the weather changes: "1 day 3 h", "1 h 20 min", "12 min", "under a minute"
 function formatWeatherCountdown(ms) {
-  if (WeatherManager.paused) return 'Paused';
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = String(total % 60).padStart(2, '0');
-  return `${minutes}:${seconds}`;
+  const m = Math.max(0, Math.round(ms / 60000));
+  if (m < 1) return 'under a minute';
+  if (m >= 1440) { const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return `${d} day${d > 1 ? 's' : ''}${h ? ' ' + h + ' h' : ''}`; }
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
+}
+// a time on the player's own clock ("3:40 PM"; another day: "Tue 3:40 PM")
+function formatWeatherClock(t) {
+  try {
+    const d = new Date(t), time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? time : d.toLocaleDateString([], { weekday: 'short' }) + ' ' + time;
+  } catch (e) { return ''; }
 }
 
 function lerpWeatherNumber(from, to, t) {
@@ -16444,14 +16465,16 @@ function footstepWeatherSurface(base) {
   return base;
 }
 function getFootstepSurfaceType() { return footstepWeatherSurface(footstepBaseSurface()); }
-// rain wets the ground and it dries again; snow lies and melts (WeatherManager.wetness / snowCover, 0..1)
+// rain wets the ground and it dries again; snow lies and melts (WeatherManager.wetness / snowCover, 0..1). The step is
+// assets/village-climate.js groundStep (the same one that works out the ground when a page opens): puddles dry in about
+// 20 minutes, snow lies for hours in winter and melts in minutes in summer.
 function updateGroundWeather(dt) {
   const cfg = getWeatherVisualConfig(), W = WeatherManager, rain = Math.min(1, cfg.rain || 0), snow = Math.min(1, cfg.snow || 0);
-  const wetTo = Math.min(1, rain * 1.6); // light rain leaves the ground half wet, heavy rain soaks it
-  W.wetness = (W.wetness || 0) < wetTo ? Math.min(wetTo, (W.wetness || 0) + dt * rain / 20) : Math.max(wetTo, (W.wetness || 0) - dt / 180);
-  const frost = W.mode === 'cold' ? .28 : 0; // a cold day frosts the ground (the snow cover, thin)
-  W.snowCover = snow > .05 ? Math.min(1, (W.snowCover || 0) + dt * snow / 24) // a white ground within half a minute (was over a minute)
-    : (W.snowCover || 0) < frost ? Math.min(frost, (W.snowCover || 0) + dt / 90) : Math.max(frost, (W.snowCover || 0) - dt / (W.mode === 'cold' ? 900 : 240));
+  const C = window.VillageClimate, now = Date.now();
+  if (!W._winter || now - W._winter.at > 60000) W._winter = { at: now, k: C ? C.winterness(now) : 0 };
+  const g = { wet: W.wetness || 0, snow: W.snowCover || 0 };
+  if (C) C.groundStep(g, W.mode, rain, snow, W._winter.k, dt);
+  W.wetness = g.wet; W.snowCover = g.snow;
   // the ground shows it (assets/village-terrain.js setWeather): darker and glossy when wet, puddles with rain rings, snow
   const T = window._newTerrain; if (!T?.setWeather) return;
   const toSun = sun.direction.scale(-1).normalize();
@@ -17029,19 +17052,20 @@ function applyOpeningGrade() {
 }
 
 function updateWeatherLabel() {
-  const weatherText = getWeatherDisplayText(WeatherManager.mode);
-  const nextMode = getNextWeatherMode();
-  const nextText = getWeatherDisplayText(nextMode);
-  const countdown = formatWeatherCountdown(WeatherManager.nextCycleAt - performance.now());
-  const hudWeather = document.getElementById('hudWeatherName');
-  if (hudWeather) hudWeather.textContent = weatherText;
-  const hudNextWeather = document.getElementById('hudNextWeatherName');
-  if (hudNextWeather) hudNextWeather.textContent = nextText;
-  const hudCountdown = document.getElementById('hudWeatherCountdown');
-  if (hudCountdown) hudCountdown.textContent = countdown;
+  const W = WeatherManager, live = liveWeather(), now = Date.now(), C = window.VillageClimate;
+  const setText = (el, v) => { if (el && el.textContent !== v) el.textContent = v; };
+  const weatherText = getWeatherDisplayText(W.mode);
+  const nextText = live ? getWeatherDisplayText(live.next) : '–';
+  const countdown = live ? formatWeatherCountdown(live.until - now) : '–';
+  setText(document.getElementById('hudWeatherName'), weatherText);
+  setText(document.getElementById('hudNextWeatherName'), nextText);
+  setText(document.getElementById('hudWeatherCountdown'), countdown);
+  setText(document.getElementById('hudSeasonName'), C ? `${C.seasonLabel(now)} · ${C.climateLabel(CURRENT_VILLAGE_ID)}` : '–');
   const label = document.getElementById('weatherDebugBadge');
   if (label) {
-    label.textContent = 'Weather: ' + weatherText + ' → ' + nextText + ' · ' + countdown + (performance.now() < WeatherManager.thunderCueUntil ? ' · Thunder' : '');
+    let held = null; try { held = getQuestWeatherHold(); } catch (e) {}
+    const why = W.preview ? ' · preview on this screen' : held ? ' · held by the quest' : '';
+    setText(label, 'Weather: ' + weatherText + ' → ' + nextText + ' in ' + countdown + why + (performance.now() < W.thunderCueUntil ? ' · Thunder' : ''));
     label.classList.toggle('on', adminMode === true);
   }
   const grid = document.getElementById('weatherModeGrid');
@@ -17053,41 +17077,56 @@ function updateWeatherLabel() {
       grid.appendChild(b);
     });
   }
-  grid?.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.wx === WeatherManager.mode));
+  grid?.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.wx === W.mode));
   for (const [id, key] of [['weatherWetSlider', 'wetness'], ['weatherSnowSlider', 'snowCover']]) {
-    const sl = document.getElementById(id); if (sl && document.activeElement !== sl) sl.value = (WeatherManager[key] || 0).toFixed(2);
+    const sl = document.getElementById(id); if (sl && document.activeElement !== sl) sl.value = (W[key] || 0).toFixed(2);
   }
   const ro = document.getElementById('weatherReadout');
   if (ro && adminMode) {
     const cfg = getWeatherVisualConfig(), w = window.VillageWeather?.wind, pct = v => Math.round((v || 0) * 100) + '%';
-    ro.textContent = `rain ${pct(cfg.rain)} · snow ${pct(cfg.snow)} · wind ${w ? Math.hypot(w.x, w.z).toFixed(1) : '0.0'} m/s · ground wet ${pct(WeatherManager.wetness)} · snow cover ${pct(WeatherManager.snowCover)} · drops ${(window.VillageWeather?.count?.() || 0).toLocaleString()}` + (WeatherManager.lastStrike ? ` · last strike ${Math.round(WeatherManager.lastStrike.dist)} m` : '');
+    setText(ro, `rain ${pct(cfg.rain)} · snow ${pct(cfg.snow)} · wind ${w ? Math.hypot(w.x, w.z).toFixed(1) : '0.0'} m/s · ground wet ${pct(W.wetness)} · snow cover ${pct(W.snowCover)} · drops ${(window.VillageWeather?.count?.() || 0).toLocaleString()}` + (W.lastStrike ? ` · last strike ${Math.round(W.lastStrike.dist)} m` : ''));
   }
-  const speedSelect = document.getElementById('weatherCycleSpeedSelect');
-  if (speedSelect && speedSelect.value !== WeatherManager.cycleSpeed) speedSelect.value = WeatherManager.cycleSpeed;
-  const pauseBtn = document.getElementById('weatherPauseBtn');
-  const resumeBtn = document.getElementById('weatherResumeBtn');
-  if (pauseBtn) pauseBtn.style.opacity = WeatherManager.paused ? '.55' : '1';
-  if (resumeBtn) resumeBtn.style.opacity = WeatherManager.paused ? '1' : '.55';
+  const liveBtn = document.getElementById('weatherLiveBtn');
+  if (liveBtn) liveBtn.classList.toggle('on', !W.preview);
+  // the next 12 hours of this village's weather (admin): what players here will see
+  const fc = document.getElementById('weatherForecast');
+  if (fc && adminMode && C && now - (W._forecastAt || 0) > 5000) {
+    W._forecastAt = now;
+    const list = C.forecast(CURRENT_VILLAGE_ID, now, 12);
+    fc.textContent = `${C.climateLabel(CURRENT_VILLAGE_ID)} climate · ${C.seasonLabel(now)}. Next 12 hours here: ` +
+      list.map((f, i) => `${i ? formatWeatherClock(f.at) : 'now'} ${WEATHER_ICONS[f.mode] || ''} ${(WEATHER_MODES[f.mode]?.label || f.mode).replace(/ \/.*| Haze/g, '')}`).join(' · ');
+  }
   updateAudioControls();
 }
 
-function setWeatherMode(mode, manual = false) {
+// manual = a preview on this screen only (the admin's Weather buttons, tests); it stays until Live weather or a reload.
+// Scheduled changes fade in over WEATHER_FADE_MS, the rest over `ms`.
+function setWeatherMode(mode, manual = false, ms = WEATHER_QUICK_FADE_MS) {
   if (!WEATHER_MODES[mode]) mode = 'clear';
+  if (manual) {
+    WeatherManager.preview = mode;
+    showToast('Weather preview: ' + WEATHER_MODES[mode].label + ' (only on your screen · Live weather goes back)');
+  }
+  if (WeatherManager.mode === mode) { updateWeatherLabel(); return; }
   const previousMode = WeatherManager.mode;
   WeatherManager.mode = mode;
   WeatherManager.transitionFrom = previousMode;
   WeatherManager.transitionStartedAt = performance.now();
-  WeatherManager.nextCycleAt = performance.now() + WeatherManager.cycleMs;
+  WeatherManager.transitionMs = ms;
   if (mode === 'clear') {
     WeatherManager.lightningUntil = 0;
     WeatherManager.thunderCueUntil = 0;
   }
-  if (manual) {
-    localStorage.setItem('rebelAntsWeatherMode', mode);
-    showToast('Weather: ' + WEATHER_MODES[mode].label);
-  }
   updateWeatherLabel();
   updateSky();
+}
+// back to the village's own weather (from a preview)
+function setWeatherLive() {
+  WeatherManager.preview = null;
+  WeatherManager.quickUntil = performance.now() + 1500;
+  const live = liveWeather(), C = window.VillageClimate;
+  showToast(live && C ? `Live weather: ${WEATHER_MODES[live.mode].label} (${C.climateLabel(CURRENT_VILLAGE_ID)}, ${C.seasonLabel(Date.now())})` : 'Live weather');
+  updateWeatherLabel();
 }
 
 // the weather the current main quest step asks for in this village (step.weather), else null
@@ -17099,21 +17138,19 @@ function getQuestWeatherHold() {
   return !step.villageId || step.villageId === CURRENT_VILLAGE_ID ? step.weather : null;
 }
 
+// the old cycle's controls (older test scripts): pausing keeps today's weather on this screen, resuming goes live
 function setWeatherCyclePaused(paused) {
-  WeatherManager.paused = paused === true;
-  if (!WeatherManager.paused) WeatherManager.nextCycleAt = performance.now() + WeatherManager.cycleMs;
-  showToast(WeatherManager.paused ? 'Weather cycle paused' : 'Weather cycle resumed');
-  updateWeatherLabel();
+  if (paused === true) { WeatherManager.preview = WeatherManager.mode; updateWeatherLabel(); }
+  else setWeatherLive();
 }
+function setWeatherCycleSpeed() {}
 
-function setWeatherCycleSpeed(speed) {
-  if (!WEATHER_CYCLE_SPEEDS[speed]) speed = 'normal';
-  WeatherManager.cycleSpeed = speed;
-  WeatherManager.cycleMs = WEATHER_CYCLE_SPEEDS[speed];
-  WeatherManager.nextCycleAt = performance.now() + WeatherManager.cycleMs;
-  localStorage.setItem('rebelAntsWeatherCycleSpeed', speed);
-  showToast('Weather cycle: ' + speed);
-  updateWeatherLabel();
+// ?weather=<mode> on dev previews and local runs pins this page's weather (the smoke test pins clear; tests)
+function weatherPinFromUrl() {
+  try {
+    const w = new URLSearchParams(location.search).get('weather');
+    return w && WEATHER_MODES[w] && /(-git-|^localhost$|^127\.0\.0\.1$)/.test(location.hostname) ? w : null;
+  } catch (e) { return null; }
 }
 
 function updateWeatherManager() {
@@ -17127,13 +17164,12 @@ function updateWeatherManager() {
     return;
   }
   const now = performance.now();
+  // what this screen shows: a quest's weather (or the opening film's clear sky), else a preview, else the village's own
   const questWeather = getQuestWeatherHold();
-  if (questWeather) {
-    if (WeatherManager.mode !== questWeather) setWeatherMode(questWeather, false);
-    WeatherManager.nextCycleAt = now + WeatherManager.cycleMs;
-  }
-  if (!WeatherManager.paused && now >= WeatherManager.nextCycleAt) {
-    setWeatherMode(getNextWeatherMode(), false);
+  const target = questWeather || WeatherManager.preview || liveWeather()?.mode || WeatherManager.mode;
+  if (WeatherManager.mode !== target) {
+    const quick = questWeather || WeatherManager.preview || now < (WeatherManager.quickUntil || 0);
+    setWeatherMode(target, false, quick ? WEATHER_QUICK_FADE_MS : WEATHER_FADE_MS);
   }
 
   const taleSky = WeatherManager.mode !== 'storm' && taleThunderSky(); // the Thunder Moon's heat lightning: further apart than a storm's
@@ -17158,18 +17194,15 @@ function updateWeatherManager() {
 }
 
 function initWeatherManager() {
-  const saved = localStorage.getItem('rebelAntsWeatherMode');
-  const savedSpeed = localStorage.getItem('rebelAntsWeatherCycleSpeed');
+  // the old 4-minute cycle kept a weather and a speed per browser (an admin's choice stayed on that browser for good):
+  // gone (Dec 19). Every page shows the village's own weather.
+  try { localStorage.removeItem('rebelAntsWeatherMode'); localStorage.removeItem('rebelAntsWeatherCycleSpeed'); } catch (e) {}
   const savedMasterVolume = localStorage.getItem('rebelAntsMasterVolume');
   const savedAmbienceVolume = localStorage.getItem('rebelAntsAmbienceVolume');
   const savedMusicVolume = localStorage.getItem('rebelAntsMusicVolume');
   const savedWeatherVolume = localStorage.getItem('rebelAntsWeatherVolume');
   const savedInteractionVolume = localStorage.getItem('rebelAntsInteractionVolume');
   const savedFootstepVolume = localStorage.getItem('rebelAntsFootstepVolume');
-  if (WEATHER_CYCLE_SPEEDS[savedSpeed]) {
-    WeatherManager.cycleSpeed = savedSpeed;
-    WeatherManager.cycleMs = WEATHER_CYCLE_SPEEDS[savedSpeed];
-  }
   WeatherManager.masterAudioEnabled = localStorage.getItem('rebelAntsMasterAudioEnabled') !== '0';
   WeatherManager.audioEnabled = localStorage.getItem('rebelAntsWeatherAudioEnabled') !== '0';
   WeatherManager.interactionAudioEnabled = localStorage.getItem('rebelAntsInteractionAudioEnabled') !== '0';
@@ -17182,7 +17215,16 @@ function initWeatherManager() {
   if (savedInteractionVolume !== null) WeatherManager.interactionVolume = clampAudioVolume(savedInteractionVolume);
   if (savedFootstepVolume !== null) WeatherManager.footstepVolume = clampAudioVolume(savedFootstepVolume);
   updateAudioControls();
-  setWeatherMode(WEATHER_MODES[saved] ? saved : 'clear', false);
+  // the page opens in the village's weather now (no fade), with the ground as the last 12 hours left it
+  const pin = weatherPinFromUrl();
+  if (pin) WeatherManager.preview = pin;
+  const mode = pin || liveWeather()?.mode || 'clear';
+  WeatherManager.mode = WeatherManager.transitionFrom = mode;
+  if (!pin && window.VillageClimate) {
+    try { const g = VillageClimate.ground(CURRENT_VILLAGE_ID, Date.now()); WeatherManager.wetness = g.wet; WeatherManager.snowCover = g.snow; } catch (e) {}
+  }
+  updateWeatherLabel();
+  updateSky();
 }
 
 initWeatherManager();
@@ -40664,12 +40706,14 @@ window.clearAdminPlacement = clearAdminPlacement;
 window.deselectAdminSelection = deselectAdminSelection;
 window.toggleWorklight = toggleWorklight;
 window.setWeatherMode = setWeatherMode;
-window._weather = { strike: (flash = true) => triggerDistantLightning(flash), manager: WeatherManager }; // (tests)
+window._weather = { strike: (flash = true) => triggerDistantLightning(flash), manager: WeatherManager, live: () => liveWeather(), spotMiss: (cfg) => questSpotRequirementMiss(cfg), gate: () => openVillageGateMenu() }; // (tests)
 // admin > Weather: the ground's wetness / snow at once, and a strike on demand
 function setWeatherGround(key, v) { if (key === 'wetness' || key === 'snowCover') WeatherManager[key] = Math.max(0, Math.min(1, +v || 0)); }
 function strikeWeatherLightning() { WeatherManager.lightningUntil = performance.now() + 380; WeatherManager.thunderCueUntil = performance.now() + 2200; triggerDistantLightning(true); }
 window.setWeatherGround = setWeatherGround; window.strikeWeatherLightning = strikeWeatherLightning;
 window.setWeatherCyclePaused = setWeatherCyclePaused;
+window.setWeatherLive = setWeatherLive;
+window._weatherLive = () => liveWeather();
 window.setWeatherCycleSpeed = setWeatherCycleSpeed;
 window.muteAllAudio = muteAllAudio;
 window.turnAllAudioOn = turnAllAudioOn;

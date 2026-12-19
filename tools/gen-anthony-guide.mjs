@@ -156,7 +156,7 @@ Every village has a glowing portal gate: walk into it and pick a village. Return
 ${villagesText}
 
 TIME AND WEATHER
-Day and night follow the player's own clock (Ronin and Cute & Creepy stay night). Weather changes by itself: rain, storms with lightning and thunder, fog, snow that settles on the ground and roofs, heat haze, cold breath. Footsteps sound like the ground underfoot. Some secrets and quest steps need night, dawn, dusk or a storm.
+Day and night follow the player's own clock (Ronin and Cute & Creepy stay night). Each village has its own weather, the same for everyone there at the same moment: it follows the real season (December to February is winter, with snow) and the village's climate (misty Ronin, fog and snow on Yamabushi's mountains, storms on the Wokou coast, sun in Saints of LA, the warm Chumpz cove that never snows), and each weather lasts hours: rain, storms with lightning and thunder, fog, snow that settles on the ground and roofs, heat haze, cold breath. The village gate shows the weather in every village right now; the Rebel panel shows the season and when the weather here changes next. Footsteps sound like the ground underfoot. Some secrets and quest steps need night, dawn, dusk or a storm; a weather secret tells you when its weather next comes to that village.
 
 WHERE THINGS START
 Book One and the Hub Journey: the Hub Guide in the courtyard. Friend villages: the Traveling Guide in the Hub (gifts and welcome signs), then Mamoru at the Cute & Creepy gate (Moon Tales), Big Chain at the Banana Bar (Chumpz Cove), the Greeter on the Saints block (Saints of LA). The Grand Relay starts in the Hub: run all 15 villages gate to gate, the clock counts each village.
