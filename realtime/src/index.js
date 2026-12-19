@@ -226,7 +226,7 @@ export class RoomCopy {
       all: (o, except) => { const s = JSON.stringify(o); for (const w of this.peers.keys()) if (w !== except) try { w.send(s); } catch (e) {} },
       may: (p, what) => p.k === 'guest' ? 'guest' : (this.cfg || normCfg(DEFAULT_CFG)).voice === false ? 'off' : what === 'talk' && p.mute > Date.now() ? 'muted' : null,
       canHear: (p, k) => { const s = this.byId(+k); return !!(s && s !== p && s.s && p.s && s.s[5] === p.s[5] && !(s.mute > Date.now()) && Math.hypot(s.s[0] - p.s[0], s.s[2] - p.s[2]) <= VOICE_R); },
-      keyOf: p => String(p.id), keyOut: k => +k
+      keyOf: p => String(p.id), keyOut: k => +k, whoOf: p => p.sub
     });
   }
   kv(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k = ?', k).toArray()[0]; return r ? r.v : null; }

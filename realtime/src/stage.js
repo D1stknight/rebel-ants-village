@@ -48,7 +48,7 @@ export class StageHall {
         return p.host || this.isSpeaker(p.u) ? null : 'stage';
       },
       canHear: (p, k) => k !== p.u && this.online(k) && (this.isHostU(k) || this.isSpeaker(k)),
-      keyOf: p => p.u, keyOut: k => k
+      keyOf: p => p.u, keyOut: k => k, whoOf: p => p.sub
     });
   }
   schema() {

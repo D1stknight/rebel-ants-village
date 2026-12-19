@@ -4,7 +4,9 @@
 // names (no direction, invisible or control characters, two marks at most, no markup, slurs starred, nobody passes for
 // the team) in the rooms, groups and event halls; reports from signed-in players only; floods of frames that are too big
 // or binary closed like any other flood (4008); a full event hall (HALL_MAX, 3 here) turns others away with a reason
-// (sfull, 4006) but never its hosts, its speakers or a page coming back for the same account.
+// (sfull, 4006) but never its hosts, its speakers or a page coming back for the same account; voice (a stand-in for the
+// Realtime SFU as in voice.test.mjs): publishing again closes the old track first, PUB_MAX new sessions per account in
+// PUB_WIN, then 'busy' without an SFU call, a failed publish leaves nothing marked as published.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -64,6 +66,27 @@ const command = (cmd, args = {}) => {
 };
 const admin = async (cmd, args) => (await fetch(`http://127.0.0.1:${PORT}/v1/admin`, { method: 'POST', body: command(cmd, args) })).json();
 const CLUB = { village: 'hub', room: 'hub_comedy_club', label: "Antthony's Comedy Club" };
+// the stand-in SFU (sdp strings only; a track with mid 'bad' is refused), every call kept
+const sfu = { sessions: new Map(), calls: [], token: 'test-secret' }; let mid = 0;
+const srv = http.createServer(async (req, res) => {
+  const body = await new Promise(r => { let b = ''; req.on('data', d => (b += d)); req.on('end', () => r(b)); });
+  const send = (st, o) => { res.writeHead(st, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  if (req.headers.authorization !== 'Bearer ' + sfu.token) return send(401, { errorCode: 'unauthorized' });
+  const m = /^\/v1\/apps\/[^/]+\/sessions\/(new|([^/]+)\/(tracks\/new|renegotiate|tracks\/close))$/.exec(req.url); if (!m) return send(404, {});
+  let b = null; try { b = body ? JSON.parse(body) : null; } catch (e) {}
+  const op = m[1] === 'new' ? 'new' : m[3] === 'tracks/new' ? 'tracks' : m[3] === 'renegotiate' ? 'reneg' : 'close';
+  sfu.calls.push({ op, id: m[2] || null, body: b });
+  if (op === 'new') { const id = crypto.randomBytes(8).toString('hex'); sfu.sessions.set(id, { local: new Map() }); return send(200, { sessionId: id }); }
+  const ss = sfu.sessions.get(m[2]); if (!ss) return send(404, { errorCode: 'not_found_session_error' });
+  if (op === 'tracks' && b?.sessionDescription?.type === 'offer') {
+    if ((b.tracks || []).some(t => t.mid === 'bad')) return send(200, { sessionDescription: { type: 'answer', sdp: 'answer' }, tracks: b.tracks.map(t => ({ mid: t.mid, errorCode: 'bad_track' })) });
+    for (const t of b.tracks || []) ss.local.set(t.trackName, t.mid);
+    return send(200, { sessionDescription: { type: 'answer', sdp: 'answer' }, tracks: b.tracks.map(t => ({ mid: t.mid, trackName: t.trackName })) });
+  }
+  if (op === 'tracks') { const out = (b?.tracks || []).map(t => sfu.sessions.get(t.sessionId)?.local.has(t.trackName) ? { mid: String(++mid), trackName: t.trackName, sessionId: t.sessionId } : { trackName: t.trackName, sessionId: t.sessionId, errorCode: 'not_found_track_error' }); return send(200, { requiresImmediateRenegotiation: out.some(o => o.mid), sessionDescription: { type: 'offer', sdp: 'offer' }, tracks: out }); }
+  return send(200, { tracks: [] });
+}).listen(SPORT, '127.0.0.1');
+const OFFER = 'v=0\r\n' + 'a=x'.repeat(300);
 
 console.log('names (chat.js cleanName, no server)');
 const U = 'Ab3dEfGhIjKlMnOp';
@@ -85,9 +108,9 @@ ok(cleanName('', U) === 'Rebel' && cleanName('   \u200b\u3164\u2800', U) === 'Re
 ok(['Mi\u200bguel', 'Rebel Ants Team', 'f u c k', 'x'.repeat(60), 'Z\u0301\u0302\u0303\u0304', '<b>B</b>'].every(n => cleanName(cleanName(n, U), U) === cleanName(n, U)), 'cleaning a clean name changes nothing');
 
 const dev = spawn(ROOT + 'node_modules/.bin/wrangler', ['dev', '--env', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `TICKET_KEYS:${JSON.stringify({ dev: [PUB] })}`, '--var', `ADMIN_KEYS:${JSON.stringify({ dev: [ADMIN_PUB] })}`, '--var', 'ALLOW_NO_ORIGIN:1',
-  '--var', 'HALL_MAX:3', '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
+  '--var', 'HALL_MAX:3', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
   { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
-const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} };
+const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} try { srv.close(); } catch (e) {} };
 process.on('exit', () => { if (!process.env.KEEP) { stop(); try { fs.rmSync(STATE, { recursive: true, force: true }); } catch (e) {} } });
 let out = ''; dev.stdout.on('data', d => (out += d)); dev.stderr.on('data', d => (out += d));
 try { await fetch(`http://127.0.0.1:${PORT}/v1/health`); console.log(`port ${PORT} is already in use`); process.exit(1); } catch (e) {}
@@ -172,6 +195,31 @@ try {
   await A1.enter(ev3.ev.id); ok(A1.shi?.t === 'shi' && A1.shi.speakers.some(x => x.u === A1.u), 'a speaker on stage comes back in, full or not');
   for (const P of [Hh, A1, A2, A3]) P.close(); A2b.close();
   await admin('event-delete', { id: ev3.ev.id });
+
+  console.log('voice: one producer session at a time, a few new ones per account');
+  const V = who('Voicey'), V2 = who('Other Voice'), Lis = who('Listener');
+  await V.join('sohei'); await V2.join('sohei'); await Lis.join('sohei');
+  const calls0 = sfu.calls.length;
+  for (let k = 1; k <= 6; k++) { V.room.send({ t: 'vp', sdp: OFFER, mid: String(k) }); const r = await V.room.next(m => m.t === 'vp'); if (r.no) { ok(false, 'publish ' + k, r); break; } }
+  const made = sfu.calls.slice(calls0);
+  const news = made.filter(c => c.op === 'new').length, closes = made.filter(c => c.op === 'close');
+  ok(news === 6, 'six publishes: six producer sessions', news);
+  ok(closes.length === 5 && closes.every(c => c.body.force === true && c.body.tracks.length === 1), 'each publish again closed the old track first (5 closes)', closes.map(c => c.body));
+  const before7 = sfu.calls.length;
+  V.room.send({ t: 'vp', sdp: OFFER, mid: '7' });
+  ok((await V.room.next(m => m.t === 'vp')).no === 'busy' && sfu.calls.length === before7, 'the seventh in 10 minutes: busy, and the SFU is not asked', sfu.calls.length - before7);
+  V.room.close(); await sleep(400); await V.join('sohei');
+  V.room.send({ t: 'vp', sdp: OFFER, mid: '8' });
+  ok((await V.room.next(m => m.t === 'vp')).no === 'busy', 'a new socket for the same account: still busy (counted per account)');
+  V2.room.send({ t: 'vp', sdp: OFFER, mid: '1' });
+  ok(!(await V2.room.next(m => m.t === 'vp')).no, 'another account publishes as usual');
+  ok((await Lis.room.next(m => m.t === 'vo' && m.key === V2.id && m.on)).on, '(the others are told it has a voice)');
+  V2.room.send({ t: 'vp', sdp: OFFER, mid: 'bad' });
+  ok((await V2.room.next(m => m.t === 'vp')).no === 'sfu', 'publishing again, refused by the SFU: sfu');
+  ok((await Lis.room.next(m => m.t === 'vo' && m.key === V2.id && m.on === false).catch(() => null)) != null, 'the others are told its voice is off (its old track was closed first)');
+  const Late = who('Late Listener'); await Late.join('sohei');
+  ok(!Late.hi.peers.find(x => x.id === V2.id)?.vo, 'a newcomer\'s hello does not mark it as published', Late.hi.peers.find(x => x.id === V2.id));
+  for (const P of [V, V2, Lis, Late]) P.close();
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));

@@ -46,7 +46,7 @@ export class PartyGroup {
     this.voice = new Voice(env, {
       sql: this.sql, send: (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) {} }, all: (o, except) => this.all(o, except),
       may: (p, what) => (this.cfg || normCfg(DEFAULT_CFG)).voice === false ? 'off' : what === 'talk' && p.mute > Date.now() ? 'muted' : null,
-      canHear: (p, k) => k !== p.u && this.online(k), keyOf: p => p.u, keyOut: k => k
+      canHear: (p, k) => k !== p.u && this.online(k), keyOf: p => p.u, keyOut: k => k, whoOf: p => p.sub
     });
   }
   voiceOn(cfg) { return !!((cfg || this.cfg || normCfg(DEFAULT_CFG)).voice !== false && this.voice?.on); }
