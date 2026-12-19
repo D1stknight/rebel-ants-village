@@ -175,7 +175,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     const skip = /sky|cloud|mist|fog|rain|snow|bird|player|npc|ghost|questTarget|glint|shadow|halo|beam|ray|saintsTraffic/i; // (moving cars would stay painted where they were)
     const pr = scene.getTransformNodeByName('playerRoot');
     rtt.renderList = null; // a predicate, as the main render picks meshes (instanced copies draw through their source)
-    rtt.renderListPredicate = m => m.isEnabled() && !skip.test(m.name || '') && !inside(m, pr);
+    rtt.renderListPredicate = m => m.isEnabled() && !skip.test(m.name || '') && !inside(m, pr) && !opts.mapSkip?.(m); // (the page leaves out what moves or goes: villagers, items to pick up)
     const noFog = fn => { const f = [scene.fogDensity, scene.fogStart, scene.fogEnd]; scene.fogDensity = 0; scene.fogStart = 1e7; scene.fogEnd = 2e7; try { return fn(); } finally { [scene.fogDensity, scene.fogStart, scene.fogEnd] = f; } };
     const t0 = performance.now();
     const ready = () => new Promise(res => {

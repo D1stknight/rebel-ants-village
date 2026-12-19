@@ -27690,7 +27690,7 @@ function rigFallbackToStarter(err) {
     window._forgeClipSlots = _slot; // mini-games play moves by name
     window._playerImport = r;       // ... and lend weapons to its hands
     if (activeCharacter.collectionKey !== 'sherwood') PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
-    const gp = () => { if (window._playerImport !== r) return; if (window.VillageOpening?.on) setTimeout(gp, 2000); else loadGamesPack(); };
+    const gp = () => { if (window._playerImport !== r) return; if (window.VillageOpening?.settling?.()) setTimeout(gp, 2000); else loadGamesPack(); };
     setTimeout(gp, 15000); // the games pack, once the village has settled (and after the Hub's opening film)
     window._forgeIdleOrig = null; window._forgeFightStance = false;
     r.animationGroups.forEach(g => {
@@ -32295,6 +32295,8 @@ window.VillageOpening?.init({
   jump: () => !!(GameJump || PlaytestNote),
   freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
   holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
+  // heavy work the film waits for on black (the minimap's picture being taken, Ant-Thony's model on its way)
+  busy: () => (buildVillageHudMap.building ? 1 : 0) + (window.VillageAnthony?.loading ? 1 : 0),
   releaseCards: () => setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 500),
   faceCamera: yaw => { if (!charMesh) return; charMesh.rotation.y = yaw; _orbitAngleH = yaw + Math.PI; },
   sound: name => MoonTaleSounds.play(name),
@@ -32348,7 +32350,7 @@ function startVillageAnthony() {
     ground: (x, z) => getNPCGroundHeightAt(x, z),
     free: (x, z) => !villagePointBlocked(x, z, 1),
     clear: (ax, az, bx, bz) => !villageSegmentBlocked(ax, az, bx, bz, .8),
-    canAct: () => walkMode && !adminMode && !ActiveInterior && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen(),
+    canAct: () => walkMode && !adminMode && !ActiveInterior && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen() && !window.VillageOpening?.on, // (out of sight while the Hub's opening film plays: he walked through its shots)
     signedIn: () => !!Econ.on,
     signIn: () => { activeJournalTab = 'overview'; openProgressionJournal(); },
     points: () => { try { refreshEcon(true); } catch (e) {} },
@@ -32359,7 +32361,7 @@ function startVillageAnthony() {
     light: CRASH_LIGHT || 0, // (the lightest after-crash level: no model for him)
     // (on stage at the Comedy Club while a live event there has a show: off his rounds)
     busy: () => (window.VillageStage?.antOnStage?.() ? "On stage \u00b7 Antthony's Comedy Club" : null),
-    hold: () => !!window.VillageOpening?.on, // (his model loads after the Hub's opening film)
+    hold: () => !!window.VillageOpening?.settling?.(), // (his model loads after the Hub's opening film and its first moments after)
     // his house (Nov 2): the kit room the player is in (its holder, the player's place), acting in a room, the reading card, a door
     room: () => {
       if (!ActiveInterior || !walkMode || adminMode || !charMesh) return null;
@@ -32383,7 +32385,7 @@ function startVillageMultiplayer() {
     canSend: () => walkMode && !adminMode,
     // for the dashboard's minute reports: a touch screen, the after-crash light level, in a game or dance-off
     phone: () => !!window.VillageTouch?.on, light: CRASH_LIGHT, inGame: () => !!(MiniGames.on || DanceOff.on),
-    film: () => !!window.VillageOpening?.on, // (no new full models while the Hub's opening film plays)
+    film: () => !!window.VillageOpening?.settling?.(), // (no new full models while the Hub's opening film plays, nor in its first moments after)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
     toast: m => showToast(m, 6000)
@@ -32496,6 +32498,7 @@ function initVillageHud() {
           scene.incrementRenderId();
         }
       },
+      mapSkip: m => mapSkipMesh(m),
       onMapBuilt: (canvas, R) => { if (R === 320 && canvas.toBlob) canvas.toBlob(b => { if (b) minimapCache('readwrite', st => st.put(b, CURRENT_VILLAGE_ID)).catch(() => {}); }, 'image/webp', .82); }
     });
     showSavedMinimap();
@@ -32523,17 +32526,42 @@ function showSavedMinimap() {
     .then(b => { S.blob = b ? b.size : 0; return b && window.createImageBitmap ? createImageBitmap(b).then(use) : null; })
     .catch(e => { S.error = String(e?.message || e); });
 }
-// the minimap's picture: one top-down render once walking starts, and again a little later for models that load late
+// the minimap's picture: one top-down render soon after the village is ready (behind the welcome card or the overview,
+// before any walk), and again a little later only if more of the village has loaded since. The picture is a heavy frame
+// (its own shader versions for what the walk camera has not drawn yet, the whole village drawn, read back): never while
+// the Hub's opening film plays nor as it hands over to the walk (Dec 19, Miguel: "as soon as the video finishes there
+// is major lag for a quick couple of seconds"); the film waits on black while one is being taken (busy, below)
+// what the map's picture leaves out: what moves or goes (villagers and their models, items to pick up, Ant-Thony, other
+// players): baked into a still picture it would be wrong, and each late model meant taking the picture again
+function mapSkipMesh(m) {
+  for (let n = m; n; n = n.parent) {
+    const md = n.metadata, nm = n.name || '';
+    if (nm.startsWith('npc_') || nm.startsWith('opening') || nm.startsWith('redDust') || nm === 'playerRoot' || nm === 'mpPlayersRoot' || md?.antThony || md?.type === 'collectible' || md?.npcId) return true;
+  }
+  return false;
+}
+function mapMeshCount() { let n = 0; for (const m of scene.meshes) if (m.isEnabled() && m.subMeshes?.length && !mapSkipMesh(m)) n++; return n; }
 function buildVillageHudMap() {
   if (!window.VillageHud?.buildMap || buildVillageHudMap.done) return;
   buildVillageHudMap.done = true;
   const mapPx = LITE_GRAPHICS ? (CRASH_LIGHT ? 512 : 768) : 1536; // (a phone shows it as a 124 px circle: 768 is still sharper than that, at a quarter of the memory)
-  // (not while the Hub's opening film plays, nor as it hands over to the walk: the map is hidden then, and its
-  // top-down picture is a heavy frame)
-  const build = () => window.VillageHud.buildMap(320, mapPx);
-  const afterFilm = () => { if (!window.VillageOpening?.on) return build(); const w = () => window.VillageOpening?.on ? setTimeout(w, 1000) : setTimeout(build, 2500); w(); };
-  setTimeout(afterFilm, 600);
-  setTimeout(afterFilm, 30000);
+  // (on black is fine while the hold has time left: nothing shows, and it waits for the picture; not while the film
+  // plays nor in its first moments after)
+  const film = () => { const O = window.VillageOpening; return !!O && (O.prepping ? O.prepLeft() < 3000 : !!O.settling?.()); };
+  const build = () => {
+    if (buildVillageHudMap.building) return;
+    buildVillageHudMap.building = true; buildVillageHudMap.count = mapMeshCount();
+    Promise.resolve(window.VillageHud.buildMap(320, mapPx)).catch(() => {}).finally(() => { buildVillageHudMap.building = false; buildVillageHudMap.at = performance.now(); });
+  };
+  // (after the models still on their way, so the one picture has them all: at most 25 s)
+  const t0 = performance.now();
+  const first = () => film() || ((scene.getWaitingItemsCount?.() || 0) > 0 && performance.now() - t0 < 25000) ? setTimeout(first, 700) : build();
+  first();
+  const again = () => {
+    if (window.VillageOpening?.settling?.() || buildVillageHudMap.building || MiniGames.on || DanceOff.on) return setTimeout(again, 2000);
+    if (mapMeshCount() !== buildVillageHudMap.count) build(); // (nothing new: the first picture stands)
+  };
+  setTimeout(again, 30000);
 }
 
 function markVillageStartupInteractive() {
@@ -32549,6 +32577,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(loadForgeCollectionsConfig, 650);
   schedulePostInteractiveStartupTask(startVillagePetalEffects, 1200);
   schedulePostInteractiveStartupTask(initVillageHud, 300);
+  schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000), 2000);

@@ -873,9 +873,10 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
     const npcs = [GUIDE, SCOUT].filter(id => H.npcPending?.(id)).length + (Number(H.npcsLoading?.()) || 0);
     const score = A.ctx && !A.done ? 1 : 0;   // (music on: the score still decoding)
     let files = 0; try { files = H.scene.getWaitingItemsCount?.() || 0; } catch (e) {}   // (models and pictures still loading)
-    P.pending = { meshes, npcs, score, files };
+    let work = 0; try { work = Number(H.busy?.()) || 0; } catch (e) {}   // (the page's own heavy work: the minimap's picture, a model on its way)
+    P.pending = { meshes, npcs, score, files, work };
     if (meshes < P.best) { P.best = meshes; P.bestAt = now; }
-    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files) { P.why = meshes ? 'stalled' : 'ready'; return true; }
+    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files && !work) { P.why = meshes ? 'stalled' : 'ready'; return true; }
     return false;
   }
 
@@ -959,7 +960,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
 
   function finish(skipped) {
     if (!S.on) return;
-    S.on = false; S.prep = null;
+    S.on = false; S.prep = null; S.endedAt = performance.now();
     const H = S.H, g = npc(GUIDE), s = npc(SCOUT), p = H.player?.();
     if (S.hid) { S.hid = false; H.hidePlayer?.(false); }
     dropBirds(); dropDust(!skipped);
@@ -1002,6 +1003,12 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
   window.VillageOpening = {
     init, walkStarted, update, key, look, shake, skip, lines, guideTarget, camera, gradeWeight, holdClear, duck, again,
     get on() { return S.on; },
+    // on black before its clock starts (the page may still do heavy work then: nothing of it shows)
+    get prepping() { return !!(S.on && S.prep); },
+    prepLeft: () => S.on && S.prep ? Math.max(0, PREP.max - (performance.now() - S.prep.at)) : 0, // (ms the hold on black can still last)
+    // the film, or the first moments after it (heavy loads wait so the hand-over to the walk stays smooth: Dec 19,
+    // Miguel: "as soon as the video finishes there is major lag for a quick couple of seconds")
+    settling: (ms = 12000) => !!(S.on || (S.endedAt && performance.now() - S.endedAt < ms)),
     _test:{ S, A, T, sync, start, finish, frame, wanted, shot, GUIDE, SCOUT, KEY, GUIDE_AT, SCOUT_AT, RUN, MEM_AT, MEM_ID, makeMemory, dropMemory,
       seek:t => { if (S.on) { S.prep = null; frame(t, 1 / 30); } }, cracks:() => S.crk, loadScore, notReady, PREP }
   };
