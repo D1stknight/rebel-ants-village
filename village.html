@@ -13221,6 +13221,12 @@ function econRunStart(def) {
   const send = () => fetch('/api/econ-run', { method:'POST', credentials:'same-origin', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ game:def.id }) }).then(r => r.ok);
   send().catch(() => false).then(ok => { if (!ok) setTimeout(() => send().catch(() => {}), 3000); });
 }
+// Dec 19: a game a signed-in wallet opens (and each Play again) opens a run on the server, so its score can go on the
+// game's top 10 (api/game-board.mjs takes a score only from a run it saw open); quietly, never in the way of the game
+function boardRunStart(def) {
+  if (!def?.id || !GAME_LIST.some(g => g[0] === def.id)) return;
+  GameBoard.session().then(me => { if (me) return GameBoard.start(def.id); }).catch(() => {});
+}
 // the stage: room coordinates in a room (the kit room's holder: x, floor-up y, z as in its spec), else a frame at the spot
 // facing the way the spot faces (local +z ahead)
 function makeMiniGameFrame(src) {
@@ -13234,6 +13240,7 @@ function makeMiniGameFrame(src) {
 }
 function runMiniGameInstance() {
   const def = MiniGames.def, src = MiniGames.src;
+  boardRunStart(def);
   const frame = makeMiniGameFrame(src);
   MiniGames.objs = [frame];
   const ctx = MiniGames.ctx = buildMiniGameCtx(def, src, frame);
@@ -13939,8 +13946,13 @@ const GameBoard = (() => {
   const rebel = () => { const r = window.activeRebel || getSelectedRebel() || {}; return { col: r.collectionKey || 'battle_for_colony', id: r.tokenId ?? null }; };
   const json = async (r) => { const j = await r.json().catch(() => null); return r.ok && j?.ok ? j : null; };
   const get = (game, kind) => fetch(`/api/game-board?game=${encodeURIComponent(game)}&kind=${kind}`, { credentials: 'same-origin' }).then(json).catch(() => null);
-  const post = (game, kind, value) => fetch('/api/game-board', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ game, kind, value, rebel: rebel() }) }).then(json).catch(() => null);
+  // a post takes its game's open run on the server (one post a run), so a start (Play again, Next level) waits for the
+  // post before it: else the start would find the old run still open and the next score would have none
+  let pend = Promise.resolve();
+  const post = (game, kind, value) => (pend = fetch('/api/game-board', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ game, kind, value, rebel: rebel() }) }).then(json).catch(() => null));
+  const start = (game) => Promise.race([pend, new Promise(r => setTimeout(r, 4000))]).then(() => fetch('/api/game-board', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'start', game }) })).then(json).catch(() => null);
   const fmt = (v, kind) => kind === 't' ? (v >= 60 ? `${Math.floor(v / 60)}:${(v % 60).toFixed(1).padStart(4, '0')}` : `${(+v).toFixed(1)} s`) : Math.round(v).toLocaleString('en-US');
   function html(b, kind, signedIn) {
     const rows = (b?.top || []).map(t => `<li class="${t.you ? 'you' : ''}"><span class="gb-r">${t.rank}</span><span class="gb-n">${escapeHTML(t.name)}${t.you ? ' (you)' : ''}</span><span class="gb-t">${escapeHTML(t.tag || '')}</span><span class="gb-v">${fmt(t.value, kind)}</span></li>`).join('');
@@ -13959,7 +13971,7 @@ const GameBoard = (() => {
     if (t !== el._gbTok || !el.isConnected) return;
     el.innerHTML = b ? html(b, kind, !!b.signedIn) : '';
   }
-  return { session, get, post, show, html, fmt };
+  return { session, get, post, start, show, html, fmt };
 })();
 window.GameBoard = GameBoard; // tests
 // the board badges: the best place this player's wallet reached on a game's board (its top 10), kept with the game
