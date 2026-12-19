@@ -5,13 +5,15 @@
 //                                        Economy: takes the price, then uses one of the Rebel's forges (counted on the
 //                                        owner) and opens a 24 h forge window; a retried chargeId never charges twice
 //   POST {action:'reset', tokenId}    -> admin: gives the Rebel all of its forges back
-// Admin forges are free and never use a Rebel's allowance; asPlayer=1 (GET) / asPlayer: true (POST) = an admin forges
+// resting: true while Meshy credits are low (api/_forge-rest.mjs): no quote, a new forge is refused (code forge_resting,
+// nothing charged) and a holder reading or starting is noted as waiting. // Admin forges are free and never use a Rebel's allowance; asPlayer=1 (GET) / asPlayer: true (POST) = an admin forges
 // like a holder, price included. FORGE_PRICE_POINTS=0 = free forges (the old flow).
 import { isAdminRequest } from './_admin-auth.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { walletOf, ownerOf, holderOf, forgeStatus, openForge, resetForges, FORGE_LIMIT, TOKEN_ID } from './_wallet.mjs';
 import { econReady, econSessionOf } from './_econ.mjs';
 import { FORGE_PRICE, newQuote, lastCharge, startPaidForge, settleDue } from './_forge-charge.mjs';
+import { RESTING_TEXT, forgeRest, noteWaiting } from './_forge-rest.mjs';
 import { bump } from './_site-stats.mjs';
 
 export default async function handler(req, res) {
@@ -35,8 +37,12 @@ export default async function handler(req, res) {
       if (FORGE_PRICE > 0) { try { await settleDue({ col, tok: tokenId }); } catch (e) { console.warn('[forge-start] settle', e.message); } }
       const st = await forgeStatus(col, tokenId, owner);
       const s = econSessionOf(req), pay = { price: FORGE_PRICE, econ: { configured: econReady(), signedIn: !!s } };
+      // (Dec 19) the Forge rests while Meshy credits are low: a holder who comes to forge then is noted as waiting
+      const rest = await forgeRest().catch(() => null);
+      pay.resting = !!rest?.resting;
+      if (pay.resting && h.holder && wallet && !admin && !st.open) await noteWaiting({ wallet, col, tok: tokenId });
       if (FORGE_PRICE > 0 && wallet) pay.lastCharge = await lastCharge(col, tokenId, wallet).catch(() => null);
-      if (FORGE_PRICE > 0 && req.query?.quote === '1' && h.holder && s && econReady() && !admin) Object.assign(pay, await newQuote({ wallet, u: s.u, col, tok: tokenId }));
+      if (FORGE_PRICE > 0 && req.query?.quote === '1' && h.holder && s && econReady() && !admin && !pay.resting) Object.assign(pay, await newQuote({ wallet, u: s.u, col, tok: tokenId }));
       return res.status(200).json({ ok: true, wallet, owner, isOwner: h.holder, delegate: h.via === 'delegate', admin, ...st, open: st.open ? { mine: !!wallet && st.open.wallet === wallet, startedAt: st.open.startedAt, n: st.open.n } : null, ...pay });
     }
     if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -58,6 +64,11 @@ export default async function handler(req, res) {
       const p = await startPaidForge({ chargeId: body.chargeId, wallet, owner, u: s.u, col, tok: tokenId });
       if (p.status === 200 && p.body?.ok && !p.body.already && p.body.charged > 0) await bump({ forges: 1, 'forge:pts': p.body.charged }); // (the dashboard)
       return res.status(p.status).json(p.body);
+    }
+    const st0 = await forgeStatus(col, tokenId, owner);                 // (an open forge carries on; a new one waits while the Forge rests)
+    if (!(st0.open && st0.open.wallet === wallet) && (await forgeRest().catch(() => null))?.resting) {
+      await noteWaiting({ wallet, col, tok: tokenId });
+      return res.status(503).json({ ok: false, error: RESTING_TEXT, code: 'forge_resting', resting: true });
     }
     const r = await openForge(col, tokenId, wallet, owner);
     if (!r.ok) {
