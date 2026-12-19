@@ -4109,6 +4109,7 @@ function completeSideQuest(questId) {
   const badge = getQuestConfiguredBadge(quest)?.name || null;
   if (recordProgressionEvent('quest', questId, reward, badge)) unlockQuestJournalEntry(quest);
   queueQuestCelebration({
+    sound:'questComplete',
     kicker:questSeriesOf(questId)?.series.done || 'Side Quest Complete',
     title:quest.title || 'Side Quest',
     body:quest.journalEntry ? escapeHTML(quest.journalEntry) : '',
@@ -5579,6 +5580,27 @@ let ProgressionState = loadProgressionState();
 let activeJournalTab = 'overview';
 const badgeUnlockQueue = [];
 let badgePopupActive = false;
+// Cards and their sounds (Dec 19, Miguel: "when the village is loading i heard the sound that i completed something but i
+// could not see it", "the sound ... is not aligned correctly when the screen pops up, its either too early or too late"):
+// a badge card or a quest / secret / riddle card waits while something covers it (the loading screen, the welcome
+// card, the Hub's opening film, a game or a dance-off, or the other kind of card) and plays its own sound the moment it
+// shows. Progress that has no card of its own makes no sound.
+function cardsCovered() {
+  if (!window._villageStartupInteractive) return true;
+  const ld = document.getElementById('ld');
+  if (ld && ld.style.display !== 'none' && ld.style.opacity !== '0') return true;
+  if (document.getElementById('playerStartupOverlay')?.classList.contains('on')) return true;
+  return !!(window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing || window.VillageOpening?.on);
+}
+let cardQueueTimer = 0;
+function kickCardQueues() { // a card waiting behind a cover: look again in half a second
+  if (cardQueueTimer) return;
+  cardQueueTimer = setTimeout(() => {
+    cardQueueTimer = 0;
+    try { processQuestCelebrationQueue(); processBadgeUnlockQueue(); } catch (e) {}
+    if ((badgeUnlockQueue.length && !badgePopupActive) || (questCelebrationQueue.length && !questCelebrationActive)) kickCardQueues();
+  }, 500);
+}
 let lastUploadedBadgeImagePath = '';
 const progressionAudioQueue = [];
 let progressionAudioQueueActive = false;
@@ -5593,6 +5615,7 @@ function queueQuestCelebration(event) {
 
 function processQuestCelebrationQueue() {
   if (questCelebrationActive || !questCelebrationQueue.length) return;
+  if (cardsCovered() || badgePopupActive) { kickCardQueues(); return; }
   const event = questCelebrationQueue.shift();
   const root = document.getElementById('questCelebration');
   const kicker = document.getElementById('questCelebrationKicker');
@@ -5609,6 +5632,7 @@ function processQuestCelebrationQueue() {
   activeQuestCelebrationRoot = root;
   root.classList.add('on');
   root.setAttribute('aria-hidden', 'false');
+  if (event.sound) playInteractionAudio(event.sound); // the card's own sound, the moment it shows
   clearTimeout(processQuestCelebrationQueue._timer);
   if (event.duration && event.duration > 0) {
     processQuestCelebrationQueue._timer = setTimeout(dismissQuestCelebration, event.duration);
@@ -5624,7 +5648,7 @@ function dismissQuestCelebration() {
   }
   activeQuestCelebrationRoot = null;
   questCelebrationActive = false;
-  setTimeout(processQuestCelebrationQueue, 180);
+  setTimeout(() => { processQuestCelebrationQueue(); processBadgeUnlockQueue(); }, 180);
 }
 
 function burstQuestCelebrationSparks() {
@@ -5675,14 +5699,8 @@ function saveProgressionState() {
 }
 
 function addProgressionXP(amount) {
-  const before = getExplorerBadgeInfo();
-  const beforeMilestone = Math.floor((Number(ProgressionState.xp) || 0) / 50);
   ProgressionState.xp = Math.max(0, (Number(ProgressionState.xp) || 0) + amount);
-  const after = getExplorerBadgeInfo();
-  const afterMilestone = Math.floor((Number(ProgressionState.xp) || 0) / 50);
-  // Progression audio hook: reward larger XP movement without changing progression math.
-  if (amount > 0 && after.level > before.level) playProgressionAudio('levelUp', { queue:true });
-  else if (amount > 0 && afterMilestone > beforeMilestone) playProgressionAudio('progressMilestone', { queue:true });
+  // (no sound of its own: XP comes with a card or a note that has one; Dec 19)
   awardEarnedExplorerBadges(false);
 }
 
@@ -5742,8 +5760,7 @@ function getBadgeMeta(name) {
 
 function processBadgeUnlockQueue() {
   if (badgePopupActive || !badgeUnlockQueue.length) return;
-  if (window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing || window.VillageOpening?.on) return; // shown after the game / dance / the Hub's opening
-  if (document.getElementById('playerStartupOverlay')?.classList.contains('on')) return; // and after the welcome card (it sat on top of it)
+  if (cardsCovered() || questCelebrationActive) { kickCardQueues(); return; } // shown once nothing covers it (cardsCovered)
   const name = badgeUnlockQueue.shift();
   const popup = document.getElementById('badgeUnlockPopup');
   if (!popup) return;
@@ -5765,8 +5782,7 @@ function processBadgeUnlockQueue() {
   popup.classList.add('on');
   popup.setAttribute('aria-hidden', 'false');
   clearTimeout(showBadgeUnlockPopup._timer);
-  // Progression audio hook: badge popups queue their own reward sound.
-  playProgressionAudio('badgeUnlock', { queue:true });
+  playInteractionAudio('badgeUnlock'); // with the card, not queued behind other sounds
 }
 
 function showBadgeUnlockPopup(name) {
@@ -5790,7 +5806,7 @@ function closeBadgeUnlockPopup() {
   popup.setAttribute('aria-hidden', 'true');
   badgePopupActive = false;
   clearTimeout(showBadgeUnlockPopup._timer);
-  setTimeout(processBadgeUnlockQueue, 220);
+  setTimeout(() => { processBadgeUnlockQueue(); processQuestCelebrationQueue(); }, 220);
 }
 
 function awardBadge(name, silent = false) {
@@ -5824,10 +5840,8 @@ function recordProgressionEvent(kind, id, amount = 0, badge = null) {
   }
   addProgressionXP(amount);
   if (badge) awardBadge(badge);
-  // Progression audio hooks: lightweight pickups play immediately; larger rewards queue.
+  // a pickup's sound plays as it is picked up; a quest's or a secret's comes with its card (processQuestCelebrationQueue)
   if (kind === 'collectible') playProgressionAudio('collectiblePickup');
-  if (kind === 'quest') playProgressionAudio('questComplete', { queue:true });
-  if (kind === 'secret') playProgressionAudio('secretFound', { queue:true });
   saveProgressionState();
   checkAutoBadges();
   return true;
@@ -12208,7 +12222,7 @@ function readPlaceRiddle(cfg) {
   const R = cfg.riddle, all = (ProgressionState.riddles ||= {}), r = (all[R.id] ||= { asked:false, part:0, solved:false });
   // signed in, solved follows the account: a riddle solved here as a guest can be solved once more for it
   if (r.solved && Econ.on && R.points && !econClaimed('riddle', R.id)) Object.assign(r, { solved:false, part:0 });
-  if (r.solved) { queueQuestCelebration({ kicker:'Riddle Solved', title:R.title, body:escapeHTML(R.solvedText || 'You found every answer.'), chips:[], duration:6000 }); return true; }
+  if (r.solved) { queueQuestCelebration({ sound:'questComplete', kicker:'Riddle Solved', title:R.title, body:escapeHTML(R.solvedText || 'You found every answer.'), chips:[], duration:6000 }); return true; }
   r.asked = true; r.part = Math.min(r.part || 0, R.parts.length - 1); r.at = Date.now();
   if (R.travels) r.def = { id:R.id, title:R.title, parts:R.parts, points:R.points, solvedText:R.solvedText, reset:R.reset, travels:true };
   saveProgressionState();
@@ -12252,7 +12266,7 @@ function answerPlaceRiddle(cfg) {
   checkAutoBadges();
   try { window.dispatchEvent(new CustomEvent('rebelAntsRiddle', { detail:{ riddleId:R.id, villageId:CURRENT_VILLAGE_ID } })); } catch (e) {}
   MoonTaleSounds.fx?.('gamewin');
-  queueQuestCelebration({ kicker:'Riddle Solved', title:R.title, body:escapeHTML(A.text || R.solvedText || ''), chips:pts ? [{ label:`+${pts} ${Econ.on || !Econ.configured ? 'Rebel' : 'practice'} points`, tone:'gold' }] : [], duration:7000 });
+  queueQuestCelebration({ sound:'questComplete', kicker:'Riddle Solved', title:R.title, body:escapeHTML(A.text || R.solvedText || ''), chips:pts ? [{ label:`+${pts} ${Econ.on || !Econ.configured ? 'Rebel' : 'practice'} points`, tone:'gold' }] : [], duration:7000 });
   return true;
 }
 window._placeRiddles = { read:readPlaceRiddle, answer:answerPlaceRiddle }; // tests
@@ -12264,6 +12278,7 @@ function recordQuestSpotSecret(cfg) {
   // a badge tied to this secret (requirementType 'secret', requirementValue = secretId)
   try { getBadgeDefinitions().filter(b => b.requirementType === 'secret' && b.requirementValue === cfg.secretId).forEach(b => awardBadge(b.name)); } catch(e) {}
   queueQuestCelebration({
+    sound: 'secretFound',
     kicker: 'Secret Found',
     title: cfg.secretName || getSecretDefinition(cfg.secretId)?.name || 'A hidden secret',
     body: cfg.text ? escapeHTML(cfg.text) : '',
@@ -17429,6 +17444,7 @@ function showQuestCompleteCelebration(questId, nextQuestId = null, beforeInfo = 
   if (quest.journalEntry || quest.journalEntryId || quest.journalText) chips.push({ label:'Journal Updated' });
   if (badgeText) chips.push({ label:'Badge Progress', tone:unlockedBadges.length ? 'gold' : '' });
   queueQuestCelebration({
+    sound:'questComplete',
     kicker:'Quest Complete',
     title:quest.title || 'Quest',
     body:[
@@ -17978,7 +17994,7 @@ const HUB_FIND_HINTS = {
   'hub-hidden-dojo': 'Find the dojo hidden in the forest.',
   'hub-enter-dojo': 'Go through a door into any room.',
   'hub-inspect-walls': 'Look at a framed Rebel on a wall inside a room.',
-  'hub-light-changes': 'Be outside at dawn, dusk or night, or walk around for a few minutes while the light changes.',
+  'hub-light-changes': 'Be outside for a little while at dawn, dusk or night, or walk around for a few minutes while the light changes.',
   'hub-sky-watches': 'Be outside while it rains, snows, storms, or the fog rolls in.',
   'hub-wall-echoes': 'Look at three different framed Rebels.',
   'hub-arcade-doorway': 'Use something inside a room: a cabinet, a display, a sign or a book.',
@@ -18012,10 +18028,24 @@ function creditHubFind(id) {
   const reward = Number.isFinite(Number(quest.progressionRewardAmount)) ? Number(quest.progressionRewardAmount) : PROGRESSION_POINTS.quest;
   if (recordProgressionEvent('quest', id, reward, getQuestConfiguredBadge(quest)?.name || null)) applyQuestConfiguredRewards(quest);
   saveQuestState();
-  showToast(`Hub Journey find: ${quest.title || id} (${hubFindsDoneCount()} / ${HUB_FINDS.length})`, 3800);
-  try { playProgressionAudio('progressMilestone'); } catch (e) {}
+  announceHubFind(`Hub Journey find: ${quest.title || id} (${hubFindsDoneCount()} / ${HUB_FINDS.length})`);
   try { renderJournalIfOpen(); } catch (e) {}
   return true;
+}
+// a find's note and its one sound come together, once nothing covers them (the loading screen, the welcome card, the
+// opening film, a game, a badge or quest card): a find made meanwhile waits its turn (Dec 19: its sound used to play
+// behind the cards, with no note to say what it was)
+const HubFindNotes = [];
+function announceHubFind(text) {
+  HubFindNotes.push(text);
+  if (HubFindNotes.length === 1) setTimeout(nextHubFindNote, 0);
+}
+function nextHubFindNote() {
+  if (!HubFindNotes.length) return;
+  if (cardsCovered() || badgePopupActive || questCelebrationActive || badgeUnlockQueue.length || questCelebrationQueue.length) { setTimeout(nextHubFindNote, 600); return; }
+  showToast(HubFindNotes.shift(), 4200);
+  try { playInteractionAudio('progressMilestone'); } catch (e) {}
+  if (HubFindNotes.length) setTimeout(nextHubFindNote, 4400);
 }
 function advanceHubFinds(actionType, context = {}) {
   if (adminMode || !QuestState) return false;
@@ -18057,7 +18087,8 @@ function updateHubFindsWorld() {
   if (!isHubFindDone('hub-light-changes')) {
     HubFindWatch.out += dt;
     const h = villageClockHour();
-    if (h < 7 || h >= 17.5 || HubFindWatch.out >= 180) advanceHubFinds('observeTime', { observedByPlayer:true, hour:h });
+    // dawn, dusk or night: after 20 s outside (not the instant the walk starts or the opening film ends)
+    if (((h < 7 || h >= 17.5) && HubFindWatch.out >= 20) || HubFindWatch.out >= 180) advanceHubFinds('observeTime', { observedByPlayer:true, hour:h });
   }
   if (!isHubFindDone('hub-sky-watches')) {
     const mode = WeatherManager?.mode || 'clear';
