@@ -138,6 +138,8 @@ export class RoomControl {
   async fetch(req) {
     const url = new URL(req.url), now = Date.now();
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+    // (tests only, TEST_HOOKS '1': a slow desk, its /check and /checks answered late for a while: the admin 'test-slow')
+    if (this.slow && this.slow.until > now && (url.pathname === '/check' || url.pathname === '/checks')) await new Promise(r => setTimeout(r, this.slow.ms));
     // a player joining a room (or a room that needs the settings: sub null)
     if (url.pathname === '/check') {
       if (isRoom(body.room)) this.sql.exec('INSERT INTO rooms (name, at) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET at = excluded.at', body.room, now);
@@ -149,6 +151,17 @@ export class RoomControl {
         if (n > Math.max(1, +this.env.GROUPS_A_DAY || GROUPS_A_DAY)) out.tooMany = true;
       }
       return json(out);
+    }
+    // the players a room copy, group or hall let in while this desk did not answer in time (recheck.js): their bans and
+    // mutes at once (only the accounts that have one), the settings
+    if (url.pathname === '/checks') {
+      if (isRoom(body.room)) this.sql.exec('INSERT INTO rooms (name, at) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET at = excluded.at', body.room, now);
+      const mods = {};
+      for (const sub of new Set((Array.isArray(body.subs) ? body.subs : []).filter(x => typeof x === 'string' && SUB.test(x)).slice(0, 300))) {
+        const m = this.sql.exec('SELECT mute, ban FROM mods WHERE sub = ?', sub).toArray()[0];
+        if (m && (m.ban > now || m.mute > now)) mods[sub] = { ban: m.ban > now ? m.ban : 0, mute: m.mute > now ? m.mute : 0 };
+      }
+      return json({ cfg: this.cfg(), say: this.say(now), mods });
     }
     if (url.pathname === '/cfg') return json({ cfg: this.cfg() }); // (the worker: how many copies a village opens)
     if (url.pathname === '/find') return json(await this.find(body));
@@ -362,6 +375,13 @@ export class RoomControl {
         return { ok: true, say, reached: reached(rows), rooms: rows.filter(([, r]) => r).length };
       }
       case 'stats': return { ok: true, ...this.stats(args, now) };
+      // tests only (the worker's env TEST_HOOKS '1'; elsewhere an unknown command): /check and /checks answered ms late
+      // for the next secs seconds (a slow desk)
+      case 'test-slow': {
+        if (this.env.TEST_HOOKS !== '1') break;
+        this.slow = { until: now + clamp(args.secs, 0, 120, 0) * 1000, ms: clamp(args.ms, 0, 30000, 0) };
+        return { ok: true, until: this.slow.until };
+      }
       // the Colony Stage's events (events.js): the list (admins see everything), made or changed, live now, ended, the show,
       // a host added from Online now or taken off, deleted
       case 'events': {

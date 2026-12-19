@@ -14,7 +14,10 @@
 //   hall -> page  {t:'stix', id, title} then close 4005                 a show that needs a ticket this player has not got
 //   hall -> page  {t:'sfull', id, title, max} then close 4006           the hall is full (HALL_MAX sockets; its hosts and
 //                                                                        speakers still get in)
-//                 {t:'sc', m}  {t:'scx', why}  {t:'scd', i}  {t:'scc'}   chat line, refused, deleted, cleared
+//                 {t:'sc', m}  {t:'scx', why}  {t:'scd', i}  {t:'scc'}   chat line, refused, deleted, cleared (why 'retry':
+//                                                                       this player came in while the control desk did not
+//                                                                       answer, and it still does not; also hands, stage,
+//                                                                       show and reports; voice: vp / vs no 'retry')
 //                 {t:'shands', hands} (hosts)  {t:'shand', on} (mine)  {t:'sspk', speakers}  {t:'sn', n} (how many here)
 //                 {t:'sshow', show, now}  {t:'sev', ev, show, now}  {t:'scfg', chat, slow, voice}  {t:'scm', until}  vo / vp / vs
 //                 {t:'send'} the event is over (then the socket closes, 4004)
@@ -24,10 +27,14 @@ import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.j
 import { DEFAULT_CFG, normCfg, withTimeout } from './control.js';
 import { Voice } from './voice.js';
 import { EVENT_ID, isLive, pubEvent, showOf } from './events.js';
+import { Unchecked, CHECK_MS, retryVoice } from './recheck.js';
 
 const PROTOCOL = 'rebel-universe.v1', HISTORY = 60, KEEP = 400, STAGE_SLOW = 5, MAX_SPEAKERS = 6, MAX_HANDS = 60, EARLY = 60 * 60000, LEAD = 3000;
 export const HALL_MAX = 600; // (sockets in one event's hall at most: env HALL_MAX)
 const VOICE_T = new Set(['vp', 'vs', 'va', 'vx']), BIG = /^\{"t":"v[pa]"/, UID = /^[A-Za-z0-9_-]{16}$/;
+// what waits for the control desk's answer when a player came in while it did not answer (recheck.js): the event chat,
+// hands, bringing up / sending down, the show, reports, voice
+const CHECKED = new Set(['sc', 'hand', 'up', 'down', 'show', 'rp', 'vp', 'vs']);
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
 export class StageHall {
@@ -37,6 +44,10 @@ export class StageHall {
     this.socks = new Map(); // ws -> live state (u, sub, n, k, host, mute, rate limits)
     for (const ws of ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.u) this.socks.set(ws, this.live(a)); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+    // players let in while the desk did not answer (unk): asked again on their next such action and in the background
+    this.unk = new Unchecked({ control: () => this.control(), room: () => this.room(), socks: () => [...this.socks], has: ws => this.socks.has(ws),
+      apply: (ws, p, c) => this.applyCheck(ws, p, c), settings: d => { if (d.cfg) this.cfg = normCfg(d.cfg); } }, env);
+    if ([...this.socks.values()].some(p => p.unk)) this.unk.soon();
     this.voice = new Voice(env, {
       sql: this.sql, send: (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) {} }, all: (o, except) => this.all(o, except),
       may: (p, what) => {
@@ -66,7 +77,7 @@ export class StageHall {
   show() { return showOf(this.ev()); }
   room() { const id = this.kv('id'); return id ? `${this.site}:event:${id}` : null; }
   live(a) { return { mute: 0, host: false, ...a, win: 0, cnt: 0, said: 0, lastX: '', hand: 0, rep: 0, reps: 0 }; }
-  slim(p) { return { u: p.u, sub: p.sub, n: p.n, k: p.k, host: !!p.host, mute: p.mute || 0 }; }
+  slim(p) { return { u: p.u, sub: p.sub, n: p.n, k: p.k, host: !!p.host, mute: p.mute || 0, ...(p.unk ? { unk: 1 } : {}) }; }
   online(u) { for (const p of this.socks.values()) if (p.u === u) return true; return false; }
   isHostSub(sub) { return (this.ev()?.hosts || []).some(h => h.sub === sub); }
   isHostU(u) { return (this.ev()?.hosts || []).some(h => h.u === u); }
@@ -77,7 +88,7 @@ export class StageHall {
   hosts(o) { const s = JSON.stringify(o); for (const [w, p] of this.socks) if (p.host) try { w.send(s); } catch (e) {} }
   control() { return this.env.CONTROL.get(this.env.CONTROL.idFromName(this.site + ':control')); }
   toControl(path, body) { const p = this.control().fetch('https://control' + path, { method: 'POST', body: JSON.stringify(body) }).catch(() => {}); try { this.ctx.waitUntil(p); } catch (e) {} }
-  async ask(path, body) { const r = await withTimeout(this.control().fetch('https://control' + path, { method: 'POST', body: JSON.stringify(body) }), 2500); return r.json(); }
+  async ask(path, body) { const r = await withTimeout(this.control().fetch('https://control' + path, { method: 'POST', body: JSON.stringify(body) }), CHECK_MS); return r.json(); }
   history() { return this.sql.exec('SELECT i, at, u, n, k, h, x FROM chat WHERE del = 0 ORDER BY i DESC LIMIT ?', HISTORY).toArray().reverse().map(r => ({ ...r, n: cleanName(r.n, r.u) })); } // (names kept before they were cleaned: cleaned now)
   count(force) { // (at most one a 3 s; one held back is sent when the 3 s are up, so the last number always arrives)
     const now = Date.now();
@@ -116,7 +127,7 @@ export class StageHall {
     if (ev.tix && !host && !(Array.isArray(ident.tix) && ident.tix.includes(ev.id))) return this.turnAway({ t: 'stix', id: ev.id, title: ev.title }, 4005, 'ticket');
     // a full hall: told why, like a missing ticket (a socket that says so and closes, 4006); asked again after the desk
     if (this.full(ident, host)) return this.turnAway({ t: 'sfull', id: ev.id, title: ev.title, max: this.hallMax() }, 4006, 'full');
-    let chk = { ban: 0, mute: 0 };
+    let chk = { ban: 0, mute: 0, unchecked: true }; // (the desk not answering in time: let in, unchecked: recheck.js)
     try { const d = await this.ask('/check', { room: this.room(), sub: ident.sub }); if (d.cfg) this.cfg = normCfg(d.cfg); chk = { ban: +d.ban || 0, mute: +d.mute || 0 }; } catch (e) {}
     if (chk.ban > now) return json({ ok: false, error: 'banned' }, 403);
     if (this.full(ident, host)) return this.turnAway({ t: 'sfull', id: ev.id, title: ev.title, max: this.hallMax() }, 4006, 'full'); // (others came in meanwhile)
@@ -124,14 +135,28 @@ export class StageHall {
     for (const [w, p] of [...this.socks]) if (p.u === ident.u) { try { w.serializeAttachment({ gone: true }); w.send('{"t":"sdup"}'); w.close(4001, 'opened elsewhere'); } catch (e) {} this.socks.delete(w); }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    const p = this.live({ u: ident.u, sub: ident.sub, n: ident.n, k: ident.k, host, mute: chk.mute > now ? chk.mute : 0 });
+    const p = this.live({ u: ident.u, sub: ident.sub, n: ident.n, k: ident.k, host, mute: chk.mute > now ? chk.mute : 0, ...(chk.unchecked ? { unk: 1 } : {}) });
     server.serializeAttachment(this.slim(p)); this.socks.set(server, p);
     const cfg = this.cfg || normCfg(DEFAULT_CFG);
     server.send(JSON.stringify({ t: 'shi', ev: pubEvent(ev, now), you: p.u, host, speakers: this.speakers(), hands: host ? this.hands() : undefined, hand: !!this.sql.exec('SELECT 1 FROM hands WHERE u = ?', p.u).toArray()[0],
       show: this.show(), now, n: this.socks.size, hist: this.history(), mute: p.mute, cfg: { chat: cfg.chat, slow: Math.max(STAGE_SLOW, cfg.slow), voice: cfg.voice !== false && this.voice.on } }));
     this.count();
+    if (p.unk) this.unk.soon(); // (the desk did not answer: asked again in the background soon)
     return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
   }
+  // the desk's answer for a player who came in unchecked: banned = sent away (4003, as an admin's ban), muted = told
+  applyCheck(ws, p, chk) {
+    if (!p.unk || !this.socks.has(ws)) return;
+    const now = Date.now(); p.unk = 0;
+    if (chk.ban > now) {
+      try { ws.send(JSON.stringify({ t: 'kick', why: 'banned', until: chk.ban })); } catch (e) {}
+      return this.gone(ws, 4003, 'banned');
+    }
+    if (chk.mute > now && chk.mute !== p.mute) { p.mute = chk.mute; this.voice.mute(p.u); try { ws.send(JSON.stringify({ t: 'scm', until: p.mute })); } catch (e) {} }
+    try { ws.serializeAttachment(this.slim(p)); } catch (e) {}
+  }
+  // what an unchecked player's action is told while the desk still does not answer: try again
+  notYet(ws, m) { try { ws.send(JSON.stringify(m.t === 'vp' || m.t === 'vs' ? retryVoice(m) : { t: 'scx', why: 'retry' })); } catch (e) {} }
   hallMax() { return Math.max(1, Math.round(+this.env.HALL_MAX || HALL_MAX)); }
   // no room for this player: HALL_MAX sockets here already (not counting the same account's own, which a new one
   // replaces); the event's hosts and the speakers on stage always get in
@@ -156,6 +181,7 @@ export class StageHall {
     if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
+    if (p.unk && CHECKED.has(m.t) && !(await this.unk.now(ws, p))) { if (this.socks.has(ws)) this.notYet(ws, m); return; }
     if (VOICE_T.has(m.t)) return this.voice.message(ws, p, m);
     if (m.t === 'sc') return this.chat(ws, p, m, now);
     if (m.t === 'hand') return this.hand(ws, p, !!m.on, now);

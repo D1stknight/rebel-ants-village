@@ -15,7 +15,8 @@
 //                   {t:'gj', m:member}   joined      {t:'gx', u, why:'left'|'kick'|'away'}   off the group
 //                   {t:'gon', u, on}   connected or not      {t:'gp', u, v, c, i, p}   where a member is
 //                   {t:'glead', u}   the new leader      {t:'gc', m:msg}   a message      {t:'gcx', why, ...}   not sent
-//                   {t:'gi', ok, u, why}   an invite noted (or why not: slow, who, member, full)      {t:'rpok'}   a report taken
+//                   (why 'retry': this member came in while the control desk did not answer, and it still does not)
+//                   {t:'gi', ok, u, why}   an invite noted (or why not: slow, who, member, full, retry)      {t:'rpok'}   a report taken
 //                   {t:'gcd', i} / {t:'gcc'}   a message deleted / the chat cleared (admin)      {t:'gcm', until}   you are muted
 //                   {t:'gcfg', chat, slow}   the chat settings      {t:'kick', why, until}   then the socket closes (4003)
 //                   {t:'gdup'}   the same account opened the group again elsewhere (this one closes: 4001)
@@ -27,7 +28,11 @@ import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.j
 import { DEFAULT_CFG, normCfg, withTimeout } from './control.js';
 import { VILLAGES } from './villages.js';
 import { Voice } from './voice.js';
+import { Unchecked, CHECK_MS, retryVoice } from './recheck.js';
 const VOICE_T = new Set(['vp', 'vs', 'va', 'vx']), BIG = /^\{"t":"v[pa]"/;
+// what waits for the control desk's answer when a member came in while it did not answer (recheck.js): the chat, invites,
+// taking a member off, reports, voice (where they are, leaving: never)
+const CHECKED = new Set(['gc', 'gi', 'gk', 'rp', 'vp', 'vs']);
 
 export const GROUP_MAX = 8, INVITE_MS = 10 * 60 * 1000, AWAY_MS = 30 * 60 * 1000;
 const PROTOCOL = 'rebel-universe.v1', HISTORY = 50, KEEP = 200;
@@ -42,6 +47,10 @@ export class PartyGroup {
     this.socks = new Map(); // ws -> live member state (u, sub, n, k, mute, rate limits)
     for (const ws of ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.u) this.socks.set(ws, this.live(a)); }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+    // members let in while the desk did not answer (unk): asked again on their next such action and in the background
+    this.unk = new Unchecked({ control: () => this.control(), room: () => this.room(), socks: () => [...this.socks], has: ws => this.socks.has(ws),
+      apply: (ws, p, c) => this.applyCheck(ws, p, c), settings: d => { if (d.cfg) this.cfg = normCfg(d.cfg); } }, env);
+    if ([...this.socks.values()].some(p => p.unk)) this.unk.soon();
     // voice (voice.js): the group's voices, any village; keys = member codes
     this.voice = new Voice(env, {
       sql: this.sql, send: (ws, o) => { try { ws.send(JSON.stringify(o)); } catch (e) {} }, all: (o, except) => this.all(o, except),
@@ -63,7 +72,7 @@ export class PartyGroup {
   kvSet(k, v) { this.sql.exec('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', k, String(v)); }
   room() { const id = this.kv('id'); return id ? `${this.site}:group:${id}` : null; } // (the control desk's name for it)
   live(a) { return { mute: 0, ...a, win: 0, cnt: 0, said: 0, lastX: '', gp: 0, inv: 0, rep: 0, reps: 0 }; }
-  slim(p) { return { u: p.u, sub: p.sub, n: p.n, k: p.k, mute: p.mute || 0 }; }
+  slim(p) { return { u: p.u, sub: p.sub, n: p.n, k: p.k, mute: p.mute || 0, ...(p.unk ? { unk: 1 } : {}) }; }
   members() { return this.sql.exec('SELECT * FROM members ORDER BY joined').toArray(); }
   online(u) { for (const p of this.socks.values()) if (p.u === u) return true; return false; }
   pub(r) {
@@ -73,13 +82,32 @@ export class PartyGroup {
   all(o, except) { const s = JSON.stringify(o); for (const w of this.socks.keys()) if (w !== except) try { w.send(s); } catch (e) {} }
   control() { return this.env.CONTROL.get(this.env.CONTROL.idFromName(this.site + ':control')); }
   toControl(path, body) { const p = this.control().fetch('https://control' + path, { method: 'POST', body: JSON.stringify(body) }).catch(() => {}); try { this.ctx.waitUntil(p); } catch (e) {} }
-  // the control desk: banned, muted, the settings (and it learns this group is open). Not answering in time = let in
+  // the control desk: banned, muted, the settings (and it learns this group is open). Not answering in time = let in,
+  // unchecked (recheck.js); a new group is not made then (the desk counts the groups an account makes)
   async check(sub, room, made) {
     try {
-      const r = await withTimeout(this.control().fetch('https://control/check', { method: 'POST', body: JSON.stringify({ room, sub, made: made ? 1 : 0 }) }), 2500);
+      const r = await withTimeout(this.control().fetch('https://control/check', { method: 'POST', body: JSON.stringify({ room, sub, made: made ? 1 : 0 }) }), CHECK_MS);
       const d = await r.json(); if (d.cfg) this.cfg = normCfg(d.cfg);
       return { ban: +d.ban || 0, mute: +d.mute || 0, tooMany: !!d.tooMany };
-    } catch (e) { return { ban: 0, mute: 0, tooMany: false }; }
+    } catch (e) { return { ban: 0, mute: 0, tooMany: false, unchecked: true }; }
+  }
+  // the desk's answer for a member who came in unchecked: banned = sent away (4003, as an admin's ban), muted = told
+  applyCheck(ws, p, chk) {
+    if (!p.unk || !this.socks.has(ws)) return;
+    const now = Date.now(); p.unk = 0;
+    if (chk.ban > now) {
+      this.socks.delete(ws);
+      try { ws.serializeAttachment({ gone: true }); ws.send(JSON.stringify({ t: 'kick', why: 'banned', until: chk.ban })); ws.close(4003, 'banned'); } catch (e) {}
+      if (!this.online(p.u)) { this.all({ t: 'gon', u: p.u, on: false }); const v = this.voice.drop(p.u); try { this.ctx.waitUntil(v); } catch (e) {} }
+      return;
+    }
+    if (chk.mute > now && chk.mute !== p.mute) { p.mute = chk.mute; this.voice.mute(p.u); try { ws.send(JSON.stringify({ t: 'gcm', until: p.mute })); } catch (e) {} }
+    try { ws.serializeAttachment(this.slim(p)); } catch (e) {}
+  }
+  // what an unchecked member's action is told while the desk still does not answer: try again
+  notYet(ws, m) {
+    const o = m.t === 'vp' || m.t === 'vs' ? retryVoice(m) : m.t === 'gi' ? { t: 'gi', ok: false, u: typeof m.u === 'string' ? m.u.slice(0, 16) : null, why: 'retry' } : { t: 'gcx', why: 'retry' };
+    try { ws.send(JSON.stringify(o)); } catch (e) {}
   }
   history() { return this.sql.exec('SELECT i, at, u, n, k, x FROM chat WHERE del = 0 ORDER BY i DESC LIMIT ?', HISTORY).toArray().reverse().map(r => ({ ...r, n: cleanName(r.n, r.u) })); } // (names kept before they were cleaned: cleaned now)
   async alarmSoon() { if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + this.away); }
@@ -100,6 +128,7 @@ export class PartyGroup {
     const chk = await this.check(ident.sub, `${this.site}:group:${id}`, fresh);
     if (chk.ban > now) return json({ ok: false, error: 'banned' }, 403);
     if (fresh && chk.tooMany) return json({ ok: false, error: 'too many groups today' }, 429);
+    if (fresh && chk.unchecked) return json({ ok: false, error: 'try again' }, 503); // (the desk did not answer: it counts new groups)
     // (the desk was asked: things may have moved meanwhile)
     if (fresh) { if (this.kv('id')) return json({ ok: false, error: 'taken' }, 409); this.kvSet('id', id); this.kvSet('lead', ident.u); this.kvSet('made', now); }
     else if (this.kv('id') !== id) return json({ ok: false, error: 'no such group' }, 404);
@@ -119,12 +148,13 @@ export class PartyGroup {
     for (const [w, p] of [...this.socks]) if (p.u === ident.u) { try { w.serializeAttachment({ gone: true }); w.send('{"t":"gdup"}'); w.close(4001, 'opened elsewhere'); } catch (e) {} this.socks.delete(w); }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    const p = this.live({ u: ident.u, sub: ident.sub, n: ident.n, k: ident.k, mute: chk.mute > now ? chk.mute : 0 });
+    const p = this.live({ u: ident.u, sub: ident.sub, n: ident.n, k: ident.k, mute: chk.mute > now ? chk.mute : 0, ...(chk.unchecked ? { unk: 1 } : {}) });
     server.serializeAttachment(this.slim(p)); this.socks.set(server, p);
     const cfg = this.cfg || normCfg(DEFAULT_CFG);
     server.send(JSON.stringify({ t: 'ghi', g: id, you: ident.u, lead: this.kv('lead'), max: GROUP_MAX, members: this.members().map(r => this.pub(r)), hist: this.history(), cfg: { chat: cfg.chat, slow: cfg.slow, voice: this.voiceOn(cfg) }, mute: p.mute }));
     const r = this.sql.exec('SELECT * FROM members WHERE u = ?', ident.u).toArray()[0];
     if (!again) this.all({ t: 'gj', m: this.pub(r) }, server); else this.all({ t: 'gon', u: ident.u, on: true }, server);
+    if (p.unk) this.unk.soon(); // (the desk did not answer: asked again in the background soon)
     await this.alarmSoon();
     return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
   }
@@ -137,6 +167,7 @@ export class PartyGroup {
     if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
+    if (p.unk && CHECKED.has(m.t) && !(await this.unk.now(ws, p))) { if (this.socks.has(ws)) this.notYet(ws, m); return; }
     if (VOICE_T.has(m.t)) { if (!this.cfg) await this.check(null, this.room()); if (!this.socks.has(ws)) return; return this.voice.message(ws, p, m); }
     if (m.t === 'gp') return this.where(ws, p, m, now);
     if (m.t === 'gc') return this.chat(ws, p, m, now);

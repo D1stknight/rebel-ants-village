@@ -30,7 +30,10 @@
 //                   {t:'j', ...peer}   someone came in      {t:'l', id}   someone left
 //                   {t:'u', id, s:[x,y,z,yaw,anim,interior]}   a state     {t:'e', id, e}   an emote
 //                   {t:'c', m:msg}   a chat message (the sender gets it back as it was shown)
-//                   {t:'cx', why, until|wait}   a message not sent: guest, off, muted, slow, same, empty, long, nopos, gone
+//                   {t:'cx', why, until|wait}   a message not sent: guest, off, muted, slow, same, empty, long, nopos, gone,
+//                                               retry (the player came in while the control desk did not answer, and it
+//                                               still does not: try again; also for reports and invites; voice: vp / vs
+//                                               no 'retry', far invites gxr why 'retry', searches found why 'retry')
 //                   {t:'cd', i}   a message deleted (admin)      {t:'cc'}   the chat cleared (admin)
 //                   {t:'cfg', chat, slow}   the chat switched on / off, slow mode      {t:'cm', until}   you are muted
 //                   {t:'rpok'} / {t:'cx', why:'report-…'|'guest'}   a report taken / not (signed-in players only)
@@ -62,12 +65,16 @@ import { VILLAGES } from './villages.js';
 import { Voice, VOICE_R } from './voice.js';
 import { StageHall } from './stage.js';
 import { EVENT_ID } from './events.js';
+import { Unchecked, CHECK_MS, retryVoice } from './recheck.js';
 export { RoomControl, PartyGroup, StageHall };
 
 const PROTOCOL = 'rebel-universe.v1';
 const EMOTES = new Set(['cheer', 'wave', 'bow', 'dance_wave', 'dance_tut', 'dance_house', 'dance_gangnam', 'jump', 'kick']);
 const ANIM = /^[a-z0-9_]{1,20}$/, INTERIOR = /^[A-Za-z0-9_-]{1,64}$/, GROUP_ID = /^[A-Za-z0-9_-]{12}$/;
 const VOICE_T = new Set(['vp', 'vs', 'va', 'vx']), BIG = /^\{"t":"v[pa]"/; // (voice offers and answers carry an SDP: up to 13 KB)
+// what waits for the control desk's answer when a player came in while it did not answer (recheck.js): the chat, reports,
+// invites, finding players, voice (guests are refused all of these anyway)
+const CHECKED = new Set(['c', 'rp', 'gi', 'gx', 'find', 'vp', 'vs']);
 const NEAR = 40, MID = 120, CHAT_NEAR = 30, HISTORY = 50, KEEP = 200, UID = /^[A-Za-z0-9_-]{16}$/;
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -242,6 +249,11 @@ export class RoomCopy {
     // waking from hibernation: who is here comes back from the sockets' attachments
     for (const ws of ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.id) { this.peers.set(ws, this.live(a)); this.nextId = Math.max(this.nextId, a.id + 1); } }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+    // players let in while the desk did not answer (unk): asked again on their next chat, voice, report or invite, and in
+    // the background soon after the join (recheck.js)
+    this.unk = new Unchecked({ control: () => this.control(), room: () => this.name, socks: () => [...this.peers], has: ws => this.peers.has(ws),
+      apply: (ws, p, c) => this.applyCheck(ws, p, c), settings: d => { if (d.cfg) this.setCfg(d.cfg); if (d.say !== undefined) this.say = d.say || null; } }, env);
+    if ([...this.peers.values()].some(p => p.unk)) this.unk.soon();
     // voice (voice.js): nearby voices, the same place and within VOICE_R; signed-in players only
     this.vchk = 0;
     this.voice = new Voice(env, {
@@ -257,7 +269,7 @@ export class RoomCopy {
   byId(id) { for (const p of this.peers.values()) if (p.id === id) return p; return null; }
   sockOf(k) { for (const [ws, p] of this.peers) if (p.id === +k) return { ws, p }; return null; }
   live(a) { return { mute: 0, ...a, last: new Map(), win: 0, cnt: 0, em: 0, said: 0, lastX: '', rep: 0, reps: 0, gi: 0, gx: 0, fd: 0 }; }
-  slim(p) { return { id: p.id, sub: p.sub, u: p.u, n: p.n, k: p.k, av: p.av, look: p.look, s: p.s, village: p.village, copy: p.copy, mute: p.mute || 0, j: p.j, seen: p.seen || 0, ...(p.nf ? { nf: 1 } : {}) }; }
+  slim(p) { return { id: p.id, sub: p.sub, u: p.u, n: p.n, k: p.k, av: p.av, look: p.look, s: p.s, village: p.village, copy: p.copy, mute: p.mute || 0, j: p.j, seen: p.seen || 0, ...(p.nf ? { nf: 1 } : {}), ...(p.unk ? { unk: 1 } : {}) }; }
   pub(p) { return { id: p.id, n: p.n, k: p.k, u: p.u, av: p.av, look: p.look, s: p.s, ...(this.voice?.isOn(p.id) ? { vo: 1 } : {}) }; }
   voiceOn(cfg) { return !!((cfg || this.cfg || normCfg(DEFAULT_CFG)).voice !== false && this.voice.on); }
   control() { return controlOf(this.env); }
@@ -267,15 +279,29 @@ export class RoomCopy {
   }
   setCfg(c) { const n = normCfg(c), was = JSON.stringify(this.cfg); this.cfg = n; if (JSON.stringify(n) !== was) this.kvSet('cfg', JSON.stringify(n)); return n; }
   // the control desk: is this account banned or muted, and the settings (it also learns this copy is open). If the desk
-  // does not answer in time the player comes in all the same
+  // does not answer in time the player comes in all the same, unchecked (recheck.js)
   async check(sub) {
     try {
-      const r = await withTimeout(this.control().fetch('https://control/check', { method: 'POST', body: JSON.stringify({ room: this.name, sub }) }), 2500);
+      const r = await withTimeout(this.control().fetch('https://control/check', { method: 'POST', body: JSON.stringify({ room: this.name, sub }) }), CHECK_MS);
       const d = await r.json();
       if (d.cfg) this.setCfg(d.cfg);
       if (d.say !== undefined) this.say = d.say || null;
       return { ban: +d.ban || 0, mute: +d.mute || 0 };
-    } catch (e) { return { ban: 0, mute: 0 }; }
+    } catch (e) { return { ban: 0, mute: 0, unchecked: true }; }
+  }
+  // the desk's answer for a player who came in unchecked: banned = sent away (4003, as an admin's ban), muted = told
+  applyCheck(ws, p, chk) {
+    if (!p.unk || !this.peers.has(ws)) return;
+    const now = Date.now(); p.unk = 0;
+    if (chk.ban > now) return this.part(ws, JSON.stringify({ t: 'kick', why: 'banned', until: chk.ban }), 4003, 'banned');
+    if (chk.mute > now && chk.mute !== p.mute) { p.mute = chk.mute; this.voice.mute(p.id); try { ws.send(JSON.stringify({ t: 'cm', until: p.mute })); } catch (e) {} }
+    try { ws.serializeAttachment(this.slim(p)); } catch (e) {}
+  }
+  // what an unchecked player's action is told while the desk still does not answer: try again
+  notYet(ws, m) {
+    const o = m.t === 'vp' || m.t === 'vs' ? retryVoice(m) : m.t === 'gx' ? { t: 'gxr', u: typeof m.u === 'string' ? m.u.slice(0, 16) : '', ok: false, why: 'retry' }
+      : m.t === 'find' ? { t: 'found', q: typeof m.q === 'string' ? m.q.slice(0, 60) : '', list: [], why: 'retry' } : { t: 'cx', why: 'retry' };
+    try { ws.send(JSON.stringify(o)); } catch (e) {}
   }
   async config() { if (!this.cfg) await this.check(null); return this.cfg || normCfg(DEFAULT_CFG); }
   history() {
@@ -302,7 +328,7 @@ export class RoomCopy {
       server.send(JSON.stringify({ t: 'kick', why: 'banned', until: chk.ban })); server.close(4003, 'banned');
       return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
     }
-    const p = this.live({ id: this.nextId++, ...ident, s: null, village, copy, mute: chk.mute > now ? chk.mute : 0, j: now });
+    const p = this.live({ id: this.nextId++, ...ident, s: null, village, copy, mute: chk.mute > now ? chk.mute : 0, j: now, ...(chk.unchecked ? { unk: 1 } : {}) });
     this.kvSet('next', this.nextId);
     server.serializeAttachment(this.slim(p)); this.peers.set(server, p); this.joins++;
     const cfg = this.cfg || normCfg(DEFAULT_CFG);
@@ -310,6 +336,7 @@ export class RoomCopy {
       hist: this.history(), cfg: { chat: cfg.chat, slow: cfg.slow, voice: this.voiceOn(cfg) }, mute: p.mute, ...(this.say && this.say.until > now ? { say: this.say } : {}), can: { find: 1, far: 1, say: 1 } }));
     const join = JSON.stringify({ t: 'j', ...this.pub(p) });
     for (const w of this.peers.keys()) if (w !== server) try { w.send(join); } catch (e) {}
+    if (p.unk) this.unk.soon(); // (the desk did not answer: asked again in the background soon)
     return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
   }
   async webSocketMessage(ws, data) {
@@ -321,6 +348,7 @@ export class RoomCopy {
     if (++p.cnt > 24) { if (p.cnt > 96) this.shut(ws, 4008, 'too many messages'); return; }
     if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
+    if (m && p.unk && p.k !== 'guest' && CHECKED.has(m.t) && !(await this.unk.now(ws, p))) { if (this.peers.has(ws)) this.notYet(ws, m); return; }
     if (m && VOICE_T.has(m.t)) return this.voice.message(ws, p, m);
     if (m && m.t === 's') this.state(ws, p, m, now);
     else if (m && m.t === 'e') this.emote(ws, p, m, now);

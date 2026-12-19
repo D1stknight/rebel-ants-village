@@ -300,6 +300,7 @@ try {
   await admin('unban', { sub: benSub }); const CB4 = await bot(ticket({ sub: benSub, n: 'Ben', k: 'name' }), { village: 'bushi' }); ok((await CB4.next(m => m.t === 'hi' || m.t === 'kick')).t === 'hi', 'unban: the account comes in again');
   ok(!(await admin('mods')).rows.some(r => r.sub === benSub), 'after unban / unmute nothing is left in the mods list');
   ok((await admin('mute', { sub: 'admin' })).ok === false && (await admin('nope')).ok === false, 'a bad account or an unknown command: refused');
+  ok((await admin('test-slow', { secs: 5, ms: 3000 })).ok === false, 'the tests\' slow-desk command does nothing without TEST_HOOKS (an unknown command)');
   for (const x of [CA, CA2, CB, CB2, CB3, CB4, CD, GU]) x.close();
 
   console.log('leaving');

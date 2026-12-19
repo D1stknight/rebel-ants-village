@@ -7,7 +7,10 @@
 // (sfull, 4006) but never its hosts, its speakers or a page coming back for the same account; voice (a stand-in for the
 // Realtime SFU as in voice.test.mjs): publishing again closes the old track first, PUB_MAX new sessions per account in
 // PUB_WIN, then 'busy' without an SFU call, a failed publish leaves nothing marked as published; the public events list
-// kept in the worker (EVENTS_CACHE_S, 3 here: a burst of asks reaches the desk once; an admin change shows at once).
+// kept in the worker (EVENTS_CACHE_S, 3 here: a burst of asks reaches the desk once; an admin change shows at once);
+// a slow control desk (the test-only admin command test-slow, TEST_HOOKS): players come in unchecked, move and read as
+// anyone, but their chat, voice, reports, invites, searches, group and hall actions get 'retry' until the desk answers;
+// then a ban sends them away (in the background soon after the join, or on their next such action) and a mute is told.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -66,6 +69,9 @@ const command = (cmd, args = {}) => {
   return body + '.' + crypto.sign(null, Buffer.from(body), ADMIN.privateKey).toString('base64url');
 };
 const admin = async (cmd, args) => (await fetch(`http://127.0.0.1:${PORT}/v1/admin`, { method: 'POST', body: command(cmd, args) })).json();
+// the server's close: the socket closing (local wrangler dev leaves a close the room starts outside a socket event half
+// done, so the page itself also closes on a kick: see village-multiplayer.js)
+const closing = async (b, ms = 3000) => { const t0 = Date.now(); while (b.closed == null && b.ws.readyState < 2 && Date.now() - t0 < ms) await sleep(50); return b.closed != null || b.ws.readyState >= 2; };
 const CLUB = { village: 'hub', room: 'hub_comedy_club', label: "Antthony's Comedy Club" };
 // the stand-in SFU (sdp strings only; a track with mid 'bad' is refused), every call kept
 const sfu = { sessions: new Map(), calls: [], token: 'test-secret' }; let mid = 0;
@@ -88,6 +94,14 @@ const srv = http.createServer(async (req, res) => {
   return send(200, { tracks: [] });
 }).listen(SPORT, '127.0.0.1');
 const OFFER = 'v=0\r\n' + 'a=x'.repeat(300);
+// a raw upgrade request: the status the worker answers (101 / 4xx / 5xx)
+const upgrade = (p, headers = {}) => new Promise(res => {
+  const req = http.request({ host: '127.0.0.1', port: PORT, path: p, headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'), ...headers } });
+  req.on('upgrade', (r, sock) => { sock.destroy(); res({ status: 101 }); });
+  req.on('response', r => { let b = ''; r.on('data', d => (b += d)); r.on('end', () => res({ status: r.statusCode, body: b })); });
+  req.on('error', e => res({ status: 0, error: e.message }));
+  req.end();
+});
 
 console.log('names (chat.js cleanName, no server)');
 const U = 'Ab3dEfGhIjKlMnOp';
@@ -109,7 +123,7 @@ ok(cleanName('', U) === 'Rebel' && cleanName('   \u200b\u3164\u2800', U) === 'Re
 ok(['Mi\u200bguel', 'Rebel Ants Team', 'f u c k', 'x'.repeat(60), 'Z\u0301\u0302\u0303\u0304', '<b>B</b>'].every(n => cleanName(cleanName(n, U), U) === cleanName(n, U)), 'cleaning a clean name changes nothing');
 
 const dev = spawn(ROOT + 'node_modules/.bin/wrangler', ['dev', '--env', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `TICKET_KEYS:${JSON.stringify({ dev: [PUB] })}`, '--var', `ADMIN_KEYS:${JSON.stringify({ dev: [ADMIN_PUB] })}`, '--var', 'ALLOW_NO_ORIGIN:1',
-  '--var', 'HALL_MAX:3', '--var', 'EVENTS_CACHE_S:3', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
+  '--var', 'HALL_MAX:3', '--var', 'EVENTS_CACHE_S:3', '--var', 'TEST_HOOKS:1', '--var', 'RECHECK_MS:1500', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
   { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} try { srv.close(); } catch (e) {} };
 process.on('exit', () => { if (!process.env.KEEP) { stop(); try { fs.rmSync(STATE, { recursive: true, force: true }); } catch (e) {} } });
@@ -235,6 +249,68 @@ try {
   ok(l4.now > l1.now && l4.live.some(e => e.id === ev4.ev.id), 'after EVENTS_CACHE_S the desk is asked again', [l1.now, l4.now]);
   await admin('event-delete', { id: ev4.ev.id });
   ok(!(await evs()).live.some(e => e.id === ev4.ev.id), 'deleted: gone from the list at once');
+
+  console.log('a slow control desk: players come in unchecked');
+  ok((await admin('test-slow', { secs: 1, ms: 1 })).ok, '(the test hook is on here: TEST_HOOKS)');
+  const Wt = who('Desk Watch'), Bn = who('Banned Idle'), Bc = who('Banned Chatty'), Mt = who('Muted Max'), Ck = who('Clean Kim');
+  const G1 = who('Group Lead'), G2 = who('Group Two'), G3 = who('Group Maker'), Hsam = who('Hall Sam'), Hban = who('Hall Banned');
+  for (const P of [Bn, Bc, Hban]) await admin('ban', { sub: P.sub, hours: 1, n: P.n });
+  await admin('mute', { sub: Mt.sub, minutes: 10, n: Mt.n });
+  await Wt.join('ashigaru');
+  const gs = await G1.group('new'), gidS = G1.ghi.g; gs.send({ t: 'gi', u: G2.u, n: 'G2' }); await gs.next(m => m.t === 'gi');
+  const ev5 = await admin('event-save', { title: 'Slow Desk Night', place: CLUB, starts: Date.now() - 60000, ends: Date.now() + 3600000 });
+  // a banned account that just stands there: the background check sends it away once the desk answers again
+  await admin('test-slow', { secs: 60, ms: 4000 });
+  const tj = Date.now(); await Bn.join('ashigaru');
+  ok(Bn.hi?.t === 'hi' && Date.now() - tj >= 2000, 'the desk does not answer in time: a banned account comes in all the same (after 2.5 s)', Date.now() - tj);
+  await admin('test-slow', { secs: 0 });
+  const kb = await Bn.room.next(m => m.t === 'kick', 8000).catch(() => null);
+  ok(kb?.why === 'banned' && kb.until > Date.now(), 'soon after, the background check finds the ban: told (kick, banned)', kb);
+  ok(await closing(Bn.room) && (await Wt.room.next(m => m.t === 'l' && m.id === Bn.id).catch(() => null)) != null, 'and closed (4003): the others see it go', Bn.room.closed);
+  // the desk slow again: what waits for it
+  await admin('test-slow', { secs: 60, ms: 4000 });
+  await Bc.join('ashigaru'); await Mt.join('ashigaru'); await Ck.join('ashigaru');
+  ok([Bc, Mt, Ck].every(P => P.hi?.t === 'hi') && Mt.hi.mute === 0, 'a banned, a muted and a clean account come in unchecked (the mute not known yet)');
+  Ck.room.send({ t: 's', p: [3, 0, 3], r: 0, a: 'idle', i: null, f: 1 });
+  ok((await Wt.room.next(m => m.t === 'u' && m.id === Ck.id).catch(() => null)) != null, 'unchecked players move as anyone');
+  Ck.room.send({ t: 'c', ch: 'v', x: 'hello while the desk sleeps' }); Ck.room.send({ t: 'rp', id: Wt.id, why: 'spam' });
+  Ck.room.send({ t: 'vp', sdp: OFFER, mid: '1' }); Ck.room.send({ t: 'find', q: 'desk' }); Ck.room.send({ t: 'gx', u: Wt.u, g: gidS });
+  const rc1 = await Ck.room.next(m => m.t === 'cx', 8000).catch(() => null), rc2 = await Ck.room.next(m => m.t === 'cx', 8000).catch(() => null);
+  ok(rc1?.why === 'retry' && rc2?.why === 'retry', 'the chat and a report: refused, try again (cx retry)', [rc1, rc2]);
+  ok((await Ck.room.next(m => m.t === 'vp').catch(() => null))?.no === 'retry', 'voice: vp no retry');
+  ok((await Ck.room.next(m => m.t === 'found').catch(() => null))?.why === 'retry', 'a search: found why retry');
+  ok((await Ck.room.next(m => m.t === 'gxr').catch(() => null))?.why === 'retry', 'a far invite: gxr why retry');
+  ok(await Wt.room.none(m => m.t === 'c', 300), 'nobody got the line');
+  await G2.group(gidS); ok(G2.ghi?.t === 'ghi', 'a member invited earlier opens the group (unchecked)');
+  G2.g.send({ t: 'gc', x: 'group hi' }); ok((await G2.g.next(m => m.t === 'gcx', 8000).catch(() => null))?.why === 'retry', 'the group chat: gcx retry');
+  G2.g.send({ t: 'gp', v: 'ashigaru', c: 1, i: null, p: [1, 2] });
+  ok((await gs.next(m => m.t === 'gp' && m.u === G2.u).catch(() => null)) != null, 'where they are still reaches the group');
+  ok((await upgrade('/v1/group?id=new', { 'Sec-WebSocket-Protocol': `rebel-universe.v1, t.${G3.t()}` })).status === 503, 'a new group is not made while the desk does not answer (503: it counts the groups an account makes)');
+  await Hsam.enter(ev5.ev.id); await Hban.enter(ev5.ev.id);
+  ok(Hsam.shi?.t === 'shi' && Hban.shi?.t === 'shi', 'an event hall lets them in (unchecked, a banned one too)');
+  Hsam.s.send({ t: 'sc', x: 'hall hi' }); Hsam.s.send({ t: 'hand', on: true });
+  const sx1 = await Hsam.s.next(m => m.t === 'scx', 8000).catch(() => null), sx2 = await Hsam.s.next(m => m.t === 'scx', 8000).catch(() => null);
+  ok(sx1?.why === 'retry' && sx2?.why === 'retry', 'the hall: its chat and a raised hand get scx retry', [sx1, sx2]);
+  // the desk answers again: each next action asks it and goes through, or the ban / mute applies
+  await admin('test-slow', { secs: 0 });
+  Ck.room.send({ t: 'c', ch: 'v', x: 'hello again' });
+  ok((await Wt.room.next(m => m.t === 'c' && m.m.id === Ck.id).catch(() => null))?.m.x === 'hello again', 'the desk answers: the clean player\'s chat goes through');
+  Mt.room.send({ t: 'c', ch: 'v', x: 'can I talk' });
+  const cmM = await Mt.room.next(m => m.t === 'cm').catch(() => null), cxM = await Mt.room.next(m => m.t === 'cx').catch(() => null);
+  ok(cmM?.until > Date.now() && cxM?.why === 'muted', 'the muted one is told (cm) and cannot write (muted)', [cmM, cxM]);
+  Bc.room.send({ t: 'c', ch: 'v', x: 'let me in' });
+  const kc = await Bc.room.next(m => m.t === 'kick').catch(() => null);
+  ok(kc?.why === 'banned' && await closing(Bc.room), 'the banned one is sent away (kick banned, closed 4003)', [kc, Bc.room.closed]);
+  ok(await Wt.room.none(m => m.t === 'c' && m.m.id === Bc.id, 300), '(its line reached nobody)');
+  G2.g.send({ t: 'gc', x: 'group hi again' });
+  ok((await gs.next(m => m.t === 'gc' && m.m.u === G2.u).catch(() => null))?.m.x === 'group hi again', 'the group chat goes through');
+  Hsam.s.send({ t: 'sc', x: 'hall hi again' });
+  ok((await Hban.s.next(m => m.t === 'sc' && m.m.u === Hsam.u).catch(() => null))?.m.x === 'hall hi again', 'the hall chat goes through');
+  Hban.s.send({ t: 'hand', on: true });
+  const kh = await Hban.s.next(m => m.t === 'kick', 8000).catch(() => null);
+  ok(kh?.why === 'banned' && await closing(Hban.s), 'the banned one in the hall is sent away (kick banned, closed 4003)', [kh, Hban.s.closed]);
+  for (const P of [Wt, Bn, Bc, Mt, Ck, G1, G2, Hsam, Hban]) P.close();
+  await admin('event-delete', { id: ev5.ev.id });
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));
