@@ -10,7 +10,9 @@
 // kept in the worker (EVENTS_CACHE_S, 3 here: a burst of asks reaches the desk once; an admin change shows at once);
 // a slow control desk (the test-only admin command test-slow, TEST_HOOKS): players come in unchecked, move and read as
 // anyone, but their chat, voice, reports, invites, searches, group and hall actions get 'retry' until the desk answers;
-// then a ban sends them away (in the background soon after the join, or on their next such action) and a mute is told.
+// then a ban sends them away (in the background soon after the join, or on their next such action) and a mute is told;
+// filling a village: a copy past the copies limit only while someone is in it, GUEST_MAX guests (2 here) and IP_MAX
+// sockets from one address (6 here; an IPv6 address by its /64) per copy, past those the next copy with room.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -94,6 +96,27 @@ const srv = http.createServer(async (req, res) => {
   return send(200, { tracks: [] });
 }).listen(SPORT, '127.0.0.1');
 const OFFER = 'v=0\r\n' + 'a=x'.repeat(300);
+// a raw socket that says where it comes from (CF-Connecting-IP: local wrangler keeps it when it is sent): its hello (the
+// first text frame), the socket kept open until destroyed
+const rawJoin = (village, t, ip, q = '') => new Promise(res => {
+  const req = http.request({ host: '127.0.0.1', port: PORT, path: `/v1/room?village=${village}${q}`, headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'), 'Sec-WebSocket-Protocol': 'rebel-universe.v1, t.' + t, 'CF-Connecting-IP': ip } });
+  req.on('upgrade', (r, sock, head) => {
+    let buf = Buffer.from(head || []);
+    const parse = () => {
+      while (buf.length >= 2) {
+        const op = buf[0] & 15; let len = buf[1] & 127, off = 2;
+        if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; } else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+        if (buf.length < off + len) return;
+        const body = buf.subarray(off, off + len); buf = buf.subarray(off + len);
+        if (op === 1) { let m = null; try { m = JSON.parse(body.toString()); } catch (e) {} if (m && m.t === 'hi') { sock.removeAllListeners('data'); sock.resume(); return res({ sock, hi: m }); } }
+      }
+    };
+    sock.on('data', d => { buf = Buffer.concat([buf, d]); parse(); }); parse();
+  });
+  req.on('response', r => { r.resume(); res({ status: r.statusCode }); });
+  req.on('error', e => res({ error: e.message }));
+  req.end();
+});
 // a raw upgrade request: the status the worker answers (101 / 4xx / 5xx)
 const upgrade = (p, headers = {}) => new Promise(res => {
   const req = http.request({ host: '127.0.0.1', port: PORT, path: p, headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64'), ...headers } });
@@ -123,7 +146,7 @@ ok(cleanName('', U) === 'Rebel' && cleanName('   \u200b\u3164\u2800', U) === 'Re
 ok(['Mi\u200bguel', 'Rebel Ants Team', 'f u c k', 'x'.repeat(60), 'Z\u0301\u0302\u0303\u0304', '<b>B</b>'].every(n => cleanName(cleanName(n, U), U) === cleanName(n, U)), 'cleaning a clean name changes nothing');
 
 const dev = spawn(ROOT + 'node_modules/.bin/wrangler', ['dev', '--env', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `TICKET_KEYS:${JSON.stringify({ dev: [PUB] })}`, '--var', `ADMIN_KEYS:${JSON.stringify({ dev: [ADMIN_PUB] })}`, '--var', 'ALLOW_NO_ORIGIN:1',
-  '--var', 'HALL_MAX:3', '--var', 'EVENTS_CACHE_S:3', '--var', 'TEST_HOOKS:1', '--var', 'RECHECK_MS:1500', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
+  '--var', 'HALL_MAX:3', '--var', 'EVENTS_CACHE_S:3', '--var', 'TEST_HOOKS:1', '--var', 'RECHECK_MS:1500', '--var', 'GUEST_MAX:2', '--var', 'IP_MAX:6', '--var', 'COPIES_CACHE_S:1', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
   { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} try { srv.close(); } catch (e) {} };
 process.on('exit', () => { if (!process.env.KEEP) { stop(); try { fs.rmSync(STATE, { recursive: true, force: true }); } catch (e) {} } });
@@ -311,6 +334,42 @@ try {
   ok(kh?.why === 'banned' && await closing(Hban.s), 'the banned one in the hall is sent away (kick banned, closed 4003)', [kh, Hban.s.closed]);
   for (const P of [Wt, Bn, Bc, Mt, Ck, G1, G2, Hsam, Hban]) P.close();
   await admin('event-delete', { id: ev5.ev.id });
+
+  console.log('filling a village: sockets from one address (IP_MAX 6 here)');
+  const raws = [], rj = async (ip, q) => { const r = await rawJoin('wokou', ticket({ village: 'wokou' }), ip, q); if (r.sock) raws.push(r.sock); return r.hi?.room?.copy ?? r.status ?? r.error; };
+  const a6 = []; for (let k = 0; k < 6; k++) a6.push(await rj('203.0.113.7'));
+  ok(a6.every(c => c === 1), 'six sockets from one address: copy 1', a6);
+  ok(await rj('203.0.113.7') === 2, 'the seventh from that address goes to copy 2');
+  ok(await rj('198.51.100.9') === 1, 'another address still gets copy 1');
+  ok(await rj('::ffff:203.0.113.7') === 2, 'the same IPv4 address written as IPv6 counts as the same (copy 2)');
+  const v6 = []; for (let k = 1; k <= 6; k++) v6.push(await rj('2001:db8:5:5::' + k));
+  ok(v6.every(c => c === 1), 'six IPv6 addresses of one /64: copy 1', v6);
+  ok(await rj('2001:db8:5:5:ffff:1:2:3') === 2 && await rj('2001:db8:5:6::1') === 1, 'another address in that /64 goes to copy 2, another /64 gets copy 1');
+  for (const x of raws) x.destroy(); await sleep(500);
+
+  console.log('filling a village: guests (GUEST_MAX 2 here)');
+  const gsub = () => 'g:' + crypto.randomBytes(6).toString('hex');
+  const Ga = who('Guest A', { k: 'guest', sub: gsub() }), Gb = who('Guest B', { k: 'guest', sub: gsub() }), Gc = who('Guest C', { k: 'guest', sub: gsub() }), Sg = who('Signed Sal');
+  await Ga.join('warrior'); await Gb.join('warrior'); await Gc.join('warrior'); await Sg.join('warrior');
+  ok(Ga.hi.room.copy === 1 && Gb.hi.room.copy === 1 && Gc.hi.room.copy === 2, 'two guests fill copy 1\'s guest places: the third guest goes to copy 2', [Ga.hi.room.copy, Gb.hi.room.copy, Gc.hi.room.copy]);
+  ok(Sg.hi.room.copy === 1, 'a signed-in player still gets copy 1');
+  const GbRoom = Gb.room; await Gb.join('warrior');
+  ok(Gb.hi.room.copy === 1, 'a guest page coming back takes its old socket\'s place in copy 1', Gb.hi.room);
+  for (const P of [Ga, Gb, Gc, Sg]) P.close(); GbRoom.close();
+
+  console.log('filling a village: a copy asked for past the copies limit');
+  ok((await admin('cfg-set', { copies: 2 })).cfg.copies === 2, 'copies set to 2'); await sleep(1300);
+  const Kp = who('Copy Two'), Kf = who('Friend Of Two'), Kx = who('Far Copy'), Ky = who('Empty Copy');
+  await Kp.join('buke', '&copy=2'); ok(Kp.hi.room.copy === 2, 'within the limit: copy 2 asked for, copy 2 (as before)');
+  await admin('cfg-set', { copies: 1 }); await sleep(1300);
+  await Kf.join('buke', '&copy=2'); ok(Kf.hi.room.copy === 2 && Kf.hi.peers.some(x => x.u === Kp.u), 'past the limit (1) a copy someone is in still opens (Go to them)', Kf.hi.room);
+  await Kx.join('buke', '&copy=9'); ok(Kx.hi.room.copy === 1, 'an empty copy past the limit: placed as anyone else (copy 1)', Kx.hi.room);
+  const on9 = await admin('online');
+  ok(!on9.rooms.some(r => r.room === 'dev:buke:9'), 'copy 9 was never opened', on9.rooms.map(r => r.room));
+  Kp.close(); Kf.close(); await sleep(500);
+  await Ky.join('buke', '&copy=2'); ok(Ky.hi.room.copy === 1, 'once copy 2 is empty, asking for it past the limit: copy 1', Ky.hi.room);
+  for (const P of [Kx, Ky]) P.close();
+  await admin('cfg-set', { copies: 24 }); await sleep(1300);
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));
