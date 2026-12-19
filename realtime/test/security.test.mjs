@@ -3,7 +3,8 @@
 // (wrangler dev --env dev, test keys, its own storage, small limits so they are reached with a few bots) and checks:
 // names (no direction, invisible or control characters, two marks at most, no markup, slurs starred, nobody passes for
 // the team) in the rooms, groups and event halls; reports from signed-in players only; floods of frames that are too big
-// or binary closed like any other flood (4008).
+// or binary closed like any other flood (4008); a full event hall (HALL_MAX, 3 here) turns others away with a reason
+// (sfull, 4006) but never its hosts, its speakers or a page coming back for the same account.
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -84,7 +85,7 @@ ok(cleanName('', U) === 'Rebel' && cleanName('   \u200b\u3164\u2800', U) === 'Re
 ok(['Mi\u200bguel', 'Rebel Ants Team', 'f u c k', 'x'.repeat(60), 'Z\u0301\u0302\u0303\u0304', '<b>B</b>'].every(n => cleanName(cleanName(n, U), U) === cleanName(n, U)), 'cleaning a clean name changes nothing');
 
 const dev = spawn(ROOT + 'node_modules/.bin/wrangler', ['dev', '--env', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `TICKET_KEYS:${JSON.stringify({ dev: [PUB] })}`, '--var', `ADMIN_KEYS:${JSON.stringify({ dev: [ADMIN_PUB] })}`, '--var', 'ALLOW_NO_ORIGIN:1',
-  '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
+  '--var', 'HALL_MAX:3', '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
   { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} };
 process.on('exit', () => { if (!process.env.KEEP) { stop(); try { fs.rmSync(STATE, { recursive: true, force: true }); } catch (e) {} } });
@@ -151,6 +152,26 @@ try {
   ok((await W.g.next(m => m.t === 'gon' && m.u === Few.u && m.on === false).catch(() => null)) != null, 'the group sees the member go offline');
   for (const P of [W, Big, Bin, Few, Hb, Hw]) P.close();
   await admin('event-delete', { id: ev.ev.id }); await admin('event-delete', { id: ev2.ev.id });
+
+  console.log('a full event hall (HALL_MAX 3 here)');
+  const ev3 = await admin('event-save', { title: 'Packed Night', place: CLUB, starts: Date.now() - 60000, ends: Date.now() + 3600000 });
+  const Hh = who('Hosty'), A1 = who('Aud One'), A2 = who('Aud Two'), A3 = who('Aud Three'), A4 = who('Aud Four'), A5 = who('Aud Five');
+  await admin('event-host', { id: ev3.ev.id, sub: Hh.sub, u: Hh.u, n: 'Hosty' });
+  await A1.enter(ev3.ev.id); await A2.enter(ev3.ev.id); await A3.enter(ev3.ev.id);
+  const s4 = await sock('/v1/stage?id=' + ev3.ev.id, A4.t()), f4 = await s4.next(m => m.t === 'sfull' || m.t === 'shi').catch(() => null); await sleep(500);
+  ok(f4?.t === 'sfull' && f4.id === ev3.ev.id && f4.max === 3 && f4.title === 'Packed Night' && s4.closed === 4006 && s4.reason === 'full', 'three in: the fourth is told the hall is full (sfull) and closed 4006', [f4, s4.closed, s4.reason]);
+  const A2b = await sock('/v1/stage?id=' + ev3.ev.id, A2.t()), h2b = await A2b.next(m => m.t === 'shi' || m.t === 'sfull').catch(() => null);
+  ok(h2b?.t === 'shi' && h2b.n === 3, 'a page coming back for the same account gets in (its old socket goes)', h2b);
+  await sleep(300); ok(A2.s.closed === 4001 || A2.s.msgs.some(m => m.t === 'sdup'), '(the old socket is told)');
+  await Hh.enter(ev3.ev.id); ok(Hh.shi?.host === true && Hh.shi.n === 4, 'the host still gets in', Hh.shi?.n);
+  A1.s.send({ t: 'hand', on: true }); await Hh.s.next(m => m.t === 'shands' && m.hands.some(h => h.u === A1.u));
+  Hh.s.send({ t: 'up', u: A1.u }); await A3.s.next(m => m.t === 'sspk' && m.speakers.some(x => x.u === A1.u));
+  A1.s.close(); await sleep(600);
+  const s5 = await sock('/v1/stage?id=' + ev3.ev.id, A5.t()), f5 = await s5.next(m => m.t === 'sfull' || m.t === 'shi').catch(() => null);
+  ok(f5?.t === 'sfull', 'full again (three audience sockets): someone new is turned away', f5?.t);
+  await A1.enter(ev3.ev.id); ok(A1.shi?.t === 'shi' && A1.shi.speakers.some(x => x.u === A1.u), 'a speaker on stage comes back in, full or not');
+  for (const P of [Hh, A1, A2, A3]) P.close(); A2b.close();
+  await admin('event-delete', { id: ev3.ev.id });
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));

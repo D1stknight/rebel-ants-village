@@ -12,6 +12,8 @@
 //                 vp vs va vx                  voice (voice.js): hosts and speakers talk, everyone here hears them
 //   hall -> page  {t:'shi', ev, you, host, speakers, hands, hand, show, now, n, cfg, hist, mute}   the hello
 //   hall -> page  {t:'stix', id, title} then close 4005                 a show that needs a ticket this player has not got
+//   hall -> page  {t:'sfull', id, title, max} then close 4006           the hall is full (HALL_MAX sockets; its hosts and
+//                                                                        speakers still get in)
 //                 {t:'sc', m}  {t:'scx', why}  {t:'scd', i}  {t:'scc'}   chat line, refused, deleted, cleared
 //                 {t:'shands', hands} (hosts)  {t:'shand', on} (mine)  {t:'sspk', speakers}  {t:'sn', n} (how many here)
 //                 {t:'sshow', show, now}  {t:'sev', ev, show, now}  {t:'scfg', chat, slow, voice}  {t:'scm', until}  vo / vp / vs
@@ -24,6 +26,7 @@ import { Voice } from './voice.js';
 import { EVENT_ID, isLive, pubEvent, showOf } from './events.js';
 
 const PROTOCOL = 'rebel-universe.v1', HISTORY = 60, KEEP = 400, STAGE_SLOW = 5, MAX_SPEAKERS = 6, MAX_HANDS = 60, EARLY = 60 * 60000, LEAD = 3000;
+export const HALL_MAX = 600; // (sockets in one event's hall at most: env HALL_MAX)
 const VOICE_T = new Set(['vp', 'vs', 'va', 'vx']), BIG = /^\{"t":"v[pa]"/, UID = /^[A-Za-z0-9_-]{16}$/;
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -110,14 +113,13 @@ export class StageHall {
     if (!isLive(ev, now) && !(host && ev.starts - now < EARLY)) return json({ ok: false, error: 'not yet', starts: ev.starts }, 403);
     // a show that needs a ticket (Nov 4): its hosts and the players whose ticket the site signed get in; anyone else is
     // told why (a socket that says so and closes, 4005: a refused upgrade reads as a dropped connection on the page)
-    if (ev.tix && !host && !(Array.isArray(ident.tix) && ident.tix.includes(ev.id))) {
-      const [client, server] = Object.values(new WebSocketPair()); server.accept();
-      server.send(JSON.stringify({ t: 'stix', id: ev.id, title: ev.title })); server.close(4005, 'ticket');
-      return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
-    }
+    if (ev.tix && !host && !(Array.isArray(ident.tix) && ident.tix.includes(ev.id))) return this.turnAway({ t: 'stix', id: ev.id, title: ev.title }, 4005, 'ticket');
+    // a full hall: told why, like a missing ticket (a socket that says so and closes, 4006); asked again after the desk
+    if (this.full(ident, host)) return this.turnAway({ t: 'sfull', id: ev.id, title: ev.title, max: this.hallMax() }, 4006, 'full');
     let chk = { ban: 0, mute: 0 };
     try { const d = await this.ask('/check', { room: this.room(), sub: ident.sub }); if (d.cfg) this.cfg = normCfg(d.cfg); chk = { ban: +d.ban || 0, mute: +d.mute || 0 }; } catch (e) {}
     if (chk.ban > now) return json({ ok: false, error: 'banned' }, 403);
+    if (this.full(ident, host)) return this.turnAway({ t: 'sfull', id: ev.id, title: ev.title, max: this.hallMax() }, 4006, 'full'); // (others came in meanwhile)
     // the same account again (another tab, a new page): the older socket goes
     for (const [w, p] of [...this.socks]) if (p.u === ident.u) { try { w.serializeAttachment({ gone: true }); w.send('{"t":"sdup"}'); w.close(4001, 'opened elsewhere'); } catch (e) {} this.socks.delete(w); }
     const [client, server] = Object.values(new WebSocketPair());
@@ -128,6 +130,21 @@ export class StageHall {
     server.send(JSON.stringify({ t: 'shi', ev: pubEvent(ev, now), you: p.u, host, speakers: this.speakers(), hands: host ? this.hands() : undefined, hand: !!this.sql.exec('SELECT 1 FROM hands WHERE u = ?', p.u).toArray()[0],
       show: this.show(), now, n: this.socks.size, hist: this.history(), mute: p.mute, cfg: { chat: cfg.chat, slow: Math.max(STAGE_SLOW, cfg.slow), voice: cfg.voice !== false && this.voice.on } }));
     this.count();
+    return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
+  }
+  hallMax() { return Math.max(1, Math.round(+this.env.HALL_MAX || HALL_MAX)); }
+  // no room for this player: HALL_MAX sockets here already (not counting the same account's own, which a new one
+  // replaces); the event's hosts and the speakers on stage always get in
+  full(ident, host) {
+    if (host || this.isSpeaker(ident.u)) return false;
+    let n = 0; for (const p of this.socks.values()) if (p.u !== ident.u) n++;
+    return n >= this.hallMax();
+  }
+  // a knock turned away with a reason the page can show: a socket that says so and closes (a refused upgrade reads as a
+  // dropped connection on the page)
+  turnAway(msg, code, reason) {
+    const [client, server] = Object.values(new WebSocketPair()); server.accept();
+    server.send(JSON.stringify(msg)); server.close(code, reason);
     return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
   }
   async webSocketMessage(ws, data) {
