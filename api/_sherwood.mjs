@@ -124,12 +124,12 @@ export async function sherwoodCheck(u, n) {
   if (!u) return { ok: false, code: 'signin', n };
   let h;
   try { h = await holderOf(n); } catch (e) { return { ok: false, code: 'unavailable', n, why: 'chain' }; }
-  if (!h.pack) return { ok: false, code: 'sealed', n };
+  if (!h.pack) return { ok: false, code: 'sealed', n, why: 'chain' };
   try { if (!(await isTheirs(u, h.owner))) return { ok: false, code: 'not_yours', n }; }
   catch (e) { return { ok: false, code: 'unavailable', n, why: 'wallets' }; }
   let s;
   try { s = await unlockStatus(n); } catch (e) { return { ok: false, code: 'unavailable', n, why: 'colony' }; }
-  if (s.sealed) return { ok: false, code: 'sealed', n };
+  if (s.sealed) return { ok: false, code: 'sealed', n, why: 'colony' };
   // their site and the chain must agree on who holds it now (else its "unlocked" may be for the last holder)
   if (s.holder && s.holder !== h.owner) return { ok: false, code: 'unavailable', n, why: 'holder' };
   if (!s.unlocked) return { ok: false, code: 'locked', n };

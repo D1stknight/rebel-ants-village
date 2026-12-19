@@ -13,7 +13,9 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'sherwood-check', 60, 600, 'checks'))) return;
   const n = rebelNumber(req.query?.n), s = econSessionOf(req);
   const r = await sherwoodCheck(s?.u || null, n);
-  if (r.code === 'unavailable') console.warn('[sherwood-check] unavailable', JSON.stringify({ n, why: r.why }));
+  // One line per check in the runtime logs (the Rebel number, the answer and which side gave it; no account or wallet).
+  const line = JSON.stringify({ n: n || null, code: r.code, why: r.why || null, signedIn: !!s?.u });
+  if (r.code === 'unavailable') console.warn('[sherwood-check] unavailable', line); else console.info('[sherwood-check]', line);
   const out = { ok: r.ok, code: r.code, n: n || null };
   if (r.ok) { out.rigUrl = r.rigUrl; out.special = !!r.special; }
   return res.status(200).json(out);
