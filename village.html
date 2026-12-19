@@ -2049,9 +2049,13 @@ const setSt=t=>{const el=document.getElementById('ldst'); if(el) el.textContent=
   if(shown>90000){ clearInterval(t); window.SiteReport?.problem('slow-start', document.getElementById('ldst')?.textContent || ''); } }, 5000); }
 // A start the browser can't finish (no WebGL): the loading screen says what is wrong and what to try, instead of a status
 // line that never moves.
-const showStartupProblem=(title,intro,steps)=>{
+const showStartupProblem=(title,intro,steps,backHref)=>{
   const ld=document.getElementById('ld'); if(!ld) return;
   ld.querySelectorAll('.sub,.lb').forEach(el=>el.style.display='none');
+  ld.querySelector('#ldProblem')?.remove();
+  // (a problem found after the screen faded, e.g. a Sherwood Rebel's 3D that didn't download: the screen comes back on top)
+  ld.style.display='flex'; ld.style.opacity='1'; ld.style.zIndex='10050';
+  window._startupProblem=window._startupProblem||'shown';
   setSt('');
   const box=document.createElement('div'); box.id='ldProblem'; box.setAttribute('role','alert');
   const h=document.createElement('h2'); h.textContent=title; box.appendChild(h);
@@ -2059,7 +2063,7 @@ const showStartupProblem=(title,intro,steps)=>{
   const ol=document.createElement('ol'); steps.forEach(t=>{const li=document.createElement('li'); li.textContent=t; ol.appendChild(li);}); box.appendChild(ol);
   const b=document.createElement('div'); b.className='btns';
   const again=document.createElement('button'); again.type='button'; again.textContent='Try again'; again.onclick=()=>location.reload(); b.appendChild(again);
-  const back=document.createElement('a'); back.href='index.html'; back.textContent='Back to the lobby'; b.appendChild(back);
+  const back=document.createElement('a'); back.href=backHref||'index.html'; back.textContent='Back to the lobby'; b.appendChild(back);
   box.appendChild(b); ld.appendChild(box);
 };
 const VILLAGE_REGISTRY = {
@@ -23836,7 +23840,8 @@ function getForgeRigUrlBundle(rebel) {
   try { url = new URLSearchParams(window.location.search).get('rigUrl'); } catch (e) {}
   const afc = rebel?.activeForgeCharacter || null;
   url = url || afc?.forgeRigGlbUrl || afc?.characterBundle?.forgeRigGlbUrl || null;
-  if (!url || !/^https:\/\/[a-z0-9.-]+\.(public\.blob\.vercel-storage\.com|vercel-storage\.com)\//i.test(url)) return null;
+  const colonyRig = rebel?.collectionKey === 'sherwood' && afc?.sherwood && /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/.test(url || '');
+  if (!url || !(colonyRig || /^https:\/\/[a-z0-9.-]+\.(public\.blob\.vercel-storage\.com|vercel-storage\.com)\//i.test(url))) return null;
   return {
     bundleId: 'forged_rig_auto', formType: 'forged', formLabel: 'Forged 3D Form', hasGeneratedModel: true,
     basePath: '', singleGlb: url, scale: 1.9, animations: [],
@@ -25877,6 +25882,31 @@ window.backToLobby = function backToLobby() {
 };
 
 const activeRebel = getSelectedRebel();
+// Sherwood portal (rebeluniverse.io/?sherwood=N, the lobby's Sherwood card): the Rebel's rig link comes from the door's
+// check, asked now (api/sherwood-check.mjs: the pack, its holder among the player's wallets, the Colony's unlock-status),
+// kept in this page only and never stored. A failed check says why and stops here: never another character in its place.
+const SHERWOOD_FAIL = {
+  signin: l => [`Sign in to play ${l}`, 'Your sign-in has ended on this device.', ['Go back to the lobby and sign in with Discord or your name and PIN.', 'Then open the Sherwood door again.']],
+  not_yours: l => [`${l} isn't in a wallet on your Rebel Ants account`, 'Universe checks who holds a Sherwood Rebel every time it comes in.', ['Verify the wallet that holds it (the lobby\'s Sherwood card), then try again.']],
+  sealed: l => [`${l} is still in its pack`, 'Open it at colony.rebelants.io/sherwood first.', ['Then open the Sherwood door again.']],
+  locked: l => [`${l}'s 3D isn't unlocked for you yet`, 'Unlock it at colony.rebelants.io/sherwood.', ['Then open the Sherwood door again.']],
+  making: l => [`${l}'s 3D is still being made`, 'Try again soon.', ['The Colony is making this Rebel\'s 3D character.']],
+  unavailable: l => ["We couldn't check right now", 'Try again in a minute.', [`Universe could not reach the chain or the Colony to check ${l}.`]],
+  bad: l => ['That Sherwood Rebel number is not right', 'Sherwood Rebels are numbered 1 to 3333.', ['Go back to the lobby and open the Sherwood door again.']],
+};
+const sherwoodLabel = r => 'Sherwood Rebel #' + String(r?.tokenId || '').padStart(4, '0');
+// Back to the lobby opens the lobby's Sherwood card again (it checks again, and verifies a wallet there)
+const sherwoodBack = r => /^\d{1,4}$/.test(String(r?.tokenId || '')) ? 'index.html?sherwood=' + Number(r.tokenId) : 'index.html';
+if (activeRebel?.collectionKey === 'sherwood') {
+  activeRebel.name = sherwoodLabel(activeRebel); delete activeRebel.activeForgeCharacter;
+  let r = null;
+  try { const res = await fetch('/api/sherwood-check?n=' + encodeURIComponent(activeRebel.tokenId || ''), { credentials: 'same-origin', cache: 'no-store' }); r = await res.json(); } catch (e) {}
+  if (r?.ok && typeof r.rigUrl === 'string') activeRebel.activeForgeCharacter = { forgeRigGlbUrl: r.rigUrl, sherwood: true };
+  else {
+    showStartupProblem(...(SHERWOOD_FAIL[r?.code] || SHERWOOD_FAIL.unavailable)(sherwoodLabel(activeRebel)), sherwoodBack(activeRebel));
+    await new Promise(() => {});                              // the card's buttons go on from here
+  }
+}
 const activeCharacter = resolveCharacterConfig(activeRebel);
 const activeCharacterBlueprint = getOrCreateCharacterBlueprint(activeRebel, activeCharacter);
 const activeForgeGenerationInput = buildForgeGenerationInput(activeCharacterBlueprint);
@@ -27330,6 +27360,7 @@ const WEAPON_SLOT0 = 30;
 const GameWeapons = {}, GAME_WEAPON_SLOT0 = 70;
 async function lendGameWeapon(kind, weaponId) {
   if (!window.forgeRigBundleInfo || !window.RebelWeapon || !window._playerImport || !charMesh) return null;
+  if (activeCharacter.collectionKey === 'sherwood') return null;   // a Sherwood Rebel carries nothing (the Colony's rule)
   const id = weaponId || (kind === 'bow' ? 'dawns_light_arrows' : 'eclipse_edge'), key = id;
   let L = GameWeapons[key];
   if (!L) {
@@ -27457,6 +27488,12 @@ const _forgeSingleGlb = activeCharacter.singleGlb ? await latestForgeRigUrl(acti
 // filter) or a download that breaks would leave the village without a player: load the page again with the starter
 // ant (?rig=master, our own files) and say why. Once only (rigFallback=1).
 function rigFallbackToStarter(err) {
+  if (activeCharacter.collectionKey === 'sherwood' && _forgeSingleGlb) {
+    window.SiteReport?.problem('rig', 'sherwood rig did not load');   // (never its link)
+    const l = sherwoodLabel(activeRebel);
+    showStartupProblem(`${l}'s 3D didn't load`, 'Try again.', ['If it keeps happening, this network may block colony.rebelants.io: try another network.'], sherwoodBack(activeRebel));
+    return true;
+  }
   const q = new URLSearchParams(location.search);
   if (!_forgeSingleGlb || q.get('rigFallback') === '1' || q.get('rig') === 'master') return false;
   console.warn('The Rebel\'s model did not download; starting with the starter ant instead.', err);
@@ -27543,7 +27580,7 @@ function rigFallbackToStarter(err) {
       jab: 16, cross_punch: 17, hook_punch: 18, elbow_punch: 19, fight_idle: 20, hit_reaction: 21, knockdown: 22, get_up: 23 };
     window._forgeClipSlots = _slot; // mini-games play moves by name
     window._playerImport = r;       // ... and lend weapons to its hands
-    PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
+    if (activeCharacter.collectionKey !== 'sherwood') PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
     const gp = () => { if (window._playerImport !== r) return; if (window.VillageOpening?.on) setTimeout(gp, 2000); else loadGamesPack(); };
     setTimeout(gp, 15000); // the games pack, once the village has settled (and after the Hub's opening film)
     window._forgeIdleOrig = null; window._forgeFightStance = false;
@@ -27552,6 +27589,13 @@ function rigFallbackToStarter(err) {
       g.enableBlending = true; g.blendingSpeed = 0.12;       // smooth hand-offs between moves
       if (_slot[g.name] !== undefined) animGroups[_slot[g.name]] = g;
     });
+    // a Sherwood Rebel has no games pack: its own moves (stand_to_sit, sit_idle, sit_clap, sit_laugh, sleep, wake) take
+    // the pack's slots, so the chairs and games find them by name
+    if (activeCharacter.collectionKey === 'sherwood') {
+      const slots = {}; let i = GAMES_PACK_SLOT0;
+      for (const g of r.animationGroups) if (_slot[g.name] === undefined && !slots[g.name]) { animGroups[i] = g; slots[g.name] = i++; }
+      GamesPack.slots = slots; GamesPack.ready = Promise.resolve(slots);
+    }
     // Forge Rigger v1.4: cloth spring bones (robes / armour skirts). The solver owns them, so their clip tracks go. ?cloth=0 turns it off.
     stripForgeClothTracks(r.animationGroups);
     try { if (window._forgeCloth) window._forgeCloth.dispose(); } catch (e) {}
@@ -32408,7 +32452,7 @@ function markVillageStartupInteractive() {
   }, 2500);
   if (GameJump) schedulePostInteractiveStartupTask(() => runGameJump(), 3000); // a game jump walks the Rebel to that game
   const ld = document.getElementById('ld');
-  if (ld) { ld.style.opacity='0'; setTimeout(()=>{ ld.style.display='none'; }, 900); }
+  if (ld && !document.getElementById('ldProblem')) { ld.style.opacity='0'; setTimeout(()=>{ if (!document.getElementById('ldProblem')) ld.style.display='none'; }, 900); }
 }
 
 function waitForWorldAndLoadLayout() {
