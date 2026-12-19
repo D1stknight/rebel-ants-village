@@ -6,7 +6,8 @@
 // or binary closed like any other flood (4008); a full event hall (HALL_MAX, 3 here) turns others away with a reason
 // (sfull, 4006) but never its hosts, its speakers or a page coming back for the same account; voice (a stand-in for the
 // Realtime SFU as in voice.test.mjs): publishing again closes the old track first, PUB_MAX new sessions per account in
-// PUB_WIN, then 'busy' without an SFU call, a failed publish leaves nothing marked as published.
+// PUB_WIN, then 'busy' without an SFU call, a failed publish leaves nothing marked as published; the public events list
+// kept in the worker (EVENTS_CACHE_S, 3 here: a burst of asks reaches the desk once; an admin change shows at once).
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -108,7 +109,7 @@ ok(cleanName('', U) === 'Rebel' && cleanName('   \u200b\u3164\u2800', U) === 'Re
 ok(['Mi\u200bguel', 'Rebel Ants Team', 'f u c k', 'x'.repeat(60), 'Z\u0301\u0302\u0303\u0304', '<b>B</b>'].every(n => cleanName(cleanName(n, U), U) === cleanName(n, U)), 'cleaning a clean name changes nothing');
 
 const dev = spawn(ROOT + 'node_modules/.bin/wrangler', ['dev', '--env', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `TICKET_KEYS:${JSON.stringify({ dev: [PUB] })}`, '--var', `ADMIN_KEYS:${JSON.stringify({ dev: [ADMIN_PUB] })}`, '--var', 'ALLOW_NO_ORIGIN:1',
-  '--var', 'HALL_MAX:3', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
+  '--var', 'HALL_MAX:3', '--var', 'EVENTS_CACHE_S:3', '--var', `REALTIME_API:http://127.0.0.1:${SPORT}/v1`, '--var', 'REALTIME_APP_ID:testapp', '--var', `REALTIME_APP_SECRET:${sfu.token}`, '--persist-to', STATE, '--show-interactive-dev-session=false', '--log-level', 'warn'],
   { cwd: ROOT, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
 const stop = () => { try { process.kill(-dev.pid, 'SIGTERM'); } catch (e) {} try { srv.close(); } catch (e) {} };
 process.on('exit', () => { if (!process.env.KEEP) { stop(); try { fs.rmSync(STATE, { recursive: true, force: true }); } catch (e) {} } });
@@ -220,6 +221,20 @@ try {
   const Late = who('Late Listener'); await Late.join('sohei');
   ok(!Late.hi.peers.find(x => x.id === V2.id)?.vo, 'a newcomer\'s hello does not mark it as published', Late.hi.peers.find(x => x.id === V2.id));
   for (const P of [V, V2, Lis, Late]) P.close();
+
+  console.log('the public events list, kept in the worker');
+  const evs = async origin => { const r = await fetch(`http://127.0.0.1:${PORT}/v1/events`, origin ? { headers: { origin } } : {}); return { status: r.status, cors: r.headers.get('access-control-allow-origin'), ...(await r.json()) }; };
+  const ev4 = await admin('event-save', { title: 'Cached Night', place: CLUB, starts: Date.now() - 60000, ends: Date.now() + 3600000 });
+  const l1 = await evs();
+  ok(l1.status === 200 && l1.live.some(e => e.id === ev4.ev.id), 'an event just made is on the list at once (the admin command passed through: the kept list forgotten)', l1.live);
+  const burst = await Promise.all(Array.from({ length: 40 }, () => evs()));
+  ok(burst.every(b => b.status === 200 && b.now === l1.now), 'forty asks at once: one answer from the desk (the same "now" in all)', [...new Set(burst.map(b => b.now))]);
+  await sleep(1200); const l2 = await evs('http://127.0.0.1:8765'), l3 = await evs('https://evil.example');
+  ok(l2.now === l1.now && l2.cors === 'http://127.0.0.1:8765' && !l3.cors, 'a second later: still the kept answer, CORS per ask (an allowed origin, not another site)', [l2.now, l2.cors, l3.cors]);
+  await sleep(2300); const l4 = await evs();
+  ok(l4.now > l1.now && l4.live.some(e => e.id === ev4.ev.id), 'after EVENTS_CACHE_S the desk is asked again', [l1.now, l4.now]);
+  await admin('event-delete', { id: ev4.ev.id });
+  ok(!(await evs()).live.some(e => e.id === ev4.ev.id), 'deleted: gone from the list at once');
 } catch (e) { fail++; console.log('  FAIL (threw)', e.stack || e); }
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail && process.env.LOGS) console.log('--- dev server output ---\n' + out.slice(-4000));

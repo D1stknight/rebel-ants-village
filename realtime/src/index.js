@@ -53,7 +53,8 @@
 // member notes an invite with the group ({t:'gi', u}), then hands it over through the room ({t:'gi', to, g}); the invited
 // player's page opens the group, which lets in only its members and the players invited lately.
 // Events (stage.js, events.js: the Colony Stage): the Admin Hub makes them on the control desk; GET /v1/events lists the
-// ones on now and next (public), /v1/stage?id=<event> opens an event's hall with the same tickets (guests too).
+// ones on now and next (public; kept 15 s per site in the worker, so a flood never reaches the desk), /v1/stage?id=<event>
+// opens an event's hall with the same tickets (guests too).
 import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.js';
 import { RoomControl, DEFAULT_CFG, normCfg, withTimeout, COPIES_DEFAULT, COPIES_MAX } from './control.js';
 import { PartyGroup } from './group.js';
@@ -114,6 +115,26 @@ async function copiesOf(env) {
   })();
   return copiesMemo.p;
 }
+// the public list of events (GET /v1/events): kept EVENTS_CACHE_S (15) s per site in this worker, so each worker instance
+// asks the control desk at most that often whatever the traffic (one ask at a time; a desk that does not answer in time
+// leaves the last list in place); an admin command for events that passes through this instance forgets it at once
+const eventsMemo = new Map(); // site -> { at, status, body, p, gen }
+function eventsList(env) {
+  const site = env.SITE || 'dev', keep = Math.max(0, env.EVENTS_CACHE_S != null ? +env.EVENTS_CACHE_S : 15) * 1000;
+  let m = eventsMemo.get(site); if (!m) eventsMemo.set(site, (m = { at: 0, status: 0, body: '', p: null, gen: 0 }));
+  if (m.body && Date.now() - m.at < keep) return Promise.resolve(m);
+  if (m.p) return m.p;
+  const gen = m.gen, p = Promise.resolve().then(async () => { // (run after m.p is set: the finally below always clears its own)
+    try {
+      const r = await withTimeout(controlOf(env).fetch('https://control/events'), 4000), body = await r.text();
+      if (r.ok && gen === m.gen) { m.at = Date.now(); m.status = r.status; m.body = body; }
+      return { status: r.status, body };
+    } catch (e) { return m.body ? m : { status: 503, body: JSON.stringify({ ok: false, error: 'events are not answering' }) }; }
+  }).finally(() => { if (m.p === p) m.p = null; });
+  m.p = p;
+  return p;
+}
+const forgetEvents = env => { const m = eventsMemo.get(env.SITE || 'dev'); if (m) { m.at = 0; m.body = ''; m.p = null; m.gen++; } };
 // the account's own short code, the same in every room: what a player's Block remembers (never the account id itself)
 async function uidOf(sub) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rebel-universe:uid:v1:' + sub))); return btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16); }
 
@@ -171,14 +192,16 @@ export default {
       if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
       const raw = await req.text();
       let a; try { a = await verifyAdmin(raw, env); } catch (e) { return json({ ok: false, error: 'not allowed' }, 401); }
-      return controlOf(env).fetch('https://control/admin', { method: 'POST', body: JSON.stringify({ cmd: a.cmd, args: a.args || {}, nonce: a.nonce }) });
+      const r = await controlOf(env).fetch('https://control/admin', { method: 'POST', body: JSON.stringify({ cmd: a.cmd, args: a.args || {}, nonce: a.nonce }) });
+      if (/^event-/.test(a.cmd)) forgetEvents(env); // (the public list: read again on the next ask here)
+      return r;
     }
     if (url.pathname === '/v1/group') return openGroup(req, env, url);
     if (url.pathname === '/v1/stage') return openStage(req, env, url);
     if (url.pathname === '/v1/events') { // the events on now and next (public: the lobby's LIVE NOW, the pages' banner)
-      const r = await controlOf(env).fetch('https://control/events');
+      const r = await eventsList(env); // (kept 15 s here: eventsList)
       const origin = req.headers.get('origin');
-      return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=15', ...(origin && originAllowed(env, origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}) } });
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=15', ...(origin && originAllowed(env, origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}) } });
     }
     if (url.pathname !== '/v1/room') return json({ ok: false, error: 'not found' }, 404);
     if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ ok: false, error: 'websocket only' }, 426);
