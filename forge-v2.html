@@ -223,6 +223,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .warnbox{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(232,170,60,.55);background:rgba(232,170,60,.09);display:grid;gap:6px;font-size:13px}
 .warnbox b{font-family:Cinzel,serif;letter-spacing:.1em;color:#ffd58a;font-size:12px}
 .warnbox span{color:#e6d6c8;line-height:1.5}
+.cta>.warnbox{flex:1 1 100%;margin-top:0;background:linear-gradient(rgba(232,170,60,.1),rgba(232,170,60,.1)),#0a0c16}   /* the resting card in the summon's buttons: solid, so a sticky button row on phones never shows the traits through it */
 .cta2{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}.cta2 .btn{padding:11px 14px;font-size:11.5px;letter-spacing:.1em}
 .chAlt{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.chAlt .chip{cursor:pointer;background:none;font-family:inherit}.chAlt .chip:hover{border-color:var(--glow);color:var(--ice)}
 .vers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
@@ -1383,6 +1384,10 @@ const forgePrice = () => (state.own && !state.own.admin && !state.own.error ? Nu
 // this wallet's forge for the Rebel is still open (24 h from its start): carry on in it, nothing more to pay
 const openMine = () => !!(state.own && !state.own.admin && state.own.open?.mine);
 const openUntil = () => new Date(Date.parse(state.own.open.startedAt) + 24 * 3600e3).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+// Dec 19: while Meshy credits are low the Forge rests (api/_forge-rest.mjs): a new forge waits, nothing is charged; a forge
+// already open carries on. Admin forges still run (the card says players see it resting).
+const restingNow = () => !!(state.own && !state.own.admin && !state.own.error && state.own.resting);
+const RESTING_MSG = 'The Forge is resting. Come back soon: nothing was charged.';
 const pointsHave = () => (state.own?.acct?.signedIn && state.own.acct.balance != null ? Number(state.own.acct.balance) : null);
 // Oct 21 (Miguel: "in forge it does not say how many Rebel Points I have ... we should see them deducted once you pay"):
 // the paying account's Rebel Points sit in the header on every step; a forge payment (or a refund) counts the number
@@ -2277,10 +2282,12 @@ function renderSummon(prev, quiet) {
   else if (!canForge()) cta = state.own?.wallet ? '' : `<button class="btn fire wide" id="signBtn">${window.ethereum ? 'SIGN IN WITH YOUR WALLET TO FORGE' : 'CONNECT YOUR WALLET IN THE LOBBY'}</button>`;
   else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn"><span>CONTINUE YOUR FORGE</span><small>OPEN UNTIL ${openUntil()}</small></button>`;
   else if (!state.own.admin && state.own.left <= 0) cta = '';
+  else if (restingNow()) cta = `<div class="warnbox"><b>THE FORGE IS RESTING</b><span>New forges open again soon, so come back in a little while. Nothing is charged while it rests.</span></div><button class="btn wide quiet" id="restAgain">CHECK AGAIN</button>`;
   else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn"><span>SIGN IN TO PAY FOR THE FORGE</span><small>${fmtPts(forgePrice())} POINTS</small></button>`;
   else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn"><span>GET REBEL POINTS</span><small>YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</small></button>`;
   else cta = `<button class="btn fire wide" id="beginBtn"><span>${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
   if (forged && !active()) cta += `<button class="btn shu wide" id="awakenOld">AWAKEN MY FORGED ${NOUN.toUpperCase()}</button>`;
+  if (state.summoned && !active() && state.own?.admin && state.own.resting) cta += `<div class="note">ADMIN · Players see the Forge resting right now: Meshy credits are low. Your admin forges still run.</div>`;
   if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide quiet" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
   renderCard(`
     <div class="eyebrow">STEP 1 / 5</div>
@@ -2309,6 +2316,7 @@ function renderSummon(prev, quiet) {
   };
   const pi = $('#payInBtn'); if (pi) pi.onclick = renderPaySignIn;
   const gp = $('#getPtsBtn'); if (gp) gp.onclick = getPoints;
+  const ra = $('#restAgain'); if (ra) ra.onclick = async () => { ra.disabled = true; ra.textContent = 'CHECKING…'; state.own = await loadOwn(); renderSummon(0, true); if (restingNow()) toast('Still resting: try again in a little while'); };
   const si = $('#signBtn'); if (si) si.onclick = signInForge;
   const wb = $('#watchBtn'); if (wb) wb.onclick = () => go(liveStep());
   const ao = $('#awakenOld'); if (ao) ao.onclick = awakenExisting;
@@ -2375,7 +2383,12 @@ async function beginForge() {
   opening = true; const bb = $('#beginBtn'); if (bb) { bb.disabled = true; bb.textContent = forgePrice() && !carry ? 'TAKING THE POINTS…' : 'OPENING THE FORGE…'; }
   if (!carry) {
     try {
-      const quote = async () => (forgePrice() ? (await api(`/api/forge-start?tokenId=${encodeURIComponent(state.token)}&collectionKey=${COL}&quote=1${asPlayer ? '&asPlayer=1' : ''}`)).chargeId || null : null);
+      const quote = async () => {
+        if (!forgePrice()) return null;
+        const q = await api(`/api/forge-start?tokenId=${encodeURIComponent(state.token)}&collectionKey=${COL}&quote=1${asPlayer ? '&asPlayer=1' : ''}`);
+        if (q.resting) { const e = new Error(RESTING_MSG); e.code = 'forge_resting'; throw e; }
+        return q.chargeId || null;
+      };
       let chargeId = await quote(), d = null;
       if (forgePrice() && !chargeId) throw new Error('Sign in to your Rebel Ants account to pay for the forge');
       for (let tries = 0; ; tries++) {
