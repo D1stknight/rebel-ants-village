@@ -226,10 +226,11 @@ try {
   console.log('chat: history and reports');
   const CD = await bot(ticket({ sub: csub('d'), n: 'Dot' }), { village: 'sohei' }); const hCD = await CD.next(m => m.t === 'hi');
   ok(hCD.hist.length === 3 && hCD.hist.every(m => m.ch === 'v') && hCD.hist[0].x === 'hi everyone' && hCD.hist.at(-1).x.startsWith('what the f***'), 'a newcomer gets the village messages (not nearby, not whispers), filtered, oldest first');
+  CD.send({ t: 'rp', i: w1.m.i, why: 'abuse' }); ok((await CD.next(m => m.t === 'cx')).why === 'report-none', "someone else cannot report another's whisper");
   CD.send({ t: 'rp', i: v1.m.i, why: 'spam', note: 'test report' }); ok((await CD.next(m => m.t === 'rpok' || m.t === 'cx')).t === 'rpok', 'reporting a message: taken');
   CD.send({ t: 'rp', id: hCB.you, why: 'abuse' }); ok((await CD.next(m => m.t === 'cx')).why === 'report-slow', 'a second report within 15 s: refused');
   CB.send({ t: 'rp', i: w1.m.i, why: 'abuse' }); ok((await CB.next(m => m.t === 'rpok' || m.t === 'cx')).t === 'rpok', 'the whisper it was sent to can report it');
-  GU.send({ t: 'rp', i: w1.m.i, why: 'abuse' }); ok((await GU.next(m => m.t === 'cx')).why === 'report-none', "someone else cannot report another's whisper");
+  GU.send({ t: 'rp', i: v1.m.i, why: 'abuse' }); ok((await GU.next(m => m.t === 'cx')).why === 'guest', 'a guest cannot report (cx guest)');
   CA.send({ t: 'rp', id: hCA.you, why: 'spam' }); ok((await CA.next(m => m.t === 'cx')).why === 'report-none', 'reporting yourself: refused');
   CD.close(); await sleep(300); // (room for the next ones: ROOM_MAX 4)
 
@@ -299,6 +300,7 @@ try {
   await admin('unban', { sub: benSub }); const CB4 = await bot(ticket({ sub: benSub, n: 'Ben', k: 'name' }), { village: 'bushi' }); ok((await CB4.next(m => m.t === 'hi' || m.t === 'kick')).t === 'hi', 'unban: the account comes in again');
   ok(!(await admin('mods')).rows.some(r => r.sub === benSub), 'after unban / unmute nothing is left in the mods list');
   ok((await admin('mute', { sub: 'admin' })).ok === false && (await admin('nope')).ok === false, 'a bad account or an unknown command: refused');
+  ok((await admin('test-slow', { secs: 5, ms: 3000 })).ok === false, 'the tests\' slow-desk command does nothing without TEST_HOOKS (an unknown command)');
   for (const x of [CA, CA2, CB, CB2, CB3, CB4, CD, GU]) x.close();
 
   console.log('leaving');

@@ -1,16 +1,16 @@
 {
-  "version": "9.33.2",
-  "from": "9.31.3",
-  "verdict": "pass",
-  "at": "2026-11-03T01:17:31.887Z",
+  "version": "9.40.0",
+  "from": "9.33.2",
+  "verdict": "review",
+  "at": "2026-12-17T23:54:44.501Z",
   "counts": {
     "pages": 19,
-    "pass": 19,
-    "review": 0,
+    "pass": 15,
+    "review": 4,
     "fail": 0
   },
-  "base": "a38aa20e4dcdbfbd57268a12e63863f5c1eb80e7",
-  "run": "https://github.com/D1stknight/rebel-ants-village/actions/runs/41556422464",
+  "base": "bfd6933da7963a7a9550907da64e5c56d6974d14",
+  "run": "https://github.com/D1stknight/rebel-ants-village/actions/runs/50180368872",
   "major": false,
   "pages": {
     "hub": {
@@ -18,31 +18,45 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 112941,
-        "meshes": 2230,
-        "player": 4
+        "ms": 147520,
+        "meshes": 2248,
+        "player": 4,
+        "drawCalls": 933,
+        "texMB": 898,
+        "shaders": 121
       },
       "new": {
         "ok": true,
-        "ms": 108256,
-        "meshes": 2230,
-        "player": 4
+        "ms": 129113,
+        "meshes": 2248,
+        "player": 4,
+        "drawCalls": 933,
+        "texMB": 898,
+        "shaders": 134
       }
     },
     "ashigaru": {
-      "verdict": "pass",
-      "notes": [],
+      "verdict": "review",
+      "notes": [
+        "shader programs 49 -> 59"
+      ],
       "now": {
         "ok": true,
-        "ms": 73935,
+        "ms": 111499,
         "meshes": 1373,
-        "player": 4
+        "player": 4,
+        "drawCalls": 421,
+        "texMB": 267,
+        "shaders": 49
       },
       "new": {
         "ok": true,
-        "ms": 72009,
+        "ms": 103139,
         "meshes": 1373,
-        "player": 4
+        "player": 4,
+        "drawCalls": 421,
+        "texMB": 267,
+        "shaders": 59
       }
     },
     "buke": {
@@ -50,15 +64,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 88072,
+        "ms": 107354,
         "meshes": 1080,
-        "player": 4
+        "player": 4,
+        "drawCalls": 408,
+        "texMB": 219,
+        "shaders": 51
       },
       "new": {
         "ok": true,
-        "ms": 83808,
+        "ms": 92019,
         "meshes": 1080,
-        "player": 4
+        "player": 4,
+        "drawCalls": 408,
+        "texMB": 219,
+        "shaders": 49
       }
     },
     "bushi": {
@@ -66,15 +86,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 130061,
+        "ms": 127271,
         "meshes": 1489,
-        "player": 4
+        "player": 4,
+        "drawCalls": 470,
+        "texMB": 262,
+        "shaders": 51
       },
       "new": {
         "ok": true,
-        "ms": 130117,
+        "ms": 112447,
         "meshes": 1489,
-        "player": 4
+        "player": 4,
+        "drawCalls": 470,
+        "texMB": 262,
+        "shaders": 44
       }
     },
     "chumpz": {
@@ -82,31 +108,45 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 70748,
+        "ms": 82437,
         "meshes": 1921,
-        "player": 4
+        "player": 4,
+        "drawCalls": 654,
+        "texMB": 167,
+        "shaders": 49
       },
       "new": {
         "ok": true,
-        "ms": 72805,
+        "ms": 82039,
         "meshes": 1921,
-        "player": 4
+        "player": 4,
+        "drawCalls": 654,
+        "texMB": 167,
+        "shaders": 49
       }
     },
     "cute-creepy": {
-      "verdict": "pass",
-      "notes": [],
+      "verdict": "review",
+      "notes": [
+        "shader programs 58 -> 66"
+      ],
       "now": {
         "ok": true,
-        "ms": 96785,
+        "ms": 116839,
         "meshes": 1988,
-        "player": 4
+        "player": 4,
+        "drawCalls": 517,
+        "texMB": 279,
+        "shaders": 58
       },
       "new": {
         "ok": true,
-        "ms": 102588,
+        "ms": 143241,
         "meshes": 1988,
-        "player": 4
+        "player": 4,
+        "drawCalls": 517,
+        "texMB": 279,
+        "shaders": 66
       }
     },
     "kenshi": {
@@ -114,31 +154,45 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 132751,
+        "ms": 150802,
         "meshes": 982,
-        "player": 4
+        "player": 4,
+        "drawCalls": 381,
+        "texMB": 300,
+        "shaders": 47
       },
       "new": {
         "ok": true,
-        "ms": 130338,
+        "ms": 133605,
         "meshes": 982,
-        "player": 4
+        "player": 4,
+        "drawCalls": 381,
+        "texMB": 300,
+        "shaders": 45
       }
     },
     "ronin": {
-      "verdict": "pass",
-      "notes": [],
+      "verdict": "review",
+      "notes": [
+        "shader programs 46 -> 56"
+      ],
       "now": {
         "ok": true,
-        "ms": 144300,
+        "ms": 135928,
         "meshes": 1391,
-        "player": 4
+        "player": 4,
+        "drawCalls": 435,
+        "texMB": 289,
+        "shaders": 46
       },
       "new": {
         "ok": true,
-        "ms": 164774,
+        "ms": 128197,
         "meshes": 1391,
-        "player": 4
+        "player": 4,
+        "drawCalls": 435,
+        "texMB": 289,
+        "shaders": 56
       }
     },
     "saints-la": {
@@ -146,15 +200,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 60196,
+        "ms": 67421,
         "meshes": 1667,
-        "player": 4
+        "player": 4,
+        "drawCalls": 753,
+        "texMB": 182,
+        "shaders": 54
       },
       "new": {
         "ok": true,
-        "ms": 58325,
+        "ms": 62349,
         "meshes": 1667,
-        "player": 4
+        "player": 4,
+        "drawCalls": 753,
+        "texMB": 182,
+        "shaders": 54
       }
     },
     "samurai": {
@@ -162,15 +222,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 101467,
+        "ms": 130205,
         "meshes": 1283,
-        "player": 4
+        "player": 4,
+        "drawCalls": 394,
+        "texMB": 364,
+        "shaders": 74
       },
       "new": {
         "ok": true,
-        "ms": 95848,
+        "ms": 126406,
         "meshes": 1283,
-        "player": 4
+        "player": 4,
+        "drawCalls": 394,
+        "texMB": 364,
+        "shaders": 74
       }
     },
     "shogun": {
@@ -178,15 +244,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 124530,
+        "ms": 145004,
         "meshes": 1730,
-        "player": 4
+        "player": 4,
+        "drawCalls": 454,
+        "texMB": 315,
+        "shaders": 50
       },
       "new": {
         "ok": true,
-        "ms": 154675,
+        "ms": 153276,
         "meshes": 1730,
-        "player": 4
+        "player": 4,
+        "drawCalls": 454,
+        "texMB": 315,
+        "shaders": 50
       }
     },
     "sohei": {
@@ -194,15 +266,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 180124,
+        "ms": 168955,
         "meshes": 1198,
-        "player": 4
+        "player": 4,
+        "drawCalls": 404,
+        "texMB": 320,
+        "shaders": 52
       },
       "new": {
         "ok": true,
-        "ms": 182172,
+        "ms": 173062,
         "meshes": 1198,
-        "player": 4
+        "player": 4,
+        "drawCalls": 404,
+        "texMB": 320,
+        "shaders": 54
       }
     },
     "warrior": {
@@ -210,31 +288,45 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 75790,
+        "ms": 92226,
         "meshes": 1783,
-        "player": 4
+        "player": 4,
+        "drawCalls": 445,
+        "texMB": 230,
+        "shaders": 47
       },
       "new": {
         "ok": true,
-        "ms": 76246,
+        "ms": 80991,
         "meshes": 1783,
-        "player": 4
+        "player": 4,
+        "drawCalls": 445,
+        "texMB": 230,
+        "shaders": 45
       }
     },
     "wokou": {
-      "verdict": "pass",
-      "notes": [],
+      "verdict": "review",
+      "notes": [
+        "shader programs 48 -> 54"
+      ],
       "now": {
         "ok": true,
-        "ms": 97847,
+        "ms": 127470,
         "meshes": 1052,
-        "player": 4
+        "player": 4,
+        "drawCalls": 398,
+        "texMB": 246,
+        "shaders": 48
       },
       "new": {
         "ok": true,
-        "ms": 119588,
+        "ms": 132105,
         "meshes": 1052,
-        "player": 4
+        "player": 4,
+        "drawCalls": 398,
+        "texMB": 246,
+        "shaders": 54
       }
     },
     "yamabushi": {
@@ -242,15 +334,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 148905,
+        "ms": 158404,
         "meshes": 1085,
-        "player": 4
+        "player": 4,
+        "drawCalls": 397,
+        "texMB": 242,
+        "shaders": 48
       },
       "new": {
         "ok": true,
-        "ms": 137666,
+        "ms": 157266,
         "meshes": 1085,
-        "player": 4
+        "player": 4,
+        "drawCalls": 397,
+        "texMB": 242,
+        "shaders": 49
       }
     },
     "forge": {
@@ -258,15 +356,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 47918,
+        "ms": 56015,
         "meshes": 2,
-        "player": null
+        "player": null,
+        "drawCalls": 10,
+        "texMB": 8,
+        "shaders": 13
       },
       "new": {
         "ok": true,
-        "ms": 59376,
+        "ms": 48695,
         "meshes": 2,
-        "player": null
+        "player": null,
+        "drawCalls": 10,
+        "texMB": 8,
+        "shaders": 10
       }
     },
     "npcforge": {
@@ -274,15 +378,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 18661,
+        "ms": 21109,
         "meshes": 27,
-        "player": null
+        "player": null,
+        "drawCalls": 27,
+        "texMB": 0,
+        "shaders": 2
       },
       "new": {
         "ok": true,
-        "ms": 19039,
+        "ms": 20046,
         "meshes": 27,
-        "player": null
+        "player": null,
+        "drawCalls": 27,
+        "texMB": 0,
+        "shaders": 2
       }
     },
     "terrainlab": {
@@ -290,15 +400,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 36159,
+        "ms": 36064,
         "meshes": 8,
-        "player": null
+        "player": null,
+        "drawCalls": 7,
+        "texMB": 43,
+        "shaders": 6
       },
       "new": {
         "ok": true,
-        "ms": 32659,
+        "ms": 41687,
         "meshes": 8,
-        "player": null
+        "player": null,
+        "drawCalls": 7,
+        "texMB": 43,
+        "shaders": 6
       }
     },
     "rig": {
@@ -306,15 +422,21 @@
       "notes": [],
       "now": {
         "ok": true,
-        "ms": 48977,
+        "ms": 57370,
         "meshes": 6,
-        "player": null
+        "player": null,
+        "drawCalls": 1,
+        "texMB": 32,
+        "shaders": 1
       },
       "new": {
         "ok": true,
-        "ms": 48027,
+        "ms": 50451,
         "meshes": 6,
-        "player": null
+        "player": null,
+        "drawCalls": 1,
+        "texMB": 32,
+        "shaders": 1
       }
     }
   }

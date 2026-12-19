@@ -214,6 +214,7 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 .kthumb img{width:100%;height:100%;object-fit:contain;display:block}
 .kthumb:hover{border-color:var(--glow);box-shadow:0 0 12px rgba(79,184,255,.4)}
 .note.live{margin-top:6px;color:#cfe6ff;font-size:13px}
+.note.legal a{color:var(--ice,#9ee7e2);text-decoration:underline;text-underline-offset:2px}
 .note.live b{color:var(--ice);font-weight:600}
 .errline{color:#ffb3a4}
 .errbox{margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(200,50,30,.5);background:rgba(200,50,30,.08);display:grid;gap:8px;font-size:13px}
@@ -554,10 +555,10 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
 <script src="assets/forge-sfx.js"></script>
 <script src="assets/wallet-auth.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-<script src="assets/vendor/babylon/9.33.2/babylon.js"></script>
-<script src="assets/vendor/babylon/9.33.2/babylonjs.loaders.min.js"></script>
+<script src="assets/vendor/babylon/9.40.0/babylon.js"></script>
+<script src="assets/vendor/babylon/9.40.0/babylonjs.loaders.min.js"></script>
 <script src="assets/site-files.js"></script>
-<script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.33.2/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
+<script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.40.0/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
 <script src="assets/rebel-weapon.js"></script>
 <script>
 (() => {
@@ -1469,6 +1470,7 @@ function renderPaySignIn() {
       <input id="npPin" maxlength="6" placeholder="PIN, 4 to 6 digits" inputmode="numeric" type="password" aria-label="PIN">
       <div class="cta"><button class="btn wide" type="submit">SIGN IN</button><button class="btn wide" type="button" id="npNew">NEW ACCOUNT</button></div>
       <div class="note" id="npMsg"></div></form>
+    <p class="note legal">By signing in you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     <div class="cta"><button class="btn wide" id="payBack">← BACK</button></div>`);
   $('#payDc').onclick = payDiscord;
   $('#npForm').onsubmit = (e) => { e.preventDefault(); payNameSubmit('login'); };
@@ -2294,7 +2296,7 @@ function renderSummon(prev, quiet) {
   `, quiet);
   if (isM1()) { rrBox(); m1PickUp(); }
   if (!quiet) {
-    center.innerHTML = `<div class="nftcard" id="nftCard"><img src="${viaSite(state.meta?.img || '')}" alt=""><div class="cap"><div><b>#${esc(state.token)}</b><br><span>${esc(REF ? REF_NAME : FRIEND ? state.meta?.name || FRIEND.name : traitVal('Gang Names') || 'Rebel Ants')}</span></div><span>${REF ? esc(COL[0].toUpperCase() + COL.slice(1)) : FRIEND ? esc(FRIEND.name) : 'Battle for the Colony'}</span></div></div>`;
+    center.innerHTML = `<div class="nftcard" id="nftCard"><img src="${esc(viaSite(state.meta?.img || ''))}" alt=""><div class="cap"><div><b>#${esc(state.token)}</b><br><span>${esc(REF ? REF_NAME : FRIEND ? state.meta?.name || FRIEND.name : traitVal('Gang Names') || 'Rebel Ants')}</span></div><span>${REF ? esc(COL[0].toUpperCase() + COL.slice(1)) : FRIEND ? esc(FRIEND.name) : 'Battle for the Colony'}</span></div></div>`;
     const nc = $('#nftCard'); if (state.summoned) gsap.set(nc, { opacity: 0 }); else inkSmokeIn(nc);
   }
   card.querySelectorAll('.picker button').forEach((b) => b.onclick = () => selectToken(b.dataset.t));
@@ -3469,7 +3471,10 @@ function updateTokPill() { const g = FRIEND ? FRIEND.name : traitVal('Gang Names
    ========================================================= */
 (async function boot() {
   let sel = null; try { sel = JSON.parse(localStorage.getItem('selectedRebel') || 'null'); } catch (e) {}
-  state.token = Q.get('token') || ((!sel?.collectionKey || sel.collectionKey === COL) && sel?.tokenId ? String(sel.tokenId) : null) || (PICKER ? PICKS[0] : null);
+  // (Dec 18) a token number is digits only, written the usual way (no leading zeros): anything else in the link is
+  // ignored, so a link can never put markup into the page
+  const tokOk = (v) => (/^(0|[1-9]\d{0,77})$/.test(String(v ?? '')) ? String(v) : null);
+  state.token = tokOk(Q.get('token')) || ((!sel?.collectionKey || sel.collectionKey === COL) ? tokOk(sel?.tokenId) : null) || (PICKER ? PICKS[0] : null);
   layoutTrail(); markNodes();
   if (state.token) {
     S = loadS(state.token);

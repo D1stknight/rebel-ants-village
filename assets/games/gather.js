@@ -126,7 +126,7 @@
       }
       ctx.player.hold(true);
       H.title(def.title || 'Gather'); hud(); H.info(`${total} ${names} · gold ${gold} s`);
-      H.hint(`${def.text ? def.text + ' · ' : ''}Hold <kbd>R</kbd> to run · run over ${def.one ? 'each one as it appears' : 'them to pick them up'}${drop ? ` · bring them to ${dropName} (${carryMax} at a time)` : ''}`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Hold <kbd>R</kbd> to run · run over ${def.one ? 'each one as it appears' : 'them to pick them up'}${drop ? ` · bring them to ${ctx.util.esc(dropName)} (${carryMax} at a time)` : ''}`);
       return {
         update(dt) {
           const t = performance.now() / 1000, p = ctx.player.world();

@@ -174,13 +174,15 @@ export async function startPaidForge({ chargeId, wallet, owner, u, col, tok }) {
   return { status: 409, body: { ok: false, error: 'Try again', code: 'busy' } };
 }
 
-// a rig of this Rebel finished (forge-rig-status): the newest open charge whose window the build was made in keeps its points
-export async function keepForge(col, tok, builtAt) {
+// a rig of this Rebel finished (forge-rig-status): the newest open charge whose window the rig was started in keeps its
+// points. (Dec 18) Started in, whichever build it rigs: a rig of a build from an earlier forge, started in this one,
+// used this forge (it used to keep nothing, so the forge's points came back with a new character made in it.)
+export async function keepForge(col, tok, rigStartedAt) {
   const [l] = await redis([['LRANGE', K.rebel(col, tok), '0', '19']]);
   for (const id of l?.result || []) {
     const rec = await load(id);
     if (!rec || rec.status !== 'open') continue;
-    if (builtAt && (builtAt < rec.startedAt - 5e3 || builtAt > rec.startedAt + WINDOW_MS)) continue;
+    if (rigStartedAt && !inWindow(rec, rigStartedAt)) continue;
     if (await cas(id, 'open', 'kept')) { rec.keptAt = Date.now(); await save(rec); await redis([['ZREM', K.due, id]]); return id; }
   }
   return null;
@@ -191,7 +193,30 @@ export async function keepForge(col, tok, builtAt) {
 // failed, or its sculpt never finished), 'unfinished' (its sculpt is done, no rig: the holder stopped at the versions)
 // or null (no build: the holder stopped before the sculpt)
 const SCULPTING = new Set(['queued_for_future_3d_generation', 'submitted_to_meshy', 'meshy_pending', 'meshy_in_progress']);
-async function windowResult(rec) {
+const inWindow = (rec, t) => t >= rec.startedAt - 5e3 && t <= rec.startedAt + WINDOW_MS;
+// (Dec 18) a rig the holder started: not an admin re-rig and not a gloves forge (neither uses a forge), told apart as
+// forge-rig-status does (that job's note carries the job's own start time)
+const holderRig = (fr) => !!fr && !(fr.rerig && fr.rerig.startedAt === fr.startedAt) && !(fr.gloves && fr.gloves.startedAt === fr.startedAt);
+// a sculpt whose record stopped at 'sculpting': the page that polled it was closed (Meshy may have finished) or Meshy is
+// stuck. Meshy is asked: done = the holder stopped at the versions; failed = failed; still going = busy.
+async function sculptOutcome(b, meshyAsk) {
+  const taskId = b.engine?.taskId;
+  if (!taskId) return 'unfinished';                // never given to Meshy: the holder stopped before the sculpt
+  try {
+    const got = await meshyAsk(taskId);
+    const st = String(got?.data?.status || '').toUpperCase();
+    if (!got?.ok) return 'busy';
+    if (st === 'SUCCEEDED') return 'unfinished';
+    if (['FAILED', 'CANCELED', 'CANCELLED', 'EXPIRED', 'ERROR'].includes(st)) return 'failed';
+    return 'busy';
+  } catch (e) { return 'busy'; }
+}
+let meshyAskDefault = null;
+async function askMeshy(taskId) {
+  if (!meshyAskDefault) { const { meshyGetTask } = await import('./_meshy.mjs'); meshyAskDefault = (id) => meshyGetTask(id, process.env.MESHY_API_KEY || ''); }
+  return meshyAskDefault(taskId);
+}
+export async function windowResult(rec, { meshyAsk = askMeshy } = {}) {
   const [l] = await redis([['LRANGE', `forge:3d-builds:v1:${rec.col}:${rec.tok}`, '0', '19']]);
   const ids = l?.result || [];
   if (!ids.length) return null;
@@ -199,15 +224,26 @@ async function windowResult(rec) {
   let busy = false, newest = null;
   for (const g of got) {
     let b = null; try { b = g?.result ? JSON.parse(g.result) : null; } catch (e) {}
-    const at = Date.parse(b?.createdAt || '') || 0;
-    if (!b || at < rec.startedAt - 5e3 || at > rec.startedAt + WINDOW_MS) continue;
-    if (b.forgeRig?.status === 'succeeded') return 'rigged';
-    if (b.forgeRig?.status === 'running' || (SCULPTING.has(b.status) && Date.now() - (Date.parse(b.updatedAt || '') || 0) < 2 * 3600e3)) busy = true;
+    if (!b) continue;
+    // (Dec 18) a rig the holder started in this window counts whichever build it rigs (an older forge's version too)
+    const fr = b.forgeRig, rigAt = Date.parse(fr?.startedAt || '') || 0;
+    if (holderRig(fr) && inWindow(rec, rigAt)) {
+      if (fr.status === 'succeeded') return 'rigged';
+      if (fr.status === 'running') busy = true;
+    }
+    const at = Date.parse(b.createdAt || '') || 0;
+    if (!inWindow(rec, at)) continue;
+    if (fr?.status === 'succeeded') return 'rigged';
+    if (fr?.status === 'running' || (SCULPTING.has(b.status) && Date.now() - (Date.parse(b.updatedAt || '') || 0) < 2 * 3600e3)) busy = true;
     newest = newest || b;
   }
   if (busy) return 'busy';
   if (!newest) return null;
-  return newest.forgeRig?.status === 'failed' || newest.status === 'failed' || SCULPTING.has(newest.status) ? 'failed' : 'unfinished';
+  if (newest.forgeRig?.status === 'failed' || newest.status === 'failed') return 'failed';
+  // (Dec 18) a sculpt left at 'sculpting' used to count as failed (points and the forge back): closing the page mid-sculpt
+  // gave every forge back. Now Meshy is asked what happened to it.
+  if (SCULPTING.has(newest.status)) return sculptOutcome(newest, meshyAsk);
+  return 'unfinished';
 }
 
 // windows that ended (and refunds still owed): keep the points when a rig finished in the window, wait while one is

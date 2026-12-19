@@ -95,7 +95,7 @@
       }
       ctx.player.hold(true);
       H.title(def.title || 'Trick or Treat Night'); hud();
-      H.hint(`${def.text ? def.text + ' · ' : ''}Run to each lit pumpkin (hold <kbd>R</kbd>) and knock with <kbd>Space</kbd>. Treats give candy; tricks cost time or candy.`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Run to each lit pumpkin (hold <kbd>R</kbd>) and knock with <kbd>Space</kbd>. Treats give candy; tricks cost time or candy.`);
       return {
         update(dt) {
           const T = performance.now() / 1000;

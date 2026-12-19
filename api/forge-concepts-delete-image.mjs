@@ -1,4 +1,4 @@
-import { blobPathOf, enforceRateLimit } from './_guard.mjs';
+import { blobPathOf, enforceRateLimit, requireAdmin } from './_guard.mjs';
 import { del } from '@vercel/blob';
 
 function isSafeForgeBlobPath(pathname) {
@@ -40,6 +40,10 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'POST, DELETE');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
+
+  // (Dec 18) only the old admin Forge (forge.html) uses this route: admins only, so nobody else can save,
+  // change or delete another player's Forge pictures
+  if (!requireAdmin(req, res)) return;
 
   if (!(await enforceRateLimit(req, res, 'concept-img-del', 60, 3600, 'deletes'))) return;
 

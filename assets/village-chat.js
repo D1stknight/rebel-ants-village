@@ -379,7 +379,8 @@ body:has(#wb:not(.on)) #vcVoice,body:has(#wb:not(.on)) #vcVoiceTip,html.vt-touch
       if (VV && voiceHere() && t.k !== 'guest') item(VV.isMuted(t.u) ? 'Unmute their voice' : 'Mute their voice', () => { const on = !VV.isMuted(t.u); VV.mute(t.u, t.n, on); closeMenu(); sys(on ? t.n + "'s voice is muted for you." : t.n + "'s voice is back on."); });
       item(blocked[t.u] ? 'Unblock' : 'Block (hide them)', () => { if (blocked[t.u]) delete blocked[t.u]; else blocked[t.u] = { n: t.n, at: Date.now() }; save(BLOCK_KEY, blocked); refreshHidden(); closeMenu(); sys(blocked[t.u] ? t.n + ' is blocked: you no longer see them or their messages.' : t.n + ' is unblocked.'); }, !blocked[t.u]);
     }
-    if (here || t.i || t.gi || t.ei) item('Report…', () => {
+    if ((here || t.i || t.gi || t.ei) && !H.signedIn()) item('Report…', () => { closeMenu(); sys('Sign in to report players (Discord, or a name and PIN).'); }, true);
+    else if (here || t.i || t.gi || t.ei) item('Report…', () => {
       m.innerHTML = ''; const h2 = document.createElement('div'); h2.className = 'mh'; h2.textContent = 'Report ' + (t.n || 'Rebel'); const s2 = document.createElement('small'); s2.textContent = t.i || t.gi || t.ei ? 'for this message' : 'the player'; h2.appendChild(s2); m.appendChild(h2);
       for (const [why, label] of [['spam', 'Spam'], ['abuse', 'Abuse or hate'], ['scam', 'Scam or fake links'], ['other', 'Something else']]) item(label, () => { (t.ei ? SG()?.report(t.ei, why) : t.gi ? GR()?.report(t.gi, why) : H.mp.chat.report(t.i ? { i: t.i, why } : { id: t.id, why })) ? sys('Sending your report…') : sys(t.ei ? 'Not connected to the event.' : t.gi ? 'Not connected to your group.' : 'Not connected to the room.'); closeMenu(); });
     }, true);
@@ -412,7 +413,7 @@ body:has(#wb:not(.on)) #vcVoice,body:has(#wb:not(.on)) #vcVoiceTip,html.vt-touch
   }
   // Find a player (rooms that can: their hello says so): signed-in players in any village by name, the village they are in,
   // Invite (or Go, for someone in your group); guests are told to sign in
-  const FIND_SAYS = { short: 'Type at least 2 letters of their name.', slow: 'One search every 2 seconds.', offline: 'Not connected to the rooms yet.', error: "Couldn't search right now: try again.", guest: 'Sign in to find players.' };
+  const FIND_SAYS = { short: 'Type at least 2 letters of their name.', slow: 'One search every 2 seconds.', offline: 'Not connected to the rooms yet.', error: "Couldn't search right now: try again.", guest: 'Sign in to find players.', retry: "Couldn't check your account just now: try again in a moment." };
   function findBox() {
     if (!can.find) return;
     const sep = () => el.panel.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
@@ -587,7 +588,8 @@ body:has(#wb:not(.on)) #vcVoice,body:has(#wb:not(.on)) #vcVoiceTip,html.vt-touch
     nopos: () => 'Walk into the village first to talk nearby, or pick Village.', gone: () => "They aren't in this village any more.",
     'report-slow': () => 'One report every 15 seconds, please.', 'report-none': () => "That can't be reported.",
     slow: d => 'Slow down: ' + Math.max(1, Math.ceil((d.wait || 1000) / 1000)) + ' s.', guest: () => 'Sign in to chat (Discord, or a name and PIN).',
-    muted: d => 'An admin muted you until ' + timeOf(d.until) + '.'
+    muted: d => 'An admin muted you until ' + timeOf(d.until) + '.',
+    retry: () => "Couldn't check your account just now: try again in a moment." // (the rooms let the player in while the admins' desk was slow, and still can't check them)
   };
   function room(kind, d) {
     if (!started) return;
@@ -655,7 +657,8 @@ body:has(#wb:not(.on)) #vcVoice,body:has(#wb:not(.on)) #vcVoiceTip,html.vt-touch
   const GSAYS = {
     member: d => d.n + ' is in your group already.', full: () => 'Your group is full (' + (GR()?.state.max || 8) + ').', slow: () => 'One invite every 2 seconds.',
     who: () => "You can't invite them.", offline: () => 'Not connected to your group yet.',
-    away: d => d.n + " isn't playing right now.", hidden: d => d.n + " isn't taking invites right now.", error: () => "Couldn't reach the rooms: try again.", bad: () => "Couldn't invite them."
+    away: d => d.n + " isn't playing right now.", hidden: d => d.n + " isn't taking invites right now.", error: () => "Couldn't reach the rooms: try again.", bad: () => "Couldn't invite them.",
+    retry: () => "Couldn't check your account just now: try again in a moment."
   };
   function groupEvent(kind, d) {
     if (!started) return;

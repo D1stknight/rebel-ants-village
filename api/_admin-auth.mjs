@@ -45,10 +45,15 @@ export function rebelConsoleUrl(path = '/admin') {
   return (/^https:\/\/[A-Za-z0-9.-]+$/.test(b) ? b : 'https://economy.rebelants.io') + path;
 }
 
+// the deployment kind a session was made on (production, preview, development): a session made on a preview (the typed
+// password works there) is never taken on the live site, even when both share ADMIN_SESSION_SECRET
+const sessionEnv = () => String(process.env.VERCEL_ENV || 'development');
+
 export function createAdminSessionToken() {
   const now = Math.floor(Date.now() / 1000);
   const payload = {
     role: 'admin',
+    env: sessionEnv(),
     iat: now,
     exp: now + SESSION_TTL_SECONDS
   };
@@ -74,6 +79,7 @@ export function verifyAdminSessionToken(token) {
     return (
       payload &&
       payload.role === 'admin' &&
+      payload.env === sessionEnv() &&
       typeof payload.exp === 'number' &&
       payload.exp > now
     );

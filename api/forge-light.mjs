@@ -6,11 +6,13 @@
 // making is limited per address too.
 import { put } from '@vercel/blob';
 import { redis } from './_wallet.mjs';
-import { enforceRateLimit } from './_guard.mjs';
+import { enforceRateLimit, OWN_STORE_RE } from './_guard.mjs';
 import { makeLight, LIGHT_VERSION } from './_forge-light.mjs';
 
-const RIG = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/forge\/3d-builds\/[a-z0-9_]+\/[0-9]{1,12}\/[A-Za-z0-9_-]+_forge_rig[A-Za-z0-9_-]*\.glb$/;
-const STORE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
+// (Dec 18) rigs and packs in our own store only (another Blob store is anyone's: its files were fetched and made into
+// light copies in our store)
+const RIG = new RegExp(`^${OWN_STORE_RE}forge\\/3d-builds\\/[a-z0-9_]+\\/[0-9]{1,12}\\/[A-Za-z0-9_-]+_forge_rig[A-Za-z0-9_-]*\\.glb$`);
+const STORE = new RegExp(`^${OWN_STORE_RE}`);
 const KEY = (rig) => `forge:light:v${LIGHT_VERSION}:${rig}`, LOCK = (rig) => `forge:light:lock:${rig}`;
 const FAILED_FOR = 6 * 3600 * 1000, MAX_BYTES = 60 * 1024 * 1024;
 

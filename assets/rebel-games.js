@@ -210,9 +210,9 @@ body.in-game #questLine,body.in-game:not(.game-roam) #miniMap,body.in-game #phot
       p.className = 'gh-levels';
       p.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(${wide ? 560 : 390}px,92vw);max-height:86vh;overflow:auto;background:rgba(16,12,8,.94);border:1px solid ${col};border-radius:14px;padding:16px;text-align:center;pointer-events:auto;color:#f3e6c4;font:14px/1.4 system-ui,sans-serif`;
       const btn = k => { const open = k <= o.open, ok = k < o.done, sub = open && o.label ? o.label(k) : '';
-        return `<button type="button" data-k="${k}" ${open ? '' : 'disabled'} style="padding:8px 2px;border-radius:9px;border:1px solid ${open ? col : '#444'};background:${ok ? 'rgba(216,179,92,.22)' : 'rgba(255,255,255,.04)'};color:${open ? '#fff' : '#666'};font:700 15px system-ui,sans-serif;cursor:${open ? 'pointer' : 'default'}">${open ? k + 1 : '\u{1F512}'}${ok ? ' \u2713' : ''}${sub ? `<div style="font:11px system-ui;opacity:.75">${sub}</div>` : ''}</button>`; };
-      p.innerHTML = `<div style="font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:${col};margin-bottom:8px">${o.title || 'Levels'}</div>`
-        + (o.sub ? `<div style="margin-bottom:12px;color:#bbb">${o.sub}</div>` : '')
+        return `<button type="button" data-k="${k}" ${open ? '' : 'disabled'} style="padding:8px 2px;border-radius:9px;border:1px solid ${open ? col : '#444'};background:${ok ? 'rgba(216,179,92,.22)' : 'rgba(255,255,255,.04)'};color:${open ? '#fff' : '#666'};font:700 15px system-ui,sans-serif;cursor:${open ? 'pointer' : 'default'}">${open ? k + 1 : '\u{1F512}'}${ok ? ' \u2713' : ''}${sub ? `<div style="font:11px system-ui;opacity:.75">${esc(sub)}</div>` : ''}</button>`; };
+      p.innerHTML = `<div style="font:800 13px/1.2 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:${col};margin-bottom:8px">${esc(o.title || 'Levels')}</div>`
+        + (o.sub ? `<div style="margin-bottom:12px;color:#bbb">${esc(o.sub)}</div>` : '')
         + `<div style="display:grid;grid-template-columns:repeat(${wide ? 5 : 4},1fr);gap:8px">${Array.from({ length: o.n }, (_, k) => btn(k)).join('')}</div>`;
       p.querySelectorAll('button[data-k]').forEach(b => b.onclick = (e) => { e.stopPropagation(); b.blur(); o.pick(+b.dataset.k); });
       p.key = (e) => { if (!p.isConnected) return false; const d = '1234567890'.indexOf(e.key); if (d < 0 || d >= o.n) return false; const b = p.querySelector(`button[data-k="${d}"]:not([disabled])`); if (b) b.click(); return !!b; };
@@ -281,6 +281,15 @@ body.in-game #questLine,body.in-game:not(.game-roam) #miniMap,body.in-game #phot
   const resultOpen = () => !!els && els.res.classList.contains('on');
 
   // ── small shared helpers for games ──
+  // text from outside a game (a layout's def.text, names and titles, riddles) that goes into the HUD's HTML (hint, card,
+  // level picker): shown as text, never as markup; the games keep their own <kbd> and the like around it
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // a link from a layout (the Library book's buttons): http(s) or a path on this site, else '' (the game keeps its own
+  // link): never javascript:, data:, vbscript: or another scheme
+  const safeUrl = (v) => {
+    const s = String(v ?? '').trim(); if (!s) return '';
+    try { const u = new URL(s, location.href); return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : ''; } catch (e) { return ''; }
+  };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // a value sweeping 0..1..0 (a ping-pong meter) at speed sweeps per second, from phase t
   const pingPong = (t, speed) => { const u = (t * speed) % 2; return u < 1 ? u : 2 - u; };
@@ -323,5 +332,5 @@ body.in-game #questLine,body.in-game:not(.game-roam) #miniMap,body.in-game #phot
       return n ? clamp(need / t16, Math.min(1, tMin / t16), 1) : 1;
     }
   };
-  window.RebelGames = { register, load, games, HUD, showResult, hideResult, resultOpen, resultBoard, util: { clamp, pingPong, levelStore, upright } };
+  window.RebelGames = { register, load, games, HUD, showResult, hideResult, resultOpen, resultBoard, util: { clamp, pingPong, levelStore, upright, esc, safeUrl } };
 })();

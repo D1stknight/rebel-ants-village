@@ -38,6 +38,7 @@
   let H = null, B = null, ws = null, connecting = false, retryAt = 0, stopped = null, hall = null, pollAt = 0, offset = 0, listeners = new Set();
   // (a hall whose connection dropped: the event and its show stay on this page until it is back in, or this passes)
   const GRACE_MS = 60000; let graceUntil = 0, graceTries = 0, locked = '', lockRetry = 0; // (locked: the event whose show needs a ticket this player has not got)
+  let full = '', fullMax = 0; // (full: the event whose hall turned this page away, it holds its most: asked again every minute or so)
   const inHall = () => !!(S.ev && (hall || graceUntil > performance.now()));
   let wanted = new URLSearchParams(location.search).get('event'), wantedEv = null; // (the lobby's LIVE NOW: village.html?village=..&event=<id>)
   const S = { live: [], next: [], ev: null, host: false, you: null, speakers: [], hands: [], hand: false, show: null, n: 0, cfg: { chat: true, slow: 5, voice: false }, mute: 0, goal: null };
@@ -79,6 +80,7 @@
         log('closed', e.code, e.reason);
         // dropped after it was in (the network, a phone that slept): the show plays on while the page knocks again
         if (e.code === 4005) { graceUntil = 0; leaveHall(); locked = was || locked; retryAt = performance.now() + 120000; paint(); return; } // (no ticket: asked again in 2 minutes, or as soon as one is bought)
+        if (e.code === 4006) { graceUntil = 0; leaveHall(); full = was || full; retryAt = performance.now() + 60000 + Math.random() * 30000; paint(); return; } // (the hall is full: asked again in a minute or so, never in a tight loop)
         if (S.ev && e.code !== 4001 && e.code !== 4003 && e.code !== 4004) {
           if (!graceUntil) { graceUntil = performance.now() + GRACE_MS; graceTries = 0; }
           voiceReset(); paint();
@@ -104,8 +106,9 @@
   function onMessage(m) {
     const t = m.t;
     if (t === 'stix') { locked = m.id || hall || ''; return; }
+    if (t === 'sfull') { full = m.id || hall || ''; fullMax = +m.max || 0; return; }
     if (t === 'shi') {
-      graceUntil = 0; graceTries = 0; locked = ''; S.ev = m.ev; S.host = !!m.host; S.you = m.you; S.speakers = m.speakers || []; S.hands = m.hands || []; S.hand = !!m.hand; S.n = m.n || 1;
+      graceUntil = 0; graceTries = 0; locked = ''; full = ''; S.ev = m.ev; S.host = !!m.host; S.you = m.you; S.speakers = m.speakers || []; S.hands = m.hands || []; S.hand = !!m.hand; S.n = m.n || 1;
       S.cfg = m.cfg || S.cfg; S.mute = m.mute || 0; S.show = m.show || null; offset = (+m.now || Date.now()) - Date.now();
       if (S.goal && S.goal.id === m.ev?.id) setGoal(null);
       try { if (m.ev?.id) { window.badgeStat?.('events', String(m.ev.id)); if (S.host) window.badgeStat?.('hosted', String(m.ev.id)); } } catch (e) {} // (the badges)
@@ -207,7 +210,12 @@ body.in-game #vsLive,body.in-game #vsBar,body.in-game #vsHost{display:none!impor
     // at a ticketed show without a ticket: the bar sells one (the stage stays dark)
     const lockEv = !here && locked ? S.live.find(e => e.id === locked && atPlace(e)) : null;
     if (lockEv) GOLD.want(lockEv.id);
-    el.bar.classList.toggle('on', !!here || !!lockEv);
+    // at an event whose hall is full: the bar says so (the page asks again every minute or so)
+    const fullEv = !here && !lockEv && full ? S.live.find(e => e.id === full && atPlace(e)) : null;
+    el.bar.classList.toggle('on', !!here || !!lockEv || !!fullEv);
+    if (fullEv) { const kF = ['full', fullEv.id, fullEv.title, fullMax].join('|');
+      if (el.bar.dataset.k !== kF) { el.bar.dataset.k = kF;
+        el.bar.innerHTML = `<span class="dot"></span><span class="tx"><b>LIVE</b> · ${esc(fullEv.title)} <small>· the hall is full${fullMax ? ' (' + Number(fullMax).toLocaleString('en-US') + ' here)' : ''}: you'll get in when someone leaves</small></span>`; } }
     if (lockEv) { const g = GOLD.of(lockEv.id), kL = ['lock', lockEv.id, lockEv.title, g ? g.price + ':' + g.mine : ''].join('|');
       if (el.bar.dataset.k !== kL) { el.bar.dataset.k = kL;
         el.bar.innerHTML = `<span class="dot"></span><span class="tx"><b>LIVE</b> · ${esc(lockEv.title)} <small>· 🎟 this show needs a ticket</small></span>`;
@@ -216,7 +224,7 @@ body.in-game #vsLive,body.in-game #vsBar,body.in-game #vsHost{display:none!impor
     const deaf = !!(showOn && actx && actx.state !== 'running' && settings.show); // (an iPhone's sound waits for a tap)
     const gold = here ? GOLD.of(S.ev.id) : null;
     const kBar = here ? [S.ev.id, S.ev.title, S.n, showOn, deaf, back, S.host, S.hands.length, hostOpen, speakingNow, S.hand, H.signedIn(), gold ? gold.mine + ':' + gold.left : ''].join('|') : '';
-    if (!here && !lockEv) el.bar.dataset.k = '';
+    if (!here && !lockEv && !fullEv) el.bar.dataset.k = '';
     if (here && el.bar.dataset.k !== kBar) {
       el.bar.dataset.k = kBar;
       el.bar.innerHTML = `<span class="dot"></span><span class="tx"><b>LIVE</b> · ${esc(S.ev.title)} <small>· ${S.n} here${showOn ? (deaf ? ' · 🔇 tap the screen to hear the show' : ' · the show is on') : ''}${back ? ' · reconnecting…' : ''}</small></span>`;

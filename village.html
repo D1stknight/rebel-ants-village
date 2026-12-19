@@ -663,6 +663,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 .econ-btn.econ-discord{background:#5865f2;border-color:#5865f2;color:#fff}
 .econ-btn.econ-discord:hover{background:#4752c4}
 .econ-meta{margin-top:8px;font-size:11px;color:rgba(255,255,255,.6);line-height:1.4}
+.econ-legal a{color:#9ee7e2;text-decoration:underline;text-underline-offset:2px}
 .econ-alt{margin-top:9px;font-size:11px;color:rgba(255,255,255,.55)}
 .econ-link{background:none;border:0;padding:0;color:#5ecfca;font:inherit;text-decoration:underline;cursor:pointer}
 .econ-name{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:8px;margin-top:10px}
@@ -1963,11 +1964,11 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 
 <script src="assets/site-report.js"></script>
 <script src="assets/audio-unlock.js"></script>
-<script src="assets/vendor/babylon/9.33.2/babylon.js"></script>
-<script src="assets/vendor/babylon/9.33.2/babylonjs.loaders.min.js"></script>
-<script src="assets/vendor/babylon/9.33.2/babylonjs.materials.min.js"></script>
+<script src="assets/vendor/babylon/9.40.0/babylon.js"></script>
+<script src="assets/vendor/babylon/9.40.0/babylonjs.loaders.min.js"></script>
+<script src="assets/vendor/babylon/9.40.0/babylonjs.materials.min.js"></script>
 <script src="assets/site-files.js"></script>
-<script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.33.2/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
+<script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.40.0/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
 <script src="assets/forge-core.js"></script>
 <script src="assets/village-hud.js"></script>
 <script src="assets/village-weather.js"></script>
@@ -2048,9 +2049,13 @@ const setSt=t=>{const el=document.getElementById('ldst'); if(el) el.textContent=
   if(shown>90000){ clearInterval(t); window.SiteReport?.problem('slow-start', document.getElementById('ldst')?.textContent || ''); } }, 5000); }
 // A start the browser can't finish (no WebGL): the loading screen says what is wrong and what to try, instead of a status
 // line that never moves.
-const showStartupProblem=(title,intro,steps)=>{
+const showStartupProblem=(title,intro,steps,backHref)=>{
   const ld=document.getElementById('ld'); if(!ld) return;
   ld.querySelectorAll('.sub,.lb').forEach(el=>el.style.display='none');
+  ld.querySelector('#ldProblem')?.remove();
+  // (a problem found after the screen faded, e.g. a Sherwood Rebel's 3D that didn't download: the screen comes back on top)
+  ld.style.display='flex'; ld.style.opacity='1'; ld.style.zIndex='10050';
+  window._startupProblem=window._startupProblem||'shown';
   setSt('');
   const box=document.createElement('div'); box.id='ldProblem'; box.setAttribute('role','alert');
   const h=document.createElement('h2'); h.textContent=title; box.appendChild(h);
@@ -2058,7 +2063,7 @@ const showStartupProblem=(title,intro,steps)=>{
   const ol=document.createElement('ol'); steps.forEach(t=>{const li=document.createElement('li'); li.textContent=t; ol.appendChild(li);}); box.appendChild(ol);
   const b=document.createElement('div'); b.className='btns';
   const again=document.createElement('button'); again.type='button'; again.textContent='Try again'; again.onclick=()=>location.reload(); b.appendChild(again);
-  const back=document.createElement('a'); back.href='index.html'; back.textContent='Back to the lobby'; b.appendChild(back);
+  const back=document.createElement('a'); back.href=backHref||'index.html'; back.textContent='Back to the lobby'; b.appendChild(back);
   box.appendChild(b); ld.appendChild(box);
 };
 const VILLAGE_REGISTRY = {
@@ -2265,6 +2270,7 @@ const npcForgedReady = (async () => {
     if (typeof refreshForgedNPCs === 'function') refreshForgedNPCs();
   } catch (e) { console.warn('NPC library unavailable:', e?.message || e); }
 })();
+let npcForgedSettled = false; npcForgedReady.finally(() => { npcForgedSettled = true; });
 const NPC_DIALOGUES = {
   'hub-first-warning': [
     'The tunnels have started breathing again. The old roots remember things we tried to forget.',
@@ -5878,6 +5884,16 @@ function getCollectibleCountsByType() {
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
 }
+// a link from a layout (sign buttons, room hotspots and displays, video screens, NFT frames): http(s) or a path on this
+// site only, never javascript:, data:, vbscript: or another scheme; '' = refused (the button or link is left out)
+function safeLinkUrl(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw, location.href);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+  } catch (e) { return ''; }
+}
 
 function getBadgeProgressValue(badge) {
   if (isProgressBadgeType(badge.requirementType)) return Number(ProgressionState.xp) || 0;
@@ -6012,7 +6028,9 @@ function renderProgressionJournal() {
       ...getBook1StoryJournalEntries(),
       ...customEntries
     ];
-    grid.innerHTML = hubJourneyJournalCard() + entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? title : 'Unknown Entry'}</b><br>${unlocked ? text : 'Locked story memory.'}</div>`).join('') + storyOverCard();
+    // titles and texts are shown as text: a layout's quest_builder_config can rename quests and their journal lines,
+    // and an unlocked entry stays in the player's save (customJournalEntries)
+    grid.innerHTML = hubJourneyJournalCard() + entries.map(([title, unlocked, text]) => `<div class="journal-row ${unlocked ? '' : 'locked'}"><b>${unlocked ? escapeHTML(title) : 'Unknown Entry'}</b><br>${unlocked ? escapeHTML(text) : 'Locked story memory.'}</div>`).join('') + storyOverCard();
     return;
   }
   if (activeJournalTab === 'villages') {
@@ -6137,6 +6155,7 @@ function startStoryOver() {
   ProgressionState.spotsUsed = (ProgressionState.spotsUsed || []).filter(id => !questSpot(id));
   ProgressionState.collectiblesFound = (ProgressionState.collectiblesFound || []).filter(key => !questItem(key));
   saveProgressionState();
+  window.VillageOpening?.again?.();   // the Hub's opening film plays again on the next first walk in the Hub
   try { localStorage.setItem(STORY_LS.startedOver, String(Date.now())); } catch (e) {}   // other tabs of this browser load it
   storyStartOver();
 }
@@ -10105,6 +10124,7 @@ function storyCommit(res, d) {
   snap.hashes = Object.fromEntries(StorySave.STORY_KEYS.map(k => [k, storyHash((d.story || { keys:{} }).keys[k] ?? null)]));
   snap.t = { ...(d.story?.t || {}), ...res.next.t }; snap.account = d.account; snap.restart = Number(d.restart) || 0;
   storyLsSet(STORY_LS.sync, JSON.stringify(snap));
+  if (res.restart) window.VillageOpening?.again?.();   // started over on another device: the opening film plays again here too
 }
 // the story was started over elsewhere while this page had the old one: never sent or saved again here; the account's
 // story is written just before the page loads again (nothing of the old one can get in between)
@@ -10119,6 +10139,7 @@ function storyRestartedElsewhere(d, why = 'on another device') {
       storyLsSet(STORY_LS.owner, d.account);
       storyLsSet(STORY_LS.sync, JSON.stringify({ hashes:Object.fromEntries(StorySave.STORY_KEYS.map(k => [k, storyHash(story.keys?.[k] ?? null)])), t:{ ...(story.t || {}) }, account:d.account, restart:Number(d.restart) || 0 }));
       storyLsSet(STORY_LS.startedOver, String(Date.now()));   // this browser's other tabs load it too
+      window.VillageOpening?.again?.();   // (the opening film plays again)
     }
     location.reload();
   }), 1400);
@@ -10402,7 +10423,8 @@ function econJournalCard() {
     return `<div class="journal-card full econ-card"><strong>Practice Points</strong><div class="econ-row"><div class="econ-num"><b>${local}</b>`
       + `<small>Practice points stay on this device and don't carry over.</small></div><button type="button" class="econ-btn econ-discord" onclick="econSignIn()">Sign in with Discord</button></div>`
       + form
-      + `<div class="econ-meta">Signed in, every chest, first game clear and riddle pays real Rebel points to your account (the points that forge your Rebel), and your story is saved there for any device.</div></div>`;
+      + `<div class="econ-meta">Signed in, every chest, first game clear and riddle pays real Rebel points to your account (the points that forge your Rebel), and your story is saved there for any device.</div>`
+      + `<div class="econ-meta econ-legal">By signing in you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. 13 and older.</div></div>`;
   }
   const pct = Math.min(100, Math.round(100 * (Econ.today || 0) / (Econ.cap || 2000)));
   const bal = Econ.balance == null ? '—' : Number(Econ.balance).toLocaleString('en-US');
@@ -21030,8 +21052,15 @@ function refreshForgedNPCs() {
 function renderForgedNPCAdmin() {
   const keys = Object.keys(NPC_FORGED).sort();
   const grid = document.getElementById('forgedNPCGrid'), head = document.getElementById('forgedNPCHead');
-  if (grid) grid.innerHTML = keys.map(k => { const e = NPC_FORGED[k]; const img = e.thumbUrl ? `<img src="${viaSite(e.thumbUrl)}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:4px">` : '<span class="ap-icon">🐜</span>';
-    return `<div class="ap-card" onclick="spawnNPCFromPanel('${k}')" title="${k}">${img}<span class="ap-name">${String(e.displayName || k).replace(/[<>&"]/g, '')}</span></div>`; }).join('');
+  // (built as elements: the keys, picture links and names come from the NPC library, never as markup)
+  if (grid) grid.replaceChildren(...keys.map(k => {
+    const e = NPC_FORGED[k], card = document.createElement('div');
+    card.className = 'ap-card'; card.title = k; card.addEventListener('click', () => spawnNPCFromPanel(k));
+    if (e.thumbUrl) { const img = document.createElement('img'); img.src = viaSite(e.thumbUrl); img.alt = ''; img.style.cssText = 'width:34px;height:34px;object-fit:cover;border-radius:4px'; card.append(img); }
+    else { const icon = document.createElement('span'); icon.className = 'ap-icon'; icon.textContent = '🐜'; card.append(icon); }
+    const name = document.createElement('span'); name.className = 'ap-name'; name.textContent = String(e.displayName || k); card.append(name);
+    return card;
+  }));
   const sel = document.getElementById('npcModelInput');
   if (sel) {
     [...sel.querySelectorAll('option[data-forged]')].forEach(o => o.remove());
@@ -21059,6 +21088,7 @@ function npcClothActive(root) {
 
 async function tryLoadNPCModel(root, npc) {
   if (!npc.modelUrl) return;
+  if (root?.metadata) root.metadata.modelLoading = true;   // (the Hub's opening film waits for its two NPCs' models)
   try {
     const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", npc.modelUrl, scene);
     if (!root || root.isDisposed?.()) return;
@@ -21106,6 +21136,8 @@ async function tryLoadNPCModel(root, npc) {
     updateHubGuideQuestMarker(root);
   } catch (_) {
     root.metadata.modelFailed = true;
+  } finally {
+    if (root?.metadata) root.metadata.modelLoading = false;
   }
 }
 
@@ -23808,7 +23840,8 @@ function getForgeRigUrlBundle(rebel) {
   try { url = new URLSearchParams(window.location.search).get('rigUrl'); } catch (e) {}
   const afc = rebel?.activeForgeCharacter || null;
   url = url || afc?.forgeRigGlbUrl || afc?.characterBundle?.forgeRigGlbUrl || null;
-  if (!url || !/^https:\/\/[a-z0-9.-]+\.(public\.blob\.vercel-storage\.com|vercel-storage\.com)\//i.test(url)) return null;
+  const colonyRig = rebel?.collectionKey === 'sherwood' && afc?.sherwood && /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/.test(url || '');
+  if (!url || !(colonyRig || /^https:\/\/[a-z0-9.-]+\.(public\.blob\.vercel-storage\.com|vercel-storage\.com)\//i.test(url))) return null;
   return {
     bundleId: 'forged_rig_auto', formType: 'forged', formLabel: 'Forged 3D Form', hasGeneratedModel: true,
     basePath: '', singleGlb: url, scale: 1.9, animations: [],
@@ -25849,6 +25882,31 @@ window.backToLobby = function backToLobby() {
 };
 
 const activeRebel = getSelectedRebel();
+// Sherwood portal (rebeluniverse.io/?sherwood=N, the lobby's Sherwood card): the Rebel's rig link comes from the door's
+// check, asked now (api/sherwood-check.mjs: the pack, its holder among the player's wallets, the Colony's unlock-status),
+// kept in this page only and never stored. A failed check says why and stops here: never another character in its place.
+const SHERWOOD_FAIL = {
+  signin: l => [`Sign in to play ${l}`, 'Your sign-in has ended on this device.', ['Go back to the lobby and sign in with Discord or your name and PIN.', 'Then open the Sherwood door again.']],
+  not_yours: l => [`${l} isn't in a wallet on your Rebel Ants account`, 'Universe checks who holds a Sherwood Rebel every time it comes in.', ['Verify the wallet that holds it (the lobby\'s Sherwood card), then try again.']],
+  sealed: l => [`${l} is still in its pack`, 'Open it at colony.rebelants.io/sherwood first.', ['Then open the Sherwood door again.']],
+  locked: l => [`${l}'s 3D isn't unlocked for you yet`, 'Unlock it at colony.rebelants.io/sherwood.', ['Then open the Sherwood door again.']],
+  making: l => [`${l}'s 3D is still being made`, 'Try again soon.', ['The Colony is making this Rebel\'s 3D character.']],
+  unavailable: l => ["We couldn't check right now", 'Try again in a minute.', [`Universe could not reach the chain or the Colony to check ${l}.`]],
+  bad: l => ['That Sherwood Rebel number is not right', 'Sherwood Rebels are numbered 1 to 3333.', ['Go back to the lobby and open the Sherwood door again.']],
+};
+const sherwoodLabel = r => 'Sherwood Rebel #' + String(r?.tokenId || '').padStart(4, '0');
+// Back to the lobby opens the lobby's Sherwood card again (it checks again, and verifies a wallet there)
+const sherwoodBack = r => /^\d{1,4}$/.test(String(r?.tokenId || '')) ? 'index.html?sherwood=' + Number(r.tokenId) : 'index.html';
+if (activeRebel?.collectionKey === 'sherwood') {
+  activeRebel.name = sherwoodLabel(activeRebel); delete activeRebel.activeForgeCharacter;
+  let r = null;
+  try { const res = await fetch('/api/sherwood-check?n=' + encodeURIComponent(activeRebel.tokenId || ''), { credentials: 'same-origin', cache: 'no-store' }); r = await res.json(); } catch (e) {}
+  if (r?.ok && typeof r.rigUrl === 'string') activeRebel.activeForgeCharacter = { forgeRigGlbUrl: r.rigUrl, sherwood: true };
+  else {
+    showStartupProblem(...(SHERWOOD_FAIL[r?.code] || SHERWOOD_FAIL.unavailable)(sherwoodLabel(activeRebel)), sherwoodBack(activeRebel));
+    await new Promise(() => {});                              // the card's buttons go on from here
+  }
+}
 const activeCharacter = resolveCharacterConfig(activeRebel);
 const activeCharacterBlueprint = getOrCreateCharacterBlueprint(activeRebel, activeCharacter);
 const activeForgeGenerationInput = buildForgeGenerationInput(activeCharacterBlueprint);
@@ -27302,6 +27360,7 @@ const WEAPON_SLOT0 = 30;
 const GameWeapons = {}, GAME_WEAPON_SLOT0 = 70;
 async function lendGameWeapon(kind, weaponId) {
   if (!window.forgeRigBundleInfo || !window.RebelWeapon || !window._playerImport || !charMesh) return null;
+  if (activeCharacter.collectionKey === 'sherwood') return null;   // a Sherwood Rebel carries nothing (the Colony's rule)
   const id = weaponId || (kind === 'bow' ? 'dawns_light_arrows' : 'eclipse_edge'), key = id;
   let L = GameWeapons[key];
   if (!L) {
@@ -27429,6 +27488,12 @@ const _forgeSingleGlb = activeCharacter.singleGlb ? await latestForgeRigUrl(acti
 // filter) or a download that breaks would leave the village without a player: load the page again with the starter
 // ant (?rig=master, our own files) and say why. Once only (rigFallback=1).
 function rigFallbackToStarter(err) {
+  if (activeCharacter.collectionKey === 'sherwood' && _forgeSingleGlb) {
+    window.SiteReport?.problem('rig', 'sherwood rig did not load');   // (never its link)
+    const l = sherwoodLabel(activeRebel);
+    showStartupProblem(`${l}'s 3D didn't load`, 'Try again.', ['If it keeps happening, this network may block colony.rebelants.io: try another network.'], sherwoodBack(activeRebel));
+    return true;
+  }
   const q = new URLSearchParams(location.search);
   if (!_forgeSingleGlb || q.get('rigFallback') === '1' || q.get('rig') === 'master') return false;
   console.warn('The Rebel\'s model did not download; starting with the starter ant instead.', err);
@@ -27515,14 +27580,22 @@ function rigFallbackToStarter(err) {
       jab: 16, cross_punch: 17, hook_punch: 18, elbow_punch: 19, fight_idle: 20, hit_reaction: 21, knockdown: 22, get_up: 23 };
     window._forgeClipSlots = _slot; // mini-games play moves by name
     window._playerImport = r;       // ... and lend weapons to its hands
-    PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
-    setTimeout(() => { if (window._playerImport === r) loadGamesPack(); }, 15000); // the games pack, once the village has settled
+    if (activeCharacter.collectionKey !== 'sherwood') PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
+    const gp = () => { if (window._playerImport !== r) return; if (window.VillageOpening?.on) setTimeout(gp, 2000); else loadGamesPack(); };
+    setTimeout(gp, 15000); // the games pack, once the village has settled (and after the Hub's opening film)
     window._forgeIdleOrig = null; window._forgeFightStance = false;
     r.animationGroups.forEach(g => {
       g.stop();
       g.enableBlending = true; g.blendingSpeed = 0.12;       // smooth hand-offs between moves
       if (_slot[g.name] !== undefined) animGroups[_slot[g.name]] = g;
     });
+    // a Sherwood Rebel has no games pack: its own moves (stand_to_sit, sit_idle, sit_clap, sit_laugh, sleep, wake) take
+    // the pack's slots, so the chairs and games find them by name
+    if (activeCharacter.collectionKey === 'sherwood') {
+      const slots = {}; let i = GAMES_PACK_SLOT0;
+      for (const g of r.animationGroups) if (_slot[g.name] === undefined && !slots[g.name]) { animGroups[i] = g; slots[g.name] = i++; }
+      GamesPack.slots = slots; GamesPack.ready = Promise.resolve(slots);
+    }
     // Forge Rigger v1.4: cloth spring bones (robes / armour skirts). The solver owns them, so their clip tracks go. ?cloth=0 turns it off.
     stripForgeClothTracks(r.animationGroups);
     try { if (window._forgeCloth) window._forgeCloth.dispose(); } catch (e) {}
@@ -29477,9 +29550,10 @@ function openPanel(b){
   document.getElementById('pdesc').textContent=b.desc;
   const acts=document.getElementById('pact');acts.innerHTML='';
   b.actions.forEach(a=>{
+    const href=safeLinkUrl(a.href); if(!href) return; // (a sign's link from the layout: http(s) or this site only)
     const btn=document.createElement('a');
     btn.className='pb'+(a.g?' g':a.t?' t':a.r?' r':'');
-    btn.textContent=a.label;btn.href=a.href;btn.target='_blank';btn.rel='noopener';
+    btn.textContent=a.label;btn.href=href;btn.target='_blank';btn.rel='noopener';
     btn.addEventListener('click', () => {
       const actionType = classifyEcosystemAction(b, a);
       const badge = actionType === 'arcade' ? 'Arcade Initiate'
@@ -32098,6 +32172,10 @@ window.VillageOpening?.init({
   get scene() { return scene; },
   village: CURRENT_VILLAGE_ID,
   npc: id => getNPCById(id),
+  // (the film waits for these two: the forged NPCs' list still to come, or the NPC's model on its way; and for any
+  // other NPC model on its way, so none pops in while it plays)
+  npcPending: id => !npcForgedSettled || !!getNPCById(id)?.metadata?.modelLoading,
+  npcsLoading: () => NPCManager.roots.filter(r => r?.metadata?.modelLoading && !r.isDisposed?.()).length,
   ground: (x, z) => getNPCGroundHeightAt(x, z),
   player: () => charMesh,
   admin: () => adminMode,
@@ -32172,6 +32250,7 @@ function startVillageAnthony() {
     light: CRASH_LIGHT || 0, // (the lightest after-crash level: no model for him)
     // (on stage at the Comedy Club while a live event there has a show: off his rounds)
     busy: () => (window.VillageStage?.antOnStage?.() ? "On stage \u00b7 Antthony's Comedy Club" : null),
+    hold: () => !!window.VillageOpening?.on, // (his model loads after the Hub's opening film)
     // his house (Nov 2): the kit room the player is in (its holder, the player's place), acting in a room, the reading card, a door
     room: () => {
       if (!ActiveInterior || !walkMode || adminMode || !charMesh) return null;
@@ -32195,6 +32274,7 @@ function startVillageMultiplayer() {
     canSend: () => walkMode && !adminMode,
     // for the dashboard's minute reports: a touch screen, the after-crash light level, in a game or dance-off
     phone: () => !!window.VillageTouch?.on, light: CRASH_LIGHT, inGame: () => !!(MiniGames.on || DanceOff.on),
+    film: () => !!window.VillageOpening?.on, // (no new full models while the Hub's opening film plays)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
     toast: m => showToast(m, 6000)
@@ -32339,8 +32419,12 @@ function buildVillageHudMap() {
   if (!window.VillageHud?.buildMap || buildVillageHudMap.done) return;
   buildVillageHudMap.done = true;
   const mapPx = LITE_GRAPHICS ? (CRASH_LIGHT ? 512 : 768) : 1536; // (a phone shows it as a 124 px circle: 768 is still sharper than that, at a quarter of the memory)
-  setTimeout(() => window.VillageHud.buildMap(320, mapPx), 600);
-  setTimeout(() => window.VillageHud.buildMap(320, mapPx), 30000);
+  // (not while the Hub's opening film plays, nor as it hands over to the walk: the map is hidden then, and its
+  // top-down picture is a heavy frame)
+  const build = () => window.VillageHud.buildMap(320, mapPx);
+  const afterFilm = () => { if (!window.VillageOpening?.on) return build(); const w = () => window.VillageOpening?.on ? setTimeout(w, 1000) : setTimeout(build, 2500); w(); };
+  setTimeout(afterFilm, 600);
+  setTimeout(afterFilm, 30000);
 }
 
 function markVillageStartupInteractive() {
@@ -32368,7 +32452,7 @@ function markVillageStartupInteractive() {
   }, 2500);
   if (GameJump) schedulePostInteractiveStartupTask(() => runGameJump(), 3000); // a game jump walks the Rebel to that game
   const ld = document.getElementById('ld');
-  if (ld) { ld.style.opacity='0'; setTimeout(()=>{ ld.style.display='none'; }, 900); }
+  if (ld && !document.getElementById('ldProblem')) { ld.style.opacity='0'; setTimeout(()=>{ if (!document.getElementById('ldProblem')) ld.style.display='none'; }, 900); }
 }
 
 function waitForWorldAndLoadLayout() {
@@ -32499,12 +32583,10 @@ function populateSignButtons(buttons) {
   const container = document.getElementById('signBtnsContainer');
   container.innerHTML = '';
   (buttons||[]).forEach(btn => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:3px;margin-bottom:3px';
-    row.innerHTML = '<input placeholder="Label" style="flex:1;background:#1a1a2e;border:1px solid #333;color:#fff;padding:3px 5px;font-size:10px" value="'+btn.label+'">' +
-      '<input placeholder="https://..." style="flex:2;background:#1a1a2e;border:1px solid #333;color:#aaa;padding:3px 5px;font-size:10px" value="'+(btn.href||'')+'">' +
-      '<button onclick="this.parentNode.remove()" style="background:#c0392b;color:#fff;border:none;padding:2px 6px;cursor:pointer;font-size:10px">x</button>';
-    container.appendChild(row);
+    addSignButton(); // the same row as a new button, then the saved label and link as the fields' values (never markup)
+    const inputs = container.lastElementChild.querySelectorAll('input');
+    inputs[0].value = String(btn?.label ?? '');
+    inputs[1].value = String(btn?.href ?? '');
   });
 }
 
@@ -36903,8 +36985,9 @@ function openInteriorInfoPanel(title, description, kicker = 'Interior Record', o
     }
   }
   if (linkEl) {
-    if (options.linkUrl) {
-      linkEl.href = options.linkUrl;
+    const linkUrl = safeLinkUrl(options.linkUrl); // (http(s) or this site only)
+    if (linkUrl) {
+      linkEl.href = linkUrl;
       linkEl.textContent = options.linkLabel || 'Open Collection';
       linkEl.classList.add('on');
     } else {
@@ -36940,8 +37023,9 @@ function interactInteriorDisplay(display) {
   if (!display || display.metadata?.enabled === false) return false;
   const meta = display.metadata || {};
   recordInteriorQuestHook({ metadata: { interiorType: ActiveInterior?.interiorType, targetInteriorId: ActiveInterior?.targetInteriorId, interiorName: meta.label || ActiveInterior?.targetInteriorId, displayId:meta.displayId, label:meta.label, title:meta.label, url:meta.url, actionType:meta.actionType } }, 'interactInteriorDisplay');
-  if (meta.actionType === 'openUrl' && meta.url) {
-    window.open(meta.url, '_blank', 'noopener');
+  const openUrl = meta.actionType === 'openUrl' ? safeLinkUrl(meta.url) : ''; // (http(s) or this site only)
+  if (openUrl) {
+    window.open(openUrl, '_blank', 'noopener');
     showToast('Opening: ' + (meta.label || 'Interior link'));
     return true;
   }
@@ -37076,8 +37160,9 @@ function interactInteriorHotspot(hotspot) {
     startMiniGame({ type:'book', id:'book:' + meta.hotspotId, title:meta.book.title || 'The Warning', ...meta.book, text:meta.description || '' }, { kind:'hotspot', root:hotspot, meta });
     return true;
   }
-  if (meta.actionType === 'openUrl' && meta.url) {
-    window.open(meta.url, '_blank', 'noopener');
+  const openUrl = meta.actionType === 'openUrl' ? safeLinkUrl(meta.url) : ''; // (http(s) or this site only)
+  if (openUrl) {
+    window.open(openUrl, '_blank', 'noopener');
     showToast('Opening: ' + (meta.linkName || 'Interior link'));
     return true;
   }
@@ -37295,7 +37380,7 @@ function interactInteriorVideoScreen(screen) {
   if (!screen || screen.metadata?.enabled === false) return false;
   const meta = screen.metadata || {};
   recordInteriorQuestHook({ metadata: { interiorType: ActiveInterior?.interiorType, targetInteriorId: ActiveInterior?.targetInteriorId, interiorName: meta.screenName, screenId:meta.screenId, label:meta.screenName, title:meta.screenName, url:meta.clickUrl || meta.liveUrl || meta.fallbackUrl || meta.videoUrl, actionType:'videoScreen' } }, 'interactInteriorVideoScreen');
-  const url = meta.clickUrl || meta.liveUrl || meta.fallbackUrl || '';
+  const url = [meta.clickUrl, meta.liveUrl, meta.fallbackUrl].map(safeLinkUrl).find(Boolean) || ''; // (http(s) or this site only)
   if (url) {
     window.open(url, '_blank', 'noopener');
     showToast('Opening: ' + (meta.screenName || 'Video screen'));

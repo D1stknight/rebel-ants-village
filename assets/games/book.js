@@ -215,8 +215,9 @@
       card.querySelector('h2').textContent = def.title || 'The Warning';
       card.querySelector('.bk-sub').textContent = def.sub || 'Volume 1 · by Miguel Concepcion';
       card.querySelector('.bk-text').textContent = def.text || '';
-      card.querySelector('.bk-read').href = def.sample || 'https://library.rebelants.io/index.html?start=0';
-      card.querySelector('.bk-lib').href = def.url || 'https://library.rebelants.io/';
+      // the layout's links only when they are http(s) or this site's own paths, else the Library's own
+      card.querySelector('.bk-read').href = ctx.util.safeUrl(def.sample) || 'https://library.rebelants.io/index.html?start=0';
+      card.querySelector('.bk-lib').href = ctx.util.safeUrl(def.url) || 'https://library.rebelants.io/';
       card.querySelector('.bk-close').onclick = e => { e.stopPropagation(); close(); };
       // a link opens a new tab; the book stays open for when the player comes back
       card.querySelectorAll('a').forEach(a => a.addEventListener('click', e => e.stopPropagation()));

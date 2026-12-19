@@ -8,12 +8,16 @@
 //                      {t:'vs', want:[keys]}     hear these speakers (all of them; others are closed): a fresh offer back
 //                      {t:'va', sdp}             my consumer's answer to that offer
 //                      {t:'vx'}                  stop publishing (my voice off)
-//   room/group -> page {t:'vp', sdp} | {t:'vp', no:why}         the producer's answer, or why not (guest, muted, off, busy, sfu)
+//   room/group -> page {t:'vp', sdp} | {t:'vp', no:why}         the producer's answer, or why not (guest, muted, off, bad,
+//                                                                 busy: too many new sessions lately, sfu)
 //                      {t:'vs', subs:[{key, mid}], sdp?}         what I hear now (mids of my consumer), an offer to answer
 //                      {t:'vo', key, on}                         a speaker published / stopped (others decide to listen)
 // Keys: a room's peer ids, a group's member codes (u). Sessions and subscriptions are kept in the object's own storage
 // (table voice), so they survive hibernation; the sockets' rate limits count these messages like any other.
-export const VOICE_R = 40, VOICE_MAX = 12, TRACK = 'v';
+// A page has one producer session at a time: publishing again (a new connection) closes the old one's track first, and
+// each account opens at most PUB_MAX producer sessions in PUB_WIN here (table vpubs, so a reconnect or a room waking
+// from hibernation does not start the count again); past that {t:'vp', no:'busy'} without asking the SFU.
+export const VOICE_R = 40, VOICE_MAX = 12, TRACK = 'v', PUB_MAX = 6, PUB_WIN = 10 * 60000;
 const SDP_MAX = 12000;
 
 export class Sfu {
@@ -40,13 +44,28 @@ export class Sfu {
 
 // one voice side (a room copy's or a group's): host = { sql, send(ws, obj), all(obj, exceptWs), may(p, 'talk' | 'hear') ->
 //   null | why not (guest, muted, off), canHear(listener, speakerKey) -> bool, keyOf(p) -> key, keyOut(key) -> as the pages
-//   know it }
+//   know it, whoOf(p) -> the account its new sessions are counted for (else the key) }
 export class Voice {
   constructor(env, host) {
     this.sfu = new Sfu(env); this.h = host; this.q = new Map(); // (one queue of SFU calls per socket key: never two at once)
     this.schema();
   }
-  schema() { this.h.sql.exec('CREATE TABLE IF NOT EXISTS voice (k TEXT PRIMARY KEY, prod TEXT, cons TEXT, mid TEXT, pub INTEGER DEFAULT 0, subs TEXT)'); }
+  schema() {
+    this.h.sql.exec('CREATE TABLE IF NOT EXISTS voice (k TEXT PRIMARY KEY, prod TEXT, cons TEXT, mid TEXT, pub INTEGER DEFAULT 0, subs TEXT)');
+    this.h.sql.exec('CREATE TABLE IF NOT EXISTS vpubs (who TEXT PRIMARY KEY, n INTEGER, at INTEGER)'); // (new producer sessions per account: n since at)
+  }
+  // one more new producer session for this account? (PUB_MAX in PUB_WIN: counted when asked, whatever the SFU answers)
+  mayOpen(who) {
+    const now = Date.now(), w = String(who), r = this.h.sql.exec('SELECT n, at FROM vpubs WHERE who = ?', w).toArray()[0];
+    if (r && now - r.at < PUB_WIN) {
+      if (r.n >= PUB_MAX) return false;
+      this.h.sql.exec('UPDATE vpubs SET n = n + 1 WHERE who = ?', w);
+    } else {
+      this.h.sql.exec('DELETE FROM vpubs WHERE at < ?', now - PUB_WIN); // (old windows go as new ones start)
+      this.h.sql.exec('INSERT INTO vpubs (who, n, at) VALUES (?, 1, ?) ON CONFLICT(who) DO UPDATE SET n = 1, at = excluded.at', w, now);
+    }
+    return true;
+  }
   get on() { return this.sfu.on; }
   row(k) { const r = this.h.sql.exec('SELECT * FROM voice WHERE k = ?', String(k)).toArray()[0]; if (!r) return null; let subs = {}; try { subs = JSON.parse(r.subs || '{}') || {}; } catch (e) {} return { ...r, subs }; }
   save(k, v) { this.h.sql.exec('INSERT INTO voice (k, prod, cons, mid, pub, subs) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(k) DO UPDATE SET prod = excluded.prod, cons = excluded.cons, mid = excluded.mid, pub = excluded.pub, subs = excluded.subs', String(k), v.prod || null, v.cons || null, v.mid || null, v.pub ? 1 : 0, JSON.stringify(v.subs || {})); }
@@ -66,17 +85,25 @@ export class Voice {
     if (!this.sfu.on) return no('off');
     const why = this.h.may(p, 'talk'); if (why) return no(why);
     if (typeof m.sdp !== 'string' || m.sdp.length > SDP_MAX || typeof m.mid !== 'string' || m.mid.length > 8) return no('bad');
-    const v = this.row(k) || { subs: {} };
+    if (!this.mayOpen(this.h.whoOf ? this.h.whoOf(p) : k)) return no('busy');
+    const v = this.row(k) || { subs: {} }, was = !!v.pub;
+    let ok = false;
     try {
-      if (v.pub && v.prod && v.mid) await this.sfu.close(v.prod, [v.mid]).catch(() => {}); // (a page publishing again: the old track goes)
-      v.prod = await this.sfu.session(); // (a new producer session for each offer: a page's new connection)
-      const d = await this.sfu.tracks(v.prod, { sessionDescription: { type: 'offer', sdp: m.sdp }, tracks: [{ location: 'local', mid: m.mid, trackName: TRACK }] });
+      // one producer session at a time: the old one's track closed first (a page publishing again: its new connection;
+      // the SFU has no call that ends a session, one with no track left just times out), and the row says nothing is
+      // published until the new one is in (a new session that fails leaves nothing behind that others try to hear)
+      if (v.prod && v.mid) await this.sfu.close(v.prod, [v.mid]).catch(() => {});
+      if (v.prod || v.mid || v.pub) { v.prod = null; v.mid = null; v.pub = 0; this.save(k, v); }
+      const prod = await this.sfu.session(); // (a new producer session for each offer)
+      const d = await this.sfu.tracks(prod, { sessionDescription: { type: 'offer', sdp: m.sdp }, tracks: [{ location: 'local', mid: m.mid, trackName: TRACK }] });
       const t = (d.tracks || [])[0];
-      if (!d.sessionDescription?.sdp || !t || t.errorCode) return no('sfu');
-      v.mid = t.mid || m.mid; v.pub = 1; this.save(k, v);
-      this.h.send(ws, { t: 'vp', sdp: d.sessionDescription.sdp });
-      this.h.all({ t: 'vo', key: this.h.keyOut(k), on: true }, ws);
-    } catch (e) { no('sfu'); }
+      if (d.sessionDescription?.sdp && t && !t.errorCode) {
+        v.prod = prod; v.mid = t.mid || m.mid; v.pub = 1; this.save(k, v); ok = true;
+        this.h.send(ws, { t: 'vp', sdp: d.sessionDescription.sdp });
+        this.h.all({ t: 'vo', key: this.h.keyOut(k), on: true }, ws);
+      }
+    } catch (e) {}
+    if (!ok) { if (was) this.h.all({ t: 'vo', key: this.h.keyOut(k), on: false }, ws); no('sfu'); }
   }
   // the speakers this page wants to hear (all of them): the ones it may hear are kept or added, the rest closed
   async listen(ws, p, k, m) {

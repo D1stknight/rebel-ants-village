@@ -49,7 +49,14 @@ export function requireAdmin(req, res) {
   return false;
 }
 
-const BLOB_HOST = /\.public\.blob\.vercel-storage\.com$/i;
+// (Dec 18) our own Blob store only: the one vercel.json's /blob/ serves. Any other *.public.blob.vercel-storage.com
+// store is someone else's (anyone can make one), so its files are never taken as Forge or site files.
+// BLOB_STORE_HOST overrides it (tests, a moved store).
+export const OWN_STORE_HOST = String(process.env.BLOB_STORE_HOST || 'vg8yazzy1wnobiup.public.blob.vercel-storage.com').toLowerCase();
+const BLOB_HOST = { test: (host) => String(host || '').toLowerCase() === OWN_STORE_HOST };
+const escRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// https://<our store>/ at the start of a URL, as a regular expression source (for route patterns)
+export const OWN_STORE_RE = `https:\\/\\/${escRe(OWN_STORE_HOST)}\\/`;
 const ASSET_HOSTS = [
   BLOB_HOST,
   /^assets\.meshy\.ai$/i,
@@ -58,7 +65,9 @@ const ASSET_HOSTS = [
   /(^|\.)seadn\.io$/i,
   /(^|\.)openseauserdata\.com$/i,
   /(^|\.)rebelants\.io$/i,
-  /^rebel-ants-village[a-z0-9-]*\.vercel\.app$/i
+  // (Dec 18) this project's own deployments only (a project of any account can be named rebel-ants-village-something)
+  /^rebel-ants-village(-[a-z0-9-]+)?-miguel-concepcions-projects\.vercel\.app$/i,
+  /^rebel-ants-village\.vercel\.app$/i
 ];
 
 // https URL on a known asset host, no quotes/whitespace/brackets (safe to drop into HTML attributes).
@@ -98,6 +107,24 @@ export function sanitizeDeep(value, depth = 0) {
     return out;
   }
   return value;
+}
+
+// (Dec 18) the folder in our store where a Rebel's Forge pictures are uploaded (api/forge-concepts-upload-image.mjs):
+// forge/concepts/<collection>/<token>/. Path parts made the same way as there.
+export function forgePathPart(value, fallback) {
+  return String(value || fallback || 'unknown')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80) || fallback || 'unknown';
+}
+export function forgeConceptPrefix(collectionKey, tokenId) {
+  return `forge/concepts/${forgePathPart(collectionKey, 'battle-for-colony')}/${forgePathPart(tokenId, 'unknown-token')}/`;
+}
+// true when the URL is one of this Rebel's own Forge pictures in our store
+export function isOwnForgePicture(value, collectionKey, tokenId) {
+  const path = blobPathOf(value);
+  return Boolean(path) && !path.includes('..') && path.startsWith(forgeConceptPrefix(collectionKey, tokenId));
 }
 
 // Blob pathname (no leading slash) of an allowed Blob URL, or null.

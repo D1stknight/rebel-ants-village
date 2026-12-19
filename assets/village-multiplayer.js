@@ -33,6 +33,10 @@
   const RIG_SCALE = 1.9, STARTER_SCALE = .018, TAG_Y = 3.95, LITE_R = 120, STARTER_LITE = '/assets/character/lite/ant_light.glb';
   const STARTER = { base: '/assets/character/', idle: 'ant_idle_c.glb', clips: { walk: 'ant_walk_c.glb', run: 'ant_run_c.glb', kick: 'ant_flip_kick_c.glb', jump: 'ant_jumping_c.glb' } };
   const STORE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
+  // a Sherwood Rebel's rig (the portal): the Colony's own file, as the room ticket gave it (checked on the server for that
+  // ticket); never copied, no light copy, no games pack
+  const COLONY_RIG = /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/;
+  const rigOf = look => look && look.t === 'rig' && typeof look.url === 'string' && (STORE.test(look.url) || (look.col === 'sherwood' && COLONY_RIG.test(look.url))) ? look.url : null;
   // moves that play once (the rest loop); a move the other's model lacks: a kick for these, else idle
   const ONCE = new Set(['jump', 'kick', 'flip_kick', 'front_kick', 'roundhouse_kick', 'side_kick', 'punch_combo', 'cartwheel', 'jump_run', 'backflip', 'front_flip', 'hurricane_kick', 'spin_flip_kick', 'crescent_kick', 'jab', 'cross_punch', 'hook_punch', 'elbow_punch', 'hit_reaction', 'knockdown', 'get_up', 'game_cheer']);
   // the emotes' moves in a Rebel's games pack (the dances loop)
@@ -189,7 +193,7 @@
   const label = look => {
     const c = look?.col, t = look?.tok;
     if (!c || !t) return '';
-    return c === 'battle_for_colony' ? 'Rebel #' + t : c === 'chumpz' ? 'Chumpz #' + t : c === 'saints' ? 'Saint #' + t : c === 'universe' ? UNIVERSE_NAMES[t] || 'Character #' + t : '#' + t;
+    return c === 'battle_for_colony' ? 'Rebel #' + t : c === 'chumpz' ? 'Chumpz #' + t : c === 'saints' ? 'Saint #' + t : c === 'universe' ? UNIVERSE_NAMES[t] || 'Character #' + t : c === 'sherwood' ? 'Sherwood #' + String(t).padStart(4, '0') : '#' + t;
   };
   function makeTag(p) {
     const W = 512, Ht = 128, dt = new B.DynamicTexture('mpTagTex_' + p.id, { width: W, height: Ht }, H.scene, true), c = dt.getContext();
@@ -306,6 +310,7 @@
   }
   async function loadPack(p) {
     const m = p.model; if (!m || m.kind !== 'rig' || m.pack) return;
+    if (p.look?.col === 'sherwood') { m.pack = 'none'; return; }   // (its sitting moves are in the rig itself)
     m.pack = 'loading';
     try {
       const url = await packUrl(p.look.url);
@@ -360,7 +365,7 @@
   const fullUrl = p => {
     const look = p.look || {};
     if (look.t === 'kit' && window.SamuraiKit?.types?.includes(look.type)) return null;
-    return look.t === 'rig' && typeof look.url === 'string' && STORE.test(look.url) ? look.url : STARTER.base + STARTER.idle;
+    return rigOf(look) || STARTER.base + STARTER.idle;
   };
   async function loadModel(p) {
     if (p.loading || p.model) return;
@@ -374,7 +379,7 @@
         meshes.forEach(m => { markPeer(m); delete m._editRoot; if (!/player/i.test(m.name)) m.name = prefix + m.name; }); // (the minimap leaves players out by name)
         p.model = { kind: 'kit', node: kit, groups: {}, meshes, extra: [], at: performance.now() };
       } else {
-        const rig = look.t === 'rig' && typeof look.url === 'string' && STORE.test(look.url), url = rig ? look.url : STARTER.base + STARTER.idle;
+        const rig = !!rigOf(look), url = rig ? look.url : STARTER.base + STARTER.idle;
         const c = await container(url);
         if (!peers.has(p.id)) return;
         useFile(url, used);
@@ -659,7 +664,7 @@
     list.forEach((p, i) => {
       if (i >= maxFull || p.d >= fullIn || !able(p)) { p.nearAt = 0; return; }
       if (!p.nearAt) p.nearAt = now;
-      if (p.model || p.loading || (held && H.lite)) return;
+      if (p.model || p.loading || (held && H.lite) || H.film?.()) return;
       // its light copy first (quick; one still being made holds the full model up only a moment); a kit ape is built here
       const url = fullUrl(p), here = !url || !!files.get(url)?.c, waited = now - p.nearAt;
       if (!here && (waited < fullWait || (liteAble(p) && !p.lite && waited < (H.lite ? 8000 : 3000)) || !lane(url))) { startLite(p); return; }

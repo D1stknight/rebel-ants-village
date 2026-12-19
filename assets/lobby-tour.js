@@ -132,8 +132,8 @@
   }
   function auto() {
     button();
-    if (seen() || /[?&](tour=0|ref=|connect=wallet)/.test(location.search)) return;
-    setTimeout(() => { if (!S && !document.querySelector('#wallet-modal-backdrop.open, #admin-modal-backdrop.open')) start(); }, 1600);
+    if (seen() || /[?&](tour=0|ref=|connect=wallet|sherwood=)/.test(location.search)) return;   // (the Sherwood door has its own card)
+    setTimeout(() => { if (!S && !document.querySelector('#wallet-modal-backdrop.open, #admin-modal-backdrop.open, #swBackdrop')) start(); }, 1600);
   }
   window.LobbyTour = { start, auto, close, get open() { return !!S; } };
 })();

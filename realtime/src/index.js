@@ -7,8 +7,10 @@
 // (sub, name, kind) and what they look like (look); its site must be this worker's SITE.
 //
 // Rooms: each village is split into copies of ROOM_MAX players (the Durable Object '<site>:<village>:<copy>'); a player
-// joins the first copy with room (or the copy asked for, to be with a friend). Each copy relays what its players send
-// to the others, on the moment it comes in (no timers, so an idle room hibernates and costs nothing):
+// joins the first copy with room (or the copy asked for, to be with a friend: past today's copies limit only a copy that
+// has players in it now). A copy holds at most GUEST_MAX guests (30) and IP_MAX sockets from one address (8; an IPv6
+// address by its /64): past those a newcomer goes to the next copy with room, as for a full one. Each copy relays what
+// its players send to the others, on the moment it comes in (no timers, so an idle room hibernates and costs nothing):
 //   client -> room  {t:'s', p:[x,y,z], r:yaw, a:'walk', i:interiorId|null, f:1 (a final state: stopped)}   state
 //                   {t:'e', e:'cheer'}                                                                        emote
 //                   {t:'c', ch:'n'|'v'|'w', x:text, to:id (a whisper)}   chat: nearby (CHAT_NEAR m, the same place),
@@ -30,10 +32,13 @@
 //                   {t:'j', ...peer}   someone came in      {t:'l', id}   someone left
 //                   {t:'u', id, s:[x,y,z,yaw,anim,interior]}   a state     {t:'e', id, e}   an emote
 //                   {t:'c', m:msg}   a chat message (the sender gets it back as it was shown)
-//                   {t:'cx', why, until|wait}   a message not sent: guest, off, muted, slow, same, empty, long, nopos, gone
+//                   {t:'cx', why, until|wait}   a message not sent: guest, off, muted, slow, same, empty, long, nopos, gone,
+//                                               retry (the player came in while the control desk did not answer, and it
+//                                               still does not: try again; also for reports and invites; voice: vp / vs
+//                                               no 'retry', far invites gxr why 'retry', searches found why 'retry')
 //                   {t:'cd', i}   a message deleted (admin)      {t:'cc'}   the chat cleared (admin)
 //                   {t:'cfg', chat, slow}   the chat switched on / off, slow mode      {t:'cm', until}   you are muted
-//                   {t:'rpok'} / {t:'cx', why:'report-…'}   a report taken / not
+//                   {t:'rpok'} / {t:'cx', why:'report-…'|'guest'}   a report taken / not (signed-in players only)
 //                   {t:'kick', why:'kick'|'banned', until}   then the socket closes (4003)
 //                   {t:'dup'}   the same account opened the room somewhere else (this one closes)
 //                   {t:'gi', g:groupId, from:{id, u, n, k}}   a group invite from that player (see below)
@@ -41,7 +46,8 @@
 //           s: state|null}
 //   msg  = {i, ch, id, n, k, u, x: the text as shown, at, to + tn (a whisper: to whom)}
 // Near players (same interior, < NEAR m) get every state; further ones one every 0.5 s (< MID m) or 2 s; a final
-// state always goes through. Limits: 1 KB a message, 24 messages / 2 s a player, emotes 1 / 1.2 s. A socket that sends
+// state always goes through. Limits: 1 KB a message, 24 messages / 2 s a player (every frame counts, also the ones
+// dropped as too big or binary; past 96 the socket is closed, 4008), emotes 1 / 1.2 s. A socket that sends
 // nothing for STALE_S seconds (150; not even its ping every 25 s: a phone put away, a connection gone half-open, which
 // the room never hears close) is closed (4002) and its player leaves.
 // Chat (signed-in players only; guests read): MAX_CHARS characters, one message every 2 s (or the slow mode's gap), the
@@ -52,20 +58,25 @@
 // member notes an invite with the group ({t:'gi', u}), then hands it over through the room ({t:'gi', to, g}); the invited
 // player's page opens the group, which lets in only its members and the players invited lately.
 // Events (stage.js, events.js: the Colony Stage): the Admin Hub makes them on the control desk; GET /v1/events lists the
-// ones on now and next (public), /v1/stage?id=<event> opens an event's hall with the same tickets (guests too).
-import { MAX_CHARS, cleanText, charCount, filterText } from './chat.js';
+// ones on now and next (public; kept 15 s per site in the worker, so a flood never reaches the desk), /v1/stage?id=<event>
+// opens an event's hall with the same tickets (guests too).
+import { MAX_CHARS, cleanText, charCount, filterText, cleanName } from './chat.js';
 import { RoomControl, DEFAULT_CFG, normCfg, withTimeout, COPIES_DEFAULT, COPIES_MAX } from './control.js';
 import { PartyGroup } from './group.js';
 import { VILLAGES } from './villages.js';
 import { Voice, VOICE_R } from './voice.js';
 import { StageHall } from './stage.js';
 import { EVENT_ID } from './events.js';
+import { Unchecked, CHECK_MS, retryVoice } from './recheck.js';
 export { RoomControl, PartyGroup, StageHall };
 
 const PROTOCOL = 'rebel-universe.v1';
 const EMOTES = new Set(['cheer', 'wave', 'bow', 'dance_wave', 'dance_tut', 'dance_house', 'dance_gangnam', 'jump', 'kick']);
 const ANIM = /^[a-z0-9_]{1,20}$/, INTERIOR = /^[A-Za-z0-9_-]{1,64}$/, GROUP_ID = /^[A-Za-z0-9_-]{12}$/;
 const VOICE_T = new Set(['vp', 'vs', 'va', 'vx']), BIG = /^\{"t":"v[pa]"/; // (voice offers and answers carry an SDP: up to 13 KB)
+// what waits for the control desk's answer when a player came in while it did not answer (recheck.js): the chat, reports,
+// invites, finding players, voice (guests are refused all of these anyway)
+const CHECKED = new Set(['c', 'rp', 'gi', 'gx', 'find', 'vp', 'vs']);
 const NEAR = 40, MID = 120, CHAT_NEAR = 30, HISTORY = 50, KEEP = 200, UID = /^[A-Za-z0-9_-]{16}$/;
 
 const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
@@ -113,12 +124,47 @@ async function copiesOf(env) {
   })();
   return copiesMemo.p;
 }
+// the public list of events (GET /v1/events): kept EVENTS_CACHE_S (15) s per site in this worker, so each worker instance
+// asks the control desk at most that often whatever the traffic (one ask at a time; a desk that does not answer in time
+// leaves the last list in place); an admin command for events that passes through this instance forgets it at once
+const eventsMemo = new Map(); // site -> { at, status, body, p, gen }
+function eventsList(env) {
+  const site = env.SITE || 'dev', keep = Math.max(0, env.EVENTS_CACHE_S != null ? +env.EVENTS_CACHE_S : 15) * 1000;
+  let m = eventsMemo.get(site); if (!m) eventsMemo.set(site, (m = { at: 0, status: 0, body: '', p: null, gen: 0 }));
+  if (m.body && Date.now() - m.at < keep) return Promise.resolve(m);
+  if (m.p) return m.p;
+  const gen = m.gen, p = Promise.resolve().then(async () => { // (run after m.p is set: the finally below always clears its own)
+    try {
+      const r = await withTimeout(controlOf(env).fetch('https://control/events'), 4000), body = await r.text();
+      if (r.ok && gen === m.gen) { m.at = Date.now(); m.status = r.status; m.body = body; }
+      return { status: r.status, body };
+    } catch (e) { return m.body ? m : { status: 503, body: JSON.stringify({ ok: false, error: 'events are not answering' }) }; }
+  }).finally(() => { if (m.p === p) m.p = null; });
+  m.p = p;
+  return p;
+}
+const forgetEvents = env => { const m = eventsMemo.get(env.SITE || 'dev'); if (m) { m.at = 0; m.body = ''; m.p = null; m.gen++; } };
+// the address a socket comes from, as a copy counts it (IP_MAX): a hash of it, never the address itself; an IPv6 address
+// by its /64 (one home or phone has a whole /64), an IPv4 one written inside IPv6 as itself
+async function ipKeyOf(raw) {
+  let ip = String(raw || '').trim().toLowerCase().slice(0, 64); if (!ip) return '';
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(ip);
+  if (v4) ip = v4[1];
+  else if (ip.includes(':')) {
+    const [head, tail = ''] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+    const all = ip.includes('::') ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t] : h;
+    ip = all.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+  }
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rebel-universe:ip:v1:' + ip)));
+  return btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 12);
+}
 // the account's own short code, the same in every room: what a player's Block remembers (never the account id itself)
 async function uidOf(sub) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('rebel-universe:uid:v1:' + sub))); return btoa(String.fromCharCode(...d)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '').slice(0, 16); }
 
-// who a ticket says the player is, as the rooms and groups keep it
-const identOf = async t => ({ sub: t.sub, u: await uidOf(t.sub), n: String(t.n || 'Rebel').slice(0, 40), k: ['discord', 'name', 'guest'].includes(t.k) ? t.k : 'guest', av: typeof t.av === 'string' && /^https:\/\/cdn\.discordapp\.com\//.test(t.av) ? t.av.slice(0, 160) : '', look: t.look && typeof t.look === 'object' ? t.look : { t: 'starter' },
-  tix: Array.isArray(t.tix) ? t.tix.filter(x => EVENT_ID.test(String(x))).slice(0, 4) : [] }); // (the shows this player holds a ticket for: the site signs them in)
+// who a ticket says the player is, as the rooms and groups keep it (the name cleaned: chat.js cleanName, the same in the
+// rooms, groups and event halls)
+const identOf = async t => { const u = await uidOf(t.sub); return { sub: t.sub, u, n: cleanName(t.n, u), k: ['discord', 'name', 'guest'].includes(t.k) ? t.k : 'guest', av: typeof t.av === 'string' && /^https:\/\/cdn\.discordapp\.com\//.test(t.av) ? t.av.slice(0, 160) : '', look: t.look && typeof t.look === 'object' ? t.look : { t: 'starter' },
+  tix: Array.isArray(t.tix) ? t.tix.filter(x => EVENT_ID.test(String(x))).slice(0, 4) : [] }; }; // (the shows this player holds a ticket for: the site signs them in)
 const protocolsOf = req => String(req.headers.get('sec-websocket-protocol') || '').split(',').map(s => s.trim());
 // a group's socket: signed-in players only; 'new' makes one (its id here: 9 random bytes)
 async function openGroup(req, env, url) {
@@ -169,14 +215,16 @@ export default {
       if (req.method !== 'POST') return json({ ok: false, error: 'POST only' }, 405);
       const raw = await req.text();
       let a; try { a = await verifyAdmin(raw, env); } catch (e) { return json({ ok: false, error: 'not allowed' }, 401); }
-      return controlOf(env).fetch('https://control/admin', { method: 'POST', body: JSON.stringify({ cmd: a.cmd, args: a.args || {}, nonce: a.nonce }) });
+      const r = await controlOf(env).fetch('https://control/admin', { method: 'POST', body: JSON.stringify({ cmd: a.cmd, args: a.args || {}, nonce: a.nonce }) });
+      if (/^event-/.test(a.cmd)) forgetEvents(env); // (the public list: read again on the next ask here)
+      return r;
     }
     if (url.pathname === '/v1/group') return openGroup(req, env, url);
     if (url.pathname === '/v1/stage') return openStage(req, env, url);
     if (url.pathname === '/v1/events') { // the events on now and next (public: the lobby's LIVE NOW, the pages' banner)
-      const r = await controlOf(env).fetch('https://control/events');
+      const r = await eventsList(env); // (kept 15 s here: eventsList)
       const origin = req.headers.get('origin');
-      return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=15', ...(origin && originAllowed(env, origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}) } });
+      return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=15', ...(origin && originAllowed(env, origin) ? { 'access-control-allow-origin': origin, vary: 'origin' } : {}) } });
     }
     if (url.pathname !== '/v1/room') return json({ ok: false, error: 'not found' }, 404);
     if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return json({ ok: false, error: 'websocket only' }, 426);
@@ -188,14 +236,16 @@ export default {
     let t;
     try { t = await verifyTicket((protos.find(p => p.startsWith('t.')) || '').slice(2), env); } catch (e) { return json({ ok: false, error: e.code || 'ticket' }, 401); }
     if (t.village && t.village !== village) return json({ ok: false, error: 'ticket is for another village' }, 401);
-    const ident = await identOf(t);
-    const site = env.SITE || 'dev', copies = want || await copiesOf(env); // (a copy asked for: a group member's, even past today's limit)
-    for (let copy = want || 1; copy <= copies; copy++) {
-      const stub = env.ROOMS.get(env.ROOMS.idFromName(`${site}:${village}:${copy}`));
-      const fwd = new Request(`https://room/join?village=${village}&copy=${copy}`, { headers: { upgrade: 'websocket', 'x-ru-ident': JSON.stringify(ident) } });
-      const res = await stub.fetch(fwd);
-      if (res.status !== 409) return res;
+    const ident = await identOf(t), ip = await ipKeyOf(req.headers.get('cf-connecting-ip'));
+    const site = env.SITE || 'dev', copies = await copiesOf(env);
+    const knock = (copy, need) => env.ROOMS.get(env.ROOMS.idFromName(`${site}:${village}:${copy}`)).fetch(new Request(`https://room/join?village=${village}&copy=${copy}${need ? '&need=1' : ''}`,
+      { headers: { upgrade: 'websocket', 'x-ru-ident': JSON.stringify(ident), ...(ip ? { 'x-ru-ip': ip } : {}) } }));
+    if (want) { // a copy asked for (a group member's): that one only (full: 409, the page asks again for any copy); past today's
+      // limit only while someone is in it (need: an empty one answers 404 and the player is placed as anyone else)
+      const res = await knock(want, want > copies);
+      if (res.status !== 404) return res;
     }
+    for (let copy = 1; copy <= copies; copy++) { const res = await knock(copy); if (res.status !== 409) return res; }
     return json({ ok: false, error: 'full' }, 409);
   }
 };
@@ -209,6 +259,7 @@ export class RoomCopy {
     this.name = this.kv('name'); this.cfg = null; this.say = undefined; // (the admins' message to everyone: from the desk)
     try { const c = this.kv('cfg'); if (c) this.cfg = normCfg(JSON.parse(c)); } catch (e) {}
     this.peers = new Map(); this.nextId = Math.max(1, +this.kv('next') || 1); // (ids never come back in a copy: old chat lines keep theirs)
+    this.guestMax = Math.max(1, Math.round(+env.GUEST_MAX || 30)); this.ipMax = Math.max(1, Math.round(+env.IP_MAX || 8)); // (guests, and sockets from one address, in a copy)
     this.stale = Math.max(5, Math.min(3600, +env.STALE_S || 150)) * 1000; this.swept = 0;
     // how the pages run (the dashboard): their minute reports, the joins and the closes by code since the last send to the
     // control desk (kept in memory only: a room sent to sleep loses at most a minute of them)
@@ -217,6 +268,11 @@ export class RoomCopy {
     // waking from hibernation: who is here comes back from the sockets' attachments
     for (const ws of ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a && a.id) { this.peers.set(ws, this.live(a)); this.nextId = Math.max(this.nextId, a.id + 1); } }
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
+    // players let in while the desk did not answer (unk): asked again on their next chat, voice, report or invite, and in
+    // the background soon after the join (recheck.js)
+    this.unk = new Unchecked({ control: () => this.control(), room: () => this.name, socks: () => [...this.peers], has: ws => this.peers.has(ws),
+      apply: (ws, p, c) => this.applyCheck(ws, p, c), settings: d => { if (d.cfg) this.setCfg(d.cfg); if (d.say !== undefined) this.say = d.say || null; } }, env);
+    if ([...this.peers.values()].some(p => p.unk)) this.unk.soon();
     // voice (voice.js): nearby voices, the same place and within VOICE_R; signed-in players only
     this.vchk = 0;
     this.voice = new Voice(env, {
@@ -224,7 +280,7 @@ export class RoomCopy {
       all: (o, except) => { const s = JSON.stringify(o); for (const w of this.peers.keys()) if (w !== except) try { w.send(s); } catch (e) {} },
       may: (p, what) => p.k === 'guest' ? 'guest' : (this.cfg || normCfg(DEFAULT_CFG)).voice === false ? 'off' : what === 'talk' && p.mute > Date.now() ? 'muted' : null,
       canHear: (p, k) => { const s = this.byId(+k); return !!(s && s !== p && s.s && p.s && s.s[5] === p.s[5] && !(s.mute > Date.now()) && Math.hypot(s.s[0] - p.s[0], s.s[2] - p.s[2]) <= VOICE_R); },
-      keyOf: p => String(p.id), keyOut: k => +k
+      keyOf: p => String(p.id), keyOut: k => +k, whoOf: p => p.sub
     });
   }
   kv(k) { const r = this.sql.exec('SELECT v FROM kv WHERE k = ?', k).toArray()[0]; return r ? r.v : null; }
@@ -232,7 +288,17 @@ export class RoomCopy {
   byId(id) { for (const p of this.peers.values()) if (p.id === id) return p; return null; }
   sockOf(k) { for (const [ws, p] of this.peers) if (p.id === +k) return { ws, p }; return null; }
   live(a) { return { mute: 0, ...a, last: new Map(), win: 0, cnt: 0, em: 0, said: 0, lastX: '', rep: 0, reps: 0, gi: 0, gx: 0, fd: 0 }; }
-  slim(p) { return { id: p.id, sub: p.sub, u: p.u, n: p.n, k: p.k, av: p.av, look: p.look, s: p.s, village: p.village, copy: p.copy, mute: p.mute || 0, j: p.j, seen: p.seen || 0, ...(p.nf ? { nf: 1 } : {}) }; }
+  slim(p) { return { id: p.id, sub: p.sub, u: p.u, n: p.n, k: p.k, av: p.av, look: p.look, s: p.s, village: p.village, copy: p.copy, mute: p.mute || 0, j: p.j, seen: p.seen || 0, ...(p.nf ? { nf: 1 } : {}), ...(p.unk ? { unk: 1 } : {}), ...(p.ip ? { ip: p.ip } : {}) }; }
+  // no room here for this player: the copy is full, or holds GUEST_MAX guests (a guest), or IP_MAX sockets from their
+  // address (null: room). The worker then tries the next copy
+  noRoom(ident, ip) {
+    if (this.peers.size >= this.max) return 'full';
+    let guests = 0, same = 0;
+    for (const q of this.peers.values()) { if (q.k === 'guest') guests++; if (ip && q.ip === ip) same++; }
+    if (ident.k === 'guest' && guests >= this.guestMax) return 'guests';
+    if (ip && same >= this.ipMax) return 'address';
+    return null;
+  }
   pub(p) { return { id: p.id, n: p.n, k: p.k, u: p.u, av: p.av, look: p.look, s: p.s, ...(this.voice?.isOn(p.id) ? { vo: 1 } : {}) }; }
   voiceOn(cfg) { return !!((cfg || this.cfg || normCfg(DEFAULT_CFG)).voice !== false && this.voice.on); }
   control() { return controlOf(this.env); }
@@ -242,20 +308,34 @@ export class RoomCopy {
   }
   setCfg(c) { const n = normCfg(c), was = JSON.stringify(this.cfg); this.cfg = n; if (JSON.stringify(n) !== was) this.kvSet('cfg', JSON.stringify(n)); return n; }
   // the control desk: is this account banned or muted, and the settings (it also learns this copy is open). If the desk
-  // does not answer in time the player comes in all the same
+  // does not answer in time the player comes in all the same, unchecked (recheck.js)
   async check(sub) {
     try {
-      const r = await withTimeout(this.control().fetch('https://control/check', { method: 'POST', body: JSON.stringify({ room: this.name, sub }) }), 2500);
+      const r = await withTimeout(this.control().fetch('https://control/check', { method: 'POST', body: JSON.stringify({ room: this.name, sub }) }), CHECK_MS);
       const d = await r.json();
       if (d.cfg) this.setCfg(d.cfg);
       if (d.say !== undefined) this.say = d.say || null;
       return { ban: +d.ban || 0, mute: +d.mute || 0 };
-    } catch (e) { return { ban: 0, mute: 0 }; }
+    } catch (e) { return { ban: 0, mute: 0, unchecked: true }; }
+  }
+  // the desk's answer for a player who came in unchecked: banned = sent away (4003, as an admin's ban), muted = told
+  applyCheck(ws, p, chk) {
+    if (!p.unk || !this.peers.has(ws)) return;
+    const now = Date.now(); p.unk = 0;
+    if (chk.ban > now) return this.part(ws, JSON.stringify({ t: 'kick', why: 'banned', until: chk.ban }), 4003, 'banned');
+    if (chk.mute > now && chk.mute !== p.mute) { p.mute = chk.mute; this.voice.mute(p.id); try { ws.send(JSON.stringify({ t: 'cm', until: p.mute })); } catch (e) {} }
+    try { ws.serializeAttachment(this.slim(p)); } catch (e) {}
+  }
+  // what an unchecked player's action is told while the desk still does not answer: try again
+  notYet(ws, m) {
+    const o = m.t === 'vp' || m.t === 'vs' ? retryVoice(m) : m.t === 'gx' ? { t: 'gxr', u: typeof m.u === 'string' ? m.u.slice(0, 16) : '', ok: false, why: 'retry' }
+      : m.t === 'find' ? { t: 'found', q: typeof m.q === 'string' ? m.q.slice(0, 60) : '', list: [], why: 'retry' } : { t: 'cx', why: 'retry' };
+    try { ws.send(JSON.stringify(o)); } catch (e) {}
   }
   async config() { if (!this.cfg) await this.check(null); return this.cfg || normCfg(DEFAULT_CFG); }
   history() {
     return this.sql.exec("SELECT i, at, pid, n, k, u, x FROM chat WHERE ch = 'v' AND del = 0 ORDER BY i DESC LIMIT ?", HISTORY).toArray().reverse()
-      .map(r => ({ i: r.i, ch: 'v', id: r.pid, n: r.n, k: r.k, u: r.u, x: r.x, at: r.at }));
+      .map(r => ({ i: r.i, ch: 'v', id: r.pid, n: cleanName(r.n, r.u), k: r.k, u: r.u, x: r.x, at: r.at })); // (names kept before they were cleaned: cleaned now)
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -266,18 +346,21 @@ export class RoomCopy {
     // one socket per account: an older one is told and closed (a guest is the same account while its tab keeps its guest
     // key: api/mp-ticket.mjs), so a page coming back on a new ticket replaces its old socket instead of meeting it
     for (const [w, p] of [...this.peers]) if (p.sub === ident.sub) { this.part(w, '{"t":"dup"}', 4001, 'opened elsewhere'); }
-    if (this.peers.size >= this.max) return json({ ok: false, full: true }, 409);
+    // a copy past today's limit (asked for: need) opens only while someone is in it
+    if (url.searchParams.get('need') === '1' && !this.peers.size) return json({ ok: false, error: 'empty' }, 404);
+    const ip = /^[A-Za-z0-9_-]{8,24}$/.test(req.headers.get('x-ru-ip') || '') ? req.headers.get('x-ru-ip') : '';
+    let no = this.noRoom(ident, ip); if (no) return json({ ok: false, full: true, why: no }, 409);
     const village = url.searchParams.get('village'), copy = +url.searchParams.get('copy'), name = `${this.site}:${village}:${copy}`;
     if (this.name !== name) { this.name = name; this.kvSet('name', name); }
     const chk = await this.check(ident.sub), now = Date.now();
-    if (this.peers.size >= this.max) return json({ ok: false, full: true }, 409); // (others came in meanwhile)
+    no = this.noRoom(ident, ip); if (no) return json({ ok: false, full: true, why: no }, 409); // (others came in meanwhile)
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     if (chk.ban > now) { // banned: told why, then closed (the page stops knocking)
       server.send(JSON.stringify({ t: 'kick', why: 'banned', until: chk.ban })); server.close(4003, 'banned');
       return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
     }
-    const p = this.live({ id: this.nextId++, ...ident, s: null, village, copy, mute: chk.mute > now ? chk.mute : 0, j: now });
+    const p = this.live({ id: this.nextId++, ...ident, s: null, village, copy, mute: chk.mute > now ? chk.mute : 0, j: now, ...(chk.unchecked ? { unk: 1 } : {}), ...(ip ? { ip } : {}) });
     this.kvSet('next', this.nextId);
     server.serializeAttachment(this.slim(p)); this.peers.set(server, p); this.joins++;
     const cfg = this.cfg || normCfg(DEFAULT_CFG);
@@ -285,16 +368,19 @@ export class RoomCopy {
       hist: this.history(), cfg: { chat: cfg.chat, slow: cfg.slow, voice: this.voiceOn(cfg) }, mute: p.mute, ...(this.say && this.say.until > now ? { say: this.say } : {}), can: { find: 1, far: 1, say: 1 } }));
     const join = JSON.stringify({ t: 'j', ...this.pub(p) });
     for (const w of this.peers.keys()) if (w !== server) try { w.send(join); } catch (e) {}
+    if (p.unk) this.unk.soon(); // (the desk did not answer: asked again in the background soon)
     return new Response(null, { status: 101, webSocket: client, headers: { 'sec-websocket-protocol': PROTOCOL } });
   }
   async webSocketMessage(ws, data) {
     const p = this.peers.get(ws); if (!p) return;
-    if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     const now = Date.now();
     p.seen = now; this.sweep(now);
+    // every frame counts toward the limit before anything is dropped (too big, binary): a flood of those is closed too
     if (now - p.win > 2000) { p.win = now; p.cnt = 0; }
-    if (++p.cnt > 24) { if (p.cnt > 96) try { ws.close(4008, 'too many messages'); } catch (e) {} return; }
+    if (++p.cnt > 24) { if (p.cnt > 96) this.shut(ws, 4008, 'too many messages'); return; }
+    if (typeof data !== 'string' || (data.length > 1024 && !(data.length <= 13000 && BIG.test(data)))) return;
     let m; try { m = JSON.parse(data); } catch (e) { return; }
+    if (m && p.unk && p.k !== 'guest' && CHECKED.has(m.t) && !(await this.unk.now(ws, p))) { if (this.peers.has(ws)) this.notYet(ws, m); return; }
     if (m && VOICE_T.has(m.t)) return this.voice.message(ws, p, m);
     if (m && m.t === 's') this.state(ws, p, m, now);
     else if (m && m.t === 'e') this.emote(ws, p, m, now);
@@ -407,9 +493,11 @@ export class RoomCopy {
     this.toControl('/log', { room: this.name, m: msg, sub: p.sub, raw: raw !== text ? raw : null, tsub: to ? to.sub : null });
   }
   // a player's report: the message (kept here; a whisper only by someone it was between) or the player, with the
-  // chat around it, to the control desk
+  // chat around it, to the control desk. Signed-in players only (guests read and watch: a guest id costs nothing, so
+  // guests could flood the reports)
   report(ws, p, m, now) {
     const no = why => { try { ws.send(JSON.stringify({ t: 'cx', why })); } catch (e) {} };
+    if (p.k === 'guest') return no('guest');
     if (now - p.rep < 15000 || p.reps >= 20) return no('report-slow');
     let msg = null, target = null;
     if (Number.isInteger(m.i)) {
@@ -440,7 +528,7 @@ export class RoomCopy {
     if (op.op === 'clear') { this.sql.exec('UPDATE chat SET del = 1'); all({ t: 'cc' }); hit = 1; }
     if (op.op === 'say') { this.say = op.say && op.say.x ? op.say : null; all({ t: 'say', say: this.say }); hit = this.peers.size; } // (the admins' message to everyone)
     if (op.op === 'gi' && UID.test(String(op.u || '')) && typeof op.g === 'string' && GROUP_ID.test(op.g) && op.from) { // (a far invite: a player found by name)
-      const from = { id: 0, u: String(op.from.u || ''), n: String(op.from.n || 'A Rebel').slice(0, 40), k: op.from.k === 'name' ? 'name' : 'discord' };
+      const from = { id: 0, u: String(op.from.u || ''), n: cleanName(String(op.from.n || 'A Rebel'), String(op.from.u || '')), k: op.from.k === 'name' ? 'name' : 'discord' };
       for (const [w, q] of this.peers) if (q.u === op.u && q.k !== 'guest') { if (q.nf) { hidden++; continue; } hit++; try { w.send(JSON.stringify({ t: 'gi', g: op.g, from, far: 1 })); } catch (e) {} }
     }
     return json({ ok: true, room: this.name, hit, ...(hidden ? { hidden } : {}) });

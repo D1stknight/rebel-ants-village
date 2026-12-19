@@ -1,5 +1,5 @@
 import { requireForgeStep } from './_wallet.mjs';
-import { enforceRateLimit, isAllowedAssetUrl } from './_guard.mjs';
+import { enforceRateLimit, isAllowedAssetUrl, isOwnForgePicture } from './_guard.mjs';
 import { isAdminRequest } from './_admin-auth.mjs';
 import { forgeSculptRequest, meshyCreate } from './_meshy.mjs';
 // Meshy v2 (api/_meshy.mjs): Image to 3D for the front alone, Multi-Image to 3D for front + back (+ the sides: no guessed
@@ -184,9 +184,15 @@ export default async function handler(req, res) {
       if (rec?.engine?.taskId) return res.status(409).json({ ok: false, error: 'This build already has a 3D generation running or done' });
       // Phase 2: only inside a forge the Rebel's owner started
       if (!(await requireForgeStep(req, res, { collectionKey: rec.collectionKey, tokenId: rec.tokenId, step: 'meshy' }))) return;
+      // (Dec 18) and only from this Rebel's own Forge pictures in our store (the ones its forge drew and uploaded), never
+      // a picture from anywhere else
+      const own = (u) => isOwnForgePicture(u, rec.collectionKey, rec.tokenId);
+      if (!own(createPayload.imageUrl) || (createPayload.backImageUrl && !own(createPayload.backImageUrl))) {
+        return res.status(400).json({ ok: false, error: 'Reference images must be this Rebel\'s own Forge pictures' });
+      }
       const po = createPayload.requestedOptions || {};
       createPayload.requestedOptions = po.pose_mode === 'none' ? { pose_mode: 'none' } : {};
-      createPayload.sideImageUrls = (createPayload.sideImageUrls || []).filter((u) => isAllowedAssetUrl(u)).slice(0, 2);   // side views must be Forge assets too
+      createPayload.sideImageUrls = (createPayload.sideImageUrls || []).filter((u) => own(u)).slice(0, 2);   // side views must be its Forge pictures too
     }
     const { endpoint: meshyEndpoint, body: meshyRequest } = buildMeshyRequest(createPayload);
     const made = await meshyCreate(meshyEndpoint, meshyRequest, apiKey);

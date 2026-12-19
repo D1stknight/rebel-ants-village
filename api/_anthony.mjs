@@ -19,13 +19,30 @@ export const ECON_USER = /^[a-z0-9]{10,40}$/i;   // (the economy's member.userId
 const day = () => new Date().toISOString().slice(0, 10);
 const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex').slice(0, 24);
 
-// who is talking: a signed-in player (their economy account and name) or a guest (by the page's guest key, else IP)
+// an address as the limits see it: IPv4 as it is, IPv6 by its /64 (a home or phone network holds a whole /64 and can pick
+// any address in it), an IPv4-mapped IPv6 address (::ffff:1.2.3.4) as its IPv4. Anything else as it came.
+export function netOf(ip) {
+  const s = String(ip || '').toLowerCase().slice(0, 64);
+  if (!s.includes(':')) return s || 'unknown';
+  if (/^(::|0{1,4}:0{1,4}:0{1,4}:0{1,4}:0{1,4}:)ffff:\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s)) return s.slice(s.lastIndexOf(':') + 1);
+  const halves = s.split('::');
+  if (halves.length > 2) return s;
+  const head = halves[0] ? halves[0].split(':') : [], tail = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const groups = halves.length === 2 ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  if (groups.length !== 8 || !groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return s;
+  return groups.slice(0, 4).map((g) => parseInt(g, 16).toString(16)).join(':') + '::/64';
+}
+
+// who is talking: a signed-in player (their economy account and name) or a guest. A guest's limits, greeting and voice
+// lines go by their address only (id 'ip:...'): the page's guest key is the page's own choice, so a new one must never
+// start them over. The guest key only keeps two guests on one wifi apart in their talks with him (conv).
 export function asker(req, guestKey) {
   const s = econSessionOf(req);
-  if (s?.u && ECON_USER.test(String(s.u))) return { id: 'u:' + s.u, userId: String(s.u), name: String(s.n || s.un || 'a rebel').slice(0, 40), signedIn: true,
+  if (s?.u && ECON_USER.test(String(s.u))) return { id: 'u:' + s.u, conv: 'u:' + s.u, userId: String(s.u), name: String(s.n || s.un || 'a rebel').slice(0, 40), signedIn: true,
     discordId: /^\d{5,25}$/.test(String(s.d || '')) ? String(s.d) : null };   // (a Discord player: he remembers them across his apps)
+  const ip = hash(netOf(clientIp(req)));
   const gk = /^[A-Za-z0-9_-]{16,64}$/.test(String(guestKey || '')) ? String(guestKey) : '';
-  return { id: 'g:' + hash(gk || clientIp(req)), ip: hash(clientIp(req)), userId: null, name: 'a guest', signedIn: false };
+  return { id: 'ip:' + ip, conv: 'g:' + hash(ip + '|' + gk), ip, userId: null, name: 'a guest', signedIn: false };
 }
 
 // fixed windows: every [key, limit, seconds] must be under its limit (each counted). Fails open: the economy caps too.
@@ -37,13 +54,33 @@ export async function underLimits(list) {
   } catch (e) { return true; }
 }
 
-// the once-a-day greeting: true the first time today for this player (and for their IP as a guest)
+// the once-a-day greeting: true the first time today for this player (a guest: for their address)
 export async function firstGreetToday(who) {
   try {
-    const keys = [`anthony:greet:v1:${SITE}:${day()}:${who.id}`]; if (who.ip) keys.push(`anthony:greet:v1:${SITE}:${day()}:ip:${who.ip}`);
-    const r = await redis(keys.map((k) => ['SET', k, '1', 'NX', 'EX', 90000]));
-    return r.every((x) => x?.result === 'OK');
+    const r = await redis([['SET', `anthony:greet:v1:${SITE}:${day()}:${who.id}`, '1', 'NX', 'EX', 90000]]);
+    return r?.[0]?.result === 'OK';
   } catch (e) { return false; }
+}
+
+// his talk with each player, kept here and never taken from a page (a page that sent "his earlier lines" could put words
+// in his mouth, and then in his voice): the last lines between them, the player's questions as asked and his replies as
+// given, until 30 minutes after the last one. Players by account; guests by address + guest key.
+const CONV_LINES = 10, CONV_S = 1800;
+const convKey = (who) => `anthony:conv:v1:${SITE}:${who.conv}`;
+export async function convLines(who) {
+  if (!who?.conv) return [];
+  try {
+    const r = await redis([['LRANGE', convKey(who), -CONV_LINES, -1]]);
+    return (Array.isArray(r?.[0]?.result) ? r[0].result : []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } })
+      .filter((l) => (l?.w === 'me' || l?.w === 'him') && typeof l.t === 'string' && l.t);
+  } catch (e) { return []; }
+}
+// lines = [{ w: 'me' | 'him', t }] in the order they were said
+export async function convAdd(who, lines) {
+  const items = (lines || []).filter((l) => l?.t).map((l) => JSON.stringify({ w: l.w === 'me' ? 'me' : 'him', t: String(l.t).slice(0, 900) }));
+  if (!who?.conv || !items.length) return;
+  const k = convKey(who);
+  try { await redis([['RPUSH', k, ...items], ['LTRIM', k, -CONV_LINES, -1], ['EXPIRE', k, CONV_S]]); } catch (e) {}
 }
 
 // his dad (Nov 2, Miguel: "he should call me dad, he should know its me from discord and that im the creator of
@@ -66,15 +103,32 @@ export async function isCreator(who) {
 // what his brain hears about his dad (with every line he says to him)
 export const DAD = 'This player is Miguel, your dad: 1stKnight on Discord, also called Knight. He founded Rebel Ants and created everything here: the Rebel Ants NFTs, Rebel Universe and its villages, the Rebel Economy and its apps, and you, Ant-Thony (Rebel #001). Call him Dad, talk to him like his son and biggest fan, warm and funny, never formal.';
 
-// his voice speaks only lines his brain gave: each reply carries a token (10 minutes)
+// his voice speaks only lines his brain gave: each reply carries a token for exactly that line and the player it was
+// given to (who.id: their account; a guest: their address), good for one use within 10 minutes (the voice route claims
+// it), so a token passed around or sent again makes nobody's voice line
 const secret = () => env('VILLAGE_SESSION_SECRET');
-const mac = (exp, text) => crypto.createHmac('sha256', secret()).update(`anthony-voice:v1:${SITE}:${exp}:${text}`).digest('base64url');
-export function voiceToken(text) { if (!secret()) return null; const exp = Math.floor(Date.now() / 1000) + 600; return `${exp}.${mac(exp, text)}`; }
-export function voiceTokenOk(text, token) {
-  if (!secret()) return false;
-  const m = /^(\d{10})\.([A-Za-z0-9_-]{43})$/.exec(String(token || '')); if (!m || Number(m[1]) < Date.now() / 1000) return false;
-  const a = Buffer.from(m[2]), b = Buffer.from(mac(m[1], text));
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+const VOICE_S = 600;
+const mac = (exp, nonce, id, text) => crypto.createHmac('sha256', secret()).update(`anthony-voice:v2:${SITE}:${exp}:${nonce}:${id}:${text}`).digest('base64url');
+export function voiceToken(text, who) {
+  if (!secret() || !who?.id) return null;
+  const exp = Math.floor(Date.now() / 1000) + VOICE_S, nonce = crypto.randomBytes(12).toString('base64url');
+  return `${exp}.${nonce}.${mac(exp, nonce, who.id, text)}`;
+}
+// -> the token's end (unix seconds) when it is for this text and this player and not past it, else 0
+export function voiceTokenOk(text, token, who) {
+  if (!secret() || !who?.id) return 0;
+  const m = /^(\d{10})\.([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{43})$/.exec(String(token || ''));
+  if (!m || Number(m[1]) < Date.now() / 1000) return 0;
+  const a = Buffer.from(m[3]), b = Buffer.from(mac(m[1], m[2], who.id, text));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? Number(m[1]) : 0;
+}
+// one use: true the first time a token is claimed (a hash of it kept until it ends), false after. Throws when Redis can't
+// keep it: the voice route then says no (a line that can't be marked as said could be said again)
+export async function claimVoiceToken(token, exp) {
+  const k = `anthony:voice:said:v1:${SITE}:${crypto.createHash('sha256').update(String(token)).digest('base64url').slice(0, 32)}`;
+  const r = await redis([['SET', k, '1', 'NX', 'EX', Math.max(1, exp - Math.floor(Date.now() / 1000) + 5)]]);
+  if (r?.[0]?.error) throw new Error(r[0].error);
+  return r?.[0]?.result === 'OK';
 }
 
 // the economy's voice answers a WAV (or JSON on an error)

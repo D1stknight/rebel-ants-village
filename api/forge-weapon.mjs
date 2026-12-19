@@ -22,7 +22,7 @@ import sharp from 'sharp';
 import { isAdminRequest } from './_admin-auth.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { forgeImageEdit, fetchImageAsDataUrl } from './_forge-image.mjs';
-import { redis, walletOf, holderOf } from './_wallet.mjs';
+import { redis, walletOf, holderOf, TOKEN_ID } from './_wallet.mjs';
 import { WEAPONS, weaponForTrait } from './_weapon-catalog.mjs';
 export { WEAPONS, weaponForTrait };
 
@@ -118,7 +118,7 @@ export default async function handler(req, res) {
     }
     if (req.method === 'GET' && action === 'choice') {
       const t = String(req.query?.tokenId || ''), c = String(req.query?.collectionKey || 'battle_for_colony');
-      if (!/^\d{1,78}$/.test(t)) return res.status(400).json({ ok: false, error: 'Missing tokenId' });
+      if (!TOKEN_ID.test(t)) return res.status(400).json({ ok: false, error: 'Missing tokenId' });
       const [r] = await redis([['GET', CK(c, t)]]);
       let v = null; try { v = r?.result ? JSON.parse(r.result) : null; } catch (e) {}
       return res.status(200).json({ ok: true, choice: v });
@@ -127,7 +127,7 @@ export default async function handler(req, res) {
       if (!(await enforceRateLimit(req, res, 'weapon-choose', 60, 3600, 'weapon changes'))) return;
       const t = String(b.tokenId || ''), c = String(b.collectionKey || 'battle_for_colony');
       const weaponId = String(b.weaponId || '');
-      if (!/^\d{1,78}$/.test(t)) return res.status(400).json({ ok: false, error: 'Missing tokenId' });
+      if (!TOKEN_ID.test(t)) return res.status(400).json({ ok: false, error: 'Missing tokenId' });
       if (weaponId !== 'none' && !WEAPONS[weaponId]) return res.status(400).json({ ok: false, error: 'Unknown weapon' });
       const hilt = ['L', 'R'].includes(b.hilt) ? b.hilt : (WEAPONS[weaponId]?.hilt || 'R');
       if (!admin) {

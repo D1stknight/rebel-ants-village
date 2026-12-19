@@ -45,6 +45,50 @@ export async function notePace(u, next) {
   if (next) await redis([['SET', PKEYS.pace(u), JSON.stringify(next), 'EX', '86400']]).catch(() => {});
 }
 
+// (Dec 18) the same check and the new last chest in one Redis step: claims sent at the same moment each passed against
+// the same last chest before any of them noted itself, so a script could wait, then claim any number of chests at once.
+// Now each claim takes the pace in turn (the loser waits like any too-fast claim); a claim that pays nothing gives
+// the pace back (restore). Reads the JSON the older code wrote too.
+const PACE_LUA = `
+local raw = redis.call('GET', KEYS[1])
+if raw then
+  local v = string.match(raw, '"v":"(.-)"')
+  local x = tonumber(string.match(raw, '"x":(%-?[%d%.]+)'))
+  local z = tonumber(string.match(raw, '"z":(%-?[%d%.]+)'))
+  local t = tonumber(string.match(raw, '"t":(%d+)'))
+  if t then
+    local need
+    if v == ARGV[3] and x and z then
+      need = math.sqrt((tonumber(ARGV[1]) - x) ^ 2 + (tonumber(ARGV[2]) - z) ^ 2) / tonumber(ARGV[5]) - tonumber(ARGV[6])
+    else
+      need = tonumber(ARGV[7])
+    end
+    local dt = (tonumber(ARGV[4]) - t) / 1000
+    if dt < need then return {0, tostring(math.max(1, math.ceil(need - dt)))} end
+  end
+end
+redis.call('SET', KEYS[1], ARGV[8], 'EX', '86400')
+return {1, raw or ''}`;
+const RESTORE_LUA = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  if ARGV[2] == '' then redis.call('DEL', KEYS[1]) else redis.call('SET', KEYS[1], ARGV[2], 'EX', '86400') end
+  return 1
+end
+return 0`;
+const jsonStr = (v) => JSON.stringify(String(v ?? '')).slice(1, -1);
+export async function chestPaceTake(u, id, village, t = Date.now()) {
+  const p = chestAt(id);
+  if (!p) return { ok: true, restore: async () => {} };
+  const v = String(village || '');
+  const next = JSON.stringify({ v, x: p[0], z: p[1], t });
+  if (!/^[a-z0-9-]{0,40}$/.test(v)) return { ok: false, wait: 1 };
+  const [r] = await redis([['EVAL', PACE_LUA, '1', PKEYS.pace(u), String(p[0]), String(p[1]), jsonStr(v), String(t), String(RUN_SPEED), String(SLACK_S), String(VILLAGE_S), next]]);
+  const out = r?.result || [];
+  if (Number(out[0]) !== 1) return { ok: false, wait: Math.max(1, Number(out[1]) || 1) };
+  const prev = String(out[1] || '');
+  return { ok: true, restore: async () => { await redis([['EVAL', RESTORE_LUA, '1', PKEYS.pace(u), next, prev]]).catch(() => {}); } };
+}
+
 // the games an account has open (the newest RUN_KEEP): a run is opened when the game starts (api/econ-run), so a
 // clear that pays came at least GAME_MIN_S after its game opened. More than one is kept so a quick clear whose award
 // waits a few seconds still finds its run after the player opens the next game.

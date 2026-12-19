@@ -242,6 +242,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
   background:linear-gradient(135deg,#c8922a,#8a5e1a);color:#fff;box-shadow:0 4px 16px rgba(200,146,42,0.45), 0 0 0 1px rgba(200,146,42,0.3);}
 #econMenu .em-shop:hover{box-shadow:0 6px 24px rgba(200,146,42,0.65), 0 0 0 1px rgba(200,146,42,0.5);}
 #econMenu .em-shop + p{margin-top:6px;}
+#econMenu p.em-legal{font-size:9.5px;color:#8aa3a5;} #econMenu p.em-legal a,#wallet-modal .wm-legal a{color:#9ee7e2;text-decoration:underline;text-underline-offset:2px;}
+#wallet-modal .wm-legal{font-size:11px;line-height:1.5;color:#9fb6b8;margin:10px 0 0;text-align:center;}
 #econMenu .em-or{margin:14px 0 8px;font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:#8a7a5a;text-align:center;}
 #econMenu .em-name{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;}
 #econMenu .em-name input{min-width:0;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(200,146,42,0.3);color:#f3e6bf;font-family:'Cinzel',serif;font-size:12px;letter-spacing:1px;outline:none;}
@@ -265,6 +267,22 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
   #btn-enter{order:-1;}
 }
 
+/* the Sherwood door (?sherwood=N): the card a Sherwood Rebel's holder sees on the way in */
+#swBackdrop{position:fixed;inset:0;z-index:85;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);backdrop-filter:blur(8px);padding:16px;}
+#swCard{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;border:1px solid rgba(110,170,92,0.45);background:linear-gradient(160deg,rgba(5,10,8,0.97),rgba(12,20,16,0.95));
+  box-shadow:0 28px 80px rgba(0,0,0,0.6),inset 0 0 40px rgba(110,170,92,0.05);padding:22px;font-family:'Cinzel',serif;color:#e9e0c8;box-sizing:border-box;}
+#swCard .sw-kick{font-size:10px;letter-spacing:3px;color:#9cc98a;text-transform:uppercase;margin:0 0 6px;}
+#swCard h2{margin:0 0 10px;color:#d5aa46;font-family:'Cinzel Decorative',serif;font-size:18px;letter-spacing:2px;line-height:1.3;text-wrap:balance;}
+#swCard p{color:#b7c6b4;font-size:12.5px;line-height:1.6;letter-spacing:.6px;margin:0 0 10px;}
+#swCard .sw-acts{display:flex;flex-direction:column;gap:9px;margin-top:14px;}
+#swCard .sw-acts button,#swCard .sw-acts a{display:block;text-align:center;padding:11px 14px;min-height:44px;box-sizing:border-box;border:1px solid rgba(213,170,70,0.55);background:rgba(213,170,70,0.1);
+  color:#f1d077;font-family:'Cinzel',serif;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;text-decoration:none;}
+#swCard .sw-acts .sw-main{background:linear-gradient(180deg,rgba(213,170,70,0.32),rgba(213,170,70,0.14));border-color:#d5aa46;}
+#swCard .sw-acts .sw-soft{border-color:rgba(156,201,138,0.35);background:transparent;color:#cfe3c6;}
+#swCard .sw-msg{min-height:18px;font-size:11.5px;letter-spacing:.8px;color:#9cc98a;margin-top:10px;}
+#swCard .sw-msg.bad{color:#ff9b8a;}
+#swCard .sw-msg:empty{display:none;}
+#swCard .sw-note{font-size:10.5px;color:#8fa38b;letter-spacing:.5px;line-height:1.5;margin-top:12px;}
 #wallet-modal-backdrop{
   position:fixed;
   inset:0;
@@ -717,6 +735,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
       </button>
     </div>
     <p id="wallet-modal-status">Wallet not detected? Unlock your extension and refresh, or use WalletConnect.</p>
+    <p class="wm-legal">Connecting signs a message, never a transaction. By connecting you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     <button class="wallet-modal-close" type="button" onclick="closeWalletModal()">Close</button>
   </div>
 </div>
@@ -1373,7 +1392,7 @@ function buildCard(rebel) {
   if (forgeThumb) card.classList.add('has-forge-thumb');
   const cardImage = forgeThumb || rebel.image;
   const imageHtml = cardImage
-    ? `<div class="ant-card-placeholder" style="display:none;">🐜</div><img crossorigin="anonymous" src="${viaSite(cardImage)}" onload="matchAntCardBackground(this)" onerror="this.onerror=null; this.style.display='none'; this.previousElementSibling.style.display='grid';"/>`
+    ? `<div class="ant-card-placeholder" style="display:none;">🐜</div><img crossorigin="anonymous" src="${lobbyEsc(viaSite(cardImage))}" onload="matchAntCardBackground(this)" onerror="this.onerror=null; this.style.display='none'; this.previousElementSibling.style.display='grid';"/>`
     : '<div class="ant-card-placeholder">🐜</div>';
 
   card.innerHTML = `${imageHtml}
@@ -1667,7 +1686,7 @@ function setWalletModalStatus(message) {
 // The page in a wallet app's own browser: Coinbase Wallet's and MetaMask's universal links (Coinbase's dapp browser
 // link, MetaMask's link.metamask.io; without the app they lead to its download page). connect=wallet: there it connects.
 function walletAppLink(app) {
-  const page = location.origin + '/?connect=wallet';
+  const page = location.origin + '/?connect=wallet' + (window._sherwoodN ? '&sherwood=' + window._sherwoodN : '');
   if (app === 'coinbase') return 'https://go.cb-w.com/dapp?cb_url=' + encodeURIComponent(page);
   if (app === 'metamask') return 'https://link.metamask.io/dapp/' + page.replace(/^https?:\/\//, '');
   return location.origin + '/';
@@ -1786,6 +1805,7 @@ function handleWalletConnected(provider, account, type) {
     btn.title = type === 'walletconnect' ? 'Click to disconnect WalletConnect' : 'Click to disconnect';
   }
   closeWalletModal();
+  if (window._sherwoodAfterConnect) { const f = window._sherwoodAfterConnect; window._sherwoodAfterConnect = null; f(provider, account); loadNFTs(account); return; }
   // Phase 2: sign in once (free message, no transaction) so the Forge knows this wallet holds its Rebels
   const acct = String(account).toLowerCase();
   if (signingFor === acct) return;
@@ -2378,7 +2398,8 @@ function renderLobbyEcon() {
         + `<input id="lobbyPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="PIN">`
         + `<div class="em-acts"><button type="submit">Sign in</button><button type="button" onclick="lobbyEconNameSubmit('register')">New account</button></div>`
         + `<div id="lobbyNameMsg" class="em-msg"></div></form>`
-        + `<p>A new name gets a PIN of 4 to 6 digits. Signed out, points are practice points on this device only.</p>`;
+        + `<p>A new name gets a PIN of 4 to 6 digits. Signed out, points are practice points on this device only.</p>`
+        + `<p class="em-legal">By signing in you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. 13 and older.</p>`;
     }
   } else {
     const discord = LobbyEcon.kind === 'discord', av = LobbyEcon.avatar || (LobbyEcon.kind === 'name' ? lobbyNameAvatar(LobbyEcon.name) : null);
@@ -2396,7 +2417,8 @@ function renderLobbyEcon() {
         + `<p>Chests, first game clears and place riddles in the village pay Rebel points to this account, on any device you sign in on.</p>`
         + `<a class="em-shop" href="${lobbyEsc(lobbyShopHref())}" target="_blank" rel="opener" onclick="lobbyShopOpened()">Get Rebel Points</a>`
         + `<p>The Rebel Economy shop opens in a new tab, signed in as ${lobbyEsc(LobbyEcon.name || 'Rebel')}${discord ? ' (Discord)' : ''}: the points come to this account.</p>`
-        + `<button type="button" onclick="lobbyEconSignOut()">Sign out</button>`;
+        + `<button type="button" onclick="lobbyEconSignOut()">Sign out</button>`
+        + `<p class="em-legal"><a href="/terms.html" target="_blank" rel="noopener">Terms</a> · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
     }
   }
   window._liveNowPlace?.(); // (the chip's width changed: the LIVE NOW banner keeps clear of it)
@@ -2456,6 +2478,109 @@ window.addEventListener('focus', () => refreshLobbyEcon(lobbyShopAt > lobbyEconA
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshLobbyEcon(lobbyShopAt > lobbyEconAt); });
 window.addEventListener('pageshow', (e) => { if (e.persisted) refreshLobbyEcon(true); });
 refreshLobbyEcon(true);
+
+// ── The Sherwood door (Dec 19): rebeluniverse.io/?sherwood=N, the glowing door on the great oak inside each Sherwood Rebel
+// NFT. Universe checks the pack, its holder among the player's wallets and the Colony's unlock-status (api/sherwood-check),
+// then the player walks in as that Rebel. The rig link is never kept here: Universe asks the check again as it starts.
+(function sherwoodDoor() {
+  const raw = new URLSearchParams(location.search).get('sherwood');
+  if (raw == null) return;
+  const n = /^\d{1,4}$/.test(raw) && +raw >= 1 && +raw <= 3333 ? +raw : 0;
+  const label = 'Sherwood Rebel #' + String(n).padStart(4, '0'), COLONY = 'https://colony.rebelants.io/sherwood';
+  window._sherwoodN = n || null;
+  const bd = document.createElement('div'); bd.id = 'swBackdrop';
+  bd.innerHTML = '<div id="swCard" role="dialog" aria-modal="true" aria-labelledby="swTitle"></div>';
+  document.body.appendChild(bd);
+  const card = bd.querySelector('#swCard');
+  let watching = null, busy = false;
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function close() {
+    clearInterval(watching); bd.remove(); window._sherwoodN = null; window._sherwoodAfterConnect = null;
+    const q = new URLSearchParams(location.search); q.delete('sherwood');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+  }
+  function show(title, paras, acts, note) {
+    card.innerHTML = `<div class="sw-kick">The Sherwood Colony · Rebel Universe</div><h2 id="swTitle">${esc(title)}</h2>`
+      + paras.map(t => `<p>${esc(t)}</p>`).join('') + '<div class="sw-acts"></div><div class="sw-msg" id="swMsg" role="status"></div>'
+      + (note ? `<div class="sw-note">${esc(note)}</div>` : '');
+    const box = card.querySelector('.sw-acts');
+    for (const a of acts) {
+      const el = document.createElement(a.href ? 'a' : 'button');
+      el.textContent = a.text; el.className = a.cls || '';
+      if (a.href) { el.href = a.href; el.target = '_blank'; el.rel = 'noopener'; } else { el.type = 'button'; el.onclick = a.on; }
+      box.appendChild(el);
+    }
+  }
+  const say = (t, bad) => { const m = card.querySelector('#swMsg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } };
+  const free = { text: 'Play as a free character', cls: 'sw-soft', on: close };
+  const again = { text: 'Try again', on: () => check() };
+  async function check() {
+    clearInterval(watching); watching = null;
+    show(label, ['Checking your Rebel…'], []);
+    let r = n ? null : { ok: false, code: 'bad' };
+    if (n) try { r = await (await fetch('/api/sherwood-check?n=' + n, { credentials: 'same-origin', cache: 'no-store' })).json(); } catch (e) {}
+    const code = r?.code || 'unavailable';
+    if (r?.ok) return show(`${label} is ready`, ['Your Rebel walks into Universe from the great oak.'], [{ text: 'Enter Universe', cls: 'sw-main', on: enter }, free]);
+    if (code === 'bad') return show('That Sherwood Rebel number is not right', ['Sherwood Rebels are numbered 1 to 3333. Open the door again from your Rebel.'], [free]);
+    if (code === 'signin') {
+      show(`Sign in to play ${label}`, ['Use the Rebel Ants account your wallet is verified on.'],
+        [{ text: 'Sign in with Discord', cls: 'sw-main', on: () => lobbyEconSignIn() },
+         { text: 'Use a name and PIN', on: () => { bd.style.display = 'none'; const m = document.getElementById('econMenu'); if (m && !m.classList.contains('open')) lobbyEconChip(); } }, free]);
+      watching = setInterval(() => {                       // signed in (popup, name and PIN): check again
+        if (LobbyEcon.on) { bd.style.display = ''; check(); }
+        else if (bd.style.display === 'none' && !document.getElementById('econMenu')?.classList.contains('open')) bd.style.display = '';
+      }, 1000);
+      return;
+    }
+    if (code === 'sealed') return show(`${label} is still in its pack`, ['Open it at colony.rebelants.io/sherwood first.'], [{ text: 'Open colony.rebelants.io', cls: 'sw-main', href: COLONY }, again, free]);
+    if (code === 'not_yours') return show(`${label} isn't in a wallet on your Rebel Ants account`, ['Verify the wallet that holds it, then try again.'],
+      [{ text: 'Verify a wallet here', cls: 'sw-main', on: prove }, again, free],
+      'Verifying here is a free signature that counts only for playing your Sherwood Rebels in Universe, never for staking or points. A wallet verified on your Rebel Ants account (the ones staking uses) works too.');
+    if (code === 'locked') return show(`${label}'s 3D isn't unlocked for you yet`, ['Unlock it at colony.rebelants.io/sherwood.'], [{ text: 'Open colony.rebelants.io', cls: 'sw-main', href: COLONY }, again, free]);
+    if (code === 'making') return show(`${label}'s 3D is still being made`, ['Try again soon.'], [again, free]);
+    show("We couldn't check right now", ['Try again in a minute.'], [again, free]);
+  }
+  function enter() {
+    const rebel = { id: 'sherwood_' + n, collectionKey: 'sherwood', tokenId: String(n), rebelId: 'sherwood_' + n, name: label, image: 'assets/lobby/ant_1.JPG', sherwood: true };
+    try { localStorage.setItem('selectedRebel', JSON.stringify(rebel)); } catch (e) {}
+    clearInterval(watching); bd.remove();
+    enterVillage('village.html');
+  }
+  const hex = t => '0x' + Array.from(new TextEncoder().encode(t)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const post = async body => { const r = await fetch('/api/sherwood-wallet', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json().catch(() => ({})); };
+  async function signWith(provider, account) {
+    if (busy) return; busy = true;
+    bd.style.display = '';
+    try {
+      say('Sign the message in your wallet (free, no transaction)…');
+      const ch = await post({ action: 'challenge', address: account });
+      if (!ch.ok) return say(ch.error || 'Could not start. Try again.', true);
+      let sig;
+      try { sig = await provider.request({ method: 'personal_sign', params: [hex(ch.message), account] }); }
+      catch (e) { return say(e?.code === 4001 ? 'The signature was cancelled.' : 'The wallet did not sign.', true); }
+      const pr = await post({ action: 'prove', nonce: ch.nonce, signature: sig });
+      if (pr.ok) { say('Wallet verified. Checking your Rebel…'); return void setTimeout(check, 400); }
+      say({ expired: 'That took too long. Try again.', signature: "That signature didn't match this wallet.", taken: 'This wallet is verified on another Rebel Ants account.',
+        unavailable: "We couldn't check right now. Try again in a minute." }[pr.code] || pr.error || 'Not verified.', true);
+    } catch (e) { say('Could not reach the site. Try again.', true); }
+    finally { busy = false; }
+  }
+  async function prove() {
+    if (walletConnected && activeWalletProvider) {
+      let acc = null;
+      try { acc = (await activeWalletProvider.request({ method: 'eth_accounts' }))?.[0]; } catch (e) {}
+      if (acc) return signWith(activeWalletProvider, acc);
+    }
+    window._sherwoodAfterConnect = signWith;                   // after Connect Wallet: this proof only
+    bd.style.display = 'none';
+    connectWallet();
+    const wait = setInterval(() => {                           // the Connect Wallet window closed without a wallet: back to the card
+      if (!window._sherwoodAfterConnect) return clearInterval(wait);
+      if (!document.getElementById('wallet-modal-backdrop')?.classList.contains('open')) { clearInterval(wait); window._sherwoodAfterConnect = null; bd.style.display = ''; }
+    }, 500);
+  }
+  check();
+})();
 </script>
 </body>
 </html>

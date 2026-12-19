@@ -161,7 +161,7 @@
       }
       ctx.player.hold(true);
       H.title(def.title || 'Catch Me'); H.score('0.0'); H.info(`Tag ${catches > 1 ? catches + (count > 1 ? '' : ' times') : 'it'} · gold ${gold} s`);
-      H.hint(`${def.text ? def.text + ' · ' : ''}Hold <kbd>R</kbd> to run · run into ${name} to tag ${count > 1 ? 'each one' : 'it'} · the gold beam marks it`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Hold <kbd>R</kbd> to run · run into ${ctx.util.esc(name)} to tag ${count > 1 ? 'each one' : 'it'} · the gold beam marks it`);
       // ── each frame ──
       function move(c, dt, t, p) {
         const dP = Math.hypot(p.x - c.x, p.z - c.z), chased = st.phase === 'run' && dP < ALERT;
