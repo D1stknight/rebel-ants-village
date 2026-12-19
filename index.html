@@ -283,6 +283,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
 #swCard .sw-msg.bad{color:#ff9b8a;}
 #swCard .sw-msg:empty{display:none;}
 #swCard .sw-note{font-size:10.5px;color:#8fa38b;letter-spacing:.5px;line-height:1.5;margin-top:12px;}
+#swCard p.sw-legal{font-size:10.5px;color:#8fa38b;letter-spacing:.5px;line-height:1.5;margin:12px 0 0;}
+#swCard p.sw-legal a{color:#9cc98a;text-decoration:underline;text-underline-offset:2px;}
 #wallet-modal-backdrop{
   position:fixed;
   inset:0;
@@ -2499,10 +2501,16 @@ refreshLobbyEcon(true);
     const q = new URLSearchParams(location.search); q.delete('sherwood');
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
   }
-  function show(title, paras, acts, note) {
+  const TERMS = '<a href="/terms.html" target="_blank" rel="noopener">Terms</a>', PRIVACY = '<a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>';
+  const LEGAL = {                                              // the lobby's own lines, for the sign-ins this card starts itself
+    signin: `By signing in you agree to the ${TERMS} and the ${PRIVACY}. 13 and older.`,
+    verify: `Verifying signs a message, never a transaction. By verifying you agree to the ${TERMS} and the ${PRIVACY}.`,
+  };
+  function show(title, paras, acts, note, legal) {
     card.innerHTML = `<div class="sw-kick">The Sherwood Colony · Rebel Universe</div><h2 id="swTitle">${esc(title)}</h2>`
       + paras.map(t => `<p>${esc(t)}</p>`).join('') + '<div class="sw-acts"></div><div class="sw-msg" id="swMsg" role="status"></div>'
-      + (note ? `<div class="sw-note">${esc(note)}</div>` : '');
+      + (note ? `<div class="sw-note">${esc(note)}</div>` : '')
+      + (LEGAL[legal] ? `<p class="sw-legal">${LEGAL[legal]}</p>` : '');
     const box = card.querySelector('.sw-acts');
     for (const a of acts) {
       const el = document.createElement(a.href ? 'a' : 'button');
@@ -2525,7 +2533,7 @@ refreshLobbyEcon(true);
     if (code === 'signin') {
       show(`Sign in to play ${label}`, ['Use the Rebel Ants account your wallet is verified on.'],
         [{ text: 'Sign in with Discord', cls: 'sw-main', on: () => lobbyEconSignIn() },
-         { text: 'Use a name and PIN', on: () => { bd.style.display = 'none'; const m = document.getElementById('econMenu'); if (m && !m.classList.contains('open')) lobbyEconChip(); } }, free]);
+         { text: 'Use a name and PIN', on: () => { bd.style.display = 'none'; const m = document.getElementById('econMenu'); if (m && !m.classList.contains('open')) lobbyEconChip(); } }, free], null, 'signin');
       watching = setInterval(() => {                       // signed in (popup, name and PIN): check again
         if (LobbyEcon.on) { bd.style.display = ''; check(); }
         else if (bd.style.display === 'none' && !document.getElementById('econMenu')?.classList.contains('open')) bd.style.display = '';
@@ -2535,7 +2543,7 @@ refreshLobbyEcon(true);
     if (code === 'sealed') return show(`${label} is still in its pack`, ['Open it at colony.rebelants.io/sherwood first.'], [{ text: 'Open colony.rebelants.io', cls: 'sw-main', href: COLONY }, again, free]);
     if (code === 'not_yours') return show(`${label} isn't in a wallet on your Rebel Ants account`, ['Verify the wallet that holds it, then try again.'],
       [{ text: 'Verify a wallet here', cls: 'sw-main', on: prove }, again, free],
-      'Verifying here is a free signature that counts only for playing your Sherwood Rebels in Universe, never for staking or points. A wallet verified on your Rebel Ants account (the ones staking uses) works too.');
+      'Verifying here is a free signature that counts only for playing your Sherwood Rebels in Universe, never for staking or points. A wallet verified on your Rebel Ants account (the ones staking uses) works too.', 'verify');
     if (code === 'locked') return show(`${label}'s 3D isn't unlocked for you yet`, ['Unlock it at colony.rebelants.io/sherwood.'], [{ text: 'Open colony.rebelants.io', cls: 'sw-main', href: COLONY }, again, free]);
     if (code === 'making') return show(`${label}'s 3D is still being made`, ['Try again soon.'], [again, free]);
     show("We couldn't check right now", ['Try again in a minute.'], [again, free]);
