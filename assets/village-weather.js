@@ -455,6 +455,16 @@ void main() {
     return (PUFF = t);
   }
 
+  // Tint a puff particle system: its colour gradients take the colour (alpha = each gradient's own x k). Babylon's particle
+  // shader uses textureMask as (texture x mask + (1 - mask)) x colour, so a mask can't tint the white puff (a dark mask left the
+  // fog banks white at night, seen from afar through the fog) and a mask alpha under 1 gives the whole square a floor of alpha.
+  function tintPuffs(ps, col, k) {
+    const gs = ps.getColorGradients && ps.getColorGradients(); if (!gs) return;
+    if (!ps._puffA) ps._puffA = gs.map((g) => g.color1.a);
+    const r = Math.min(1, Math.max(0, col.r)), g = Math.min(1, Math.max(0, col.g)), b = Math.min(1, Math.max(0, col.b)), kk = Math.min(1, Math.max(0, k));
+    gs.forEach((gr, i) => { gr.color1.r = r; gr.color1.g = g; gr.color1.b = b; gr.color1.a = ps._puffA[i] * kk; });
+  }
+
   // ── fog banks: soft billboards lying low round the player, drifting with the wind (the fog weather) ──
   const FOG = { ps: null, warm: false };
   VW.fogBanks = function (o) { // { focus (Vector3), amount 0..1, color (Color3), rooms }
@@ -477,8 +487,7 @@ void main() {
     ps.emitter.copyFrom(o.focus);
     ps.direction1 = V3(WIND.x * .2 - .3, 0, WIND.z * .2 - .2); ps.direction2 = V3(WIND.x * .2 + .3, .03, WIND.z * .2 + .2);
     ps.emitRate = (lite ? 4 : 8) * a;
-    const col = o.color || new BABYLON.Color3(.7, .74, .78);
-    ps.textureMask = new BABYLON.Color4(col.r, col.g, col.b, Math.min(1, .5 + .5 * a));
+    tintPuffs(ps, o.color || new BABYLON.Color3(.7, .74, .78), .5 + .5 * a);
   };
 
   // ── heat shimmer: the picture wobbles a little where the ground meets the distance (the hot weather; not on phones) ──
@@ -529,8 +538,7 @@ void main() {
     const f = o.fwd || V3(0, 0, 1);
     ps.emitter.copyFrom(o.head);
     ps.direction1 = V3(f.x - .15, .05, f.z - .15); ps.direction2 = V3(f.x + .15, .25, f.z + .15);
-    const L = o.light || new BABYLON.Color3(.9, .92, .95);
-    ps.textureMask = new BABYLON.Color4(Math.min(1, L.r), Math.min(1, L.g), Math.min(1, L.b), Math.min(1, o.amount));
+    tintPuffs(ps, o.light || new BABYLON.Color3(.9, .92, .95), Math.min(1, o.amount));
     ps.manualEmitCount = 10;
   };
 
