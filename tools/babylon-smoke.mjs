@@ -67,8 +67,10 @@ ${inline}</head><body><canvas id="c"></canvas><script>
   new BABYLON.HemisphericLight('h', new BABYLON.Vector3(0, 1, 0), scene);
   const cam = new BABYLON.ArcRotateCamera('cam', -Math.PI / 2, 1.25, 7, new BABYLON.Vector3(0, 1.7, 0), scene);
   const out = { files: [] };
-  for (const file of ['ant_idle_c.glb', 'ant_walk_c.glb', 'ant_flip_kick_c.glb']) {
-    const r = await BABYLON.SceneLoader.ImportMeshAsync('', '/assets/character/', file, scene);
+  // the starter ant's Draco files, and a Meshopt + WebP copy of its light copy (Dec 18: Sherwood rigs come Meshopt-compressed,
+  // so a newer Babylon must still find and run meshopt_decoder.js from our folder)
+  for (const [dir, file] of [['/assets/character/', 'ant_idle_c.glb'], ['/assets/character/', 'ant_walk_c.glb'], ['/assets/character/', 'ant_flip_kick_c.glb'], ['/tools/fixtures/', 'ant_light_meshopt.glb']]) {
+    const r = await BABYLON.SceneLoader.ImportMeshAsync('', dir, file, scene);
     const sk = r.skeletons[0], f = { file, meshes: r.meshes.length, verts: r.meshes.reduce((a, m) => a + (m.getTotalVertices ? m.getTotalVertices() : 0), 0),
       bones: sk ? sk.bones.length : 0, groups: [] };
     for (const g of r.animationGroups) {

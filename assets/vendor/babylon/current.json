@@ -9,9 +9,11 @@
     "babylonjs.materials.min.js",
     "draco_decoder_gltf.js",
     "draco_decoder_gltf.wasm",
-    "draco_wasm_wrapper_gltf.js"
+    "draco_wasm_wrapper_gltf.js",
+    "meshopt_decoder.js"
   ],
   "dracoFrom": "three@0.186.1 examples/jsm/libs/draco/gltf (Google's Draco glTF decoder)",
+  "meshoptFrom": "meshoptimizer@1.3.0 meshopt_decoder.cjs (MIT)",
   "pages": [
     "village.html",
     "forge-v2.html",
