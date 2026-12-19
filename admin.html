@@ -220,6 +220,15 @@ details.how b{color:var(--fg)}
 #mpa-body .say2 .cur{border-left:3px solid var(--gold);padding:4px 10px;color:var(--fg);white-space:pre-line;overflow-wrap:anywhere;max-width:78ch}
 #mpa-body .say2 p,#mpa-body .say2 textarea{max-width:78ch}
 .card button.bad{border-color:var(--red-line);color:var(--red)}
+.bd-list{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card2);font-size:13px}
+.bd-row .w{font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.bd-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.bd-board{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.bd-board h3{font-size:15px;font-weight:600}
+.bd-board .lim{color:var(--muted);font-size:12px}
+.bd-code{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);margin-right:6px}
+.bd-code.bad{border-color:var(--red-line);color:var(--red)}
 .card button.sm{min-height:28px;padding:0 9px;font-size:12px;border-radius:6px}
 .card button:disabled{opacity:.45;cursor:default}
 .card .ver{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
@@ -329,6 +338,7 @@ details.how b{color:var(--fg)}
       <a href="#players" data-go="players"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.6c2.4.3 4 1.9 4.5 4.9"/></svg><span class="t">Players online</span><span class="nb" id="nb-online"></span></a>
       <a href="#chat" data-go="chat"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="t">Chat and reports</span><span class="nb" id="nb-reports"></span></a>
       <a href="#events" data-go="events"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg><span class="t">Colony Stage</span><span class="nb" id="nb-stage"></span></a>
+      <a href="#boards" data-go="boards"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="t">Leaderboards</span><span class="nb" id="nb-boards"></span></a>
     </div>
     <div class="grp"><span class="lbl">CONTENT</span>
       <a href="#announcements" data-go="announcements"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10v4h4l7 5V5L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></svg><span class="t">Announcements</span></a>
@@ -493,6 +503,26 @@ details.how b{color:var(--fg)}
         <p class="note">A change reaches the whole site within 30 seconds. The dev admin and the live admin each keep their own (this is <span id="lim-site">this site</span>).</p></div>
     </section>
 
+    <!-- ===== Leaderboards (api/game-board.mjs) ===== -->
+    <section class="page" id="pg-boards" aria-labelledby="h-boards">
+      <header class="phead"><div><span class="k">Every game's top 10</span><h1 id="h-boards">Leaderboards</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div><div class="ctrls"><button class="ibtn" type="button" onclick="bdLoad(true)" aria-label="Read again">↻</button></div></header>
+      <details class="how"><summary>How a score gets on a board</summary><div class="hb">
+        <ul>
+          <li>Only players signed in with a wallet post scores. Guests see the boards.</li>
+          <li>The server takes a score only from a game it saw start, once per game played, and not in the first 3 seconds.</li>
+          <li>Never above what that game can give (bowling 300, a riddle set its number of riddles, a puzzle its last level's points), and a race never faster than its course allows or longer than the game was open.</li>
+          <li>A score made up in the browser that stays inside those limits can still get through: nothing on a server can replay a game played in the browser. Anything odd at the top of a board: <b>Remove</b> it, or <b>Block</b> the wallet (blocked wallets can't post, and their scores come off every board).</li>
+          <li>Each site keeps its own boards (the dev preview's never show on the live site).</li>
+        </ul>
+      </div></details>
+      <section class="card" aria-labelledby="h-bd-ref"><h2 id="h-bd-ref">Scores turned away</h2>
+        <p>The newest posts the server refused, and why. Many <i>No game started</i> lines are normal (a player who signed in partway through a game).</p>
+        <div id="bd-refused" class="bd-list"><p class="dim">Reading…</p></div></section>
+      <section class="card" aria-labelledby="h-bd-blk"><h2 id="h-bd-blk">Blocked wallets</h2><div id="bd-blocked" class="bd-list"><p class="dim">Reading…</p></div></section>
+      <section class="card" aria-labelledby="h-bd-boards"><h2 id="h-bd-boards">The boards</h2><p>Newest scores first, each with its wallet's full address.</p><span id="bd-status" class="note"></span>
+        <div id="bd-boards"><p class="dim">Reading…</p></div></section>
+    </section>
+
     <!-- ===== Players and chat (the Multiplayer tools) ===== -->
     <section class="page" id="pg-players" aria-labelledby="h-players">
       <header class="phead"><div><span class="k">The rooms: who is in, the chat, reports, events</span><h1 id="h-players">Players and chat</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div></header>
@@ -587,6 +617,7 @@ details.how b{color:var(--fg)}
             <li>Chat settings, mutes and bans</li>
             <li>Message everyone (Players online)</li>
             <li>Limits: per-wifi limits, Ant-Thony's day, copies per village</li>
+            <li>Leaderboards: removed scores, blocked wallets</li>
             <li>Ant-Thony's guide (each site sends its own by itself after an update)</li>
           </ul>
           <p class="do">Do it in the <b>live admin</b> for players.</p>
@@ -1572,7 +1603,66 @@ async function limReset() {
 
 // ---- pages: the address's #name picks one (#overview, #performance, #issues, #services, #players, #chat, #events,
 // #announcements, #badges, #babylon)
-const ROUTES = { overview: ['overview'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
+// ---- the Leaderboards page (api/game-board.mjs: admin-list, remove, block, unblock) ----
+const BD = { data: null };
+const BD_CODES = { implausible: ['Too high (or too fast) for this game', 'bad'], blocked: ['Blocked wallet', 'bad'], no_run: ['No game started', ''], too_fast: ['Posted in the first seconds', ''] };
+const bdBtn = (label, fn, cls = 'sm') => { const b = mk('button', cls, label); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await fn(); } catch (e) { bdStatus(e.message, true); } b.disabled = false; }; return b; };
+function bdStatus(text, err) { const s = $('bd-status'); if (!s) return; s.textContent = text || ''; s.style.color = err ? 'var(--red)' : ''; }
+async function bdCall(body) {
+  const r = await fetch('/api/game-board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json().catch(() => ({ ok: false })));
+  if (!r.ok) throw new Error(r.error || 'The leaderboards did not answer');
+  return r;
+}
+async function bdLoad(fresh) { BD.data = await bdCall({ action: 'admin-list' }); bdRender(); if (fresh) bdStatus('Read again ' + new Date().toLocaleTimeString()); }
+const bdShort = w => (/^0x[0-9a-f]{40}$/i.test(w || '') ? w.slice(0, 6) + '…' + w.slice(-4) : String(w || ''));
+const bdVal = (v, kind) => (kind === 't' ? (v >= 60 ? Math.floor(v / 60) + ':' + (v % 60).toFixed(1).padStart(4, '0') : (+v).toFixed(1) + ' s') : Math.round(v).toLocaleString());
+const bdTitle = game => { const b = (BD.data?.boards || []).find(x => x.game === game); return b ? b.title : game; };
+function bdBlockBtn(w) {
+  return bdBtn('Block', async () => {
+    if (!confirm('Block ' + bdShort(w) + ' from posting scores, and take its scores off every board?')) return;
+    const r = await bdCall({ action: 'block', wallet: w, purge: true }); bdStatus(bdShort(w) + ' blocked' + (r.removed ? ', off ' + r.removed + ' board' + (r.removed === 1 ? '' : 's') : '')); await bdLoad();
+  }, 'sm bad');
+}
+function bdRender() {
+  const d = BD.data; if (!d) return;
+  const blocked = new Set(d.blocked || []);
+  const ref = $('bd-refused'); ref.replaceChildren();
+  const list = (d.refused || []).slice(0, 50);
+  if (!list.length) ref.append(mk('p', 'dim', 'None yet.'));
+  for (const x of list) {
+    const row = mk('div', 'bd-row'), left = mk('div'), c = BD_CODES[x.code] || [x.code, ''];
+    const what = mk('div'); what.append(mk('span', 'bd-code' + (c[1] ? ' ' + c[1] : ''), c[0]), document.createTextNode((x.title || bdTitle(x.game)) + ' · ' + bdVal(x.value, x.kind) + (x.limit != null ? (x.kind === 't' ? ' (fastest ' + bdVal(x.limit, 't') + ')' : ' (at most ' + bdVal(x.limit, 's') + ')') : '')));
+    left.append(what, mk('div', 'w', (x.at ? new Date(x.at).toLocaleString() + ' · ' : '') + (x.w || '')));
+    const acts = mk('div', 'acts'); if (x.w && !blocked.has(x.w)) acts.append(bdBlockBtn(x.w));
+    row.append(left, acts); ref.append(row);
+  }
+  const blk = $('bd-blocked'); blk.replaceChildren();
+  if (!blocked.size) blk.append(mk('p', 'dim', 'No wallet is blocked.'));
+  for (const w of blocked) {
+    const row = mk('div', 'bd-row'); row.append(mk('div', 'w', w));
+    const acts = mk('div', 'acts'); acts.append(bdBtn('Unblock', async () => { await bdCall({ action: 'unblock', wallet: w }); bdStatus(bdShort(w) + ' unblocked'); await bdLoad(); }, 'sm'));
+    row.append(acts); blk.append(row);
+  }
+  const box = $('bd-boards'); box.replaceChildren();
+  if (!(d.boards || []).length) box.append(mk('p', 'dim', 'No scores yet.'));
+  for (const b of d.boards || []) {
+    const sec = mk('div', 'bd-board'), h = mk('h3', null, b.title + (b.village ? ' · ' + (VILLAGE_NAMES[b.village] || b.village) : ''));
+    sec.append(h, mk('div', 'lim', b.kind === 't' ? 'Time trial: fastest allowed ' + bdVal(b.limit?.min, 't') : 'Highest score the game can give: ' + bdVal(b.limit?.max, 's')));
+    for (const t of b.top) {
+      const row = mk('div', 'bd-row'), left = mk('div');
+      left.append(mk('div', null, '#' + t.rank + ' · ' + t.name + ' · ' + bdVal(t.value, b.kind) + (t.at ? ' · ' + new Date(t.at).toLocaleDateString() : '')), mk('div', 'w', t.wallet));
+      const acts = mk('div', 'acts');
+      acts.append(bdBtn('Remove', async () => { if (!confirm('Take ' + bdShort(t.wallet) + '\'s ' + bdVal(t.value, b.kind) + ' off ' + b.title + '?')) return; await bdCall({ action: 'remove', game: b.game, kind: b.kind, wallet: t.wallet }); bdStatus('Removed'); await bdLoad(); }, 'sm'));
+      if (!blocked.has(t.wallet)) acts.append(bdBlockBtn(t.wallet));
+      row.append(left, acts); sec.append(row);
+    }
+    box.append(sec);
+  }
+  const bad = (d.refused || []).filter(x => x.code === 'implausible' && Date.now() - Date.parse(x.at || 0) < 864e5).length;
+  setBadge('nb-boards', bad ? String(bad) : '', bad ? 'warn' : '');
+}
+
+const ROUTES = { overview: ['overview'], boards: ['boards'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
 let PAGE = 'overview', mpaReady = false;
 function route() {
   const key = (location.hash || '').slice(1), r = ROUTES[key] || ROUTES.overview, pg = r[0];
@@ -1582,6 +1672,7 @@ function route() {
   $('side').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false');
   if (pg === 'players' && r[1]) { if (mpaReady) mpaShow(r[1]).catch(e => mpaStatus(e.message, true)); else mpa.tab = r[1]; }
   if (pg === 'limits') limLoad().catch(e => limStatus(e.message, true));
+  if (pg === 'boards') bdLoad().catch(e => bdStatus(e.message, true));
   if (pg === 'content' && r[1]) requestAnimationFrame(() => $(r[1]).scrollIntoView({ block: 'start' }));
   else window.scrollTo(0, 0);
   hideTip(); dashRender();
