@@ -15780,7 +15780,7 @@ const WEATHER_THUNDER_AUDIO = '/assets/audio/weather/thunder-1.mp3';
 
 const VILLAGE_AMBIENCE_PROFILES = {
   hub: {
-    loops: [{ id:'ambience-hub-day', path:'/assets/audio/ambience/hub-day.mp3', volume:.46 }],
+    loops: [{ id:'ambience-hub-day', path:'/assets/audio/ambience/hub-day.mp3', volume:.46, birds:true }],
     events: ['hubBirds','templeBell','windGust']   // bambooCreak gone (Nov 2): its creak sounded like a pig
   },
   ronin: {
@@ -15792,7 +15792,17 @@ const VILLAGE_AMBIENCE_PROFILES = {
     events: ['softChime','templeBell']
   }
 };
-const DEFAULT_VILLAGE_AMBIENCE = { loops:[{ id:'ambience-hub-day', path:'/assets/audio/ambience/hub-day.mp3', volume:.24 }], events:['windGust','templeBell'] };
+const DEFAULT_VILLAGE_AMBIENCE = { loops:[{ id:'ambience-hub-day', path:'/assets/audio/ambience/hub-day.mp3', volume:.24, birds:true }], events:['windGust','templeBell'] };
+// how much the birds sing (Dec 19, Miguel: "the birds are still chirping when its raining or snowing.. that doesn't sound
+// right"): by the weather (none in rain, storms or snow; less in fog and cold), eased through a change of weather like the
+// rain itself; the bird calls (hubBirds) also keep quiet at night. The loops marked birds (hub-day: a bed with bird song)
+// follow the weather's part.
+const BIRD_WEATHER = { clear:1, heat:1, cold:.5, fog:.5, 'light-rain':0, 'heavy-rain':0, storm:0, snow:0 };
+function birdsWeatherK() {
+  const to = BIRD_WEATHER[WeatherManager.mode] ?? 1, from = BIRD_WEATHER[WeatherManager.transitionFrom] ?? to;
+  return lerpWeatherNumber(from, to, getWeatherTransitionProgress());
+}
+function birdsDayK() { const h = villageClockHour(); return h >= 6.5 && h <= 18.5 ? 1 : h > 5.5 && h < 6.5 ? h - 5.5 : h > 18.5 && h < 19.5 ? 19.5 - h : 0; }
 const PORTAL_HUM_AUDIO = { id:'portal-hum', path:'/assets/audio/ambience/portal-hum.mp3', volume:.28 };
 const INTERACTION_AUDIO = {
   chestOpen: { id:'chest-open', path:'/assets/audio/interactions/chest-open.mp3', volume:.72, cooldownMs:850 },
@@ -15885,6 +15895,7 @@ function markAudioPlayFailure(audio, error) {
     audio._unavailable = false;
     return;
   }
+  if (error?.name === 'AbortError') return; // (play() interrupted by a pause or a new load: the next update plays it again when wanted)
   audio._unavailable = true;
   audio._unavailableAt = performance.now();
   audio._targetVolume = 0;
@@ -16238,14 +16249,21 @@ function promptInteriorAudioUnlock() {
   showToast('Click once to enable dojo audio.', 4200);
 }
 
+// each weather's loops at their level, eased from the last weather's over the same time as the sky and the rain
+// (Dec 19, Miguel: "the rain sound stopped but yet its still raining": the sound followed the new weather at once,
+// the falling rain over 90 s)
 function getWeatherAudioTargets() {
   const targets = {};
   if (ActiveInterior) return targets;
   if (!WeatherManager.audioEnabled) return targets;
-  (WEATHER_AUDIO_TRACKS[WeatherManager.mode] || []).forEach(track => {
-    targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .2) * WeatherManager.masterVolume * WeatherManager.weatherVolume * playerSound('ambience'));
-    getWeatherAudioTrack(track.id, track.path);
-  });
+  const t = getWeatherTransitionProgress(), k = WeatherManager.masterVolume * WeatherManager.weatherVolume * playerSound('ambience');
+  const levels = (mode, w) => {
+    const per = {};
+    (WEATHER_AUDIO_TRACKS[mode] || []).forEach(track => { per[track.id] = Math.max(per[track.id] || 0, track.volume || .2); getWeatherAudioTrack(track.id, track.path); });
+    Object.entries(per).forEach(([id, v]) => { targets[id] = (targets[id] || 0) + v * w * k; });
+  };
+  if (t < 1 && WeatherManager.transitionFrom !== WeatherManager.mode) levels(WeatherManager.transitionFrom, 1 - t);
+  levels(WeatherManager.mode, t < 1 && WeatherManager.transitionFrom !== WeatherManager.mode ? t : 1);
   return targets;
 }
 
@@ -16255,8 +16273,9 @@ function getVillageAmbienceTargets() {
   if (!WeatherManager.masterAudioEnabled) return targets;
   const profile = VILLAGE_AMBIENCE_PROFILES[CURRENT_VILLAGE_ID] || DEFAULT_VILLAGE_AMBIENCE;
   const moodScale = getWeatherAmbienceMultiplier() * (window.VillageOpening?.duck?.() ? .35 : 1); // (under the opening film's score)
+  const birds = birdsWeatherK();
   (profile.loops || []).forEach(track => {
-    targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * playerSound('ambience'));
+    targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * (track.birds ? birds : 1) * playerSound('ambience'));
     getWeatherAudioTrack(track.id, track.path);
   });
   const nearGate = walkMode && !adminMode && getNearestVillageGateInRange(10.5);
@@ -16271,7 +16290,9 @@ function getVillageAmbienceTargets() {
 function updateWeatherAudio() {
   const targets = { ...getVillageAmbienceTargets(), ...getWeatherAudioTargets(), ...getInteriorAmbienceTargets() };
   Object.entries(WeatherManager.audioTracks).forEach(([id, audio]) => {
-    if (!audio || audio._unavailable) return;
+    if (!audio) return;
+    // a loop that failed to load or play is tried again after 30 s (it stayed silent for the rest of the visit)
+    if (audio._unavailable) { if (!targets[id] || !canRetryUnavailableAudio(audio, 30000)) return; if (audio.error) { try { audio.load(); } catch (e) {} } }
     audio._targetVolume = targets[id] || 0;
     audio._level = (audio._level ?? 0) + (audio._targetVolume - (audio._level ?? 0)) * .045; // (the fade keeps its own level: unrouted, an iPhone's volume always reads 1)
     audio.volume = Math.min(1, audio._level * voiceDuck(id === WeatherManager.interiorAudioId ? VoiceDuck.music : VoiceDuck.amb));
@@ -16415,7 +16436,8 @@ function playInteractionAudio(key) {
   if (now < (WeatherManager.audioCooldowns[key] || 0)) return;
   WeatherManager.audioCooldowns[key] = now + (cfg.cooldownMs || 500);
   const audio = getInteractionAudioTrack(cfg.id, cfg.path);
-  if (!audio || audio._unavailable) return;
+  if (!audio || !canRetryUnavailableAudio(audio, 30000)) return;
+  if (audio.error) { try { audio.load(); } catch (e) {} }
   audio.volume = (cfg.volume || .6) * WeatherManager.masterVolume * WeatherManager.interactionVolume * playerSound('effects');
   audio.currentTime = 0;
   audio.play().catch(error => { markAudioPlayFailure(audio, error); });
@@ -16590,12 +16612,14 @@ function updateEnvironmentalOneShotAudio() {
   const events = [...(profile.events || [])];
   if (WeatherManager.mode === 'storm') events.push('distantThunder', 'windGust');
   if (WeatherManager.mode === 'heavy-rain' || WeatherManager.mode === 'fog') events.push('windGust');
+  if (birdsWeatherK() * birdsDayK() < .5) { const i = events.indexOf('hubBirds'); if (i >= 0) events.splice(i, 1); } // (no bird calls in rain, snow or at night)
   if (!events.length) return;
   const key = events[Math.floor(Math.random() * events.length)];
   const cfg = INTERACTION_AUDIO[key];
   if (cfg) {
     const audio = getInteractionAudioTrack(cfg.id, cfg.path);
-    if (audio && !audio._unavailable) {
+    if (audio && canRetryUnavailableAudio(audio, 30000)) {
+      if (audio.error) { try { audio.load(); } catch (e) {} }
       audio.volume = (cfg.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * playerSound('ambience');
       audio.currentTime = 0;
       audio.play().catch(error => { markAudioPlayFailure(audio, error); });
@@ -36141,7 +36165,7 @@ function ensureFakeLightRegistrations(force = false) {
 
 // birds roost at night and in storms, and keep out of a game's view (a flock passing the game camera crossed the board)
 // and out of the Hub's opening film (its own birds burst from the great tree)
-function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain'].includes(WeatherManager.mode) && !window._miniGames?.on && !window.VillageOpening?.on; }
+function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain', 'light-rain', 'snow'].includes(WeatherManager.mode) && !window._miniGames?.on && !window.VillageOpening?.on; }
 function applyFakeLightState(force = false) {
   const now = performance.now();
   if (!force && now - _lastFakeLightStateUpdateAt < 900) return;
