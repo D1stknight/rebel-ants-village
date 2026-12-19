@@ -129,7 +129,7 @@
   // the reply to one of this page's own requests (the room / group answers in order)
   const waits = { room: [], group: [], stage: [] };
   function ask(sc, o, t) { return new Promise(res => { const w = { t, res }; waits[sc.name].push(w); if (!sendTo(sc, o)) { waits[sc.name].splice(waits[sc.name].indexOf(w), 1); res(null); return; } setTimeout(() => { const i = waits[sc.name].indexOf(w); if (i >= 0) { waits[sc.name].splice(i, 1); res(null); } }, 15000); }); }
-  const WHY = { guest: 'Sign in to talk (Discord, or a name and PIN).', muted: 'An admin muted you.', off: 'Voice is off right now.', sfu: "Voice couldn't connect. Try again in a moment.", timeout: "Voice couldn't connect. Try again in a moment.", bad: "Voice couldn't connect." };
+  const WHY = { guest: 'Sign in to talk (Discord, or a name and PIN).', muted: 'An admin muted you.', off: 'Voice is off right now.', sfu: "Voice couldn't connect. Try again in a moment.", timeout: "Voice couldn't connect. Try again in a moment.", bad: "Voice couldn't connect.", retry: "Couldn't check your account just now: try again in a moment.", busy: "Voice needs a short break: try again in a few minutes." };
   async function talk(on) {
     if (on) {
       if (talking) return;
