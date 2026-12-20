@@ -26,7 +26,7 @@
 // The Hub Journey's second step (Red Dust at the Roots): what the red dust pushed up, a glowing root memory between the
 // roots of the great tree with a little red dust still rising round it, drawn while that step lasts; walking up to it
 // picks it up (host.collect: the step's collect event). Not a layout collectible: it never counts toward the collections.
-// window.VillageOpening = { init(host), walkStarted(), update(dt), key(e), look(), shake(), camera(), gradeWeight(),
+// window.VillageOpening = { init(host), walkStarted(), prime(), update(dt), key(e), look(), shake(), camera(), gradeWeight(),
 //   holdClear(), duck(), skip(), lines(npc), guideTarget(want), again(), on }
 (function () {
   'use strict';
@@ -152,6 +152,7 @@
     const lvl = Number(S.H.scoreLevel?.()) || 0;
     if (lvl <= 0 || window._openingDt) { A.tremor = true; S.H.sound?.('tremor'); return; }
     loadScore();
+    if (A.ctx && A.ctx.state !== 'closed' && A.gain) { A.gain.gain.value = Math.min(1, lvl); return; } // (made in the tap: prime)
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       A.ctx = new AC(); A.ctx.resume?.().catch(() => {});
@@ -169,6 +170,18 @@
     src.onended = () => { if (A.src === src) { A.playing = false; scoreClose(); } };
   }
   function scoreTime() { return A.src && A.ctx && A.ctx.state === 'running' ? A.ctx.currentTime - A.t0 : null; }
+  // Enter Village before the Rebel's model was in (a phone still downloading it): the page starts the film once it is
+  // (walkStarted again); the score's sound is made now, inside the tap (phones start sound only in one), and let go when
+  // no film came (never the tremor sound early)
+  function prime() {
+    try {
+      if (S.on || A.ctx || !S.H || S.H.village !== 'hub' || !mayPlay()) return;
+      const lvl = Number(S.H.scoreLevel?.()) || 0;
+      if (lvl <= 0 || window._openingDt) return;
+      scoreStart();
+      const c = A.ctx; if (c) setTimeout(() => { if (A.ctx === c && !S.on) scoreClose(); }, 40000);
+    } catch (e) {}
+  }
   function scoreClose() { const c = A.ctx; A.ctx = null; A.gain = null; A.src = null; A.playing = false; if (c) { try { c.close(); } catch (e) {} } }
   function scoreStop(fade) {
     if (A.tremor) { A.tremor = false; S.H.stopSound?.(); }
@@ -1017,7 +1030,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
   }
 
   window.VillageOpening = {
-    init, walkStarted, update, key, look, shake, skip, lines, guideTarget, camera, gradeWeight, holdClear, duck, again,
+    init, walkStarted, prime, update, key, look, shake, skip, lines, guideTarget, camera, gradeWeight, holdClear, duck, again,
     get on() { return S.on; },
     // on black before its clock starts (the page may still do heavy work then: nothing of it shows)
     get prepping() { return !!(S.on && S.prep); },
