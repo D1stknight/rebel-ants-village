@@ -76,11 +76,13 @@ export async function lookOf(req, col, tok) {
   return FRIEND_KITS[col] ? { t: 'kit', type: FRIEND_KITS[col], col, tok } : { t: 'starter', col, tok };
 }
 // a Sherwood Rebel (the portal): its rig only while the player passes every check now (the Colony's rule: unlock-status
-// asked again for every ticket); else the starter ant
-async function sherwoodLook(s, tok) {
+// asked again for every ticket; while the door is closed, admins only); else the starter ant
+async function sherwoodLook(req, s, tok) {
   const { rebelNumber, sherwoodCheck } = await import('./_sherwood.mjs');
   const n = rebelNumber(tok);
-  const r = n && s ? await sherwoodCheck(s.u, n).catch(() => null) : null;
+  let admin = false;
+  if (n && s) try { admin = (await import('./_admin-auth.mjs')).isAdminRequest(req); } catch (e) { admin = false; }
+  const r = n && s ? await sherwoodCheck(s.u, n, { admin }).catch(() => null) : null;
   return r?.ok ? { t: 'rig', url: r.rigUrl, col: 'sherwood', tok: String(n) } : { t: 'starter', col: 'sherwood', tok: n ? String(n) : '' };
 }
 function avatarOf(s) {
@@ -102,7 +104,7 @@ export default async function handler(req, res) {
     const s = econSessionOf(req);
     if (!(await enforceRateLimit(req, res, `mp-ticket-ip:${clientIp(req)}`, await limitOf('mpJoinsIp'), 600, 'room tickets'))) return;
     if (s && !(await enforceRateLimit(req, res, `mp-ticket:${s.u}`, await limitOf('mpJoinsAcct'), 3600, 'room tickets'))) return;
-    const now = Math.floor(Date.now() / 1000), look = col === 'sherwood' ? await sherwoodLook(s, tok) : await lookOf(req, col, tok);
+    const now = Math.floor(Date.now() / 1000), look = col === 'sherwood' ? await sherwoodLook(req, s, tok) : await lookOf(req, col, tok);
     const who = s ? { sub: 'u:' + s.u, n: String(s.n || s.un || 'Rebel').slice(0, 40), k: isNameSession(s) ? 'name' : 'discord', av: avatarOf(s) }
       : { sub: guestSub(String(q.gk || '')), n: 'Guest', k: 'guest', av: '' };
     const payload = { v: 1, site, ...who, look, village, iat: now, exp: now + TTL };
