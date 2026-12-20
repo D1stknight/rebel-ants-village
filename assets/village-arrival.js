@@ -23,7 +23,7 @@
   // close-up and line, D over the player's shoulder into the walk camera (the quest card when a step waits here)
   const T = { fadeIn:1.0, title:.7, titleOut:3.95, B:4.4, C:7.2, say:7.45, sayEnd:9.85, D:10.0, settle:10.5, card:10.15, cardOut:11.85,
     end:12.0, skipAfter:1.0 };
-  const PREP = { max:8000, stall:2000, every:120, wait:900 };
+  const PREP = { max:8000, stall:2000, every:120, wait:900, work:6000 }; // (work: more time on black for the page's own, prepWork)
   const B = () => window.BABYLON;
   const clamp01 = u => u <= 0 ? 0 : u >= 1 ? 1 : u;
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
@@ -693,7 +693,7 @@ void main(void) {
   }
   function prepTick() {
     const P = S.prep, H = S.H, now = performance.now();
-    if (now - P.at > PREP.max) { P.why = 'cap'; return true; }
+    if (now - P.at > PREP.max + (P.worked ? PREP.work : 0)) { P.why = 'cap'; return true; }
     if (now - P.last < PREP.every) return false;
     P.last = now;
     let meshes = 0; try { meshes = notReady(); } catch (e) {}
@@ -703,7 +703,11 @@ void main(void) {
     let work = 0; try { work = Number(H.busy?.()) || 0; } catch (e) {}
     P.pending = { meshes, npcs, score, files, work };
     if (meshes < P.best) { P.best = meshes; P.bestAt = now; }
-    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files && !work) { P.why = meshes ? 'stalled' : 'ready'; return true; }
+    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files) {
+      // the page's own heavy work done here, on black, not after the film (the minimap's picture): the hold waits for it
+      if (!work && !P.worked) { try { work = Number(H.prepWork?.()) || 0; } catch (e) {} if (work) { P.worked = true; P.pending.work = work; } }
+      if (!work) { P.why = meshes ? 'stalled' : 'ready'; return true; }
+    }
     return false;
   }
 

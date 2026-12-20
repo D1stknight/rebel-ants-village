@@ -172,10 +172,9 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     cam.freezeProjectionMatrix(P(cam.fov, 1, rev ? cam.maxZ : cam.minZ, rev ? cam.minZ : cam.maxZ, e.isNDCHalfZRange, 0, rev));
     const rtt = new BABYLON.RenderTargetTexture('miniMapRTT', size, scene, false, true);
     rtt.activeCamera = cam;
-    const skip = /sky|cloud|mist|fog|rain|snow|bird|player|npc|ghost|questTarget|glint|shadow|halo|beam|ray|saintsTraffic/i; // (moving cars would stay painted where they were)
     const pr = scene.getTransformNodeByName('playerRoot');
     rtt.renderList = null; // a predicate, as the main render picks meshes (instanced copies draw through their source)
-    rtt.renderListPredicate = m => m.isEnabled() && !skip.test(m.name || '') && !inside(m, pr) && !opts.mapSkip?.(m); // (the page leaves out what moves or goes: villagers, items to pick up)
+    rtt.renderListPredicate = m => HUD.mapDraws(m, pr);
     const noFog = fn => { const f = [scene.fogDensity, scene.fogStart, scene.fogEnd]; scene.fogDensity = 0; scene.fogStart = 1e7; scene.fogEnd = 2e7; try { return fn(); } finally { [scene.fogDensity, scene.fogStart, scene.fogEnd] = f; } };
     const t0 = performance.now();
     const ready = () => new Promise(res => {
@@ -217,6 +216,11 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
   HUD.isBuilt = () => built;
   HUD._mapImage = () => map?.img || null; // the picture itself (tests)
 
+  // what the top-down picture draws: not the sky, weather, birds, players, villagers, markers or moving cars (they would
+  // stay painted where they were), nor what the page leaves out (items to pick up, its films' pieces). The page counts
+  // the same, so a second picture is taken only when it would show more of the village.
+  const MAP_SKIP = /sky|cloud|mist|fog|rain|snow|bird|player|npc|ghost|questTarget|glint|shadow|halo|beam|ray|saintsTraffic/i;
+  HUD.mapDraws = (m, pr = scene && scene.getTransformNodeByName('playerRoot')) => m.isEnabled() && !MAP_SKIP.test(m.name || '') && !inside(m, pr) && !opts.mapSkip?.(m);
   function inside(m, root) { if (!root) return false; for (let n = m; n; n = n.parent) if (n === root) return true; return false; }
 
   HUD.update = function () {

@@ -5590,6 +5590,39 @@ let badgePopupActive = false;
 function filmOn() { return !!(window.VillageOpening?.on || window.VillageArrival?.on); }
 function filmSettling(ms) { return !!(window.VillageOpening?.settling?.(ms) || window.VillageArrival?.settling?.(ms)); }
 function filmDuck() { return !!(window.VillageOpening?.duck?.() || window.VillageArrival?.duck?.()); }
+// Heavy one-off work, one job at a time (Dec 20, Miguel on his phone: "after the video ... It started lagging for a few
+// seconds and then it cleared up"; 12 s after a film the minimap's picture (its own shader versions, the whole village
+// drawn and read back), Ant-Thony's 9 MB model, the Rebel's games pack and other players' models all started at once):
+// never while a film plays nor in its first 12 s after, a few seconds apart, and on a phone once the player has stood
+// still a moment (a hitch then reads as nothing; while walking the camera jumps), or after 20 s of waiting anyway.
+// heavyTurn(name, busy) = may `name` start now (it keeps the turn until heavyDone(name), or until its busy() says done)
+const HeavyWork = { holder:null, busy:null, since:0, lastEnd:-1e9, waiting:{}, stillSince:0, pos:null, timer:0, log:[] };
+function heavyTurn(name, busy) {
+  const H = HeavyWork, now = performance.now();
+  heavyWatch();
+  if (H.holder === name) return true;
+  if (H.holder || filmOn() || filmSettling()) return false;
+  const since = H.waiting[name] ??= now;
+  if (now - H.lastEnd < (LITE_GRAPHICS ? 4000 : 1500)) return false;
+  if (LITE_GRAPHICS && now - H.stillSince < 700 && now - since < 20000) return false;
+  delete H.waiting[name];
+  Object.assign(H, { holder:name, busy:busy || null, since:now });
+  H.log.push({ name, at:Math.round(now) }); if (H.log.length > 30) H.log.shift();
+  return true;
+}
+function heavyDone(name) { const H = HeavyWork; if (H.holder !== name) return; H.holder = null; H.busy = null; H.lastEnd = performance.now(); }
+function heavyWatch() {
+  const H = HeavyWork; if (H.timer) return;
+  H.stillSince = performance.now();
+  H.timer = setInterval(() => {
+    const now = performance.now(), p = charMesh?.position;
+    if (p && walkMode && H.pos && Math.hypot(p.x - H.pos.x, p.z - H.pos.z) > .04) H.stillSince = now; // (walking)
+    if (p) H.pos = { x:p.x, z:p.z };
+    // a job with a busy() of its own ends when it says it is done; none keeps the turn past 30 s
+    if (H.holder && ((H.busy && now - H.since > 400 && !H.busy()) || now - H.since > 30000)) heavyDone(H.holder);
+  }, 200);
+}
+window._heavyWork = HeavyWork; // tests
 function cardsCovered() {
   if (!window._villageStartupInteractive) return true;
   const ld = document.getElementById('ld');
@@ -27718,8 +27751,8 @@ function rigFallbackToStarter(err) {
     window._forgeClipSlots = _slot; // mini-games play moves by name
     window._playerImport = r;       // ... and lend weapons to its hands
     if (activeCharacter.collectionKey !== 'sherwood') PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
-    const gp = () => { if (window._playerImport !== r) return; if (filmSettling()) setTimeout(gp, 2000); else loadGamesPack(); };
-    setTimeout(gp, 15000); // the games pack, once the village has settled (and after the Hub's opening film)
+    const gp = () => { if (window._playerImport !== r) return; if (!heavyTurn('games')) return setTimeout(gp, 1000); Promise.resolve(loadGamesPack()).finally(() => heavyDone('games')); };
+    setTimeout(gp, 15000); // the games pack, once the village has settled (after a film, and on its own turn: heavyTurn)
     window._forgeIdleOrig = null; window._forgeFightStance = false;
     r.animationGroups.forEach(g => {
       g.stop();
@@ -32330,6 +32363,7 @@ window.VillageOpening?.init({
   holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
   // heavy work the film waits for on black (the minimap's picture being taken, Ant-Thony's model on its way)
   busy: () => (buildVillageHudMap.building ? 1 : 0) + (window.VillageAnthony?.loading ? 1 : 0),
+  prepWork: () => mapOnBlack(), // (the minimap's picture taken now, on black, if it has not been: not after the film)
   releaseCards: () => setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 500),
   faceCamera: yaw => { if (!charMesh) return; charMesh.rotation.y = yaw; _orbitAngleH = yaw + Math.PI; },
   sound: name => MoonTaleSounds.play(name),
@@ -32377,6 +32411,7 @@ window.VillageArrival?.init({
   freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
   holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
   busy: () => (buildVillageHudMap.building ? 1 : 0) + (window.VillageAnthony?.loading ? 1 : 0),
+  prepWork: () => mapOnBlack(), // (the minimap's picture taken now, on black, if it has not been: not after the film)
   releaseCards: () => setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 500),
   faceCamera: yaw => { if (!charMesh) return; charMesh.rotation.y = yaw; _orbitAngleH = yaw + Math.PI; },
   lite: () => !!LITE_GRAPHICS,
@@ -32445,7 +32480,7 @@ function startVillageAnthony() {
     light: CRASH_LIGHT || 0, // (the lightest after-crash level: no model for him)
     // (on stage at the Comedy Club while a live event there has a show: off his rounds)
     busy: () => (window.VillageStage?.antOnStage?.() ? "On stage \u00b7 Antthony's Comedy Club" : null),
-    hold: () => filmSettling(), // (his model loads after a film and its first moments after)
+    hold: () => !heavyTurn('anthony', () => !!window.VillageAnthony?.loading), // (his model loads on its own turn: after a film, never with other heavy work)
     // his house (Nov 2): the kit room the player is in (its holder, the player's place), acting in a room, the reading card, a door
     room: () => {
       if (!ActiveInterior || !walkMode || adminMode || !charMesh) return null;
@@ -32469,7 +32504,7 @@ function startVillageMultiplayer() {
     canSend: () => walkMode && !adminMode,
     // for the dashboard's minute reports: a touch screen, the after-crash light level, in a game or dance-off
     phone: () => !!window.VillageTouch?.on, light: CRASH_LIGHT, inGame: () => !!(MiniGames.on || DanceOff.on),
-    film: () => filmSettling(), // (no new full models while a film plays, nor in its first moments after)
+    film: () => filmSettling() || !!HeavyWork.holder, // (no new full models while a film plays, in its first moments after, nor beside other heavy work)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
     toast: m => showToast(m, 6000)
@@ -32620,32 +32655,52 @@ function showSavedMinimap() {
 function mapSkipMesh(m) {
   for (let n = m; n; n = n.parent) {
     const md = n.metadata, nm = n.name || '';
-    if (nm.startsWith('npc_') || nm.startsWith('opening') || nm.startsWith('redDust') || nm === 'playerRoot' || nm === 'mpPlayersRoot' || md?.antThony || md?.type === 'collectible' || md?.npcId) return true;
+    // (quest spots' small markers too: a film hides their glints, and their coming back after it must not count as more of the village)
+    if (nm.startsWith('npc_') || nm.startsWith('opening') || nm.startsWith('redDust') || nm === 'playerRoot' || nm === 'mpPlayersRoot' || md?.antThony || md?.type === 'collectible' || md?.npcId || md?.questSpotPart) return true;
   }
   return false;
 }
-function mapMeshCount() { let n = 0; for (const m of scene.meshes) if (m.isEnabled() && m.subMeshes?.length && !mapSkipMesh(m)) n++; return n; }
+function mapMeshCount() { // (as the picture draws them: VillageHud.mapDraws)
+  const H = window.VillageHud, pr = scene.getTransformNodeByName('playerRoot'); let n = 0;
+  for (const m of scene.meshes) if (m.subMeshes?.length && (H?.mapDraws ? H.mapDraws(m, pr) : m.isEnabled() && !mapSkipMesh(m))) n++;
+  return n;
+}
 function buildVillageHudMap() {
-  if (!window.VillageHud?.buildMap || buildVillageHudMap.done) return;
-  buildVillageHudMap.done = true;
+  const B = buildVillageHudMap;
+  if (!window.VillageHud?.buildMap || B.done) return;
+  B.done = true;
   const mapPx = LITE_GRAPHICS ? (CRASH_LIGHT ? 512 : 768) : 1536; // (a phone shows it as a 124 px circle: 768 is still sharper than that, at a quarter of the memory)
-  // (on black is fine while the hold has time left: nothing shows, and it waits for the picture; not while the film
-  // plays nor in its first moments after)
-  const film = () => [window.VillageOpening, window.VillageArrival].some(O => !!O && (O.prepping ? O.prepLeft() < 3000 : !!O.settling?.()));
-  const build = () => {
-    if (buildVillageHudMap.building) return;
-    buildVillageHudMap.building = true; buildVillageHudMap.count = mapMeshCount();
-    Promise.resolve(window.VillageHud.buildMap(320, mapPx)).catch(() => {}).finally(() => { buildVillageHudMap.building = false; buildVillageHudMap.at = performance.now(); });
+  B.build = () => {
+    if (B.building) return;
+    B.building = true; B.count = mapMeshCount();
+    Promise.resolve(window.VillageHud.buildMap(320, mapPx)).catch(() => {}).finally(() => { B.building = false; B.taken = true; B.at = performance.now(); heavyDone('map'); });
   };
-  // (after the models still on their way, so the one picture has them all: at most 25 s)
+  // (after the models still on their way, so the one picture has them all: at most 25 s; a film about to play takes it
+  // on its black hold instead: mapOnBlack)
   const t0 = performance.now();
-  const first = () => film() || ((scene.getWaitingItemsCount?.() || 0) > 0 && performance.now() - t0 < 25000) ? setTimeout(first, 700) : build();
+  const first = () => {
+    if (B.taken || B.building) return;
+    if (((scene.getWaitingItemsCount?.() || 0) > 0 && performance.now() - t0 < 25000) || !heavyTurn('map')) return setTimeout(first, 700);
+    B.build();
+  };
   first();
   const again = () => {
-    if (filmSettling() || buildVillageHudMap.building || MiniGames.on || DanceOff.on) return setTimeout(again, 2000);
-    if (mapMeshCount() !== buildVillageHudMap.count) build(); // (nothing new: the first picture stands)
+    if (B.building || MiniGames.on || DanceOff.on) return setTimeout(again, 2000);
+    if (mapMeshCount() === B.count) return; // (nothing new: the first picture stands)
+    if (!heavyTurn('map')) return setTimeout(again, 2000);
+    B.build();
   };
   setTimeout(again, 30000);
+}
+// a film's hold on black, once everything else it waits for is ready: the minimap's picture if it has not been taken
+// (1 = being taken: the film waits for it). Taken here it costs nothing anyone sees; after the film it was a hitch.
+function mapOnBlack() {
+  const B = buildVillageHudMap;
+  if (!window.VillageHud?.buildMap) return 0;
+  if (!B.done) buildVillageHudMap();
+  if (B.building) return 1;
+  if (!B.taken && B.build) { B.build(); return 1; }
+  return 0;
 }
 
 function markVillageStartupInteractive() {

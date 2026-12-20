@@ -44,7 +44,7 @@
     embers:5.4, embersEnd:12.6, dust:5.0, dustEnd:9.5, after:7.75, run:8.6, shotC:9.0, arrive:12.4, shotD:12.4,
     say1:12.85, say1End:15.25, shotE:15.4, turn:15.5, say2:15.85, say2End:18.5, shotF:18.6, settle:19.6, card:18.9, cardOut:21.5,
     end:22.0, skipAfter:1.2 };
-  const PREP = { max:8000, stall:2000, every:120, wait:900 }; // ms: the hold on black before the film's clock starts
+  const PREP = { max:8000, stall:2000, every:120, wait:900, work:6000 }; // ms: the hold on black before the film's clock starts (work: more for the page's own, prepWork)
   const SAY = { scout:['Ashigaru Scout', 'Red dust, from the roots. Just like the old stories.'], guide:['Hub Guide', 'The tunnels have started breathing again.'] };
   const QUEST = { title:'The First Step', text:'Talk to the Hub Guide.' };
   const LINES = {
@@ -866,7 +866,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
   }
   function prepTick() {
     const P = S.prep, H = S.H, now = performance.now();
-    if (now - P.at > PREP.max) { P.why = 'cap'; return true; }
+    if (now - P.at > PREP.max + (P.worked ? PREP.work : 0)) { P.why = 'cap'; return true; }
     if (now - P.last < PREP.every) return false;
     P.last = now;
     let meshes = 0; try { meshes = notReady(); } catch (e) {}
@@ -876,7 +876,11 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
     let work = 0; try { work = Number(H.busy?.()) || 0; } catch (e) {}   // (the page's own heavy work: the minimap's picture, a model on its way)
     P.pending = { meshes, npcs, score, files, work };
     if (meshes < P.best) { P.best = meshes; P.bestAt = now; }
-    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files && !work) { P.why = meshes ? 'stalled' : 'ready'; return true; }
+    if ((meshes === 0 || now - P.bestAt > PREP.stall) && !npcs && !score && !files) {
+      // the page's own heavy work done here, on black, not after the film (the minimap's picture): the hold waits for it
+      if (!work && !P.worked) { try { work = Number(H.prepWork?.()) || 0; } catch (e) {} if (work) { P.worked = true; P.pending.work = work; } }
+      if (!work) { P.why = meshes ? 'stalled' : 'ready'; return true; }
+    }
     return false;
   }
 
