@@ -17,13 +17,15 @@ attribute vec2 corner;
 uniform mat4 viewProjection;
 uniform vec3 uCam, uBox, uBoxC, uOff, uVel;
 uniform float uTime, uDensity, uPix, uSnow, uFogD, uLen, uWid;
+uniform vec4 uPL;
 #ifdef OCC
 uniform sampler2D uOcc;
 uniform vec4 uOccP;
 #endif
 varying vec2 vUV;
-varying float vA;
+varying float vA, vPL;
 void main() {
+  vPL = 0.0;
   vec4 s = seed;
   float show = step(s.w, uDensity);
   float jit = (17.0 + floor(fract(s.x * 91.7) * 7.0)) / 20.0;
@@ -40,6 +42,7 @@ void main() {
 #endif
   vec3 toC = p - uCam; float d = max(length(toC), 0.001); vec3 vd = toC / d;
   vUV = corner;
+  if (uSnow > 0.5 && uPL.w > 0.0) vPL = max(0.0, 1.0 - length(p - uPL.xyz) / uPL.w);
   vA = show * smoothstep(0.7, 2.4, d) * exp(-(d * uFogD) * (d * uFogD));
   if (vA < 0.002) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
   float w = max(uWid, d * uPix * 1.15);
@@ -61,21 +64,41 @@ void main() {
   const RAIN_FS = `
 precision highp float;
 varying vec2 vUV;
-varying float vA;
-uniform vec3 uColor;
+varying float vA, vPL;
+uniform vec3 uColor, uAmb, uPLC;
+uniform vec4 uIP;
 uniform float uAlpha, uSnow;
+vec3 pbrNeutral(vec3 c) {
+  float x = min(c.r, min(c.g, c.b)), off = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  c -= off;
+  float peak = max(c.r, max(c.g, c.b)), s0 = 0.76;
+  if (peak < s0) return c;
+  float d = 1.0 - s0, np = 1.0 - d * d / (peak + d - s0);
+  c *= np / peak;
+  return mix(c, vec3(np), 1.0 - 1.0 / (0.15 * (peak - np) + 1.0));
+}
 void main() {
   float a;
+  vec3 col = uColor;
   if (uSnow > 0.5) {
     float r = length(vec2(vUV.x, vUV.y * 2.0 - 1.0));
     a = smoothstep(1.0, 0.25, r);
+    vec3 c = pow(max(uAmb + uPLC * vPL, 0.0), vec3(2.2)) * uIP.x;
+    if (uIP.y > 2.5) c = pbrNeutral(c); else if (uIP.y > 1.5) c = c / (c + 0.6) * 1.1; else if (uIP.y > 0.5) c = 1.0 - exp2(-1.590579 * c);
+    c = clamp(pow(max(c, 0.0), vec3(1.0 / 2.2)), 0.0, 1.0);
+    if (uIP.z < 1.0) c = mix(vec3(0.5), c, uIP.z); else if (uIP.z > 1.0) c = max(mix(c, c * c * (3.0 - 2.0 * c), uIP.z - 1.0), 0.0);
+    // well lit, a flake is as white as the lit snow on the ground (the scene's colour curves warm its highlights and keep
+    // the blue in the shadows); dim ones keep the sky's blue like the snow round them
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = mix(c, vec3(min(1.0, lum * 1.08)), smoothstep(0.45, 0.85, lum) * 0.85);
+    col = mix(uColor, c, uIP.w);
   } else {
     float x = 1.0 - abs(vUV.x);
     a = x * x * smoothstep(0.0, 0.3, vUV.y) * smoothstep(1.0, 0.7, vUV.y);
   }
   a *= vA * uAlpha;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(uColor, a);
+  gl_FragColor = vec4(col, a);
 }`;
 
   // splashes: a small crown that jumps up where a drop lands, then a ring that spreads and fades; every slot lands
@@ -236,7 +259,7 @@ void main() {
     shader('weatherSplash', SPLASH_VS, SPLASH_FS);
     makeOcc();
     const occ = !!OCC.map;
-    const U = ['uCam', 'uBox', 'uBoxC', 'uOff', 'uVel', 'uTime', 'uDensity', 'uPix', 'uSnow', 'uFogD', 'uLen', 'uWid', 'uColor', 'uAlpha', 'uOccP'];
+    const U = ['uCam', 'uBox', 'uBoxC', 'uOff', 'uVel', 'uTime', 'uDensity', 'uPix', 'uSnow', 'uFogD', 'uLen', 'uWid', 'uColor', 'uAlpha', 'uOccP', 'uPL', 'uAmb', 'uPLC', 'uIP'];
     const layer = (name, n, box, ahead, lift, wid, len, alpha) => {
       const mesh = quadMesh(name, n, 1, 2), mat = material(name + 'Mat', 'weatherRain', U, 2, occ);
       if (occ) mat.setTexture('uOcc', OCC.map.rtt);
@@ -277,7 +300,8 @@ void main() {
   // o: { cam (camera), focus (Vector3: where the player is), dt (s), rain (0..1), fall (m/s), wind (m/s), fogDensity,
   //      light (Color3: the light the drops catch), flash (0..1), rooms (true: inside, nothing shows) }
   // o: { cam (camera), focus (Vector3: where the player is), dt (s), rain / snow (0..1), fall / snowFall (m/s), wind (m/s),
-  //      fogDensity, light (Color3: the light the drops catch), flash (0..1), ring (0..1), rooms (true: inside, nothing shows) }
+  //      fogDensity, light (Color3: the light the drops catch), flash (0..1), ring (0..1), rooms (true: inside, nothing shows),
+  //      sky ({ hemi, sun }: Color3 = light colour x intensity, for the snow), walk ({ pos, col, range }: the walking light) }
   VW.update = function (o) {
     if (!scene) return;
     const c01 = v => Math.max(0, Math.min(1, v || 0)), rain = c01(o.rain), snow = c01(o.snow);
@@ -294,6 +318,17 @@ void main() {
     const L = o.light || new BABYLON.Color3(.7, .74, .8), fl2 = o.flash || 0;
     const col = new BABYLON.Color3(Math.min(1.4, L.r + fl2 * .9), Math.min(1.4, L.g + fl2 * .95), Math.min(1.4, L.b + fl2));
     const fog = o.fogDensity || 0;
+    // snow flakes (Dec 20): lit like the snow on the ground: the sky and half the sun (a flake turns every way) and the
+    // walking light near the player, then the scene's own colour treatment in the shader (the old colour, a dimmed
+    // blue sky light with none of that treatment, drew them blue by day and nearly black at dusk)
+    const SA = [.95, .96, .98], sky = o.sky || {}, hm = sky.hemi || L, sn = sky.sun || BABYLON.Color3.Black(), wk = o.walk;
+    const amb = new BABYLON.Color3(SA[0] * (hm.r + sn.r * .5 + fl2 * .9), SA[1] * (hm.g + sn.g * .5 + fl2 * .95), SA[2] * (hm.b + sn.b * .5 + fl2));
+    // (the walking light's warm tint a little paler on the flakes than on the ground: snow scatters it)
+    const wl = wk ? (wk.col.r + wk.col.g + wk.col.b) / 3 : 0, wt = (c) => (c + (wl - c) * .35) * .5;
+    const plc = wk ? new BABYLON.Color3(SA[0] * wt(wk.col.r), SA[1] * wt(wk.col.g), SA[2] * wt(wk.col.b)) : BABYLON.Color3.Black();
+    const pl = wk ? new BABYLON.Vector4(wk.pos.x, wk.pos.y, wk.pos.z, wk.range) : new BABYLON.Vector4(0, 0, 0, 0);
+    const ipc = scene.imageProcessingConfiguration, ipOn = !!(ipc && ipc.isEnabled);
+    const ipv = new BABYLON.Vector4(ipOn ? ipc.exposure : 1, ipOn && ipc.toneMappingEnabled ? ipc.toneMappingType + 1 : 0, ipOn ? ipc.contrast : 1, 1);
     const drive = (layers, amount, vel, isSnow, colr) => {
       for (const R of layers) {
         if (!amount) { R.mesh.setEnabled(false); R.lastDensity = 0; continue; }
@@ -315,6 +350,10 @@ void main() {
         m.setFloat('uLen', R.len);
         m.setFloat('uWid', R.wid);
         m.setColor3('uColor', colr);
+        m.setColor3('uAmb', amb);
+        m.setColor3('uPLC', plc);
+        m.setVector4('uPL', isSnow ? pl : new BABYLON.Vector4(0, 0, 0, 0));
+        m.setVector4('uIP', isSnow ? ipv : new BABYLON.Vector4(1, 0, 1, 0));
         m.setFloat('uAlpha', R.alpha * (.75 + .25 * amount));
         m.setVector4('uOccP', occP);
         R.mesh.setEnabled(true);

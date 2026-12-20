@@ -17169,7 +17169,9 @@ function updateWeatherRain() {
   W.update({ cam: scene.activeCamera, focus: walkMode && charMesh ? charMesh.position : null, dt, rain: cfg.rain || 0, fall: (cfg.speed || 1) * 7.2,
     snow: cfg.snow || 0, snowFall: (cfg.snowSpeed || .34) * 3.4,
     wind: (cfg.wind || 0) * 6.5, fogDensity: scene.fogMode === BABYLON.Scene.FOGMODE_EXP2 ? scene.fogDensity : 0, light,
-    flash: WeatherManager._flashOn ? 1 : 0, ring: .35 + .4 * (WeatherManager.wetness || 0), rooms: !!ActiveInterior });
+    flash: WeatherManager._flashOn ? 1 : 0, ring: .35 + .4 * (WeatherManager.wetness || 0), rooms: !!ActiveInterior,
+    sky: { hemi: hemi.diffuse.scale(hemi.intensity), sun: sun.diffuse.scale(sun.intensity) },
+    walk: window.followLight && window.followLight.intensity > 0 ? { pos: window.followLight.position, col: window.followLight.diffuse.scale(window.followLight.intensity), range: window.followLight.range || 22 } : null });
   // snow on the roofs and buildings while it lies on the ground (Oct 27)
   W.snowCaps?.({ cover: WeatherManager.snowCover || 0, rooms: !!ActiveInterior, focus: walkMode && charMesh ? charMesh.position : scene.activeCamera?.target || null, models: snowCapModels });
 }
