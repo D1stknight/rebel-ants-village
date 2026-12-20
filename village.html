@@ -1982,6 +1982,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/village-stage.js"></script>
 <script src="assets/village-anthony.js"></script>
 <script src="assets/village-opening.js"></script>
+<script src="assets/village-arrival.js"></script>
 <script type="module">
 // The story save (Oct 25; assets/story-save.js, api/story-save.mjs): signed in, the story kept under the player's Rebel
 // Economy account joins this browser's before the game reads it, so another device starts where they left off and nothing
@@ -5585,12 +5586,16 @@ let badgePopupActive = false;
 // a badge card or a quest / secret / riddle card waits while something covers it (the loading screen, the welcome
 // card, the Hub's opening film, a game or a dance-off, or the other kind of card) and plays its own sound the moment it
 // shows. Progress that has no card of its own makes no sound.
+// a film owns the screen: the Hub's opening (assets/village-opening.js) or a village's first-visit film (assets/village-arrival.js)
+function filmOn() { return !!(window.VillageOpening?.on || window.VillageArrival?.on); }
+function filmSettling(ms) { return !!(window.VillageOpening?.settling?.(ms) || window.VillageArrival?.settling?.(ms)); }
+function filmDuck() { return !!(window.VillageOpening?.duck?.() || window.VillageArrival?.duck?.()); }
 function cardsCovered() {
   if (!window._villageStartupInteractive) return true;
   const ld = document.getElementById('ld');
   if (ld && ld.style.display !== 'none' && ld.style.opacity !== '0') return true;
   if (document.getElementById('playerStartupOverlay')?.classList.contains('on')) return true;
-  return !!(window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing || window.VillageOpening?.on);
+  return !!(window._miniGames?.on || window._danceOff?.on || window._danceOff?.choosing || filmOn());
 }
 let cardQueueTimer = 0;
 function kickCardQueues() { // a card waiting behind a cover: look again in half a second
@@ -6163,6 +6168,7 @@ function startStoryOver() {
   ProgressionState.collectiblesFound = (ProgressionState.collectiblesFound || []).filter(key => !questItem(key));
   saveProgressionState();
   window.VillageOpening?.again?.();   // the Hub's opening film plays again on the next first walk in the Hub
+  window.VillageArrival?.again?.();   // and each village's first-visit film on the next visit there
   try { localStorage.setItem(STORY_LS.startedOver, String(Date.now())); } catch (e) {}   // other tabs of this browser load it
   storyStartOver();
 }
@@ -10131,7 +10137,7 @@ function storyCommit(res, d) {
   snap.hashes = Object.fromEntries(StorySave.STORY_KEYS.map(k => [k, storyHash((d.story || { keys:{} }).keys[k] ?? null)]));
   snap.t = { ...(d.story?.t || {}), ...res.next.t }; snap.account = d.account; snap.restart = Number(d.restart) || 0;
   storyLsSet(STORY_LS.sync, JSON.stringify(snap));
-  if (res.restart) window.VillageOpening?.again?.();   // started over on another device: the opening film plays again here too
+  if (res.restart) { window.VillageOpening?.again?.(); window.VillageArrival?.again?.(); }   // started over on another device: the films play again here too
 }
 // the story was started over elsewhere while this page had the old one: never sent or saved again here; the account's
 // story is written just before the page loads again (nothing of the old one can get in between)
@@ -10146,7 +10152,7 @@ function storyRestartedElsewhere(d, why = 'on another device') {
       storyLsSet(STORY_LS.owner, d.account);
       storyLsSet(STORY_LS.sync, JSON.stringify({ hashes:Object.fromEntries(StorySave.STORY_KEYS.map(k => [k, storyHash(story.keys?.[k] ?? null)])), t:{ ...(story.t || {}) }, account:d.account, restart:Number(d.restart) || 0 }));
       storyLsSet(STORY_LS.startedOver, String(Date.now()));   // this browser's other tabs load it too
-      window.VillageOpening?.again?.();   // (the opening film plays again)
+      window.VillageOpening?.again?.(); window.VillageArrival?.again?.();   // (the films play again)
     }
     location.reload();
   }), 1400);
@@ -14495,7 +14501,7 @@ function updateQuestSpots() {
       if (Number.isFinite(g)) { root.position.y = g; root.metadata._spotGrounded = true; }
     }
     if (helper && helper.isEnabled() !== editor) { helper.setEnabled(editor); helper.isPickable = editor; }
-    const showGlint = !editor && walkMode && !ActiveInterior && !window.VillageOpening?.on && (cfg.glint === 'always' || (cfg.glint === 'quest' && (isQuestSpotTargetedByActiveQuest(cfg.spotId) || isQuestSpotTargetedBySideQuest(cfg.spotId))));
+    const showGlint = !editor && walkMode && !ActiveInterior && !filmOn() && (cfg.glint === 'always' || (cfg.glint === 'quest' && (isQuestSpotTargetedByActiveQuest(cfg.spotId) || isQuestSpotTargetedBySideQuest(cfg.spotId))));
     if (glint) {
       if (glint.isEnabled() !== showGlint) glint.setEnabled(showGlint);
       if (showGlint) { glint.rotation.y = t * 1.6; glint.position.y = .9 + Math.sin(t * 2.4) * .12; glint.scaling.setAll(.85 + Math.sin(t * 5.2) * .25); }
@@ -16272,7 +16278,7 @@ function getVillageAmbienceTargets() {
   if (ActiveInterior) return targets;
   if (!WeatherManager.masterAudioEnabled) return targets;
   const profile = VILLAGE_AMBIENCE_PROFILES[CURRENT_VILLAGE_ID] || DEFAULT_VILLAGE_AMBIENCE;
-  const moodScale = getWeatherAmbienceMultiplier() * (window.VillageOpening?.duck?.() ? .35 : 1); // (under the opening film's score)
+  const moodScale = getWeatherAmbienceMultiplier() * (filmDuck() ? .35 : 1); // (under a film's score)
   const birds = birdsWeatherK();
   (profile.loops || []).forEach(track => {
     targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * (track.birds ? birds : 1) * playerSound('ambience'));
@@ -16347,7 +16353,7 @@ function ensureVillageMusicTrack() {
 
 function getVillageMusicTargetVolume() {
   if (ActiveInterior) return 0;
-  if (window.VillageOpening?.duck?.()) return 0; // (the Hub's opening film plays its own score)
+  if (filmDuck()) return 0; // (a film plays its own score)
   if (!WeatherManager.musicEnabled || !WeatherManager.musicUnlocked || WeatherManager.musicTravelMuted) return 0;
   return WeatherManager.masterVolume * WeatherManager.musicVolume * playerSound('music');
 }
@@ -17070,7 +17076,9 @@ function applyWeatherLighting() {
 // the weather light set this frame (so it never drifts); the image settings (set once at start) are kept and put back.
 const OpeningGrade = { saved:null };
 function applyOpeningGrade() {
-  const w = Math.max(0, Math.min(1, window.VillageOpening?.gradeWeight?.() || 0));
+  // (a village's first-visit film, assets/village-arrival.js, asks for its own look: only what it gives is laid over)
+  const AG = window.VillageArrival?.grade?.();
+  const w = Math.max(0, Math.min(1, AG ? AG.w : window.VillageOpening?.gradeWeight?.() || 0));
   const ip = scene.imageProcessingConfiguration, G = OpeningGrade;
   if (w <= .001) {
     if (G.saved) {
@@ -17081,6 +17089,25 @@ function applyOpeningGrade() {
   }
   if (!G.saved) G.saved = { contrast:ip.contrast, vignette:ip.vignetteWeight, exposure:ip.exposure };
   const L = (a, b) => a + (b - a) * w, C = (c, r, g, b) => BABYLON.Color3.Lerp(c, new BABYLON.Color3(r, g, b), w);
+  if (AG) {
+    const g = AG.g;
+    if (g.sun) { if (g.sun.i != null) sun.intensity = L(sun.intensity, g.sun.i); if (g.sun.c) sun.diffuse = C(sun.diffuse, ...g.sun.c); }
+    if (g.hemi) { if (g.hemi.i != null) hemi.intensity = L(hemi.intensity, g.hemi.i); if (g.hemi.c) hemi.diffuse = C(hemi.diffuse, ...g.hemi.c); }
+    if (g.fog) {
+      if (scene.fogMode === BABYLON.Scene.FOGMODE_NONE) { scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity = 0; }
+      if (g.fog.d != null) scene.fogDensity = L(scene.fogDensity || 0, g.fog.d);
+      if (g.fog.c) scene.fogColor = C(scene.fogColor || new BABYLON.Color3(.58, .74, .9), ...g.fog.c);
+    }
+    if (g.clear) scene.clearColor.set(L(scene.clearColor.r, g.clear[0]), L(scene.clearColor.g, g.clear[1]), L(scene.clearColor.b, g.clear[2]), 1);
+    if (g.contrast != null) ip.contrast = L(G.saved.contrast, g.contrast);
+    if (g.vignette != null) ip.vignetteWeight = L(G.saved.vignette, g.vignette);
+    // (at night, in the rain or in fog the village is lifted a little so its shots read: more exposure, a brighter sky light)
+    let nk = 0; try { nk = Math.max(0, Math.min(1, getNaturalDarkness())); } catch (e) {}
+    const lift = nk * (g.nightLift ?? .45) * (AG.close ? 1.7 : 1);
+    if (g.exposure != null || lift > 0) ip.exposure = L(G.saved.exposure, (g.exposure ?? G.saved.exposure) * (1 + lift));
+    if (lift > 0) hemi.intensity = L(hemi.intensity, hemi.intensity * (1 + 1.6 * lift));
+    return;
+  }
   // warm low sun, cool lavender shade, a peach haze (the film draws its own sunset sky over the far haze)
   sun.intensity = L(sun.intensity, 2.1); sun.diffuse = C(sun.diffuse, 1, .64, .34);
   hemi.intensity = L(hemi.intensity, .56); hemi.diffuse = C(hemi.diffuse, .66, .6, .82);
@@ -17171,6 +17198,7 @@ function setWeatherLive() {
 // the weather the current main quest step asks for in this village (step.weather), else null
 function getQuestWeatherHold() {
   if (window.VillageOpening?.holdClear?.()) return 'clear'; // (the Hub's opening film: a clear sunset)
+  const _ah = window.VillageArrival?.holdWeather?.(liveWeather()?.mode || WeatherManager.mode); if (_ah) return _ah; // (a first-visit film: no storm or fog over its shots)
   if (QuestState.completed) return null;
   const step = getQuestStep(QuestState.questId, QuestState.step);
   if (!step?.weather || !WEATHER_MODES[step.weather]) return null;
@@ -18100,7 +18128,7 @@ function updateHubFindsWorld() {
   if (now - HubFindWatch.at < 500) return;
   const dt = HubFindWatch.at ? Math.min(2, (now - HubFindWatch.at) / 1000) : 0;
   HubFindWatch.at = now;
-  if (!walkMode || adminMode || ActiveInterior || !charMesh || !QuestState || MiniGames?.on || window.VillageOpening?.on) return;
+  if (!walkMode || adminMode || ActiveInterior || !charMesh || !QuestState || MiniGames?.on || filmOn()) return;
   if (CURRENT_VILLAGE_ID === 'hub') {
     for (const [id, markerId, action] of [['hub-walk-village', 'questTarget_forest_path', 'visitArea'], ['hub-hidden-dojo', 'questTarget_hidden_forest_dojo', 'discoverDojo']]) {
       if (isHubFindDone(id)) continue;
@@ -18822,7 +18850,7 @@ function updateQuestTargetMarkers(dt = 0) {
         }
       }
     }
-    const active = root === activeMarker && meta.enabled !== false && !ActiveInterior && !(meta.autoGuide && HoldLook.w > .05) && !window.VillageOpening?.on; // (the Hub's opening scene: no markers in the picture)
+    const active = root === activeMarker && meta.enabled !== false && !ActiveInterior && !(meta.autoGuide && HoldLook.w > .05) && !filmOn(); // (a film plays: no markers in the picture)
     const visible = isEditorVisualMode() ? QuestTargetMarkerManager.visible : active;
     setQuestTargetMarkerVisible(root, visible, active);
   });
@@ -21377,7 +21405,7 @@ function updateHubGuideQuestMarker(root) {
   }
   const marker = ensureHubGuideQuestMarker(root);
   if (marker) {
-    marker.setEnabled(!window.VillageOpening?.on); // (hidden while the Hub's opening scene plays)
+    marker.setEnabled(!filmOn()); // (hidden while a film plays)
     marker.position.y = getNPCMarkerHeight(root);
   }
 }
@@ -27690,7 +27718,7 @@ function rigFallbackToStarter(err) {
     window._forgeClipSlots = _slot; // mini-games play moves by name
     window._playerImport = r;       // ... and lend weapons to its hands
     if (activeCharacter.collectionKey !== 'sherwood') PlayerGloves.attach(r.meshes);   // the player's glove colours (Gloves in the Rebel panel)
-    const gp = () => { if (window._playerImport !== r) return; if (window.VillageOpening?.settling?.()) setTimeout(gp, 2000); else loadGamesPack(); };
+    const gp = () => { if (window._playerImport !== r) return; if (filmSettling()) setTimeout(gp, 2000); else loadGamesPack(); };
     setTimeout(gp, 15000); // the games pack, once the village has settled (and after the Hub's opening film)
     window._forgeIdleOrig = null; window._forgeFightStance = false;
     r.animationGroups.forEach(g => {
@@ -29720,6 +29748,7 @@ function toggleWalk() {
     buildVillageHudMap();
     if (PendingRoomRestore) enterPendingRoomRestore();
     window.VillageOpening?.walkStarted?.(); // the Hub's opening scene, the first time a new player walks in the Hub
+    window.VillageArrival?.walkStarted?.(); // a village's film, the first time the player walks in it
   } else {
     stopEmote(); closeEmoteBar();
     if (VillageClip.on) stopVillageClip('walk');
@@ -29736,6 +29765,7 @@ document.addEventListener('keydown', async e => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   const key = e.key.toLowerCase();
   if (window.VillageOpening?.on && window.VillageOpening.key(e)) { e.preventDefault(); return; } // the Hub's opening: Esc / Space / Enter / O skip it
+  if (window.VillageArrival?.on && window.VillageArrival.key(e)) { e.preventDefault(); return; } // a village's first-visit film: the same keys
 
   if (document.getElementById('photoOverlay')?.classList.contains('on')) {
     if (key === 'enter' && e.target?.closest?.('#photoOverlay button')) return;   // Enter on the card's buttons presses them
@@ -31799,6 +31829,8 @@ function startVillagePetalEffects(){
 // ── RENDER LOOP ──────────────────────────────
 initNPCPopulation();
 reconcileTutorialQuestOnLoad();
+// (a first visit: the village was not in the player's visited list when the page loaded; its first-visit film can play)
+var FIRST_VISIT = !(ProgressionState?.villagesVisited || []).includes(CURRENT_VILLAGE_ID);
 markVillageVisited(CURRENT_VILLAGE_ID);
 updateQuestTracker();
 setTimeout(() => showPlayerStartupForNormalUsers(), 900);
@@ -31998,7 +32030,7 @@ engine.runRenderLoop(()=>{
         setPlayerCameraFade(_camOcc.dist < 2.4 ? .35 : 1);
       }
     } else { _camOcc.dist = null; setPlayerCameraFade(1); }
-    if (window.VillageOpening?.camera?.()) { /* the Hub's opening films its own shots: set after its update, below */ }
+    if (window.VillageOpening?.camera?.() || window.VillageArrival?.camera?.()) { /* a film shoots its own shots: set after its update, below */ }
     else if (!MiniGames.on || MiniGames.roam) {
       walk.position=BABYLON.Vector3.Lerp(walk.position,ActiveInterior?clipInteriorCameraPosition(dc,_camTarget):dc,0.1);
       walk.setTarget(_camTarget);
@@ -32007,9 +32039,10 @@ engine.runRenderLoop(()=>{
   updateFootstepAudio();
   GrandRelay.tick(); // the relay's clock and gate beam
   window.VillageOpening?.update(dt); // the Hub's opening scene (and the Hub Guide's place while the first step lasts)
-  // its film shot for this frame, set after the film's update so the camera and what it films move together (afterwards
+  window.VillageArrival?.update(dt); // a village's first-visit film
+  // the film's shot for this frame, set after the film's update so the camera and what it films move together (afterwards
   // the follow eases back in from the last shot)
-  const _cine = walkMode ? window.VillageOpening?.camera?.() : null;
+  const _cine = walkMode ? (window.VillageOpening?.camera?.() || window.VillageArrival?.camera?.()) : null;
   if (_cine) { walk.position.copyFrom(_cine.pos); walk.setTarget(_cine.target); if (_cine.fov) walk.fov = _cine.fov; }
   if (MiniGames.on) updateMiniGame(dt);
   else {
@@ -32272,7 +32305,7 @@ async function loadForgeCollectionsConfig() {
 // while a talk box, a reading card, the gloves panel or the Rebel panel is open (they sat over the talk box's words and
 // the panel's buttons)
 const touchCovers = ['npcDialogueOverlay', 'panel', 'glovePanel', 'soundPanel', 'ctrlWrap', 'antTalk'];
-setInterval(() => window.VillageTouch?.update({ walking: !!walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !window.VillageOpening?.on
+setInterval(() => window.VillageTouch?.update({ walking: !!walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !filmOn()
   && !touchCovers.some(id => document.getElementById(id)?.classList.contains('on')) && !document.body.classList.contains('rebel-panel-open') && !document.body.classList.contains('vc-open') }), 250);
 // the Hub's opening scene (assets/village-opening.js, Dec 16): a new player's first walk in the Hub: the tremor, birds, red
 // dust from the roots, the scout, the Hub Guide's "The tunnels have started breathing again." It also keeps the Hub Guide
@@ -32323,6 +32356,57 @@ window.VillageOpening?.init({
     advanceHubTutorialObjective('collectCollectible', { collectibleId:id, targetObjectId:id, collectibleType:'root_memory', questItem:true, villageId:CURRENT_VILLAGE_ID });
   }
 });
+// A village's first-visit film (assets/village-arrival.js, Dec 19): the first time a player walks in a village other than
+// the Hub, about 12 seconds: the village from afar under its title and motto, its landmark, its quest-giver's line (chosen
+// by the story: the quest that brought the player, the end of Book One, else a welcome), then over the player's shoulder
+// into the walk (the current quest's card when a step waits here)
+window.VillageArrival?.init({
+  get scene() { return scene; },
+  village: CURRENT_VILLAGE_ID,
+  firstVisit: () => FIRST_VISIT,
+  npc: id => getNPCById(id),
+  npcPending: id => !npcForgedSettled || !!getNPCById(id)?.metadata?.modelLoading,
+  npcsLoading: () => NPCManager.roots.filter(r => r?.metadata?.modelLoading && !r.isDisposed?.()).length,
+  ground: (x, z) => getNPCGroundHeightAt(x, z),
+  baseGround: (x, z) => getVillageBaseGroundHeightAt(x, z),
+  npcs: () => NPCManager.roots.filter(r => r && !r.isDisposed?.() && r.isEnabled?.() !== false).map(r => r.position),
+  player: () => charMesh,
+  canRun: () => !!(walkMode && charMesh && !adminMode && !ActiveInterior && !PendingRoomRestore && !MiniGames.on && !DanceOff.on && !DanceOff.choosing),
+  jump: () => !!(GameJump || PlaytestNote),
+  relay: () => GrandRelay.on(),
+  freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
+  holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
+  busy: () => (buildVillageHudMap.building ? 1 : 0) + (window.VillageAnthony?.loading ? 1 : 0),
+  releaseCards: () => setTimeout(() => { try { processBadgeUnlockQueue(); } catch (e) {} }, 500),
+  faceCamera: yaw => { if (!charMesh) return; charMesh.rotation.y = yaw; _orbitAngleH = yaw + Math.PI; },
+  lite: () => !!LITE_GRAPHICS,
+  markers: () => { try { updateHubGuideQuestMarkers(); } catch (e) {} },
+  // the rings and sparks round the things to pick up read as the game's markers: out of the film's shots
+  pickups: show => scene.meshes.forEach(m => { if (!m.metadata?.collectibleEffect) return; if (!show) { if (m._filmVis == null) { m._filmVis = m.isVisible; m.isVisible = false; } } else if (m._filmVis != null) { m.isVisible = m._filmVis; delete m._filmVis; } }),
+  camera: () => walk,
+  followPose: yaw => {
+    if (!charMesh) return null;
+    const a = yaw + Math.PI, d = 9, v = Number.isFinite(_orbitAngleV) ? _orbitAngleV : .35, P = charMesh.position;
+    return { pos:new BABYLON.Vector3(P.x + Math.sin(a) * d * Math.cos(v), P.y + d * Math.sin(v) + 2, P.z + Math.cos(a) * d * Math.cos(v)), target:new BABYLON.Vector3(P.x, P.y + 2.8, P.z) };
+  },
+  aspect: () => { try { return engine.getAspectRatio(walk); } catch (e) { return 16 / 9; } },
+  scoreLevel: () => !WeatherManager.musicEnabled || !WeatherManager.masterAudioEnabled ? 0 : Math.min(1, 3.5 * WeatherManager.masterVolume * WeatherManager.musicVolume * playerSound('music')),
+  hidePlayer: on => { scene.getTransformNodeByName('playerRoot')?.getChildMeshes(false).forEach(m => { if (on) { if (m._openingVis == null) { m._openingVis = m.isVisible; m.isVisible = false; } } else if (m._openingVis != null) { m.isVisible = m._openingVis; delete m._openingVis; } }); },
+  // the story: a main or side quest step that waits in this village (its card), the end of Book One (the host's line after it)
+  questHere: () => {
+    const here = st => !!st && (st.villageId === CURRENT_VILLAGE_ID || (!st.villageId && st.targetNpcId && !!getNPCById(st.targetNpcId)));
+    if (QuestState?.questId && !QuestState.completed) {
+      const st = getQuestStep(QuestState.questId, QuestState.step);
+      if (here(st)) return { title: QUEST_DEFINITIONS[QuestState.questId]?.title || 'Quest', text: getQuestObjectiveDisplayText(QuestState.questId, QuestState.step) };
+    }
+    for (const id of Object.keys(SideQuestState?.active || {})) {
+      const st = getQuestStep(id, SideQuestState.active[id]?.step);
+      if (here(st)) return { title: QUEST_DEFINITIONS[id]?.title || 'Quest', text: sideQuestStepText(id, st) };
+    }
+    return null;
+  },
+  bookDone: () => (QuestState?.completedQuestIds || []).includes('book1-main-50')
+});
 // ── Multiplayer, step 2: the other players in this village (assets/village-multiplayer.js; the rooms: realtime/, tickets:
 // api/mp-ticket.mjs). This page sends where the Rebel is, its move and its room; the others are drawn by the client.
 // Step 3: the text chat (assets/village-chat.js), through the same room.
@@ -32350,7 +32434,7 @@ function startVillageAnthony() {
     ground: (x, z) => getNPCGroundHeightAt(x, z),
     free: (x, z) => !villagePointBlocked(x, z, 1),
     clear: (ax, az, bx, bz) => !villageSegmentBlocked(ax, az, bx, bz, .8),
-    canAct: () => walkMode && !adminMode && !ActiveInterior && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen() && !window.VillageOpening?.on, // (out of sight while the Hub's opening film plays: he walked through its shots)
+    canAct: () => walkMode && !adminMode && !ActiveInterior && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen() && !filmOn(), // (out of sight while a film plays: he walked through its shots)
     signedIn: () => !!Econ.on,
     signIn: () => { activeJournalTab = 'overview'; openProgressionJournal(); },
     points: () => { try { refreshEcon(true); } catch (e) {} },
@@ -32361,7 +32445,7 @@ function startVillageAnthony() {
     light: CRASH_LIGHT || 0, // (the lightest after-crash level: no model for him)
     // (on stage at the Comedy Club while a live event there has a show: off his rounds)
     busy: () => (window.VillageStage?.antOnStage?.() ? "On stage \u00b7 Antthony's Comedy Club" : null),
-    hold: () => !!window.VillageOpening?.settling?.(), // (his model loads after the Hub's opening film and its first moments after)
+    hold: () => filmSettling(), // (his model loads after a film and its first moments after)
     // his house (Nov 2): the kit room the player is in (its holder, the player's place), acting in a room, the reading card, a door
     room: () => {
       if (!ActiveInterior || !walkMode || adminMode || !charMesh) return null;
@@ -32385,7 +32469,7 @@ function startVillageMultiplayer() {
     canSend: () => walkMode && !adminMode,
     // for the dashboard's minute reports: a touch screen, the after-crash light level, in a game or dance-off
     phone: () => !!window.VillageTouch?.on, light: CRASH_LIGHT, inGame: () => !!(MiniGames.on || DanceOff.on),
-    film: () => !!window.VillageOpening?.settling?.(), // (no new full models while the Hub's opening film plays, nor in its first moments after)
+    film: () => filmSettling(), // (no new full models while a film plays, nor in its first moments after)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
     toast: m => showToast(m, 6000)
@@ -32395,7 +32479,7 @@ function startVillageMultiplayer() {
   // offered the journal's sign-in card (Discord, or a name and PIN)
   window.VillageChat?.start({
     scene, mp: window.VillageMP,
-    canChat: () => walkMode && !adminMode && !MiniGames.on && !DanceOff.on && !DanceOff.choosing && !SkillBar.on && !activeNPCDialogue && !isVillageGateMenuOpen() && !window.VillageAnthony?.open?.() && !window.VillageOpening?.on
+    canChat: () => walkMode && !adminMode && !MiniGames.on && !DanceOff.on && !DanceOff.choosing && !SkillBar.on && !activeNPCDialogue && !isVillageGateMenuOpen() && !window.VillageAnthony?.open?.() && !filmOn()
       && !['panel', 'photoOverlay'].some(id => document.getElementById(id)?.classList.contains('on')),
     signedIn: () => !!Econ.on,
     signIn: () => { activeJournalTab = 'overview'; openProgressionJournal(); },
@@ -32423,7 +32507,7 @@ function startVillageMultiplayer() {
   window.VillageVoice?.start({
     scene, mp: window.VillageMP, group: window.VillageGroup, stage: window.VillageStage,
     signedIn: () => !!Econ.on,
-    canTalk: () => walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen() && !window.VillageOpening?.on,
+    canTalk: () => walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !isVillageGateMenuOpen() && !filmOn(),
     channel: () => window.VillageChat?.state?.channel || 'n',
     listener: () => { const c = scene.activeCamera; if (!c) return null; const at = charMesh ? charMesh.position : c.globalPosition; return { pos: { x: at.x, y: at.y + 1.7, z: at.z }, fwd: c.getDirection(BABYLON.Axis.Z), up: c.getDirection(BABYLON.Axis.Y) }; },
     toast: m => showToast(m, 5000)
@@ -32547,7 +32631,7 @@ function buildVillageHudMap() {
   const mapPx = LITE_GRAPHICS ? (CRASH_LIGHT ? 512 : 768) : 1536; // (a phone shows it as a 124 px circle: 768 is still sharper than that, at a quarter of the memory)
   // (on black is fine while the hold has time left: nothing shows, and it waits for the picture; not while the film
   // plays nor in its first moments after)
-  const film = () => { const O = window.VillageOpening; return !!O && (O.prepping ? O.prepLeft() < 3000 : !!O.settling?.()); };
+  const film = () => [window.VillageOpening, window.VillageArrival].some(O => !!O && (O.prepping ? O.prepLeft() < 3000 : !!O.settling?.()));
   const build = () => {
     if (buildVillageHudMap.building) return;
     buildVillageHudMap.building = true; buildVillageHudMap.count = mapMeshCount();
@@ -32558,7 +32642,7 @@ function buildVillageHudMap() {
   const first = () => film() || ((scene.getWaitingItemsCount?.() || 0) > 0 && performance.now() - t0 < 25000) ? setTimeout(first, 700) : build();
   first();
   const again = () => {
-    if (window.VillageOpening?.settling?.() || buildVillageHudMap.building || MiniGames.on || DanceOff.on) return setTimeout(again, 2000);
+    if (filmSettling() || buildVillageHudMap.building || MiniGames.on || DanceOff.on) return setTimeout(again, 2000);
     if (mapMeshCount() !== buildVillageHudMap.count) build(); // (nothing new: the first picture stands)
   };
   setTimeout(again, 30000);
@@ -36084,13 +36168,8 @@ function isInteriorFakeLightPreviewActive() {
   return InteriorFakeLightFullPreview && isEditorVisualMode() && !!ActiveInterior;
 }
 
-function getFakeLightStateFactor() {
-  const ensureInteriorEditVisible = factor => isEditorVisualMode() && ActiveInterior
-    ? Math.max(isInteriorFakeLightPreviewActive() ? 1.25 : .78, factor)
-    : factor;
-  if (FakeLightDirectorTestMode && FakeLightDirectorTestMode !== 'auto') {
-    return ensureInteriorEditVisible(FAKE_LIGHT_TEST_FACTORS[FakeLightDirectorTestMode] || .18);
-  }
+// how dark the time of day and the weather make it (.04 a bright day .. 1 night, more in a storm), without a film's lanterns
+function getNaturalDarkness() {
   const h = villageClockHour();
   let timeFactor = .04;
   if (h >= 20 || h < 6) timeFactor = 1;
@@ -36108,8 +36187,17 @@ function getFakeLightStateFactor() {
     'heavy-rain': .42,
     storm: .7
   }[weatherMode] || 0;
-  const _og = window.VillageOpening?.gradeWeight?.() || 0; // (the Hub's opening film: its sunset lights the lanterns)
-  return ensureInteriorEditVisible(Math.max(.04, .58 * _og, Math.min(1.25, timeFactor + weatherDarkness)));
+  return Math.min(1.25, timeFactor + weatherDarkness);
+}
+function getFakeLightStateFactor() {
+  const ensureInteriorEditVisible = factor => isEditorVisualMode() && ActiveInterior
+    ? Math.max(isInteriorFakeLightPreviewActive() ? 1.25 : .78, factor)
+    : factor;
+  if (FakeLightDirectorTestMode && FakeLightDirectorTestMode !== 'auto') {
+    return ensureInteriorEditVisible(FAKE_LIGHT_TEST_FACTORS[FakeLightDirectorTestMode] || .18);
+  }
+  const _ag = window.VillageArrival?.grade?.(), _og = Math.max(window.VillageOpening?.gradeWeight?.() || 0, _ag ? _ag.w * (_ag.g.lanterns || 0) : 0); // (a film's light: the Hub's sunset, a village's look, lights the lanterns)
+  return ensureInteriorEditVisible(Math.max(.04, .58 * _og, getNaturalDarkness()));
 }
 
 function updateFakeLightTestReadout(factor = getFakeLightStateFactor()) {
@@ -36194,7 +36282,7 @@ function ensureFakeLightRegistrations(force = false) {
 
 // birds roost at night and in storms, and keep out of a game's view (a flock passing the game camera crossed the board)
 // and out of the Hub's opening film (its own birds burst from the great tree)
-function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain', 'light-rain', 'snow'].includes(WeatherManager.mode) && !window._miniGames?.on && !window.VillageOpening?.on; }
+function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain', 'light-rain', 'snow'].includes(WeatherManager.mode) && !window._miniGames?.on && !window.VillageOpening?.on; } // (a first-visit film keeps the village's birds)
 function applyFakeLightState(force = false) {
   const now = performance.now();
   if (!force && now - _lastFakeLightStateUpdateAt < 900) return;
