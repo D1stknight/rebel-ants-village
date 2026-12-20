@@ -17027,7 +17027,8 @@ function controlsMapRows(touch) {
   if (!MK('game')) return [];
   return [['Map', [[MK('game'), `A game: walk to it and ${touch ? 'tap <b>Use</b>' : 'press <kbd>O</kbd>'} to play`], [MK('done'), 'A game you\'ve cleared <small>(play it again any time)</small>'],
     [MK('doorgame'), 'A game inside a room: go in through that door'], [MK('quest'), 'Your mission: where to go next'], [MK('gate'), 'A village gate: travel to another village'],
-    [MK('door'), 'A door into a room'], [MK('group'), 'Someone in your group'], [MK('you'), 'You <small>(the map turns with you: up is the way the camera looks)</small>']]]];
+    [MK('door'), 'A door into a room'], [MK('group'), 'Someone in your group <small>(a square on a door: they are inside)</small>'], [MK('anthony'), 'Ant-Thony, when he is in this village'],
+    [MK('event'), 'A live event you are going to <small>(on its room\'s door)</small>'], [MK('you'), 'You <small>(the map turns with you: up is the way the camera looks)</small>']]]];
 }
 function paintControlsCard() {
   const card = document.getElementById('ctrlCard'); if (!card) return;

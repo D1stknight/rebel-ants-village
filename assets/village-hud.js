@@ -345,6 +345,8 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
       case 'gate': return `<svg ${a}><circle cx="10" cy="10" r="5.6" fill="#ff7a5a" stroke="#3a0d05" stroke-width="1.3"/></svg>`;
       case 'door': return `<svg ${a}><rect x="6" y="4.6" width="8" height="10.8" fill="${TEAL}" stroke="#06302e" stroke-width="1.3"/></svg>`;
       case 'group': return `<svg ${a}><circle cx="10" cy="10" r="5.4" fill="${GREEN}" stroke="#0b2e12" stroke-width="1.6"/></svg>`;
+      case 'anthony': return `<svg ${a}><circle cx="10" cy="10" r="5.4" fill="${GOLD}" stroke="#3c2800" stroke-width="1.6"/></svg>`;
+      case 'event': return `<svg ${a}><circle cx="10" cy="10" r="8.6" fill="none" stroke="rgba(232,197,106,.75)" stroke-width="1.6"/><rect x="5.6" y="5.6" width="8.8" height="8.8" fill="${GOLD}" stroke="#3c2800" stroke-width="1.5"/></svg>`;
       case 'you': return `<svg ${a}><path d="M10 2.4 15.6 16.2 10 12.6 4.4 16.2z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
       default: return '';
     }
