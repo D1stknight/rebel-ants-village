@@ -34,10 +34,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0a14;font-family:
 #ctrlCard section h5{margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid rgba(94,207,202,.22);font:700 10px 'Cinzel Decorative',serif;letter-spacing:2px;color:#5ecfca;text-transform:uppercase}
 #ctrlCard .cc-row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:baseline;padding:3px 0}
 #ctrlCard .cc-keys{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
-#ctrlCard kbd{display:inline-block;min-width:20px;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-bottom-width:2px;border-radius:4px;padding:1px 6px;font:700 10px/1.5 ui-monospace,Menlo,monospace;color:#e8c56a;letter-spacing:.5px;white-space:nowrap}
+#ctrlCard kbd{display:inline-block;min-width:20px;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-bottom-width:2px;border-radius:4px;padding:1px 6px;font:700 10.5px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;color:#e8c56a;letter-spacing:.5px;white-space:nowrap}
 #ctrlCard kbd.m{color:#bff3ef;border-color:rgba(94,207,202,.4)}
 #ctrlCard kbd.a{font:700 13px/1.15 system-ui,-apple-system,'Segoe UI',sans-serif;padding:1px 5px}
 #ctrlCard .cc-what small{color:#8f9ab0}
+#ctrlCard .cc-keys .mk{display:block;flex:none}
+#ctrlCard .cc-what kbd{min-width:14px;padding:0 4px;font-size:9.5px}
 #ctrlCard .cc-close{position:absolute;top:10px;right:12px;background:none;border:0;color:#cfd8e6;font-size:18px;cursor:pointer;padding:4px}
 @media (max-width:640px){#ctrlCard .cc-grid{grid-template-columns:minmax(0,1fr)}#ctrlCard .cc-row{grid-template-columns:96px minmax(0,1fr)}}
 #ctrlPanelBtn{margin-top:5px;width:100%;height:32px;border:1px solid rgba(232,197,106,.34);background:rgba(232,197,106,.05);color:#e8c56a;font-family:'Cinzel Decorative',serif;font-size:9px;letter-spacing:2px;cursor:pointer;display:none}
@@ -683,6 +685,8 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 @media (pointer:coarse){.econ-name input{font-size:16px}} /* phones zoom into smaller fields */
 .journal-card strong{display:block;color:#5ecfca;font-size:9px;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
 .journal-card span{color:rgba(255,255,255,.72);font-size:12px;line-height:1.35}
+.journal-map-key{color:rgba(255,255,255,.72);font-size:12px;line-height:1.5;margin-top:5px}
+.journal-map-key .mk{vertical-align:-3px}
 .journal-section-title{grid-column:1/-1;color:#e8c56a;font-family:'Cinzel Decorative',serif;font-size:12px;letter-spacing:2px;margin:6px 0 2px}
 .journal-progress{height:7px;background:rgba(255,255,255,.08);border:1px solid rgba(94,207,202,.18);border-radius:999px;overflow:hidden;margin-top:6px}
 .journal-progress div{height:100%;background:linear-gradient(90deg,#5ecfca,#e8c56a)}
@@ -11928,7 +11932,9 @@ function renderGamesJournal() {
     const names = mine.map(([id, title]) => `<button type="button" class="journal-game-link" title="Top 10" onclick="openJournalGameBoard(this, '${id}', ${rec[id].low ? 1 : 0})">${escapeHTML(title)} · best ${rec[id].low ? (rec[id].best ? GameBoard.fmt(rec[id].best, 't') : '—') : Math.round(rec[id].best || 0)}${rec[id].cleared ? ' ✓' : ''}</button>`).join(' · ');
     return `<div class="journal-row ${mine.length ? '' : 'locked'}"><b>${escapeHTML(village.displayName)}</b> · ${mine.length} / ${list.length}<br>${names}${left ? `${names ? ' · ' : ''}${left === 1 ? 'one game' : left + ' games'} still to find` : ''}</div>`;
   }).join('');
-  return `<div class="journal-card full"><strong>Games</strong><span>${played} / ${GAME_LIST.length} found · ${cleared} cleared${played ? ' · tap a game for its top 10' : ''}</span><div class="journal-progress"><div style="width:${Math.round(cleared / Math.max(1, GAME_LIST.length) * 100)}%"></div></div></div>${rows}`;
+  const MK = k => window.VillageHud?.markSVG?.(k, 16) || '';
+  const key = MK('game') ? `<div class="journal-map-key">On your map: ${MK('game')} a game · ${MK('done')} one you've cleared · ${MK('doorgame')} a game inside a room</div>` : '';
+  return `<div class="journal-card full"><strong>Games</strong><span>${played} / ${GAME_LIST.length} found · ${cleared} cleared${played ? ' · tap a game for its top 10' : ''}</span>${key}<div class="journal-progress"><div style="width:${Math.round(cleared / Math.max(1, GAME_LIST.length) * 100)}%"></div></div></div>${rows}`;
 }
 
 function renderSecretsJournal() {
@@ -17015,9 +17021,18 @@ const CONTROLS_TOUCH = [
   ['Your Rebel', [[CK('~Round'), 'The round button, top left: Journal, Sound, Gloves, Controls, Back to Lobby'], [CK('~◆'), 'The gold circle under it: your mission'], [CK('~Map'), 'Tap the map to zoom in or out'], [CK('~Eye'), 'The eye at the map\'s lower left: aerial view']]],
   ['Players', [[CK('~💬'), 'Chat: the button at the top right'], [CK('~Talk'), 'Talk with your voice: hold Talk, under ••• <small>(signed in)</small>'], [CK('~Tap'), 'A name in the chat: whisper, mute, block, report']]]
 ];
+// the map's key: every mark the minimap draws (pictures from assets/village-hud.js HUD.markSVG, so they match it)
+function controlsMapRows(touch) {
+  const MK = k => window.VillageHud?.markSVG?.(k) || '';
+  if (!MK('game')) return [];
+  return [['Map', [[MK('game'), `A game: walk to it and ${touch ? 'tap <b>Use</b>' : 'press <kbd>O</kbd>'} to play`], [MK('done'), 'A game you\'ve cleared <small>(play it again any time)</small>'],
+    [MK('doorgame'), 'A game inside a room: go in through that door'], [MK('quest'), 'Your mission: where to go next'], [MK('gate'), 'A village gate: travel to another village'],
+    [MK('door'), 'A door into a room'], [MK('group'), 'Someone in your group <small>(a square on a door: they are inside)</small>'], [MK('anthony'), 'Ant-Thony, when he is in this village'],
+    [MK('event'), 'A live event you are going to <small>(on its room\'s door)</small>'], [MK('you'), 'You <small>(the map turns with you: up is the way the camera looks)</small>']]]];
+}
 function paintControlsCard() {
   const card = document.getElementById('ctrlCard'); if (!card) return;
-  const touch = document.documentElement.classList.contains('vt-touch'), list = touch ? CONTROLS_TOUCH : CONTROLS_DESK;
+  const touch = document.documentElement.classList.contains('vt-touch'), list = (touch ? CONTROLS_TOUCH : CONTROLS_DESK).concat(controlsMapRows(touch));
   card.innerHTML = '<button class="cc-close" type="button" aria-label="Close" onclick="toggleControlsCard(false)">✕</button><h4>Controls</h4>'
     + `<div class="cc-sub">${touch ? 'Tap anywhere outside this card to close it.' : 'Esc or a click outside this card closes it.'}</div>`
     + '<div class="cc-grid">' + list.map(([h, rows]) => `<section><h5>${h}</h5>` + rows.map(([k, w]) => `<div class="cc-row"><span class="cc-keys">${k}</span><span class="cc-what">${w}</span></div>`).join('') + '</section>').join('') + '</div>';
@@ -32725,10 +32740,42 @@ function mpOnEcon() {
   if (mpOnEcon.account != null && a !== mpOnEcon.account) { window.VillageMP?.reconnect?.(); window.VillageGroup?.account?.(); } // (a group belongs to the account it was made with)
   mpOnEcon.account = a;
 }
+// the minimap's game marks (assets/village-hud.js): every game of this village where it is played. A game spot: its own
+// place (a spot a quest opens shows once it is open); games in a room: one mark on the room's door, cleared when all of
+// them are (a door the story keeps sealed shows none until it opens). Worked out at most every two seconds.
+const GameMapMarks = { at: 0, list: [] };
+function gameMapMarks() {
+  const now = performance.now();
+  if (now - GameMapMarks.at < 2000) return GameMapMarks.list;
+  GameMapMarks.at = now;
+  const rec = ProgressionState.games || {}, out = [];
+  try {
+    for (const r of getQuestSpotRoots()) {
+      const cfg = r.metadata?.spotConfig, g = cfg?.game;
+      if (!g?.id || r.isDisposed?.() || !r.isEnabled?.() || !isQuestSpotOpen(cfg)) continue;
+      const p = r.getAbsolutePosition(); out.push({ x: p.x, z: p.z, done: !!rec[g.id]?.cleared });
+    }
+    const doors = scene.transformNodes.filter(n => n.metadata?.type === 'interior_entrance' && !n.isDisposed?.() && n.isEnabled?.() !== false), byDoor = new Map();
+    for (const [rid, cfg] of Object.entries(getInteriorRoomConfigs() || {})) for (const h of cfg?.hotspots || []) {
+      if (!h?.game?.id) continue;
+      const door = doors.find(n => n.metadata.targetInteriorId === rid || n.metadata.interiorDefinition?.kitConfig === rid);
+      if (!door || isInteriorEntranceSealed(door)) continue;
+      const m = byDoor.get(door) || { x: door.position.x, z: door.position.z, done: true, door: true };
+      m.done = m.done && !!rec[h.game.id]?.cleared; byDoor.set(door, m);
+    }
+    out.push(...byDoor.values());
+  } catch (e) {}
+  return (GameMapMarks.list = out);
+}
+window._gameMapMarks = () => { GameMapMarks.at = 0; return gameMapMarks(); }; // (tests)
+
 function initVillageHud() {
   try {
     window.VillageHud?.init(scene, {
       isWalking: () => walkMode && !adminMode,
+      games: () => gameMapMarks(),
+      // the first-time card about the game marks: not over a film, the loading or welcome card, or a game (a run keeps the map)
+      canHint: () => !cardsCovered() && !ActiveInterior,
       // something in front of the mission card's corner (computers; phones read the touch layer): it pops open after
       covered: () => (MiniGames.on && !MiniGames.roam) || DanceOff.on || DanceOff.choosing || touchCovers.some(id => document.getElementById(id)?.classList.contains('on'))
         || document.body.classList.contains('rebel-panel-open'),

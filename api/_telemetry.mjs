@@ -25,6 +25,12 @@ export const KINDS = ['err', 'prob', 'ready', 'load'];
 export const PAGES = ['village', 'lobby', 'forge', 'admin'];
 const OSES = ['ios', 'android', 'mac', 'win', 'linux', 'cros', 'other'], BROWSERS = ['safari', 'chrome', 'firefox', 'edge', 'opera', 'other'];
 const READY_BANDS = [5000, 10000, 20000, 40000]; // (ready in under 5 s, 10, 20, 40, or more)
+// players' screens in the server's own logs too (console.warn, one line each), so the runtime logs show what goes wrong
+// on players' screens without the admin sign-in: every error kind the first time it comes in a UTC day (its HSETNX on
+// sigs:<day> answers 1: once, even when two reports race) and every startup problem. At most LOG_HOUR lines an hour per
+// site, then one line saying the rest are on the Admin Hub's Issues page. A line names the page, village, device and
+// browser, never an address or an account.
+const LOG_HOUR = 60;
 
 async function redis(commands) {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
@@ -116,12 +122,12 @@ export async function record(events, ip, now = Date.now()) {
   const own = new Set();
   let room = SIG_DAY - (+r1[2] || 0), budget = SIG_IP_DAY - (+r1[3] || 0), fresh = 0;
   kinds.forEach((sig, i) => { if (+r1[4 + i] === 1) own.add(sig); else if (room > 0 && budget > 0) { own.add(sig); room--; budget--; fresh++; } });
-  const cmds = [];
+  const cmds = [], firsts = []; // (firsts: [index of an error kind's HSETNX, its event])
   let recent = 0;
   for (const e of list) {
     if (e.k === 'err') {
       cmds.push(['HINCRBY', H, 'err', e.n], ['HINCRBY', H, 'err:' + e.p, e.n]);
-      if (own.has(e.sig)) cmds.push(['HINCRBY', D, e.sig, e.n], ['HSET', L, e.sig, now], ['HSETNX', S, e.sig, JSON.stringify({ p: e.p, m: e.m, s: e.s, st: e.st, first: now, d: e.d, o: e.o, b: e.b })]);
+      if (own.has(e.sig)) { cmds.push(['HINCRBY', D, e.sig, e.n], ['HSET', L, e.sig, now], ['HSETNX', S, e.sig, JSON.stringify({ p: e.p, m: e.m, s: e.s, st: e.st, first: now, d: e.d, o: e.o, b: e.b })]); firsts.push([cmds.length - 1, e]); }
       else cmds.push(['HINCRBY', D, OTHER, e.n]);
       cmds.push(['LPUSH', P + 'recent', JSON.stringify({ at: now, k: 'err', p: e.p, v: e.v, d: e.d, o: e.o, b: e.b, m: e.m, s: where(e.s), n: e.n, sig: e.sig })]); recent++;
     } else if (e.k === 'prob') {
@@ -136,8 +142,21 @@ export async function record(events, ip, now = Date.now()) {
   cmds.push(['EXPIRE', H, KEEP_S]);
   if (kinds.length) cmds.push(['EXPIRE', D, KEEP_S], ['EXPIRE', S, KEEP_S], ['EXPIRE', L, KEEP_S]);
   if (recent) cmds.push(['LTRIM', P + 'recent', 0, RECENT - 1]);
-  await redis(cmds);
-  return { ok: true, kept: list.length };
+  const res = await redis(cmds);
+  const lines = [];
+  for (const [i, e] of firsts) if (+res[i] === 1) lines.push(`[tele] error ${tag(e)}: ${e.m}${e.s ? ' @ ' + where(e.s) : ''}`);
+  for (const e of list) if (e.k === 'prob') lines.push(`[tele] problem ${e.c} ${tag(e)}${e.m ? ': ' + e.m : ''}`);
+  if (lines.length) await logLines(lines, hour);
+  return { ok: true, kept: list.length, logged: lines.length };
+}
+const tag = e => `${e.p}${e.v ? '/' + e.v : ''} ${e.d === 'p' ? 'phone' : 'desktop'} ${e.o}/${e.b}`;
+async function logLines(lines, hour) {
+  const k = P + 'log:' + hour;
+  let n;
+  try { [n] = await redis([['INCRBY', k, lines.length], ['EXPIRE', k, 7200]]); } catch (e) { return; }
+  const before = (+n || 0) - lines.length, room = Math.max(0, LOG_HOUR - before);
+  for (const l of lines.slice(0, room)) console.warn(l);
+  if (before <= LOG_HOUR && before + lines.length > LOG_HOUR) console.warn(`[tele] more than ${LOG_HOUR} reports this hour: the rest are on the Admin Hub's Issues page`);
 }
 
 // the dashboard's view of the last `hours` (1 h to 14 days): a series (an hour a step up to 2 days, else 6 hours), the
