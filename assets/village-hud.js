@@ -59,7 +59,7 @@ body.rebel-panel-open #questLine{display:none!important}
 #mapGamesHint p{margin:0}
 #mapGamesHint p+p{margin-top:4px;color:#aab4c8;font-size:12px}
 #mapGamesHint .mk{display:inline-block;vertical-align:-4px}
-#mapGamesHint kbd{display:inline-block;min-width:16px;text-align:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:700 11.5px/1.45 ui-monospace,Menlo,monospace;color:${GOLD}}
+#mapGamesHint kbd{display:inline-block;min-width:16px;text-align:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:700 13px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;color:${GOLD}}
 #mapGamesHint .x{position:absolute;top:3px;right:4px;border:0;background:none;color:#aab4c8;font-size:15px;line-height:1;cursor:pointer;padding:6px}
 #mapGamesHint::after{content:'';position:absolute;width:12px;height:12px;background:rgba(5,10,28,.95);border:1px solid rgba(157,123,255,.8);transform:rotate(45deg);display:none}
 #mapGamesHint.left::after{display:block;right:-7px;top:calc(var(--ay,50%) - 6px);border-left:0;border-bottom:0}
