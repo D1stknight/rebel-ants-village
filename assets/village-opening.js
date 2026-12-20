@@ -5,7 +5,7 @@
 // burst from the crown; at ground level red cracks glow out across the paving from the roots, embers rising; an Ashigaru
 // scout runs in (the camera tracking in front of him), stops and turns to the player in close-up ("Red dust, from the
 // roots. Just like the old stories."); the Hub Guide turns to the player ("The tunnels have started breathing again.");
-// over the player's shoulder the NEW QUEST card comes up and the camera settles behind the Rebel. About 22 seconds with
+// over the player's shoulder the NEW QUEST card comes up and the camera settles behind the Rebel. About 24 seconds with
 // its own score (assets/audio/music/hub-opening.mp3; the village music waits meanwhile). Esc, Space, Enter, O, a tap or
 // Skip ends it after the first moment. Once a device (localStorage rebelAntsOpening:v1) until the story starts over
 // (again(): the journal's Start over, or a start over on another device reaching this one); ?opening=1 plays it again,
@@ -42,8 +42,8 @@
   // player's shoulder with the quest card, easing into the walk camera by the end
   const T = { fadeIn:1.2, title:.9, titleOut:3.9, rumble:2.6, hit:4.0, birds:4.0, shotB:5.2, cracks:5.35, cracksFull:7.8,
     embers:5.4, embersEnd:12.6, dust:5.0, dustEnd:9.5, after:7.75, run:8.6, shotC:9.0, arrive:12.4, shotD:12.4,
-    say1:12.85, say1End:15.25, shotE:15.4, turn:15.5, say2:15.85, say2End:18.5, shotF:18.6, settle:19.6, card:18.9, cardOut:21.5,
-    end:22.0, skipAfter:1.2 };
+    say1:12.85, say1End:16.65, shotE:16.8, turn:16.9, say2:17.25, say2End:20.45, shotF:20.55, settle:21.55, card:20.85, cardOut:23.45,
+    end:23.95, skipAfter:1.2 }; // (Dec 20, Miguel: the lines were "so fast I can't read it": about 14 letters a second now)
   const PREP = { max:8000, stall:2000, every:120, wait:900, work:6000 }; // ms: the hold on black before the film's clock starts (work: more for the page's own, prepWork)
   const SAY = { scout:['Ashigaru Scout', 'Red dust, from the roots. Just like the old stories.'], guide:['Hub Guide', 'The tunnels have started breathing again.'] };
   const QUEST = { title:'The First Step', text:'Talk to the Hub Guide.' };

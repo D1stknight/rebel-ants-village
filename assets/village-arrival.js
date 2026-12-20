@@ -1,7 +1,7 @@
 // assets/village-arrival.js: first-visit films for the villages (Dec 19; Miguel: "also start on the first visit films",
 // "just do all the villages but yes start with Ronin").
 // The first time a player walks in a village other than the Hub (a first visit: the village was not in the player's
-// visited list when the page loaded) a short film plays, about 12 seconds, built in the game like the Hub's opening
+// visited list when the page loaded) a short film plays, about 14 seconds, built in the game like the Hub's opening
 // (assets/village-opening.js): on black until what it draws is ready, then the village's own score; the camera opens on the
 // village from afar under its title (the faction, the village's name, the faction's motto), moves on to its landmark, cuts
 // to a close-up of the village's quest-giver, who says one line chosen by where the player is in the story (the quest that
@@ -21,8 +21,9 @@
   const SPAWN = { x:0, z:20 };
   // the film (seconds, on the score's clock): A the village from afar under its title, B its landmark, C the quest-giver's
   // close-up and line, D over the player's shoulder into the walk camera (the quest card when a step waits here)
-  const T = { fadeIn:1.0, title:.7, titleOut:3.95, B:4.4, C:7.2, say:7.45, sayEnd:9.85, D:10.0, settle:10.5, card:10.15, cardOut:11.85,
-    end:12.0, skipAfter:1.0 };
+  // (Dec 20, Miguel: the line "is so fast I can't read it": the close-up lasts 5 s, the line 4.6 s, about 14 letters a second)
+  const T = { fadeIn:1.0, title:.7, titleOut:3.95, B:4.4, C:7.2, say:7.45, sayEnd:12.05, D:12.2, settle:12.7, card:12.35, cardOut:14.05,
+    end:14.2, skipAfter:1.0 };
   const PREP = { max:8000, stall:2000, every:120, wait:900, work:6000 }; // (work: more time on black for the page's own, prepWork)
   const B = () => window.BABYLON;
   const clamp01 = u => u <= 0 ? 0 : u >= 1 ? 1 : u;
@@ -79,7 +80,7 @@
       kick:'THE SHOGUN', name:'SHOGUN VILLAGE', motto:'Power through wisdom',
       host:'shogun-steward-01', who:'Shogun Herald',
       lines:{
-        first:"You stand beneath the Shogun's keep. Speak with care, and be heard.",
+        first:"You stand below the Shogun's keep. Speak with care, and be heard.",
         called:'The court has waited for word from the Hub. Come up.',
         after:'Wisdom kept the colony whole. The court remembers who helped.'
       },
@@ -255,7 +256,7 @@
       kick:'THE MYSTIC MOONS', name:'CUTE & CREEPY', motto:'Where the moon always shines',
       host:'cc-mamoru', who:'Mamoru',
       lines:{
-        first:"Hello, traveller. Don't mind the ghosts. They only want to say hello.",
+        first:"Don't mind the ghosts, traveller. They only want to say hello.",
         called:'The Coven felt you coming. Come in, come in.',
         after:'Even the moon looks brighter since the colony woke.'
       },

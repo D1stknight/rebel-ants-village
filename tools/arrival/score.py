@@ -1,6 +1,7 @@
-# tools/arrival/score.py: the scores of the villages' first-visit films (assets/village-arrival.js), about 12.5 s each, cut
+# tools/arrival/score.py: the scores of the villages' first-visit films (assets/village-arrival.js), about 15 s each, cut
 # to the film's shots: A the village under its title (0-4.4 s), B its landmark (4.4), C the quest-giver's line (7.2: the
-# music thins out under the words), D over the player's shoulder (10.0, the last chord rings past the end at 12.0).
+# music thins out under the words, five seconds so the line can be read), D over the player's shoulder (12.2, the last
+# chord rings past the end at 14.2).
 # Original music written here as MIDI and played on recorded instruments by fluidsynth with the MuseScore General
 # soundfont (MIT; apt musescore-general-soundfont), mixed and levelled like the Hub's opening score (about -16.5 LUFS,
 # peaks under -1.5 dBTP), written to assets/audio/music/arrive-<village>.mp3.
@@ -60,7 +61,8 @@ class Song:
         tr.append(mido.MetaMessage('end_of_track', time=tps)); mid.save(path)
 
 # ---- the villages ----
-A, B_, C_, D_, END = 0.0, 4.4, 7.2, 10.0, 12.0
+A, B_, C_, D_, END = 0.0, 4.4, 7.2, 12.2, 14.2
+CL = D_ - C_ + .05   # (the drone under the line: the whole close-up)
 def ronin():
     # moonlit, silent, dangerous: D minor; a shakuhachi line over low tremolo strings, koto falling like leaves, deep taiko
     s = Song(rev=88, vol={'tremstr':92, 'shakuhachi':104, 'koto':96, 'taiko':120, 'strings':88, 'tubular':84, 'cello':96})
@@ -76,8 +78,9 @@ def ronin():
     s.run(B_ + .25, .13, 'koto', ['D4', 'F4', 'A4', 'C5', 'D5', 'F5'], 80, 1.0)
     for t, k, d in [(B_ + 1.15, 'A5', .5), (B_ + 1.65, 'G5', .35), (B_ + 2.0, 'F5', .7)]: s.note(t, 'shakuhachi', k, 98, d)
     # C: the Watcher speaks: only a low drone and a far koto
-    s.note(C_, 'taiko', 'D2', 80, .6); s.note(C_, 'tremstr', ['D2', 'A2'], 60, 2.85); s.ramp(C_, D_, 'tremstr', 70, 52)
+    s.note(C_, 'taiko', 'D2', 80, .6); s.note(C_, 'tremstr', ['D2', 'A2'], 60, CL); s.ramp(C_, D_, 'tremstr', 70, 52)
     s.run(C_ + .5, .3, 'koto', ['D4', 'A4'], 56, 1.2); s.run(C_ + 1.9, .3, 'koto', ['C5', 'A4'], 52, 1.2)
+    s.run(C_ + 3.1, .3, 'koto', ['F4', 'A4'], 50, 1.2); s.run(C_ + 4.3, .3, 'koto', ['G4', 'D4'], 46, 1.2)
     # D: over the shoulder: the last call and the moon chord
     s.note(D_, 'taiko', 'D2', 120, 1.0); s.note(D_ + .18, 'taiko', 'A2', 96, .8)
     s.note(D_, 'strings', ['D3', 'A3', 'D4', 'F4'], 86, 2.6); s.ramp(D_, END + .6, 'strings', 104, 40)
@@ -114,8 +117,9 @@ def samurai():
     s.run(B_ + .2, .12, 'koto', ['G4', 'A4', 'B4', 'D5', 'E5', 'G5'], 82, .9)
     pulse(s, B_ + .6, C_ - .1, .6, 'taiko', 'D2', 84, .5)
     # C: the Captain speaks: strings hold A, a soft koto
-    s.note(C_, 'taiko', 'D2', 80, .6); s.note(C_, 'strings', ['A2', 'E3', 'A3'], 64, 2.85); s.ramp(C_, D_, 'strings', 74, 52)
+    s.note(C_, 'taiko', 'D2', 80, .6); s.note(C_, 'strings', ['A2', 'E3', 'A3'], 64, CL); s.ramp(C_, D_, 'strings', 74, 52)
     s.run(C_ + .5, .32, 'koto', ['A4', 'E5'], 58, 1.2); s.run(C_ + 1.8, .32, 'koto', ['D5', 'A4'], 54, 1.2)
+    s.run(C_ + 3.1, .32, 'koto', ['E5', 'A4'], 52, 1.2); s.run(C_ + 4.3, .32, 'koto', ['C#5', 'A4'], 48, 1.2)
     # D: home: D major with horns and trumpets, a last taiko pair
     s.note(D_, 'taiko', 'D2', 124, 1.0); s.note(D_ + .3, 'taiko', 'A2', 100, .8); s.note(D_, 'timpani', 'D2', 108, 2.0)
     s.note(D_, 'strings', ['D3', 'A3', 'D4', 'F#4', 'A4'], 90, 2.8); s.ramp(D_, END + .6, 'strings', 108, 44); s.note(D_, 'cello', 'D2', 96, 2.8)
@@ -136,7 +140,7 @@ def shogun():
     for t, k, d in [(B_ + .45, 'Eb5', .22), (B_ + .7, 'Eb5', .22), (B_ + .95, 'Ab5', .5), (B_ + 1.5, 'G5', .3), (B_ + 1.85, 'Eb5', .8)]: s.note(t, 'trumpet', k, 98, d)
     s.note(B_, 'tuba', 'Ab1', 92, 2.8)
     # C: the Herald: the choir hums low
-    s.note(C_, 'timpani', 'Eb2', 76, .8); s.note(C_, 'choir', ['Eb3', 'Bb3'], 66, 2.85); s.ramp(C_, D_, 'choir', 72, 50); s.note(C_ + 1.4, 'tubular', 'Bb4', 54, 1.4)
+    s.note(C_, 'timpani', 'Eb2', 76, .8); s.note(C_, 'choir', ['Eb3', 'Bb3'], 66, CL); s.ramp(C_, D_, 'choir', 72, 50); s.note(C_ + 1.4, 'tubular', 'Bb4', 54, 1.4); s.note(C_ + 3.5, 'tubular', 'G4', 50, 1.4)
     # D: the keep: a full E-flat chord, trumpets on top
     roll(s, D_ - .5, D_, 'timpani', 'Bb2', 50, 104)
     s.note(D_, 'timpani', 'Eb2', 126, 1.6)
@@ -160,7 +164,7 @@ def bushi():
     for t, k, d in [(B_ + .4, 'G4', .35), (B_ + .8, 'Bb4', .35), (B_ + 1.2, 'Eb5', .8), (B_ + 2.1, 'D5', .6)]: s.note(t, 'horn', k, 98, d)
     # C: the Foreman: the march thins to a heartbeat
     for i in range(int((D_ - C_) / .4)): s.note(C_ + i * .4, 'pizz', 'G2', 60, .2)
-    s.note(C_, 'strings', ['G2', 'D3'], 58, 2.85); s.ramp(C_, D_, 'strings', 70, 48); s.note(C_ + 1.6, 'oboe', 'D5', 60, 1.0)
+    s.note(C_, 'strings', ['G2', 'D3'], 58, CL); s.ramp(C_, D_, 'strings', 70, 48); s.note(C_ + 1.6, 'oboe', 'D5', 60, 1.0); s.note(C_ + 3.6, 'oboe', 'Bb4', 56, 1.0)
     # D: sunrise: G major at last
     s.note(D_, 'timpani', 'G2', 124, 1.4); s.note(D_, 'perc', CRASH, 92, 2.0)
     s.note(D_, 'strings', ['G2', 'D3', 'G3', 'B3', 'D4'], 90, 2.8); s.ramp(D_, END + .6, 'strings', 108, 44); s.note(D_, 'cello', 'G2', 96, 2.8)
@@ -183,8 +187,8 @@ def buke():
     for t, k, d in [(B_ + .5, 'Db4', .4), (B_ + 1.0, 'Gb4', .4), (B_ + 1.5, 'F4', .5), (B_ + 2.1, 'Db4', .6)]: s.note(t, 'horn', k, 98, d)
     for i in range(int((C_ - B_) / .3)): s.note(B_ + .3 + i * .3, 'perc', SNARE, 74 if i % 2 else 56, .1)
     # C: the Engineer: low strings and a single chime
-    s.note(C_, 'strings', ['Bb2', 'F3'], 58, 2.85); s.ramp(C_, D_, 'strings', 70, 46); s.note(C_, 'tuba', 'Bb1', 64, 2.0)
-    s.note(C_ + .8, 'glock', 'F5', 54, .8); s.note(C_ + 2.0, 'glock', 'Db5', 50, .8)
+    s.note(C_, 'strings', ['Bb2', 'F3'], 58, CL); s.ramp(C_, D_, 'strings', 70, 46); s.note(C_, 'tuba', 'Bb1', 64, 2.0); s.note(C_ + 2.5, 'tuba', 'F1', 60, 2.0)
+    s.note(C_ + .8, 'glock', 'F5', 54, .8); s.note(C_ + 2.0, 'glock', 'Db5', 50, .8); s.note(C_ + 3.2, 'glock', 'F5', 48, .8); s.note(C_ + 4.3, 'glock', 'Bb4', 44, .8)
     # D: unity: B-flat major
     roll(s, D_ - .45, D_, 'perc', SNARE, 50, 100, .05)
     s.note(D_, 'timpani', 'Bb1', 126, 1.6); s.note(D_, 'perc', CRASH, 100, 2.0); s.note(D_, 'perc', KICK, 116, .3)
@@ -207,8 +211,9 @@ def ashigaru():
     for t, k, d in [(B_ + .5, 'D5', .3), (B_ + .85, 'F5', .3), (B_ + 1.2, 'Bb5', .8), (B_ + 2.1, 'A5', .5)]: s.note(t, 'flute', k, 98, d)
     s.note(B_ + .6, 'glock', 'F6', 60, .6)
     # C: the Lantern Keeper: koto alone, soft
-    s.note(C_, 'strings', ['F3', 'C4'], 52, 2.85); s.ramp(C_, D_, 'strings', 64, 44)
+    s.note(C_, 'strings', ['F3', 'C4'], 52, CL); s.ramp(C_, D_, 'strings', 64, 44)
     s.run(C_ + .4, .3, 'koto', ['F4', 'C5'], 58, 1.1); s.run(C_ + 1.7, .3, 'koto', ['A4', 'F4'], 54, 1.1)
+    s.run(C_ + 3.0, .3, 'koto', ['G4', 'C5'], 52, 1.1); s.run(C_ + 4.2, .3, 'koto', ['A4', 'F4'], 48, 1.1)
     # D: home in the fields: F major
     s.note(D_, 'harp', ['F2', 'C3', 'F3', 'A3', 'C4', 'F4'], 90, 2.6); s.run(D_, .06, 'harp', ['F4', 'A4', 'C5', 'F5', 'A5'], 82, 1.4)
     s.note(D_, 'strings', ['F2', 'C3', 'F3', 'A3', 'C4'], 86, 2.8); s.ramp(D_, END + .6, 'strings', 104, 44); s.note(D_, 'cello', 'F1', 88, 2.8)
@@ -228,7 +233,7 @@ def kenshi():
     s.run(B_ + .3, .2, 'koto', ['G4', 'A4', 'B4', 'D5', 'E5', 'G5'], 78, 1.2)
     for t, k, d in [(B_ + 1.4, 'D5', .5), (B_ + 1.95, 'B4', .7)]: s.note(t, 'shakuhachi', k, 94, d)
     # C: the Duelist: almost silence
-    s.note(C_, 'strings', ['E3', 'B3'], 48, 2.85); s.ramp(C_, D_, 'strings', 58, 40); s.note(C_ + 1.2, 'koto', 'E5', 50, 1.4)
+    s.note(C_, 'strings', ['E3', 'B3'], 48, CL); s.ramp(C_, D_, 'strings', 58, 40); s.note(C_ + 1.2, 'koto', 'E5', 50, 1.4); s.note(C_ + 3.4, 'koto', 'B4', 46, 1.4)
     # D: calm: E minor (add nine)
     s.note(D_, 'taiko', 'E2', 104, 1.0); s.note(D_ + .02, 'tubular', 'E5', 76, 2.6)
     s.note(D_, 'strings', ['E2', 'B2', 'E3', 'G3', 'B3', 'F#4'], 80, 2.8); s.ramp(D_, END + .6, 'strings', 96, 40)
@@ -248,7 +253,7 @@ def yamabushi():
     s.run(B_, .08, 'harp', ['G3', 'B3', 'D4', 'G4', 'B4', 'D5', 'G5'], 78, 1.2)
     s.run(B_ + .9, .16, 'glock', ['B5', 'D6', 'E6'], 56, .7)
     # C: the Seer: the drone only, one bell
-    s.note(C_, 'oohs', ['D3', 'A3'], 58, 2.85); s.ramp(C_, D_, 'oohs', 70, 46); s.note(C_ + 1.0, 'tubular', 'A4', 52, 1.6)
+    s.note(C_, 'oohs', ['D3', 'A3'], 58, CL); s.ramp(C_, D_, 'oohs', 70, 46); s.note(C_ + 1.0, 'tubular', 'A4', 52, 1.6); s.note(C_ + 3.2, 'tubular', 'D5', 48, 1.6)
     # D: open: D with the sus and the ninth
     s.note(D_, 'choir', ['D3', 'A3', 'D4', 'E4', 'A4'], 94, 2.8); s.ramp(D_, END + .6, 'choir', 108, 44)
     s.note(D_, 'cello', 'D2', 92, 2.8); s.note(D_, 'strings', ['D3', 'A3', 'E4'], 70, 2.8)
@@ -269,7 +274,7 @@ def sohei():
     s.note(B_, 'strings', ['Ab3', 'Eb4'], 70, 2.8)
     pulse(s, B_ + .8, C_ - .1, .8, 'taiko', 'C2', 84, .6)
     # C: the Bell Keeper: a hum and one far bell
-    s.note(C_, 'oohs', ['C3', 'G3'], 58, 2.85); s.ramp(C_, D_, 'oohs', 68, 44); s.note(C_ + 1.3, 'tubular', 'G3', 56, 1.5)
+    s.note(C_, 'oohs', ['C3', 'G3'], 58, CL); s.ramp(C_, D_, 'oohs', 68, 44); s.note(C_ + 1.3, 'tubular', 'G3', 56, 1.5); s.note(C_ + 3.5, 'tubular', 'Eb3', 52, 1.5)
     # D: C minor to C major: the bell rings out
     s.note(D_, 'taiko', 'C2', 124, 1.0); s.note(D_ + .26, 'taiko', 'G2', 100, .8)
     s.note(D_, 'tubular', ['C3', 'G3', 'C4'], 100, 2.8)
@@ -290,8 +295,8 @@ def wokou():
     for t, k, d in [(B_ + .35, 'C4', .35), (B_ + .75, 'F4', .35), (B_ + 1.15, 'A4', .9), (B_ + 2.15, 'G4', .55)]: s.note(t, 'horn', k, 100, d)
     s.run(B_ + .1, .07, 'harp', ['F3', 'A3', 'C4', 'F4', 'A4', 'C5'], 76, 1.0)
     # C: the Broker: the sea breathes under the words
-    s.note(C_, 'tremstr', ['A2', 'E3'], 60, 2.85); s.ramp(C_, C_ + 1.4, 'tremstr', 70, 46); s.ramp(C_ + 1.4, D_, 'tremstr', 46, 60)
-    s.note(C_ + 1.0, 'oboe', 'E5', 56, .8); s.note(C_ + 1.9, 'oboe', 'C5', 52, .8)
+    s.note(C_, 'tremstr', ['A2', 'E3'], 60, CL); s.ramp(C_, C_ + 1.4, 'tremstr', 70, 46); s.ramp(C_ + 1.4, C_ + 3.0, 'tremstr', 46, 60); s.ramp(C_ + 3.0, D_, 'tremstr', 60, 48)
+    s.note(C_ + 1.0, 'oboe', 'E5', 56, .8); s.note(C_ + 1.9, 'oboe', 'C5', 52, .8); s.note(C_ + 3.2, 'oboe', 'D5', 50, .8); s.note(C_ + 4.1, 'oboe', 'A4', 46, .8)
     # D: the open sea: A minor, horns high
     s.note(D_, 'timpani', 'A1', 124, 1.6); s.note(D_, 'perc', CRASH, 92, 2.2)
     s.note(D_, 'strings', ['A2', 'E3', 'A3', 'C4', 'E4'], 92, 2.8); s.ramp(D_, END + .6, 'strings', 110, 44); s.note(D_, 'cello', 'A1', 98, 2.8)
@@ -314,8 +319,8 @@ def warrior():
     for bar in range(2):
         for t, v in pat[2:]: s.note(B_ + .3 + bar * 1.35 + t * .75, 'taiko', 'E2', v - 6, .35)
     # C: the Drill Master: a heartbeat on the drums
-    for i in range(4): s.note(C_ + i * .7, 'taiko', 'E2', 70, .4); s.note(C_ + i * .7 + .22, 'taiko', 'E2', 54, .3)
-    s.note(C_, 'strings', ['E2', 'B2'], 56, 2.85); s.ramp(C_, D_, 'strings', 66, 46)
+    for i in range(int((D_ - C_) / .7)): s.note(C_ + i * .7, 'taiko', 'E2', 70, .4); s.note(C_ + i * .7 + .22, 'taiko', 'E2', 54, .3)
+    s.note(C_, 'strings', ['E2', 'B2'], 56, CL); s.ramp(C_, D_, 'strings', 66, 46)
     # D: the power chord
     roll(s, D_ - .4, D_, 'melotom', 'E3', 60, 110, .05)
     s.note(D_, 'taiko', 'E2', 127, 1.2); s.note(D_ + .3, 'taiko', 'B2', 110, .8); s.note(D_, 'timpani', 'E2', 124, 1.6); s.note(D_, 'perc', CRASH, 100, 2.2)
@@ -349,7 +354,7 @@ def chumpz():
     # C: Big Chain: the band lays back
     i = 0; t = C_
     while t < D_ - .05: s.note(t, 'perc', SHAKER, 46, .1); s.note(t, 'marimba', ['E4', 'G4'] if i % 8 < 4 else ['F4', 'A4'], 46, .2) if i % 2 else None; i += 1; t += beat
-    s.note(C_, 'ebass', 'C2', 70, .5); s.note(C_ + 1.0, 'ebass', 'F2', 66, .5); s.note(C_ + 2.0, 'ebass', 'G2', 66, .5)
+    for k, nn in enumerate(['C2', 'F2', 'G2', 'C2', 'G2']): s.note(C_ + k, 'ebass', nn, 70 if k == 0 else 66, .5)
     # D: the big finish: C major, a whistle
     s.note(D_, 'perc', CRASH, 96, 2.0); s.note(D_, 'perc', KICK, 110, .2); s.note(D_ + .12, 'perc', WHISTLE, 80, .4)
     for t, k, d in [(D_, 'G5', .2), (D_ + .25, 'E5', .2), (D_ + .5, 'G5', .2), (D_ + .75, 'C6', 1.6)]: s.note(t, 'steeldrums', k, 100, d)
@@ -385,8 +390,8 @@ def saints_la():
     for t, k, d in [(B_ + .6, 'Eb5', .2), (B_ + .9, 'Gb5', .2), (B_ + 1.2, 'Ab5', .4), (B_ + 1.8, 'Gb5', .2), (B_ + 2.1, 'Eb5', .5)]: s.note(t, 'tenor', k, 94, d)
     for t in [B_ + 1.5, B_ + 2.4]: s.note(t, 'brass', ['Ab3', 'C4', 'Eb4'], 92, .16)
     # C: the Greeter: just the hats and the low riff
-    groove(C_, D_ - .3, .55, riffs=False); s.note(C_, 'slap', 'Eb2', 76, .4); s.note(C_ + 1.2, 'slap', 'Bb1', 70, .4); s.note(C_ + 2.4, 'slap', 'Db2', 70, .3)
-    s.note(C_, 'epiano', ['G3', 'Bb3', 'Db4', 'F4'], 50, 2.6)
+    groove(C_, D_ - .3, .55, riffs=False); s.note(C_, 'slap', 'Eb2', 76, .4); s.note(C_ + 1.2, 'slap', 'Bb1', 70, .4); s.note(C_ + 2.4, 'slap', 'Db2', 70, .3); s.note(C_ + 3.6, 'slap', 'Eb2', 70, .4)
+    s.note(C_, 'epiano', ['G3', 'Bb3', 'Db4', 'F4'], 50, 2.4); s.note(C_ + 2.4, 'epiano', ['Ab3', 'C4', 'Eb4', 'Gb4'], 46, D_ - C_ - 2.6)
     # D: the hit
     for t in [D_ - .3, D_ - .15]: s.note(t, 'perc', SNARE, 90, .08)
     s.note(D_, 'perc', CRASH, 104, 2.2); s.note(D_, 'perc', KICK, 116, .2)
@@ -419,7 +424,7 @@ def cute_creepy():
     for t, k, d in [(B_ + 1.26, 'A5', .4), (B_ + 1.68, 'G5', .4), (B_ + 2.1, 'F5', .7)]: s.note(t, 'clarinet', k, 80, d)
     # C: Mamoru: the waltz tiptoes
     chords[:] = [['A2', 'C4', 'E4'], ['E2', 'B3', 'E4']]
-    waltz(C_, D_ - .2, .55); s.note(C_, 'oohs', ['A3', 'E4'], 50, 2.6); s.ramp(C_, D_, 'oohs', 64, 40)
+    waltz(C_, D_ - .2, .55); s.note(C_, 'oohs', ['A3', 'E4'], 50, D_ - C_ - .2); s.ramp(C_, D_, 'oohs', 64, 40)
     # D: the end of the dance: A minor with a raised sixth, the bell
     s.note(D_, 'tubular', ['A4', 'E5'], 84, 2.6); s.note(D_, 'pizz', 'A2', 100, .5)
     s.note(D_, 'harp', ['A2', 'E3', 'A3', 'C4', 'F#4'], 84, 2.6); s.run(D_ + .1, .08, 'celesta', ['A5', 'C6', 'E6', 'F#6', 'A6'], 74, 1.2)
@@ -458,7 +463,7 @@ def render(v, work):
     subprocess.run(['fluidsynth', '-ni', '-q', '-g', '0.6', '-r', '44100', '-o', 'synth.reverb.active=1', '-o', 'synth.chorus.active=0', '-F', wav, SF, mid], check=True, capture_output=True)
     x = read(wav)
     a = np.max(np.abs(x), axis=0); i0 = int(np.argmax(a > a.max() * 1e-3)); x = x[:, max(0, i0 - 44):]   # (the first note at 0 s)
-    x = x[:, :int(12.9 * 44100)]; f = int(.6 * 44100); x[:, -f:] *= np.linspace(1, 0, f) ** 2
+    x = x[:, :int((END + .9) * 44100)]; f = int(.6 * 44100); x[:, -f:] *= np.linspace(1, 0, f) ** 2
     TARGET, CEIL = -16.5, 10 ** (-1.7 / 20)
     y = x * 10 ** ((TARGET - integrated(x)) / 20)
     for _ in range(4):
