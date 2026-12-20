@@ -36504,6 +36504,7 @@ function applyFakeLightState(force = false) {
   applyActiveInteriorLightingState(factor);
   if (!scene?.transformNodes) return;
   const stats = { total:0, active:0, static:0, culled:0 };
+  const glowTo = new Map();   // each glowing material's colour this time (the last entry that names it, as before)
   scene.transformNodes.forEach(root => {
     const entries = root?.metadata?._fakeLightMaterials;
     if (!Array.isArray(entries)) return;
@@ -36533,9 +36534,16 @@ function applyFakeLightState(force = false) {
         : veryFar
           ? Math.max(isInteriorGlow ? .18 : (entry.minFactor ?? .04), .045)
           : Math.max(isInteriorGlow ? .32 : (entry.minFactor ?? .08), Math.min(factor, .14));
-      if (entry.baseEmissive) mat.emissiveColor = entry.baseEmissive.scale(applied);
+      if (entry.baseEmissive) glowTo.set(mat, entry.baseEmissive.scale(applied));
       if (Number.isFinite(entry.baseAlpha)) mat.alpha = Math.min(1, entry.baseAlpha * (.58 + applied * .42));
     });
+  });
+  // a colour is given only when it changes: giving one (even the same) makes these materials look at every mesh in the
+  // scene again, which cost a frame every time this ran (about every second); materials several entries share were
+  // given each entry's colour in turn
+  glowTo.forEach((c, mat) => {
+    const ce = mat.emissiveColor;
+    if (!ce || Math.abs(ce.r - c.r) > 1e-4 || Math.abs(ce.g - c.g) > 1e-4 || Math.abs(ce.b - c.b) > 1e-4) mat.emissiveColor = c;
   });
   const toroTotal = scene.transformNodes.filter(node => Array.isArray(node?.metadata?._toroGlowMats) && !node.isDisposed?.()).length;
   stats.total += toroTotal;
