@@ -21440,7 +21440,7 @@ async function tryLoadNPCModel(root, npc) {
     root.metadata.modelLoaded = true;
     updateHubGuideQuestMarker(root);
   } catch (_) {
-    root.metadata.modelFailed = true;
+    if (root?.metadata) root.metadata.modelFailed = true;   // (the NPC can be gone by the time a failed download answers)
   } finally {
     if (root?.metadata) root.metadata.modelLoading = false;
   }
