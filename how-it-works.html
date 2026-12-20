@@ -68,6 +68,9 @@ main p.lead{color:var(--soft);font-size:16.5px}
 .card h4{margin:0 0 5px;font:700 14px/1.35 var(--serif);letter-spacing:.05em;color:var(--gold)}
 .card p{margin:0;font-size:14.5px;line-height:1.55;color:var(--soft)}
 .card p+p{margin-top:6px}
+.mk{display:inline-block;vertical-align:-4px;flex:none}
+.maprow{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+.maprow span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .note{margin:14px 0 2px;padding:12px 14px;border-left:3px solid var(--teal);background:rgba(94,207,202,.06);border-radius:0 12px 12px 0;color:#d6f2f0;font-size:14.5px;max-width:68ch}
 .figs{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
 .fig{flex:1 1 140px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
@@ -136,12 +139,13 @@ footer a{color:var(--soft)}
     <a href="#points"><span>04</span>Rebel Points</a>
     <a href="#forge"><span>05</span>The Forge</a>
     <a href="#universe"><span>06</span>The Universe</a>
-    <a href="#anthony"><span>07</span>Ant-Thony</a>
-    <a href="#together"><span>08</span>Playing together</a>
-    <a href="#events"><span>09</span>Live events</a>
-    <a href="#controls"><span>10</span>Controls</a>
-    <a href="#photos"><span>11</span>Photos and clips</a>
-    <a href="#faq"><span>12</span>Questions</a>
+    <a href="#games"><span>07</span>Games</a>
+    <a href="#anthony"><span>08</span>Ant-Thony</a>
+    <a href="#together"><span>09</span>Playing together</a>
+    <a href="#events"><span>10</span>Live events</a>
+    <a href="#controls"><span>11</span>Controls</a>
+    <a href="#photos"><span>12</span>Photos and clips</a>
+    <a href="#faq"><span>13</span>Questions</a>
   </nav>
 
   <main>
@@ -210,13 +214,24 @@ footer a{color:var(--soft)}
         <div class="card"><h4>Fifteen villages</h4><p>The Hub, the eleven faction villages (Ronin, Samurai, Shogun, Bushi, Buke, Ashigaru, Kenshi, Yamabushi, Sohei, Wokou, Warrior) and the friend villages: Cute &amp; Creepy, Chumpz Cove and Saints of LA. Walk up to a gate and press <kbd>O</kbd> to travel.</p></div>
         <div class="card"><h4>The story</h4><p>The Hub Journey is short: the ground shakes, red dust rises at the roots of the great tree, and the Hub Guide sends you to The Warning in the Library and through the gate. Fifteen small finds along the way are optional, and your journal keeps count. Then Book One runs fifty chapters across the villages. Thirty side quests, and the friend villages' own tales: Moon Tales, Chumpz Cove and Saints of LA.</p></div>
         <div class="card"><h4>Your mission</h4><p>The gold &#9670; circle under your Rebel button shows what to do next, and a gold diamond on the map points the way. It opens by itself when the mission changes.</p></div>
-        <div class="card"><h4>Games, rooms, secrets</h4><p>About ten games in every village, rooms behind many doors, a hundred secrets and small ants that whisper hints. Your Journal keeps count of all of it.</p></div>
+        <div class="card"><h4>Games, rooms, secrets</h4><p>About ten games in every village (how to find and play them: <a href="#games">Games</a>), rooms behind many doors, a hundred secrets and small ants that whisper hints. Your Journal keeps count of all of it.</p></div>
         <div class="card"><h4>Seasons and weather</h4><p>Each village has its own climate and follows the real season, so December brings snow. Everyone in a village sees the same sky, and a weather lasts hours. The gate shows the weather in every village; some secrets only appear in a storm, and they tell you when one is coming.</p></div>
       </div>
     </section>
 
+    <section id="games">
+      <div class="sh"><div class="n">07</div><h2>Games</h2></div>
+      <p class="lead">Over 150 games and puzzles, about ten in every village: riddles, runs, dance-offs, chases, throws, fishing, board puzzles and more.</p>
+      <div class="grid">
+        <div class="card"><h4>Finding them</h4><p>Each <svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.3" fill="#9d7bff" stroke="#1d0c4d" stroke-width="1.6"/><path d="M7.6 5.6 14.6 10 7.6 14.4z" fill="#fff"/></svg> on your map is a game, and its spot glows. Walk up to it and press <kbd>O</kbd> (on a phone, tap Use). A few are inside rooms: a small <svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.3" fill="#9d7bff" stroke="#1d0c4d" stroke-width="1.6"/><path d="M7.6 5.6 14.6 10 7.6 14.4z" fill="#fff"/></svg> on a door means a game behind it.</p><p>Your Journal's Games tab shows how many games each village has and how many you still have to find. Ant-Thony knows where every one is: ask him.</p></div>
+        <div class="card"><h4>Playing</h4><p>Most puzzles open a How to play card the first time, with a solved example (the How to play button brings it back). Action games show their keys along the bottom of the screen.</p><p>Restart tries again; <kbd>Esc</kbd> twice (or Quit) leaves. Many puzzles have 10 to 20 levels.</p></div>
+        <div class="card"><h4>Rewards</h4><p>The first time you clear a game it pays Rebel Points, once (sign in to keep them on your account). Cleared games show <svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.3" fill="#6a58a8" stroke="#1d0c4d" stroke-width="1.6"/><path d="M5.9 10.2 8.8 13 14.2 7.3" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg> on the map. Clear every game in a village for its Champion badge.</p></div>
+        <div class="card"><h4>Top 10</h4><p>Every game keeps a top 10. Sign in with your wallet and your best score goes on it under your Rebel. In your Journal, tap a game you've played to see its top 10.</p></div>
+      </div>
+    </section>
+
     <section id="anthony">
-      <div class="sh"><div class="n">07</div><h2>Ant-Thony</h2></div>
+      <div class="sh"><div class="n">08</div><h2>Ant-Thony</h2></div>
       <p class="lead">Rebel #001, the colony's comedian and your guide. Ask him anything about Universe.</p>
       <div class="grid">
         <div class="card"><h4>Where he is</h4><p>He walks the villages on a timetable, ten minutes in each, back in the Hub every third stop. When he is in your village he is the gold dot on your map, and your Rebel panel always says where he is.</p></div>
@@ -227,7 +242,7 @@ footer a{color:var(--soft)}
     </section>
 
     <section id="together">
-      <div class="sh"><div class="n">08</div><h2>Playing together</h2></div>
+      <div class="sh"><div class="n">09</div><h2>Playing together</h2></div>
       <p class="lead">Everyone in your village is live around you. Your missions, chests and scores stay your own.</p>
       <div class="grid">
         <div class="card"><h4>Chat</h4><p>Press <kbd>Enter</kbd> (the chat button on a phone). Nearby, the whole village, or a whisper. Signed-in players write; guests read.</p></div>
@@ -238,7 +253,7 @@ footer a{color:var(--soft)}
     </section>
 
     <section id="events">
-      <div class="sh"><div class="n">09</div><h2>Live events</h2></div>
+      <div class="sh"><div class="n">10</div><h2>Live events</h2></div>
       <p class="lead">Shows and meetups happen on the Colony Stage. When one is on, LIVE NOW shows at the top of the lobby.</p>
       <div class="grid">
         <div class="card"><h4>Joining</h4><p>Press Join on the LIVE NOW banner and you go straight there. Already in Universe? The LIVE banner's Go there button takes you, and a gold mark shows the door.</p></div>
@@ -249,7 +264,7 @@ footer a{color:var(--soft)}
     </section>
 
     <section id="controls">
-      <div class="sh"><div class="n">10</div><h2>Controls</h2></div>
+      <div class="sh"><div class="n">11</div><h2>Controls</h2></div>
       <p class="lead">The controls circle at the top right in Universe (Controls in the Rebel panel on a phone) shows them all.</p>
       <div class="keys">
         <div class="card"><h4>On a computer</h4>
@@ -271,15 +286,18 @@ footer a{color:var(--soft)}
           <div class="krow"><span class="k"><i>&#9670;</i></span><span>The gold circle under it: your mission</span></div>
         </div>
       </div>
+      <div class="note">The map, bottom right, turns with you: up is the way you look. Tap or click it to zoom. Its marks:
+        <div class="maprow"><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.3" fill="#9d7bff" stroke="#1d0c4d" stroke-width="1.6"/><path d="M7.6 5.6 14.6 10 7.6 14.4z" fill="#fff"/></svg> a game</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.3" fill="#6a58a8" stroke="#1d0c4d" stroke-width="1.6"/><path d="M5.9 10.2 8.8 13 14.2 7.3" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg> a game you've cleared</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="3.5" y="5" width="7.5" height="11" fill="#5ecfca" stroke="#06302e" stroke-width="1.2"/><circle cx="13.6" cy="6.6" r="5.4" fill="#9d7bff" stroke="#1d0c4d" stroke-width="1.3"/><path d="M12.1 4.1 16.6 6.6 12.1 9.1z" fill="#fff"/></svg> a game inside a room</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 1.8 16.2 10 10 18.2 3.8 10z" fill="#e8c56a" stroke="#3c2800" stroke-width="1.5"/></svg> your mission</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="5.6" fill="#ff7a5a" stroke="#3a0d05" stroke-width="1.3"/></svg> a village gate</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="6" y="4.6" width="8" height="10.8" fill="#5ecfca" stroke="#06302e" stroke-width="1.3"/></svg> a door into a room</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="5.4" fill="#7be38a" stroke="#0b2e12" stroke-width="1.6"/></svg> your group</span><span><svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="5.4" fill="#e8c56a" stroke="#3c2800" stroke-width="1.6"/></svg> Ant-Thony</span></div>
+      </div>
     </section>
 
     <section id="photos">
-      <div class="sh"><div class="n">11</div><h2>Photos and clips</h2></div>
+      <div class="sh"><div class="n">12</div><h2>Photos and clips</h2></div>
       <p>Press <kbd>P</kbd> for a photo, or <kbd>Shift</kbd> + <kbd>P</kbd> to record a clip of up to a minute (Photo and Clip under &#8226;&#8226;&#8226; on a phone). Share them as a polaroid to X, Instagram, TikTok or Discord, or save them. A clip you close without saving is gone.</p>
     </section>
 
     <section id="faq">
-      <div class="sh"><div class="n">12</div><h2>Questions</h2></div>
+      <div class="sh"><div class="n">13</div><h2>Questions</h2></div>
       <details><summary>Do I need an NFT to play?</summary><p>No. Pick a Free card, or just press Enter Village as a guest. NFTs let you play your own character and forge it.</p></details>
       <details><summary>Does it cost anything?</summary><p>Playing is free. Forging a character costs Rebel Points, which you earn by playing or can buy in the Rebel Economy shop.</p></details>
       <details><summary>Where is my progress saved?</summary><p>Signed in, on your account, so it follows you to any device. As a guest, on this device only: sign in to keep it.</p></details>
@@ -287,6 +305,7 @@ footer a{color:var(--soft)}
       <details><summary>My phone reloads or shows a white screen.</summary><p>That is the phone running out of memory. Close other tabs and apps and try again; after a crash Universe runs lighter on that phone for a few days.</p></details>
       <details><summary>Can I start my story over?</summary><p>Yes: Journal &rarr; Story &rarr; Start over, at the bottom. Every quest starts again from the first step. Your Rebel Points, badges, opened chests and game scores stay, and nothing pays twice.</p></details>
       <details><summary>What happens to my information?</summary><p>Guests keep everything on their own device. Signed in, your story and points are kept on your account, other players see your name, character and chat, and voice is never recorded. The full details are in the <a href="/privacy.html">Privacy Policy</a> and the rules in the <a href="/terms.html">Terms</a>.</p></details>
+      <details><summary>Where are the games?</summary><p>Look for the violet <svg class="mk" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8.3" fill="#9d7bff" stroke="#1d0c4d" stroke-width="1.6"/><path d="M7.6 5.6 14.6 10 7.6 14.4z" fill="#fff"/></svg> marks on your map: each one is a game. Walk to it and press <kbd>O</kbd> (on a phone, tap Use). Your Journal's Games tab counts what is left in each village.</p></details>
       <details><summary>I'm stuck in a quest.</summary><p>Open the &#9670; circle to see your next step, follow the gold diamond on the map, or find Ant-Thony and ask him.</p></details>
       <div class="cta"><a class="p" href="/">Back to the lobby</a><a class="s" href="https://discord.com/invite/DkYTPDz4wM" target="_blank" rel="noopener">Ask in Discord</a></div>
     </section>

@@ -140,7 +140,7 @@ Cute & Creepy: a Halloween hilltop, always night: the graveyard and crypt, the g
 Chumpz Cove: a tropical cove: the Banana Bar, the dice hall, the bait shop, piers and boats, palms. Big Chain, Pengu, Peely, Banana Band, the Racer and Barnacle. Swim and surf here.
 Saints of LA: a city block in Los Angeles: the Saints HQ (fire escapes up to the roof), the basketball court, the library, the game hall with bowling, the custom shop, apartments, cars driving round the block. The Greeter, the Mechanic, the Court Regular, the Librarian, the DJ and the Shopkeeper.`;
 
-const gamesText = 'GAMES (' + GAMES.length + ', about ten in every village; press O at a game spot, a How to play card explains it; Esc twice quits, Restart tries again; many puzzles have 10 to 20 levels; the first clear of a game gives Rebel Points once; the Journal\'s Games tab lists your bests, and each game keeps a top 10)\n'
+const gamesText = 'GAMES (' + GAMES.length + ', about ten in every village; the violet play marks on the map show where they are; press O at a game spot, a How to play card explains it; Esc twice quits, Restart tries again; many puzzles have 10 to 20 levels; the first clear of a game gives Rebel Points once; the Journal\'s Games tab lists your bests, and each game keeps a top 10)\n'
   + KINDS + '\n'
   + VILLAGES.map(([id, name]) => `${name}: ` + GAMES.filter((g) => g[2] === id).map((g) => `${titleOf(g[1])} (${KIND_TAG[g[3]] || HOW[g[3]]})`).join('; ') + '.').join('\n');
 
@@ -151,7 +151,7 @@ START AND SIGN IN
 The lobby: pick a character card (your own forged Rebels, Chumpz or Saints, Free to play ones, #001), press Enter Village. Sign in with the account chip at the top left (Discord, or a name and PIN) to keep your Rebel Points, badges and story on your account on any device. Guests can play everything; their points are practice points kept on that device only. Phones: tap Enter Village once. New players get a short tour of the lobby on their first visit (the ? button at the top left shows it again), and the How it works page (rebeluniverse.io/how-it-works.html) explains everything in one place.
 
 THE MAP AND GETTING AROUND
-Every village has a glowing portal gate: walk into it and pick a village. Return to Hub takes you home (computers: under the mission line; phones: in the Rebel panel). The round map at the bottom right turns with your camera; tap or click it to zoom. The gold diamond on the map and the beam in the world show your current target; red dots are gates, teal dots are doors. Doors to rooms say "Press O to enter"; walk back into the exit to leave. You can swim from beaches and shores, and climb stairs, fire escapes and decks.
+Every village has a glowing portal gate: walk into it and pick a village. Return to Hub takes you home (computers: under the mission line; phones: in the Rebel panel). The round map at the bottom right turns with your camera; tap or click it to zoom. The gold diamond on the map and the beam in the world show your current target; red dots are gates, teal dots are doors, violet circles with a play sign are games (a tick once cleared; a small one on a door: a game in that room), green dots your group, a gold dot Ant-Thony himself. The Controls guide lists every map mark. Doors to rooms say "Press O to enter"; walk back into the exit to leave. You can swim from beaches and shores, and climb stairs, fire escapes and decks.
 
 ${villagesText}
 
