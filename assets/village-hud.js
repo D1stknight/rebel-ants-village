@@ -2,11 +2,16 @@
 // round minimap sits bottom right. The map turns with the camera (up = where the camera looks), the player's arrow sits
 // in the middle, the quest target shows as a gold diamond (held on the rim when it is off the map), village gates and
 // room doors as small marks, the player's group members as green dots (the one being gone to ringed and held on the
-// rim), N on the rim. The map picture is one top-down render of the village, made once it is
+// rim), every game of the village as a violet circle with a white play sign (a tick once cleared; a game in a room: a
+// small one on its door's corner), N on the rim. The first time games show on the map (once a device), a card beside it
+// says what they are, and the map's ring glows violet meanwhile; the Controls guide lists every mark (HUD.markSVG). The map picture is one top-down render of the village, made once it is
 // loaded; each frame only draws that picture and the marks (2D canvas). village.html calls init / buildMap / update.
 (function () {
   const HUD = window.VillageHud = {};
   const GOLD = '#e8c56a', TEAL = '#5ecfca', GREEN = '#7be38a';
+  // the game marks' violet: no other mark on the map is violet (gates red-orange, doors teal, the mission gold, the group
+  // green, you white), and its play sign / tick tells it from a plain dot even without the colour
+  const GAME = '#9d7bff', GAME_DONE = '#6a58a8', GAME_EDGE = '#1d0c4d', HINT_KEY = 'rebelAntsMapGamesHint:v1';
   let scene = null, opts = {}, cv = null, ctx = null, map = null, zoomR = 60, frame = 0, dpr = 1, built = false, dot = false, lastQuest = '';
   // phones (Oct 28, Miguel: "make the mission pop up something that you can click open ... another small circle under
   // your icon on the top", then "make it pop open when the mission changes"), computers too since Nov 2 (a bigger card:
@@ -44,6 +49,21 @@ body.rebel-panel-open #questLine{display:none!important}
 #miniMap{position:fixed;right:22px;bottom:22px;width:170px;height:170px;border-radius:50%;z-index:12;cursor:pointer;display:none;
   box-shadow:0 0 0 3px rgba(232,197,106,.85),0 0 18px rgba(0,0,0,.55);background:rgba(5,10,28,.6)}
 @media (max-width:480px){#miniMap{width:124px;height:124px;right:14px;bottom:62px}}
+#miniMap.games-hint{animation:mapGamesGlow 1.1s ease-in-out infinite alternate}
+@keyframes mapGamesGlow{from{box-shadow:0 0 0 3px rgba(232,197,106,.85),0 0 18px rgba(0,0,0,.55)}to{box-shadow:0 0 0 4px ${GAME},0 0 22px 6px rgba(157,123,255,.7)}}
+#mapGamesHint{position:fixed;z-index:14;width:min(250px,calc(100vw - 32px));box-sizing:border-box;padding:10px 30px 11px 12px;cursor:pointer;
+  background:rgba(5,10,28,.95);border:1px solid rgba(157,123,255,.8);border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.5);
+  color:#e8eeee;font:400 13px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease}
+#mapGamesHint.on{opacity:1;transform:none}
+#mapGamesHint b{display:flex;align-items:center;gap:7px;color:#cdbdff;font:700 12.5px/1.2 'Cinzel Decorative',Georgia,serif;letter-spacing:.6px;margin-bottom:5px}
+#mapGamesHint p{margin:0}
+#mapGamesHint p+p{margin-top:4px;color:#aab4c8;font-size:12px}
+#mapGamesHint .mk{display:inline-block;vertical-align:-4px}
+#mapGamesHint kbd{display:inline-block;min-width:16px;text-align:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:700 11.5px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;color:${GOLD}}
+#mapGamesHint .x{position:absolute;top:3px;right:4px;border:0;background:none;color:#aab4c8;font-size:15px;line-height:1;cursor:pointer;padding:6px}
+#mapGamesHint::after{content:'';position:absolute;width:12px;height:12px;background:rgba(5,10,28,.95);border:1px solid rgba(157,123,255,.8);transform:rotate(45deg);display:none}
+#mapGamesHint.left::after{display:block;right:-7px;top:calc(var(--ay,50%) - 6px);border-left:0;border-bottom:0}
+#mapGamesHint.up::after{display:block;bottom:-7px;left:calc(var(--ax,50%) - 6px);border-left:0;border-top:0}
 #questBtn{position:fixed;top:152px;left:36px;width:44px;height:44px;box-sizing:border-box;border-radius:50%;padding:0;z-index:13;cursor:pointer;display:none;
   border:2px solid rgba(232,197,106,.65);background:rgba(10,16,32,.62);color:${GOLD};box-shadow:0 2px 10px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #questBtn svg{position:absolute;left:11px;top:11px;width:18px;height:18px;fill:currentColor}
@@ -82,7 +102,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
       m.addEventListener('click', e => { e.stopPropagation(); HUD.mission(!missionOpen()); m.blur(); });
       q.addEventListener('click', e => { e.stopPropagation(); HUD.mission(false); });
     }
-    cv = document.createElement('canvas'); cv.id = 'miniMap'; cv.title = 'Map (click to zoom)'; document.body.appendChild(cv);
+    cv = document.createElement('canvas'); cv.id = 'miniMap'; cv.title = 'Map (click to zoom). Violet ▶ = a game, gold ◆ = your mission; Controls lists every mark'; document.body.appendChild(cv);
     cv.addEventListener('click', e => { e.stopPropagation(); zoomR = zoomR === 60 ? 140 : 60; });
     ctx = cv.getContext('2d');
     syncButton(); setInterval(syncButton, 700);
@@ -227,6 +247,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     if (!cv) return;
     const walking = !!opts.isWalking?.(), show = walking && !opts.inInterior?.();
     if (cv.style.display !== (show ? 'block' : 'none')) cv.style.display = show ? 'block' : 'none';
+    if (!show) { HINT.mapAt = 0; if (HINT.on) hideHint(); } // (the hint goes with the map; it waits two seconds of map again)
     if (!show || (++frame % 2)) return;
     const pr = scene.getTransformNodeByName('playerRoot'); if (!pr) return;
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -257,6 +278,19 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
       if (t === 'village_gate') { ctx.fillStyle = '#ff7a5a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(x, y, 4.5 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       else { ctx.fillStyle = TEAL; ctx.strokeStyle = '#06302e'; ctx.lineWidth = dpr; ctx.fillRect(x - 3 * dpr, y - 4 * dpr, 6 * dpr, 8 * dpr); ctx.strokeRect(x - 3 * dpr, y - 4 * dpr, 6 * dpr, 8 * dpr); }
     }
+    // the village's games (the page's list: where each is played; a game in a room on its door's corner). Inside the map
+    // only. While the hint card shows, each one pulses a ring.
+    const gm = opts.games?.(); let shownGames = 0;
+    if (gm && gm.length) {
+      const pulse = HINT.on ? .5 + .5 * Math.sin(performance.now() / 160) : 0;
+      for (const g of gm) {
+        let [x, y] = P(g.x, g.z); if (g.door) { x += 5 * dpr; y -= 6 * dpr; }
+        const r = (g.door ? 4.2 : 5.6) * dpr; if ((x - c) ** 2 + (y - c) ** 2 > (c - r) ** 2) continue;
+        if (pulse) { ctx.strokeStyle = `rgba(205,189,255,${(.35 + .5 * pulse).toFixed(3)})`; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(x, y, r + (2.5 + 2.5 * pulse) * dpr, 0, Math.PI * 2); ctx.stroke(); }
+        gameMark(x, y, r, g.done); shownGames++;
+      }
+    }
+    HUD.gamesShown = shownGames;
     const q = opts.questTarget?.();
     if (q) {
       let [x, y] = P(q.x, q.z); const dx = x - c, dy = y - c, d = Math.hypot(dx, dy), rim = c - 9 * dpr;
@@ -287,5 +321,106 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     const nA = Math.atan2(-fz, rz), nR = c - 10 * dpr, Nx = c + Math.cos(nA) * nR, Ny = c + Math.sin(nA) * nR;
     ctx.fillStyle = 'rgba(10,13,22,.92)'; ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.arc(Nx, Ny, 8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = GOLD; ctx.font = `bold ${10 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', Nx, Ny + .5 * dpr);
+    hintTick(shownGames);
   };
+
+  // a game mark on the map: a violet circle with a white play sign, cleared: a darker one with a tick (as HUD.markSVG)
+  function gameMark(x, y, r, done) {
+    ctx.fillStyle = done ? GAME_DONE : GAME; ctx.strokeStyle = GAME_EDGE; ctx.lineWidth = 1.5 * dpr;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle = '#ffffff';
+    if (done) { ctx.lineWidth = Math.max(1.3 * dpr, r * .3); ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - r * .46, y + r * .02); ctx.lineTo(x - r * .12, y + r * .36); ctx.lineTo(x + r * .46, y - r * .32); ctx.stroke(); ctx.lineCap = ctx.lineJoin = 'miter'; }
+    else { ctx.beginPath(); ctx.moveTo(x - r * .3, y - r * .5); ctx.lineTo(x + r * .55, y); ctx.lineTo(x - r * .3, y + r * .5); ctx.closePath(); ctx.fill(); }
+  }
+
+  // the map's marks as small pictures for the page's own key (the Controls guide, the Journal, the hint card)
+  HUD.markSVG = function (kind, size = 18) {
+    const a = `class="mk" viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true" focusable="false"`;
+    const play = '<path d="M7.6 5.6 14.6 10 7.6 14.4z" fill="#fff"/>', tick = '<path d="M5.9 10.2 8.8 13 14.2 7.3" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>';
+    switch (kind) {
+      case 'game': return `<svg ${a}><circle cx="10" cy="10" r="8.3" fill="${GAME}" stroke="${GAME_EDGE}" stroke-width="1.6"/>${play}</svg>`;
+      case 'done': return `<svg ${a}><circle cx="10" cy="10" r="8.3" fill="${GAME_DONE}" stroke="${GAME_EDGE}" stroke-width="1.6"/>${tick}</svg>`;
+      case 'doorgame': return `<svg ${a}><rect x="3.5" y="5" width="7.5" height="11" fill="${TEAL}" stroke="#06302e" stroke-width="1.2"/><circle cx="13.6" cy="6.6" r="5.4" fill="${GAME}" stroke="${GAME_EDGE}" stroke-width="1.3"/><path d="M12.1 4.1 16.6 6.6 12.1 9.1z" fill="#fff"/></svg>`;
+      case 'quest': return `<svg ${a}><path d="M10 1.8 16.2 10 10 18.2 3.8 10z" fill="${GOLD}" stroke="#3c2800" stroke-width="1.5"/></svg>`;
+      case 'gate': return `<svg ${a}><circle cx="10" cy="10" r="5.6" fill="#ff7a5a" stroke="#3a0d05" stroke-width="1.3"/></svg>`;
+      case 'door': return `<svg ${a}><rect x="6" y="4.6" width="8" height="10.8" fill="${TEAL}" stroke="#06302e" stroke-width="1.3"/></svg>`;
+      case 'group': return `<svg ${a}><circle cx="10" cy="10" r="5.4" fill="${GREEN}" stroke="#0b2e12" stroke-width="1.6"/></svg>`;
+      case 'you': return `<svg ${a}><path d="M10 2.4 15.6 16.2 10 12.6 4.4 16.2z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+      default: return '';
+    }
+  };
+
+  // the first time game marks show on the map (once a device): a card beside the map saying what they are, the map's ring
+  // glowing violet and the marks pulsing meanwhile. It waits until the map has shown for two seconds and nothing covers
+  // the view (a card, a talk box, a game, a film: opts.canHint), sits where no button is (left of the map, else above it
+  // and what sits above it), and goes after 14 s, a tap or the ✕. Seen = on screen 4 s, or closed.
+  const HINT = { on: false, el: null, at: 0, mapAt: 0, placedAt: 0 };
+  function hintSeen() { try { return localStorage.getItem(HINT_KEY) === '1'; } catch (e) { return false; } }
+  function markHintSeen() { try { localStorage.setItem(HINT_KEY, '1'); } catch (e) {} }
+  function hintTick(shown) {
+    const now = performance.now();
+    if (!HINT.mapAt) HINT.mapAt = now;
+    if (HINT.on) {
+      if (now - HINT.at > 4000) markHintSeen();
+      if (now - HINT.at > 14000 || !clearView() || opts.canHint?.() === false) return hideHint();
+      if (now - HINT.placedAt > 500) placeHint();
+      return;
+    }
+    if (!shown || now - HINT.mapAt < 2000 || hintSeen() || !clearView() || opts.canHint?.() === false) return;
+    showHint();
+  }
+  function showHint() {
+    let el = HINT.el;
+    if (!el) {
+      el = HINT.el = document.createElement('div'); el.id = 'mapGamesHint'; el.setAttribute('role', 'status');
+      el.addEventListener('click', e => { e.stopPropagation(); markHintSeen(); hideHint(); });
+      document.body.appendChild(el);
+    }
+    const touch = !!window.VillageTouch?.on;
+    el.innerHTML = `<button class="x" type="button" aria-label="Close">✕</button><b>${HUD.markSVG('game', 20)}Games on your map</b>`
+      + `<p>Each ${HUD.markSVG('game')} is a game. Walk to it and ${touch ? 'tap <kbd>Use</kbd>' : 'press <kbd>O</kbd>'} to play. ${HUD.markSVG('done')} means you've cleared it.</p>`
+      + `<p>Every mark on the map is listed in Controls${touch ? ' (in your Rebel panel)' : ' (the round button, top right)'}.</p>`;
+    el.style.display = 'block'; HINT.on = true; HINT.at = performance.now();
+    placeHint();
+    requestAnimationFrame(() => el.classList.add('on'));
+    cv.classList.add('games-hint');
+  }
+  function hideHint() {
+    HINT.on = false; cv?.classList.remove('games-hint');
+    const el = HINT.el; if (!el) return;
+    el.classList.remove('on'); setTimeout(() => { if (!HINT.on) el.style.display = 'none'; }, 220);
+  }
+  // left of the map (beside it, then level with its top), else above it, stepping up past what sits there; a spot where
+  // the card covers no button, link, field, stick or the map, inside the screen. The arrow only when it is right beside
+  // the map (a card further up has none: the map's glow shows which map it means).
+  function placeHint() {
+    const el = HINT.el; if (!el || !cv) return;
+    HINT.placedAt = performance.now();
+    const m = cv.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, G = 12, E = 8;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const blocks = [...document.querySelectorAll('button,a[href],input,select,textarea,[role="button"],canvas#miniMap,#vtStick,.vtBtn,#vtouch .stick')]
+      .filter(b => !el.contains(b) && b.getClientRects().length).map(b => [b, b.getBoundingClientRect()])
+      .filter(([b, r]) => r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw && shownOnScreen(b))
+      .map(([, r]) => r);
+    const free = (x, y) => x >= E && y >= E && x + w <= vw - E && y + h <= vh - E && !blocks.some(r => x < r.right && x + w > r.left && y < r.bottom && y + h > r.top);
+    const cands = [['left', m.left - G - w, m.top + m.height / 2 - h / 2], ['left', m.left - G - w, m.top - 4], ['left', m.left - G - w, m.bottom - h + 4]];
+    const ux = Math.max(E, Math.min(vw - E - w, m.right - w));
+    cands.push(['up', ux, m.top - G - h]);
+    for (let y = m.top - G - h - 8; y >= E; y -= 8) cands.push(['far', ux, y]);
+    let pick = cands.find(([, x, y]) => free(x, y));
+    if (!pick) pick = ['far', Math.max(E, (vw - w) / 2), Math.max(E, Math.min(vh - h - E, 76))];
+    const [side, x, y] = pick;
+    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+    el.classList.toggle('left', side === 'left'); el.classList.toggle('up', side === 'up');
+    if (side === 'left') el.style.setProperty('--ay', Math.round(Math.max(14, Math.min(h - 14, m.top + m.height / 2 - y))) + 'px');
+    if (side === 'up') el.style.setProperty('--ax', Math.round(Math.max(14, Math.min(w - 14, m.left + m.width / 2 - x))) + 'px');
+    HUD.hintPlace = { side, x: Math.round(x), y: Math.round(y), w, h }; // (tests)
+  }
+  // drawn and seen: not in a hidden panel (a talk box or card kept in the page at opacity 0 keeps its buttons' boxes)
+  function shownOnScreen(b) {
+    if (b.checkVisibility) return b.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    for (let n = b; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05) return false; }
+    return true;
+  }
+  HUD.hint = HINT; HUD.showHint = showHint; // (tests)
 })();
