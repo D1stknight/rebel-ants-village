@@ -17,6 +17,40 @@ const UNLOCK = () => (process.env.SHERWOOD_UNLOCK_URL || 'https://colony.rebelan
 // the Colony's rig files: random names under /m/ on their own site (anything else is never handed on)
 export const RIG_URL = /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/;
 
+// ---- the door itself (Dec 20, Miguel: "we don't want to open the Sherwood door into universe yet. I want to perfect the
+// characters first"): closed until Miguel opens it in the Admin Hub (Sherwood door), then he tells the Colony. While it is
+// closed only admins go in (to test), whatever a player holds. Each site keeps its own; no setting (or Redis not
+// answering before the door was ever read) = closed.
+export const DOOR_SITE = process.env.VERCEL_ENV === 'production' ? 'prod' : 'dev';
+export const DOOR_KEY = `sherwood:door:v1:${DOOR_SITE}`;
+export const DOOR_TRIES = day => `sherwood:door:v1:${DOOR_SITE}:tries:${day}`;   // hash: Rebel number -> times turned away
+const DOOR_MS = 15000;
+let doorMem = null;
+export async function doorState(fresh) {
+  if (!fresh && doorMem && Date.now() - doorMem.at < DOOR_MS) return doorMem.v;
+  try {
+    const [r] = await redis([['GET', DOOR_KEY]]);
+    let d = null; try { d = JSON.parse(r?.result || 'null'); } catch (e) { d = null; }
+    const v = { open: d?.open === true, at: typeof d?.at === 'string' ? d.at : null };
+    doorMem = { at: Date.now(), v };
+    return v;
+  } catch (e) {
+    return doorMem ? doorMem.v : { open: false, at: null };   // the last answer this copy read, else closed
+  }
+}
+export async function setDoor(open) {
+  const v = { open: open === true, at: new Date().toISOString() };
+  await redis([['SET', DOOR_KEY, JSON.stringify(v)]]);
+  doorMem = { at: Date.now(), v };
+  return v;
+}
+// A player turned away by the closed door (the Admin Hub counts who is waiting). Never throws.
+export async function noteDoorTry(n) {
+  if (!n) return;
+  const key = DOOR_TRIES(new Date().toISOString().slice(0, 10));
+  try { await redis([['HINCRBY', key, String(n), 1], ['EXPIRE', key, 40 * 86400]]); } catch (e) {}
+}
+
 // '7', '0007' -> 7; anything else -> null
 export function rebelNumber(v) {
   const s = String(v ?? '').trim();
@@ -117,10 +151,12 @@ export async function unlockStatus(n) {
 
 // Can player u (economy account id, or null) play Sherwood Rebel n now?
 // -> { ok: true, code: 'ok', n, rigUrl, special } | { ok: false, code } with code one of
-//    bad (not a Rebel number), signin, sealed (still in its pack), not_yours, locked (3D not unlocked for this holder),
+//    bad (not a Rebel number), closed (the door is closed: admins only), signin, sealed (still in its pack), not_yours,
+//    locked (3D not unlocked for this holder),
 //    making (unlocked, the 3D is still being made), unavailable (the chain, the Colony or the economy did not answer).
-export async function sherwoodCheck(u, n) {
+export async function sherwoodCheck(u, n, opts = {}) {
   if (!n) return { ok: false, code: 'bad' };
+  if (!opts.admin && !(await doorState()).open) return { ok: false, code: 'closed', n };
   if (!u) return { ok: false, code: 'signin', n };
   let h;
   try { h = await holderOf(n); } catch (e) { return { ok: false, code: 'unavailable', n, why: 'chain' }; }

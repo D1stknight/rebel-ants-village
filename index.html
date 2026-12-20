@@ -2528,7 +2528,11 @@ refreshLobbyEcon(true);
     let r = n ? null : { ok: false, code: 'bad' };
     if (n) try { r = await (await fetch('/api/sherwood-check?n=' + n, { credentials: 'same-origin', cache: 'no-store' })).json(); } catch (e) {}
     const code = r?.code || 'unavailable';
-    if (r?.ok) return show(`${label} is ready`, ['Your Rebel walks into Universe from the great oak.'], [{ text: 'Enter Universe', cls: 'sw-main', on: enter }, free]);
+    if (r?.ok) return show(`${label} is ready`, ['Your Rebel walks into Universe from the great oak.'], [{ text: 'Enter Universe', cls: 'sw-main', on: enter }, free],
+      r.door === 'closed' ? 'Admin: the door is closed to players. Only admins come in until it is opened (Admin Hub > Sherwood door).' : null);
+    // closed (Dec 20): the door stays shut until Sherwood Rebels are ready in Universe (Admin Hub > Sherwood door)
+    if (code === 'closed') return show('Sherwood Rebels are coming to Universe soon', [`The door from the Sherwood forest isn't open yet. ${label} can walk in as soon as it opens.`],
+      [{ text: 'Back to the Sherwood Colony', href: COLONY }, { text: 'Play as a free character', cls: 'sw-main', on: close }]);
     if (code === 'bad') return show('That Sherwood Rebel number is not right', ['Sherwood Rebels are numbered 1 to 3333. Open the door again from your Rebel.'], [free]);
     if (code === 'signin') {
       show(`Sign in to play ${label}`, ['Use the Rebel Ants account your wallet is verified on.'],

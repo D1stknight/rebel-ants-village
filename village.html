@@ -1984,6 +1984,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/walk-gen.js"></script>
 <script src="assets/forge-sfx.js"></script>
 <script src="assets/rebel-weapon.js"></script>
+<script src="assets/sherwood-rig.js"></script>
 <script src="assets/rebel-games.js"></script>
 <script src="assets/village-multiplayer.js"></script>
 <script src="assets/village-chat.js"></script>
@@ -13899,6 +13900,8 @@ const SIT_EMOTES = [
   { id:'sit_idle', name:'Relax', svg:'<path d="M12 10v14h16M12 24v8M28 24v8M16 18h14"/><circle cx="21" cy="9" r="3.4"/>' }
 ];
 function seatList() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seats) || null; }
+// the chairs' top over the room's floor (metres; the kit room's seatH)
+function seatTop() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seatH) || .48; }
 function seatTaken(sx, sz) {
   try { for (const p of window.VillageMP?.peers?.values?.() || []) { const h = p.holder; if (h?.isEnabled?.() && Math.hypot(h.position.x - sx, h.position.z - sz) < SEAT_TAKEN_R) return true; } } catch (e) {}
   return false;
@@ -13990,6 +13993,7 @@ function seatKey(key) {
 }
 // every frame: a Rebel that left the room or the walk (or went into a game) is up again at once; it stays on its chair
 function seatFrame() {
+  if (window._sherwoodRide) window._sherwoodRide.seatH = Seat.on ? seatTop() + getActiveInteriorPlayerFloorY() - charMesh.position.y : null; // (a Sherwood Rebel sits up to the chair: its top over the root)
   if (!Seat.on) return;
   if (!walkMode || !ActiveInterior || adminMode || MiniGames.on) { clearTimeout(Seat.timer); Seat.on = null; Seat.anim = ''; return; }
   if (Seat.anim !== 'sit_up') { charMesh.position.x = Seat.on.x; charMesh.position.z = Seat.on.z; charMesh.rotation.y = Seat.on.yaw; charMesh._vel = 0; }
@@ -24698,7 +24702,9 @@ function groundPlayableVisualToTerrain(terrainY) {
   const starterGroundOffset = !window.activeCharacter?.activeGlbUrl && !window.activeCharacter?.singleGlb
     ? getStarterPlayerGroundOffsetAt(charMesh.position.x, charMesh.position.z)
     : 0;
-  const targetFootY = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + starterGroundOffset;
+  // a Sherwood Rebel on a chair: its body is lifted onto the seat (assets/sherwood-rig.js lift), its root stays on the floor
+  const swRide = window._sherwoodRide, swLift = swRide?.lift ? swRide.lift * (swRide.body?.parent?.scaling?.y || 1) : 0;
+  const targetFootY = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + starterGroundOffset + swLift;
   const deltaY = targetFootY - bounds.min.y;
   if (!Number.isFinite(deltaY) || Math.abs(deltaY) < 0.002) return;
 
@@ -26234,6 +26240,7 @@ const activeRebel = getSelectedRebel();
 // check, asked now (api/sherwood-check.mjs: the pack, its holder among the player's wallets, the Colony's unlock-status),
 // kept in this page only and never stored. A failed check says why and stops here: never another character in its place.
 const SHERWOOD_FAIL = {
+  closed: l => ['Sherwood Rebels are coming to Universe soon', "The door from the Sherwood forest isn't open yet.", [`${l} can walk in as soon as it opens.`, 'Meanwhile, play as a free character from the lobby.']],
   signin: l => [`Sign in to play ${l}`, 'Your sign-in has ended on this device.', ['Go back to the lobby and sign in with Discord or your name and PIN.', 'Then open the Sherwood door again.']],
   not_yours: l => [`${l} isn't in a wallet on your Rebel Ants account`, 'Universe checks who holds a Sherwood Rebel every time it comes in.', ['Verify the wallet that holds it (the lobby\'s Sherwood card), then try again.']],
   sealed: l => [`${l} is still in its pack`, 'Open it at colony.rebelants.io/sherwood first.', ['Then open the Sherwood door again.']],
@@ -27859,15 +27866,21 @@ function rigFallbackToStarter(err) {
   const playerRoot = new BABYLON.TransformNode("playerRoot", scene);
   playerRoot.position = new BABYLON.Vector3(0, 0.25, 20);
   playerRoot.rotation = new BABYLON.Vector3(0, Math.PI, 0);
-  const _ps = r.kit ? 1 : _forgeSingleGlb ? (parseFloat(new URLSearchParams(window.location.search).get('rigScale')) || activeCharacter.playerScale || 1.9) : 0.018;
+  // a Sherwood Rebel stands a little smaller than a Rebel (assets/sherwood-rig.js SCALE), and the meshes that hang on its
+  // joints (its five talking mouths, on the Head joint) keep their place on the face: they don't go under the root below
+  const _sherwood = activeCharacter.collectionKey === 'sherwood' && !!_forgeSingleGlb && !!window.SherwoodRig;
+  const _rigQ = parseFloat(new URLSearchParams(window.location.search).get('rigScale'));
+  const _ps = r.kit ? 1 : _forgeSingleGlb ? (_rigQ || (activeCharacter.playerScale || 1.9) * (_sherwood ? window.SherwoodRig.SCALE : 1)) : 0.018;
   playerRoot.scaling = new BABYLON.Vector3(_ps, _ps, _ps);
+  const _swFound = _sherwood ? window.SherwoodRig.find(r.meshes) : null;
+  const _swCards = new Set(_swFound ? _swFound.cards.map(c => c.mesh) : []);
   r.meshes.forEach(m => {
-   if (m !== playerRoot) {
+   if (m !== playerRoot && !_swCards.has(m)) {
   m.parent = playerRoot;
   if (!_forgeSingleGlb) m.position.y -= 8;
 }
-    if (m.rotationQuaternion) m.rotationQuaternion = null;
-    shadows.addShadowCaster(m); m.receiveShadows = true;
+    if (m.rotationQuaternion && !_swCards.has(m)) m.rotationQuaternion = null;
+    if (!_swCards.has(m)) shadows.addShadowCaster(m); m.receiveShadows = true;
     if (m.material) {
       const mat = m.material;
       // Forge rig: when the glTF load completes, the Babylon loader raises maxSimultaneousLights to scene.lights.length (16 here).
@@ -27902,6 +27915,9 @@ function rigFallbackToStarter(err) {
       return;
     }
     if(tn!==playerRoot)tn.parent=playerRoot; if(tn.rotationQuaternion)tn.rotationQuaternion=null; });
+  const _swRidden = _swFound ? window.SherwoodRig.ride(_swFound, scene) : null;
+  if (_swRidden) window.SherwoodRig.seat(_swRidden, r.animationGroups);   // (its seat's height, from its own sit_idle: chairs)
+  window._sherwoodRide = _swRidden;   // (tests)
   charMesh = playerRoot;
   charMesh._footOffset = undefined;
   if (r.kit) {
@@ -27937,6 +27953,7 @@ function rigFallbackToStarter(err) {
       g.enableBlending = true; g.blendingSpeed = 0.12;       // smooth hand-offs between moves
       if (_slot[g.name] !== undefined) animGroups[_slot[g.name]] = g;
     });
+    if (_swRidden) window.SherwoodRig.unblend(r.animationGroups, _swRidden);   // (which mouth shows: never cross-faded)
     // a Sherwood Rebel has no games pack: its own moves (stand_to_sit, sit_idle, sit_clap, sit_laugh, sleep, wake) take
     // the pack's slots, so the chairs and games find them by name
     if (activeCharacter.collectionKey === 'sherwood') {
@@ -32700,6 +32717,7 @@ function startVillageMultiplayer() {
     film: () => filmSettling() || !!HeavyWork.holder, // (no new full models while a film plays, in its first moments after, nor beside other heavy work)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
+    seatH: y => (seatList() ? seatTop() + getActiveInteriorPlayerFloorY() - y : null), // (the chairs' top over a copy's root at y: a Sherwood Rebel's copy sits up to it)
     toast: m => showToast(m, 6000)
   });
   scene.onBeforeRenderObservable.add(() => window.VillageMP.tick(Math.min(.1, engine.getDeltaTime() / 1000)));

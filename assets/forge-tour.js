@@ -159,9 +159,11 @@
     wrap.innerHTML = '<div id="ftShade"></div><div id="ftRing"></div><div id="ftBub"><button class="x" type="button" aria-label="Close the tips">✕</button><div class="lk"></div><h3></h3><p></p><div class="la"></div><div class="arw"></div></div>';
     document.body.appendChild(wrap);
     S = { id, sc, wrap, list, i: 0, repeek, ring: wrap.querySelector('#ftRing'), bub: wrap.querySelector('#ftBub') };
-    S.bub.querySelector('.x').onclick = () => close();
-    // the Forge behind does nothing while the tips are up: a click on the dim area goes on to the next bubble
-    wrap.addEventListener('click', (e) => { if (!S.bub.contains(e.target)) go(1); });
+    S.bub.querySelector('.x').onclick = (e) => { e.stopPropagation(); close(); };
+    // the Forge behind does nothing while the tips are up: a click on the dim area goes on to the next bubble (once the tips
+    // are closed, a click on its way out does nothing: ✕ or Skip closed them and the same click then reached here, S null:
+    // "Cannot read properties of null (reading 'bub')" on players' screens, as the lobby tour had until Nov 5)
+    wrap.addEventListener('click', (e) => { if (S && !S.bub.contains(e.target)) go(1); });
     wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
     S.key = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }

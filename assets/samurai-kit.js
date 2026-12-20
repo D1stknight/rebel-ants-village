@@ -4710,6 +4710,7 @@
       decks: [{ box: [AC.ST.x0, AC.ST.y0, AC.ST.x1, AC.ST.y1], y: AC.ST.h }, { box: [AC.ST.sx0, AC.ST.y1, AC.ST.sx1, AC.ST.sy], y0: 0, y1: AC.ST.h, axis: 'z', steps: 4, flip: true }],
       // the chairs a player can sit on: [x, z, facing] (two a table, facing the stage)
       seats: AC.TX.flatMap(x => AC.TY.flatMap((y, row) => [-1, 1].map(t => [x + t * AC.SEAT_X, y + AC.SEAT_Y, Math.PI, row === 0 ? 1 : 0]))), // (the front row: golden seats)
+      seatH: AC.SEAT_H, // (the chairs' top over the floor: a smaller character sits up to it, assets/sherwood-rig.js)
       blockers: [{ box: [-9.1, -6.98, -6.75, -6.4], minY: .5 }, { box: [6.75, -6.98, 9.1, -6.4], minY: .5 }, { box: [-12.45, -11.9, -10.75, -10.5] }, { box: [10.75, -11.9, 12.45, -10.5] },
         { circle: [...AC.MIC, .42], minY: .5 }, { circle: [...AC.STOOL, .5], minY: .5 }, ...AC.TX.flatMap(x => AC.TY.map(y => ({ circle: [x, y + .45, 1.3] }))),
         { box: [AC.SNACK[0], AC.SNACK[1], AC.HX, AC.HY] }, { box: [AC.TROPHY[0] - 1.45, AC.TROPHY[1] - 1.05, AC.TROPHY[0] + 1.45, AC.TROPHY[1] + 1.05] }]

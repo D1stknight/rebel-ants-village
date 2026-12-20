@@ -351,15 +351,21 @@
     const inst = c.instantiateModelsToScene(n => prefix + n, false, { doNotInstantiate: true });
     const meshes = [], groups = {}, joints = new Map();
     for (const r of inst.rootNodes) { if (r instanceof B.AbstractMesh) meshes.push(r); meshes.push(...r.getChildMeshes(false)); }
-    meshes.forEach(m => { m.parent = p.holder; if (m.rotationQuaternion) m.rotationQuaternion = null; if (!rig) m.position.y -= 8; markPeer(m); fixMaterial(m.material); });
+    // a Sherwood Rebel's talking mouths hang on its Head joint: they stay on the face (assets/sherwood-rig.js), not under the holder
+    const found = rig && p.look?.col === 'sherwood' && window.SherwoodRig ? window.SherwoodRig.find(meshes) : null;
+    const cards = new Set(found ? found.cards.map(x => x.mesh) : []);
+    meshes.forEach(m => { if (!cards.has(m)) { m.parent = p.holder; if (m.rotationQuaternion) m.rotationQuaternion = null; if (!rig) m.position.y -= 8; } markPeer(m); fixMaterial(m.material); });
     for (const r of inst.rootNodes) if (!(r instanceof B.AbstractMesh) && !r.parent) r.parent = p.holder;
+    const ride = found ? window.SherwoodRig.ride(found, H.scene) : null;
+    if (ride) window.SherwoodRig.seat(ride, inst.animationGroups, prefix);   // (its seat's height from its own sit_idle: it sits up to Universe's chairs)
     inst.animationGroups.forEach(g => { g.stop(); if (rig) { g.enableBlending = true; g.blendingSpeed = .12; } groups[g.name.startsWith(prefix) ? g.name.slice(prefix.length) : g.name] = g; });
+    if (ride) window.SherwoodRig.unblend(inst.animationGroups, ride);
     for (const r of inst.rootNodes) for (const n of [r, ...r.getDescendants(false)]) {
       if (n instanceof B.AbstractMesh) continue;
       if (!rig && n !== r && n.rotationQuaternion) n.rotationQuaternion = null;
       const k = n.name.startsWith(prefix) ? n.name.slice(prefix.length) : n.name; if (!joints.has(k)) joints.set(k, n);
     }
-    return { inst, meshes, groups, joints };
+    return { inst, meshes, groups, joints, ride };
   }
   // the file a player's full model comes from (null: a kit ape, built here)
   const fullUrl = p => {
@@ -383,7 +389,7 @@
         const c = await container(url);
         if (!peers.has(p.id)) return;
         useFile(url, used);
-        const { inst, meshes, groups, joints } = copyOf(p, c, prefix, rig), extra = [];
+        const { inst, meshes, groups, joints, ride } = copyOf(p, c, prefix, rig), extra = [];
         if (!rig) {
           // the starter ant: idle in its file without the hips' travel, the other moves from their own files. The hips keep the
           // idle's height: the village's own ant does (its loader starts the idle before the track goes), and a copy whose hips
@@ -403,10 +409,10 @@
           // (each of these files holds the whole ant again: a phone takes them one after another)
           if (H.lite) { for (const e of Object.entries(STARTER.clips)) await clip(e); } else await Promise.all(Object.entries(STARTER.clips).map(clip));
         }
-        if (!peers.has(p.id)) { inst.dispose(); extra.forEach(g => g.dispose()); dropFiles(used); return; }
-        p.holder.scaling.setAll(rig ? RIG_SCALE : STARTER_SCALE);
-        const sh = H.shadows?.(); if (sh) meshes.forEach(m => { try { sh.addShadowCaster(m); } catch (e) {} });
-        p.model = { kind: rig ? 'rig' : 'starter', inst, groups, meshes, extra, files: used, joints: rig ? joints : null, pack: null, at: performance.now() };
+        if (!peers.has(p.id)) { ride?.dispose(); inst.dispose(); extra.forEach(g => g.dispose()); dropFiles(used); return; }
+        p.holder.scaling.setAll(rig ? RIG_SCALE * (look.col === 'sherwood' ? window.SherwoodRig?.SCALE || 1 : 1) : STARTER_SCALE);   // (a Sherwood Rebel a little smaller)
+        const sh = H.shadows?.(); if (sh) meshes.forEach(m => { if (ride?.meshes.has(m)) return; try { sh.addShadowCaster(m); } catch (e) {} });
+        p.model = { kind: rig ? 'rig' : 'starter', inst, groups, meshes, extra, files: used, joints: rig ? joints : null, pack: null, ride, at: performance.now() };
       }
       liteShown(p, false); // (the light copy that stood in meanwhile stays, hidden: it comes back at once if the full one goes)
       placeTag(p);
@@ -426,7 +432,9 @@
     else if (v) {
       p.holder.computeWorldMatrix(true);
       let max = -Infinity;
-      for (const m of v.meshes) { if (!m.getTotalVertices?.()) continue; m.computeWorldMatrix(true); m.refreshBoundingInfo(); max = Math.max(max, m.getBoundingInfo().boundingBox.maximumWorld.y); }
+      // (a skinned body keeps the box it came with: from raw positions a Sherwood rig's box is wrong (stored quantized),
+      // and a Forge rig's is the same box anyway)
+      for (const m of v.meshes) { if (!m.getTotalVertices?.()) continue; m.computeWorldMatrix(true); if (!m.skeleton) m.refreshBoundingInfo(); max = Math.max(max, m.getBoundingInfo().boundingBox.maximumWorld.y); }
       if (Number.isFinite(max)) top = max - p.holder.position.y;
     }
     if (p.tag) { p.tag.scaling.setAll(1 / k); p.tag.position.y = Math.min(6, Math.max(1.6, top + .45)) / k; }
@@ -451,6 +459,7 @@
     disposeCopy(m); placeTag(p);
   }
   function disposeCopy(m) {
+    try { m.ride?.dispose(); } catch (e) {}   // (a Sherwood Rebel's mouths: the anchors go with its body below)
     const sh = H.shadows?.();
     try { if (sh) m.meshes.forEach(x => sh.removeShadowCaster(x)); } catch (e) {}
     try { m.extra.forEach(g => g.dispose()); } catch (e) {}
@@ -685,6 +694,7 @@
         if (p.once) playOnce(p, p.once, true);
         const a = p.s[4] || 'idle', held = p.hold && now < p.hold.until && (a === 'idle' || (p.hold.over && !ONCE.has(a)));
         playAnim(p, held ? p.hold.a : a);
+        if (p.model?.ride) p.model.ride.seatH = /^sit_|^stand_to_sit$/.test(p.anim) ? (H.seatH?.(p.holder.position.y) ?? null) : null; // (a Sherwood Rebel on a chair)
         if (p.hold && now >= p.hold.until) p.hold = null;
       }
       p.once = null;
