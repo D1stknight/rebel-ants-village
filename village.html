@@ -1984,6 +1984,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/walk-gen.js"></script>
 <script src="assets/forge-sfx.js"></script>
 <script src="assets/rebel-weapon.js"></script>
+<script src="assets/sherwood-rig.js"></script>
 <script src="assets/rebel-games.js"></script>
 <script src="assets/village-multiplayer.js"></script>
 <script src="assets/village-chat.js"></script>
@@ -27859,15 +27860,21 @@ function rigFallbackToStarter(err) {
   const playerRoot = new BABYLON.TransformNode("playerRoot", scene);
   playerRoot.position = new BABYLON.Vector3(0, 0.25, 20);
   playerRoot.rotation = new BABYLON.Vector3(0, Math.PI, 0);
-  const _ps = r.kit ? 1 : _forgeSingleGlb ? (parseFloat(new URLSearchParams(window.location.search).get('rigScale')) || activeCharacter.playerScale || 1.9) : 0.018;
+  // a Sherwood Rebel stands a little smaller than a Rebel (assets/sherwood-rig.js SCALE), and the meshes that hang on its
+  // joints (its five talking mouths, on the Head joint) keep their place on the face: they don't go under the root below
+  const _sherwood = activeCharacter.collectionKey === 'sherwood' && !!_forgeSingleGlb && !!window.SherwoodRig;
+  const _rigQ = parseFloat(new URLSearchParams(window.location.search).get('rigScale'));
+  const _ps = r.kit ? 1 : _forgeSingleGlb ? (_rigQ || (activeCharacter.playerScale || 1.9) * (_sherwood ? window.SherwoodRig.SCALE : 1)) : 0.018;
   playerRoot.scaling = new BABYLON.Vector3(_ps, _ps, _ps);
+  const _swFound = _sherwood ? window.SherwoodRig.find(r.meshes) : null;
+  const _swCards = new Set(_swFound ? _swFound.cards.map(c => c.mesh) : []);
   r.meshes.forEach(m => {
-   if (m !== playerRoot) {
+   if (m !== playerRoot && !_swCards.has(m)) {
   m.parent = playerRoot;
   if (!_forgeSingleGlb) m.position.y -= 8;
 }
-    if (m.rotationQuaternion) m.rotationQuaternion = null;
-    shadows.addShadowCaster(m); m.receiveShadows = true;
+    if (m.rotationQuaternion && !_swCards.has(m)) m.rotationQuaternion = null;
+    if (!_swCards.has(m)) shadows.addShadowCaster(m); m.receiveShadows = true;
     if (m.material) {
       const mat = m.material;
       // Forge rig: when the glTF load completes, the Babylon loader raises maxSimultaneousLights to scene.lights.length (16 here).
@@ -27902,6 +27909,8 @@ function rigFallbackToStarter(err) {
       return;
     }
     if(tn!==playerRoot)tn.parent=playerRoot; if(tn.rotationQuaternion)tn.rotationQuaternion=null; });
+  const _swRidden = _swFound ? window.SherwoodRig.ride(_swFound, scene) : null;
+  window._sherwoodRide = _swRidden;   // (tests)
   charMesh = playerRoot;
   charMesh._footOffset = undefined;
   if (r.kit) {
@@ -27937,6 +27946,7 @@ function rigFallbackToStarter(err) {
       g.enableBlending = true; g.blendingSpeed = 0.12;       // smooth hand-offs between moves
       if (_slot[g.name] !== undefined) animGroups[_slot[g.name]] = g;
     });
+    if (_swRidden) window.SherwoodRig.unblend(r.animationGroups, _swRidden);   // (which mouth shows: never cross-faded)
     // a Sherwood Rebel has no games pack: its own moves (stand_to_sit, sit_idle, sit_clap, sit_laugh, sleep, wake) take
     // the pack's slots, so the chairs and games find them by name
     if (activeCharacter.collectionKey === 'sherwood') {
