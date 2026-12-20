@@ -5630,6 +5630,57 @@ function heavyWatch() {
   }, 200);
 }
 window._heavyWork = HeavyWork; // tests
+// Film hand-over and reload reports (dev previews only, Dec 20; Miguel's iPhone on launch day: a few seconds of lag
+// right after a film, and once the aerial view again after a photo). A dev preview's page sends them through
+// /api/voice-diag (one runtime log line "[voice-diag] {...}" each, nothing kept; the live site has no such route):
+// 'film' = the 4 s before a film ends and the 20 s after: frame times (each frame over 50 ms with its time), and what
+// happened meanwhile (a card shown or closed, a heavy job's turn, new shader programs, new meshes, the page hidden);
+// 'reload' = a page a phone ended and Safari loaded again (the tab's last state, the last thing the player did, whether
+// it came back where the Rebel was).
+const PerfDiag = { on:/-git-|^localhost$|^127\.0\.0\.1$/.test(location.hostname), pid:Math.random().toString(36).slice(2, 10), frames:[], ev:[], film:null, started:false };
+function perfNote(name) {
+  if (!PerfDiag.on) return;
+  PerfDiag.ev.push([performance.now(), String(name).slice(0, 40)]); if (PerfDiag.ev.length > 400) PerfDiag.ev.splice(0, 100);
+  try { sessionStorage.setItem('rebelAntsDiagLast:v1', JSON.stringify({ name:String(name).slice(0, 40), at:Date.now() })); } catch (e) {}
+}
+function perfSend(d) {
+  try { const body = JSON.stringify({ pid:PerfDiag.pid, ...d }).slice(0, 7900); (navigator.sendBeacon && navigator.sendBeacon('/api/voice-diag', new Blob([body], { type:'application/json' }))) || fetch('/api/voice-diag', { method:'POST', body, headers:{ 'content-type':'application/json' }, keepalive:true }).catch(() => {}); } catch (e) {}
+}
+function startPerfDiag() {
+  const D = PerfDiag;
+  if (!D.on || D.started || !engine || !scene) return;
+  D.started = true;
+  const dev = { ua:navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150), dpr:window.devicePixelRatio || 1,
+    w:engine.getRenderWidth(), h:engine.getRenderHeight(), lite:!!LITE_GRAPHICS, light:CRASH_LIGHT, village:CURRENT_VILLAGE_ID };
+  // a page a phone ended (or that closed on screen) and loaded again: say so once
+  if (window._prevPageState === 'hidden' || window._prevPageState === 'on') {
+    let last = null; try { last = JSON.parse(sessionStorage.getItem('rebelAntsDiagLast:v1') || 'null'); } catch (e) {}
+    setTimeout(() => perfSend({ kind:'reload', prev:window._prevPageState, last:last && { name:last.name, ago:Math.round((Date.now() - last.at) / 1000) }, resumed:window._resumed || null, dev }), 1500);
+  }
+  const ce = engine.createEffect;
+  engine.createEffect = function (...a) { const ck = this._compiledEffects, n0 = ck ? Object.keys(ck).length : 0, r = ce.apply(this, a); if (ck && Object.keys(ck).length > n0) perfNote('effect'); return r; };
+  let meshes = 0, meshAt = 0, wasFilm = false, cards = '';
+  scene.onNewMeshAddedObservable.add(() => { meshes++; });
+  document.addEventListener('visibilitychange', () => perfNote(document.visibilityState));
+  engine.onEndFrameObservable.add(() => {
+    const now = performance.now(), f = filmOn();
+    D.frames.push(now); if (D.frames.length > 2000) D.frames.splice(0, 500);
+    if (meshes && now - meshAt > 500) { perfNote('meshes+' + meshes); meshes = 0; meshAt = now; }
+    const c = (document.getElementById('badgeUnlockPopup')?.classList.contains('on') ? 'B' : '') + (document.getElementById('questCelebration')?.classList.contains('on') ? 'Q' : '');
+    if (c !== cards) { perfNote('cards:' + (c || '-')); cards = c; }
+    if (wasFilm && !f) D.film = { end:now, kind:window.VillageArrival?.on === false && window.VillageArrival?._test?.S?.endedAt ? 'arrival' : 'opening' };
+    wasFilm = f;
+    if (D.film && now - D.film.end > 20000) {
+      const end = D.film.end, rel = t => Math.round(t - end);
+      const dts = []; for (let i = 1; i < D.frames.length; i++) if (D.frames[i] >= end - 4000) dts.push([rel(D.frames[i]), Math.round(D.frames[i] - D.frames[i - 1])]);
+      const win = (a, b) => { const x = dts.filter(d => d[0] >= a && d[0] < b).map(d => d[1]).sort((p, q) => p - q); return x.length ? [x.length, x[x.length >> 1], x[Math.floor(x.length * .9)], x[x.length - 1]] : null; };
+      perfSend({ kind:'film', film:D.film.kind, dev, win:{ '-4..0':win(-4000, 0), '0..3':win(0, 3000), '3..6':win(3000, 6000), '6..12':win(6000, 12000), '12..20':win(12000, 20000) },
+        slow:dts.filter(d => d[1] > 50).slice(0, 90), ev:D.ev.filter(e => e[0] >= end - 4000).map(e => [rel(e[0]), e[1]]).slice(0, 80),
+        heavy:(HeavyWork.log || []).filter(e => e.at >= end - 4000).map(e => [rel(e.at), e.name]) });
+      D.film = null;
+    }
+  });
+}
 function cardsCovered() {
   if (!window._villageStartupInteractive) return true;
   const ld = document.getElementById('ld');
@@ -12958,7 +13009,7 @@ function villagePhotoCaption() { return `${VILLAGE_REGISTRY[CURRENT_VILLAGE_ID]?
 async function takeVillagePhoto(caption) {
   if (!walkMode || adminMode || VillagePhoto.busy || document.getElementById('photoOverlay')?.classList.contains('on')) return false;
   if (VillageClip.on || VillageClip.busy) { showToast('A clip is recording: stop it first (Shift+P).'); return false; }
-  VillagePhoto.busy = true;
+  VillagePhoto.busy = true; perfNote('photo');
   const guide = scene.getTransformNodeByName?.('questTargetAutoGuide'), guideOn = guide?.isEnabled();
   try {
     guide?.setEnabled(false);
@@ -13070,6 +13121,7 @@ function openVillagePhotoSite(url, label) {
   return false;
 }
 async function shareVillagePhotoTo(target) {
+  perfNote('share:' + target);
   if (VillageClip.res) return shareVillageClipTo(target);
   const pic = villagePhotoPicture();
   if (!pic) { photoMsg('One moment: the polaroid is still developing.'); return; }
@@ -32778,6 +32830,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(startVillagePetalEffects, 1200);
   schedulePostInteractiveStartupTask(initVillageHud, 300);
   schedulePostInteractiveStartupTask(resumeAfterReload, 450); // a page the phone ended comes back where the Rebel was
+  schedulePostInteractiveStartupTask(startPerfDiag, 500); // (dev previews: the film hand-over and reload reports)
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
