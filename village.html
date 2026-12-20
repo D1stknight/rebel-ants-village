@@ -17229,6 +17229,20 @@ function applyWeatherLighting() {
 // its fade from black and back out to the real light over a few seconds afterwards. Every value here is laid over what
 // the weather light set this frame (so it never drifts); the image settings (set once at start) are kept and put back.
 const OpeningGrade = { saved:null };
+// Contrast and exposure are written to their own fields. Babylon's setters tell every material to look at every mesh
+// again (each material loops over all the scene's meshes and redoes its shader settings), and while the grade eased back
+// after a film that cost a phone about a quarter of a second every frame (an iPhone's report: 4 frames a second for the
+// 16 s after the Hub's film). The shaders read both values each time they draw, so nothing else needs telling. The
+// setter still runs when a value goes to or from exactly 1, which switches the shaders' CONTRAST / EXPOSURE code.
+function setGradeValue(ip, key, v) {
+  if (!Number.isFinite(v) || ip[key] === v) return;
+  const f = '_' + key;
+  if (typeof ip[f] === 'number' && (ip[key] !== 1) === (v !== 1)) {
+    ip[f] = v;
+    if (ip[key] === v) return;
+  }
+  ip[key] = v;
+}
 function applyOpeningGrade() {
   // (a village's first-visit film, assets/village-arrival.js, asks for its own look: only what it gives is laid over)
   const AG = window.VillageArrival?.grade?.();
@@ -17236,7 +17250,7 @@ function applyOpeningGrade() {
   const ip = scene.imageProcessingConfiguration, G = OpeningGrade;
   if (w <= .001) {
     if (G.saved) {
-      ip.contrast = G.saved.contrast; ip.vignetteWeight = G.saved.vignette; ip.exposure = G.saved.exposure;
+      setGradeValue(ip, 'contrast', G.saved.contrast); ip.vignetteWeight = G.saved.vignette; setGradeValue(ip, 'exposure', G.saved.exposure);
       G.saved = null;
     }
     return;
@@ -17253,12 +17267,12 @@ function applyOpeningGrade() {
       if (g.fog.c) scene.fogColor = C(scene.fogColor || new BABYLON.Color3(.58, .74, .9), ...g.fog.c);
     }
     if (g.clear) scene.clearColor.set(L(scene.clearColor.r, g.clear[0]), L(scene.clearColor.g, g.clear[1]), L(scene.clearColor.b, g.clear[2]), 1);
-    if (g.contrast != null) ip.contrast = L(G.saved.contrast, g.contrast);
+    if (g.contrast != null) setGradeValue(ip, 'contrast', L(G.saved.contrast, g.contrast));
     if (g.vignette != null) ip.vignetteWeight = L(G.saved.vignette, g.vignette);
     // (at night, in the rain or in fog the village is lifted a little so its shots read: more exposure, a brighter sky light)
     let nk = 0; try { nk = Math.max(0, Math.min(1, getNaturalDarkness())); } catch (e) {}
     const lift = nk * (g.nightLift ?? .45) * (AG.close ? 1.7 : 1);
-    if (g.exposure != null || lift > 0) ip.exposure = L(G.saved.exposure, (g.exposure ?? G.saved.exposure) * (1 + lift));
+    if (g.exposure != null || lift > 0) setGradeValue(ip, 'exposure', L(G.saved.exposure, (g.exposure ?? G.saved.exposure) * (1 + lift)));
     if (lift > 0) hemi.intensity = L(hemi.intensity, hemi.intensity * (1 + 1.6 * lift));
     return;
   }
@@ -17268,7 +17282,7 @@ function applyOpeningGrade() {
   if (scene.fogMode === BABYLON.Scene.FOGMODE_NONE) { scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity = 0; }
   scene.fogDensity = L(scene.fogDensity || 0, .0026); scene.fogColor = C(scene.fogColor || new BABYLON.Color3(.58, .74, .9), .93, .62, .47);
   scene.clearColor.set(L(scene.clearColor.r, .93), L(scene.clearColor.g, .62), L(scene.clearColor.b, .47), 1);
-  ip.contrast = L(G.saved.contrast, 1.2); ip.vignetteWeight = L(G.saved.vignette, 2.3); ip.exposure = L(G.saved.exposure, 1.06);
+  setGradeValue(ip, 'contrast', L(G.saved.contrast, 1.2)); ip.vignetteWeight = L(G.saved.vignette, 2.3); setGradeValue(ip, 'exposure', L(G.saved.exposure, 1.06));
 }
 
 function updateWeatherLabel() {
