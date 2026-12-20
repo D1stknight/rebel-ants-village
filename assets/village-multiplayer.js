@@ -357,6 +357,7 @@
     meshes.forEach(m => { if (!cards.has(m)) { m.parent = p.holder; if (m.rotationQuaternion) m.rotationQuaternion = null; if (!rig) m.position.y -= 8; } markPeer(m); fixMaterial(m.material); });
     for (const r of inst.rootNodes) if (!(r instanceof B.AbstractMesh) && !r.parent) r.parent = p.holder;
     const ride = found ? window.SherwoodRig.ride(found, H.scene) : null;
+    if (ride) window.SherwoodRig.seat(ride, inst.animationGroups, prefix);   // (its seat's height from its own sit_idle: it sits up to Universe's chairs)
     inst.animationGroups.forEach(g => { g.stop(); if (rig) { g.enableBlending = true; g.blendingSpeed = .12; } groups[g.name.startsWith(prefix) ? g.name.slice(prefix.length) : g.name] = g; });
     if (ride) window.SherwoodRig.unblend(inst.animationGroups, ride);
     for (const r of inst.rootNodes) for (const n of [r, ...r.getDescendants(false)]) {
@@ -693,6 +694,7 @@
         if (p.once) playOnce(p, p.once, true);
         const a = p.s[4] || 'idle', held = p.hold && now < p.hold.until && (a === 'idle' || (p.hold.over && !ONCE.has(a)));
         playAnim(p, held ? p.hold.a : a);
+        if (p.model?.ride) p.model.ride.seatH = /^sit_|^stand_to_sit$/.test(p.anim) ? (H.seatH?.(p.holder.position.y) ?? null) : null; // (a Sherwood Rebel on a chair)
         if (p.hold && now >= p.hold.until) p.hold = null;
       }
       p.once = null;

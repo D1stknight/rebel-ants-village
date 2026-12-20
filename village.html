@@ -13900,6 +13900,8 @@ const SIT_EMOTES = [
   { id:'sit_idle', name:'Relax', svg:'<path d="M12 10v14h16M12 24v8M28 24v8M16 18h14"/><circle cx="21" cy="9" r="3.4"/>' }
 ];
 function seatList() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seats) || null; }
+// the chairs' top over the room's floor (metres; the kit room's seatH)
+function seatTop() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seatH) || .48; }
 function seatTaken(sx, sz) {
   try { for (const p of window.VillageMP?.peers?.values?.() || []) { const h = p.holder; if (h?.isEnabled?.() && Math.hypot(h.position.x - sx, h.position.z - sz) < SEAT_TAKEN_R) return true; } } catch (e) {}
   return false;
@@ -13991,6 +13993,7 @@ function seatKey(key) {
 }
 // every frame: a Rebel that left the room or the walk (or went into a game) is up again at once; it stays on its chair
 function seatFrame() {
+  if (window._sherwoodRide) window._sherwoodRide.seatH = Seat.on ? seatTop() + getActiveInteriorPlayerFloorY() - charMesh.position.y : null; // (a Sherwood Rebel sits up to the chair: its top over the root)
   if (!Seat.on) return;
   if (!walkMode || !ActiveInterior || adminMode || MiniGames.on) { clearTimeout(Seat.timer); Seat.on = null; Seat.anim = ''; return; }
   if (Seat.anim !== 'sit_up') { charMesh.position.x = Seat.on.x; charMesh.position.z = Seat.on.z; charMesh.rotation.y = Seat.on.yaw; charMesh._vel = 0; }
@@ -24699,7 +24702,9 @@ function groundPlayableVisualToTerrain(terrainY) {
   const starterGroundOffset = !window.activeCharacter?.activeGlbUrl && !window.activeCharacter?.singleGlb
     ? getStarterPlayerGroundOffsetAt(charMesh.position.x, charMesh.position.z)
     : 0;
-  const targetFootY = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + starterGroundOffset;
+  // a Sherwood Rebel on a chair: its body is lifted onto the seat (assets/sherwood-rig.js lift), its root stays on the floor
+  const swRide = window._sherwoodRide, swLift = swRide?.lift ? swRide.lift * (swRide.body?.parent?.scaling?.y || 1) : 0;
+  const targetFootY = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + starterGroundOffset + swLift;
   const deltaY = targetFootY - bounds.min.y;
   if (!Number.isFinite(deltaY) || Math.abs(deltaY) < 0.002) return;
 
@@ -27910,6 +27915,7 @@ function rigFallbackToStarter(err) {
     }
     if(tn!==playerRoot)tn.parent=playerRoot; if(tn.rotationQuaternion)tn.rotationQuaternion=null; });
   const _swRidden = _swFound ? window.SherwoodRig.ride(_swFound, scene) : null;
+  if (_swRidden) window.SherwoodRig.seat(_swRidden, r.animationGroups);   // (its seat's height, from its own sit_idle: chairs)
   window._sherwoodRide = _swRidden;   // (tests)
   charMesh = playerRoot;
   charMesh._footOffset = undefined;
@@ -32710,6 +32716,7 @@ function startVillageMultiplayer() {
     film: () => filmSettling() || !!HeavyWork.holder, // (no new full models while a film plays, in its first moments after, nor beside other heavy work)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
+    seatH: y => (seatList() ? seatTop() + getActiveInteriorPlayerFloorY() - y : null), // (the chairs' top over a copy's root at y: a Sherwood Rebel's copy sits up to it)
     toast: m => showToast(m, 6000)
   });
   scene.onBeforeRenderObservable.add(() => window.VillageMP.tick(Math.min(.1, engine.getDeltaTime() / 1000)));
