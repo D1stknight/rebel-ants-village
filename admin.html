@@ -233,6 +233,12 @@ details.how b{color:var(--fg)}
 .bd-board .lim{color:var(--muted);font-size:12px}
 .bd-code{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);margin-right:6px}
 .bd-code.bad{border-color:var(--red-line);color:var(--red)}
+.swd-state{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.swd-pill{display:inline-block;font:600 15px var(--mono, monospace);letter-spacing:.06em;padding:5px 14px;border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
+.swd-pill.closed{border-color:var(--red-line);color:var(--red)}
+.swd-pill.open{border-color:var(--gold);color:var(--gold)}
+.swd-confirm{margin-top:12px;padding:12px;border:1px solid var(--line2);border-radius:8px;background:var(--card2);font-size:13px;line-height:1.55}
+.swd-confirm .row{margin-top:10px}
 .card button.sm{min-height:28px;padding:0 9px;font-size:12px;border-radius:6px}
 .card button:disabled{opacity:.45;cursor:default}
 .card .ver{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
@@ -343,6 +349,7 @@ details.how b{color:var(--fg)}
       <a href="#chat" data-go="chat"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="t">Chat and reports</span><span class="nb" id="nb-reports"></span></a>
       <a href="#events" data-go="events"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg><span class="t">Colony Stage</span><span class="nb" id="nb-stage"></span></a>
       <a href="#boards" data-go="boards"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="t">Leaderboards</span><span class="nb" id="nb-boards"></span></a>
+      <a href="#sherwood" data-go="sherwood"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V10a6 6 0 0 1 12 0v11"/><path d="M3 21h18M14.5 14.5v.01"/></svg><span class="t">Sherwood door</span><span class="nb" id="nb-sherwood"></span></a>
     </div>
     <div class="grp"><span class="lbl">CONTENT</span>
       <a href="#announcements" data-go="announcements"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10v4h4l7 5V5L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></svg><span class="t">Announcements</span></a>
@@ -531,6 +538,28 @@ details.how b{color:var(--fg)}
         <div id="bd-boards"><p class="dim">Reading…</p></div></section>
     </section>
 
+    <!-- ===== Sherwood door (api/sherwood-door.mjs) ===== -->
+    <section class="page" id="pg-sherwood" aria-labelledby="h-sherwood">
+      <header class="phead"><div><span class="k">The door from the Sherwood forest into Universe</span><h1 id="h-sherwood">Sherwood door</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div><div class="ctrls"><button class="ibtn" type="button" onclick="swdLoad(true)" aria-label="Read again">↻</button></div></header>
+      <details class="how"><summary>How the door works</summary><div class="hb">
+        <ul>
+          <li>Each Sherwood Rebel NFT has a door on its great oak that opens Universe as that Rebel (rebeluniverse.io/?sherwood=N).</li>
+          <li><b>Closed</b>: nobody comes in as a Sherwood Rebel except admins. Holders who knock see <i>Sherwood Rebels are coming to Universe soon</i>, and each knock is counted below.</li>
+          <li>To test while it is closed: sign in to this admin, then in the same browser open the door link signed in as a player (Discord or name and PIN) with the wallet that holds the Rebel.</li>
+          <li><b>Open</b>: holders come in once their Rebel passes the checks (theirs, out of its pack, its 3D unlocked and ready).</li>
+          <li>Before you open it, tell the Colony, so the door inside the NFTs says the same.</li>
+          <li>Each site keeps its own: the live admin opens the live site's door. A change reaches every player within 15 seconds.</li>
+        </ul>
+      </div></details>
+      <section class="card" aria-labelledby="h-swd-state"><h2 id="h-swd-state">The door</h2>
+        <div class="swd-state"><span id="swd-pill" class="swd-pill">Reading…</span><span id="swd-since" class="note"></span></div>
+        <div class="row"><button type="button" id="swd-btn" disabled>…</button><span id="swd-status" class="note"></span></div>
+        <div id="swd-confirm" class="swd-confirm" hidden></div></section>
+      <section class="card" aria-labelledby="h-swd-tries"><h2 id="h-swd-tries">Knocking while closed</h2>
+        <p>Sherwood Rebels turned away by the closed door, the last 7 days (Rebel numbers only, no accounts or wallets).</p>
+        <div id="swd-days" class="bd-list"><p class="dim">Reading…</p></div></section>
+    </section>
+
     <!-- ===== Players and chat (the Multiplayer tools) ===== -->
     <section class="page" id="pg-players" aria-labelledby="h-players">
       <header class="phead"><div><span class="k">The rooms: who is in, the chat, reports, events</span><h1 id="h-players">Players and chat</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div></header>
@@ -626,6 +655,7 @@ details.how b{color:var(--fg)}
             <li>Message everyone (Players online)</li>
             <li>Limits: per-wifi limits, Ant-Thony's day, copies per village</li>
             <li>Leaderboards: removed scores, blocked wallets</li>
+            <li>Sherwood door: open or closed (closed: admins only)</li>
             <li>Ant-Thony's guide (each site sends its own by itself after an update)</li>
           </ul>
           <p class="do">Do it in the <b>live admin</b> for players.</p>
@@ -1670,7 +1700,48 @@ function bdRender() {
   setBadge('nb-boards', bad ? String(bad) : '', bad ? 'warn' : '');
 }
 
-const ROUTES = { overview: ['overview'], boards: ['boards'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
+// ---- the Sherwood door page (api/sherwood-door.mjs: GET state + knocks, POST { open }) ----
+const SWD = { data: null };
+function swdStatus(text, err) { const s = $('swd-status'); if (!s) return; s.textContent = text || ''; s.style.color = err ? 'var(--red)' : ''; }
+async function swdCall(body) {
+  const r = await fetch('/api/sherwood-door', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(r => r.json().catch(() => ({ ok: false })));
+  if (!r.ok) throw new Error(r.error || 'The door setting did not answer');
+  return r;
+}
+async function swdLoad(fresh) { SWD.data = await swdCall(); swdRender(); if (fresh) swdStatus('Read again ' + new Date().toLocaleTimeString()); }
+function swdRender() {
+  const d = SWD.data; if (!d) return;
+  const pill = $('swd-pill'), btn = $('swd-btn');
+  pill.textContent = d.open ? 'OPEN' : 'CLOSED'; pill.className = 'swd-pill ' + (d.open ? 'open' : 'closed');
+  $('swd-since').textContent = (d.open ? 'Holders come in once their Rebel passes the checks.' : 'Only admins come in.') + (d.at ? ' Since ' + new Date(d.at).toLocaleString() + '.' : '');
+  btn.textContent = d.open ? 'Close the door' : 'Open the door'; btn.className = d.open ? '' : 'primary'; btn.disabled = false;
+  btn.onclick = () => swdAsk(!d.open);
+  $('swd-confirm').hidden = true;
+  const box = $('swd-days'); box.replaceChildren();
+  const days = (d.days || []).filter(x => x.tries > 0);
+  if (!days.length) box.append(mk('p', 'dim', 'Nobody has knocked in the last 7 days.'));
+  for (const x of days) {
+    const row = mk('div', 'bd-row'), left = mk('div');
+    left.append(mk('div', null, x.day + ' · ' + x.rebels + ' Rebel' + (x.rebels === 1 ? '' : 's') + ', ' + x.tries + ' knock' + (x.tries === 1 ? '' : 's')),
+      mk('div', 'w', x.top.map(([n, c]) => '#' + String(n).padStart(4, '0') + (c > 1 ? ' ×' + c : '')).join('  ')));
+    row.append(left); box.append(row);
+  }
+  const today = (d.days || [])[0];
+  setBadge('nb-sherwood', d.open ? 'open' : (today && today.rebels ? String(today.rebels) : ''), d.open ? 'ok' : '');
+}
+function swdAsk(open) {
+  const c = $('swd-confirm'); c.replaceChildren();
+  c.append(mk('div', null, open
+    ? 'Open the Sherwood door on ' + (SWD.data?.site === 'prod' ? 'the live site' : 'this preview') + '? Holders of Sherwood Rebels can come in once their Rebel passes the checks. Tell the Colony first, so the door inside the NFTs says the same.'
+    : 'Close the Sherwood door on ' + (SWD.data?.site === 'prod' ? 'the live site' : 'this preview') + '? Holders who knock see "coming soon". Players already inside stay until they leave.'));
+  const row = mk('div', 'row'), yes = mk('button', open ? 'primary' : '', open ? 'Yes, open it' : 'Yes, close it'), no = mk('button', null, 'Cancel');
+  yes.type = no.type = 'button';
+  yes.onclick = async () => { yes.disabled = no.disabled = true; swdStatus('Saving…'); try { SWD.data = await swdCall({ open }); swdRender(); swdStatus(open ? 'The door is open.' : 'The door is closed.'); } catch (e) { swdStatus(e.message, true); yes.disabled = no.disabled = false; } };
+  no.onclick = () => { c.hidden = true; };
+  row.append(yes, no); c.append(row); c.hidden = false;
+}
+
+const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['sherwood'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
 let PAGE = 'overview', mpaReady = false;
 function route() {
   const key = (location.hash || '').slice(1), r = ROUTES[key] || ROUTES.overview, pg = r[0];
@@ -1681,6 +1752,7 @@ function route() {
   if (pg === 'players' && r[1]) { if (mpaReady) mpaShow(r[1]).catch(e => mpaStatus(e.message, true)); else mpa.tab = r[1]; }
   if (pg === 'limits') limLoad().catch(e => limStatus(e.message, true));
   if (pg === 'boards') bdLoad().catch(e => bdStatus(e.message, true));
+  if (pg === 'sherwood') swdLoad().catch(e => swdStatus(e.message, true));
   if (pg === 'content' && r[1]) requestAnimationFrame(() => $(r[1]).scrollIntoView({ block: 'start' }));
   else window.scrollTo(0, 0);
   hideTip(); dashRender();

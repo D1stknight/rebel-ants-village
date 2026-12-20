@@ -26240,6 +26240,7 @@ const activeRebel = getSelectedRebel();
 // check, asked now (api/sherwood-check.mjs: the pack, its holder among the player's wallets, the Colony's unlock-status),
 // kept in this page only and never stored. A failed check says why and stops here: never another character in its place.
 const SHERWOOD_FAIL = {
+  closed: l => ['Sherwood Rebels are coming to Universe soon', "The door from the Sherwood forest isn't open yet.", [`${l} can walk in as soon as it opens.`, 'Meanwhile, play as a free character from the lobby.']],
   signin: l => [`Sign in to play ${l}`, 'Your sign-in has ended on this device.', ['Go back to the lobby and sign in with Discord or your name and PIN.', 'Then open the Sherwood door again.']],
   not_yours: l => [`${l} isn't in a wallet on your Rebel Ants account`, 'Universe checks who holds a Sherwood Rebel every time it comes in.', ['Verify the wallet that holds it (the lobby\'s Sherwood card), then try again.']],
   sealed: l => [`${l} is still in its pack`, 'Open it at colony.rebelants.io/sherwood first.', ['Then open the Sherwood door again.']],
