@@ -7577,7 +7577,9 @@ function resumeAfterReload() {
     setPlayerStartupVisible(false);
     toggleWalk();
     unlockVillageMusic(); // (as Enter Village does; a phone starts the sound at the first tap)
-    showToast('Back where you were.', 2600);
+    // (a page that closed on screen also comes back lighter: one note says both, the after-crash note is not shown)
+    if (window._crashLightNew) showToast("Back where you were. Universe closed on this phone (it ran out of memory), so it's running lighter for a few days.", 9000);
+    else showToast('Back where you were.', 2600);
   };
   go();
   return true;
@@ -32855,7 +32857,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
-  if (window._crashLightNew) schedulePostInteractiveStartupTask(() => showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000), 2000);
+  if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
   // loaded again with the starter ant because the Rebel's model didn't download (rigFallbackToStarter): say so, and take
   // the test parameters off the address so a reload tries the Rebel again
