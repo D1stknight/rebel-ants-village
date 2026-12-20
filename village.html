@@ -545,11 +545,11 @@ html.vt-touch #wb.on .wb-label{display:none}
 #questCelebration{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-18px) scale(.96);z-index:98;width:min(620px,calc(100vw - 34px));pointer-events:none;opacity:0;transition:opacity .22s,transform .22s}
 #questCelebration.on{opacity:1;transform:translateX(-50%) translateY(0) scale(1);pointer-events:auto}
 #questCelebrationPanel{position:relative;overflow:hidden;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(232,197,106,.22),rgba(91,14,24,.82) 42%,rgba(5,10,28,.97) 78%);border:1px solid rgba(232,197,106,.78);box-shadow:0 18px 52px rgba(0,0,0,.45),0 0 48px rgba(232,197,106,.18),inset 0 0 30px rgba(94,207,202,.08);padding:18px 24px 17px}
-#questCelebrationPanel::before{content:'';position:absolute;inset:-35%;background:conic-gradient(from 0deg,transparent,rgba(232,197,106,.16),transparent,rgba(94,207,202,.12),transparent);animation:questGlowSpin 5s linear infinite}
+#questCelebrationPanel::before{content:'';position:absolute;inset:-35%;background:conic-gradient(from 0deg,transparent,rgba(232,197,106,.16),transparent,rgba(94,207,202,.12),transparent)}
 #questCelebrationPanel::after{content:'';position:absolute;inset:6px;border:1px solid rgba(94,207,202,.26);pointer-events:none}
 #questCelebrationContent{position:relative;z-index:1;display:grid;gap:6px}
 #questCelebrationKicker{font-family:'Cinzel Decorative',serif;color:#5ecfca;font-size:10px;letter-spacing:4px;text-transform:uppercase}
-#questCelebrationTitle{font-family:'Cinzel Decorative',serif;color:#e8c56a;font-size:22px;letter-spacing:2px;text-shadow:0 0 20px rgba(232,197,106,.5);animation:questTitlePulse 1.25s ease-in-out infinite alternate}
+#questCelebrationTitle{font-family:'Cinzel Decorative',serif;color:#e8c56a;font-size:22px;letter-spacing:2px;text-shadow:0 0 20px rgba(232,197,106,.5)}
 #questCelebrationBody{color:rgba(255,255,255,.82);font-size:12px;line-height:1.45;letter-spacing:.5px}
 #questCelebrationBody b{color:#e8c56a;font-weight:400}
 #questCelebrationMeta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:2px}
@@ -560,6 +560,13 @@ html.vt-touch #wb.on .wb-label{display:none}
 #questCelebrationContinue:hover{background:rgba(94,207,202,.2);border-color:#5ecfca}
 #questCelebrationSparks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .quest-spark{position:absolute;width:4px;height:4px;background:#e8c56a;box-shadow:0 0 10px rgba(232,197,106,.9);animation:questSparkBurst 1.1s ease-out forwards}
+/* the cards' moving glows run only while a card shows (hidden, they still restyled and repainted every frame), and
+   not on touch screens: an iPhone repaints a pulsing text glow and the medal's masked shine on its main thread every
+   frame, at 2-3x the CSS pixels, beside the 3D (Dec 20: the cards that come up right after a film) */
+#questCelebration.on #questCelebrationPanel::before{animation:questGlowSpin 5s linear infinite}
+#questCelebration.on #questCelebrationTitle{animation:questTitlePulse 1.25s ease-in-out infinite alternate}
+#badgeUnlockPopup.on .badge-name{animation:badgePulse 1.2s ease-in-out infinite alternate}
+html.vt-touch #questCelebration.on #questCelebrationPanel::before,html.vt-touch #questCelebration.on #questCelebrationTitle,html.vt-touch #badgeUnlockPopup.on .badge-name,html.vt-touch #badgeUnlockPopup.on #badgeUnlockIcon.art::after{animation:none}
 @keyframes questGlowSpin{to{transform:rotate(360deg)}}
 @keyframes questTitlePulse{from{text-shadow:0 0 10px rgba(232,197,106,.3)}to{text-shadow:0 0 28px rgba(232,197,106,.72)}}
 @keyframes questSparkBurst{from{opacity:0;transform:translate3d(0,0,0) scale(.4)}16%{opacity:1}to{opacity:0;transform:translate3d(var(--spark-x),var(--spark-y),0) scale(1.15)}}
@@ -767,7 +774,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 #badgeUnlockPopup.on #badgeUnlockIcon.art::after{animation:badgeShine 1.5s .5s ease-in-out 2}
 @keyframes badgeArtIn{0%{transform:scale(.4) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
 @keyframes badgeShine{0%{opacity:1;background-position:100% 0}100%{opacity:1;background-position:0 0}}
-#badgeUnlockPopup .badge-name{font-family:'Cinzel Decorative',serif;color:#e8c56a;font-size:20px;letter-spacing:2px;text-shadow:0 0 14px rgba(232,197,106,.35);animation:badgePulse 1.2s ease-in-out infinite alternate}
+#badgeUnlockPopup .badge-name{font-family:'Cinzel Decorative',serif;color:#e8c56a;font-size:20px;letter-spacing:2px;text-shadow:0 0 14px rgba(232,197,106,.35)}
 #badgeUnlockPopup .badge-category{color:rgba(255,255,255,.72);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
 #badgeUnlockPopup .badge-desc{color:rgba(255,255,255,.78);font-size:12px;line-height:1.45;margin-top:10px}
 @keyframes badgePulse{from{text-shadow:0 0 8px rgba(232,197,106,.25)}to{text-shadow:0 0 22px rgba(232,197,106,.62)}}
@@ -5623,6 +5630,64 @@ function heavyWatch() {
   }, 200);
 }
 window._heavyWork = HeavyWork; // tests
+// Film hand-over and reload reports (dev previews only, Dec 20; Miguel's iPhone on launch day: a few seconds of lag
+// right after a film, and once the aerial view again after a photo). A dev preview's page sends them through
+// /api/voice-diag (one runtime log line "[voice-diag] {...}" each, nothing kept; the live site has no such route):
+// 'film' = the 4 s before a film ends and the 20 s after: frame times (each frame over 50 ms with its time), and what
+// happened meanwhile (a card shown or closed, a heavy job's turn, new shader programs, new meshes, the page hidden);
+// 'reload' = a page a phone ended and Safari loaded again (the tab's last state, the last thing the player did, whether
+// it came back where the Rebel was).
+const PerfDiag = { on:/-git-|^localhost$|^127\.0\.0\.1$/.test(location.hostname), pid:Math.random().toString(36).slice(2, 10), frames:[], ev:[], film:null, started:false };
+function perfNote(name) {
+  if (!PerfDiag.on) return;
+  PerfDiag.ev.push([performance.now(), String(name).slice(0, 40)]); if (PerfDiag.ev.length > 400) PerfDiag.ev.splice(0, 100);
+  try { sessionStorage.setItem('rebelAntsDiagLast:v1', JSON.stringify({ name:String(name).slice(0, 40), at:Date.now() })); } catch (e) {}
+}
+function perfSend(d) {
+  // (one runtime log line each: kept under ~3.8 KB by shortening the lists, never cut mid-way, which would not parse)
+  try { const o = { pid:PerfDiag.pid, ...d }; let body = JSON.stringify(o);
+    for (const n of [40, 20, 8]) { if (body.length <= 3800) break; for (const k of ['slow', 'ev', 'heavy']) if (Array.isArray(o[k])) o[k] = o[k].slice(0, n); body = JSON.stringify(o); }
+    if (body.length > 7900) return;
+    (navigator.sendBeacon && navigator.sendBeacon('/api/voice-diag', new Blob([body], { type:'application/json' }))) || fetch('/api/voice-diag', { method:'POST', body, headers:{ 'content-type':'application/json' }, keepalive:true }).catch(() => {}); } catch (e) {}
+}
+function startPerfDiag() {
+  const D = PerfDiag;
+  if (!D.on || D.started || !engine || !scene) return;
+  D.started = true;
+  const dev = { ua:navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 150), dpr:window.devicePixelRatio || 1,
+    w:engine.getRenderWidth(), h:engine.getRenderHeight(), lite:!!LITE_GRAPHICS, light:CRASH_LIGHT, village:CURRENT_VILLAGE_ID };
+  // a page a phone ended (or that closed on screen) and loaded again: say so once
+  if (window._prevPageState === 'hidden' || window._prevPageState === 'on') {
+    let last = null; try { last = JSON.parse(sessionStorage.getItem('rebelAntsDiagLast:v1') || 'null'); } catch (e) {}
+    setTimeout(() => perfSend({ kind:'reload', prev:window._prevPageState, last:last && { name:last.name, ago:Math.round((Date.now() - last.at) / 1000) }, resumed:window._resumed || null, dev }), 1500);
+  }
+  const ce = engine.createEffect;
+  engine.createEffect = function (...a) { const ck = this._compiledEffects, n0 = ck ? Object.keys(ck).length : 0, r = ce.apply(this, a); if (ck && Object.keys(ck).length > n0) perfNote('effect'); return r; };
+  let meshes = 0, meshAt = 0, wasFilm = false, cards = '';
+  scene.onNewMeshAddedObservable.add(() => { meshes++; });
+  document.addEventListener('visibilitychange', () => perfNote(document.visibilityState));
+  engine.onEndFrameObservable.add(() => {
+    const now = performance.now(), f = filmOn();
+    D.frames.push(now); if (D.frames.length > 2000) D.frames.splice(0, 500);
+    if (meshes && now - meshAt > 500) { perfNote('meshes+' + meshes); meshes = 0; meshAt = now; }
+    const c = (document.getElementById('badgeUnlockPopup')?.classList.contains('on') ? 'B' : '') + (document.getElementById('questCelebration')?.classList.contains('on') ? 'Q' : '');
+    if (c !== cards) { perfNote('cards:' + (c || '-')); cards = c; }
+    if (wasFilm && !f) D.film = { end:now, kind:window.VillageArrival?.on === false && window.VillageArrival?._test?.S?.endedAt ? 'arrival' : 'opening' };
+    wasFilm = f;
+    if (D.film && now - D.film.end > 20000) {
+      const end = D.film.end, rel = t => Math.round(t - end);
+      const dts = []; for (let i = 1; i < D.frames.length; i++) if (D.frames[i] >= end - 4000) dts.push([rel(D.frames[i]), Math.round(D.frames[i] - D.frames[i - 1])]);
+      const win = (a, b) => { const x = dts.filter(d => d[0] >= a && d[0] < b).map(d => d[1]).sort((p, q) => p - q); return x.length ? [x.length, x[x.length >> 1], x[Math.floor(x.length * .9)], x[x.length - 1]] : null; };
+      // the slow frames: the worst 60 (in time order); the events: repeats within 250 ms as one with a count
+      const slow = dts.filter(d => d[1] > 50).sort((p, q) => q[1] - p[1]).slice(0, 60).sort((p, q) => p[0] - q[0]);
+      const ev = []; for (const e of D.ev) { if (e[0] < end - 4000) continue; const r = rel(e[0]), l = ev[ev.length - 1]; if (l && l[1] === e[1] && r - l[0] < 250) l[2] = (l[2] || 1) + 1; else ev.push([r, e[1]]); }
+      perfSend({ kind:'film', film:D.film.kind, dev, win:{ '-4..0':win(-4000, 0), '0..3':win(0, 3000), '3..6':win(3000, 6000), '6..12':win(6000, 12000), '12..20':win(12000, 20000) },
+        slow, ev:ev.slice(0, 80),
+        heavy:(HeavyWork.log || []).filter(e => e.at >= end - 4000).map(e => [rel(e.at), e.name]) });
+      D.film = null;
+    }
+  });
+}
 function cardsCovered() {
   if (!window._villageStartupInteractive) return true;
   const ld = document.getElementById('ld');
@@ -6717,6 +6782,7 @@ function testSelectedBadgePopup() {
 // the old page's memory while the next one fills up). A page the back button brings back from the browser's cache
 // loads again (its 3D is gone).
 function leavePage(go) {
+  forgetResumePoint(); // (a page left on purpose comes back at the spawn: Back where you were is for a page the phone ended)
   if (VillageClip.on) stopVillageClip('leave'); // (a clip recording is dropped with the page)
   if (LITE_GRAPHICS && engine && !leavePage.done) {
     leavePage.done = true;
@@ -7460,6 +7526,7 @@ const CRASH_LIGHT = (() => {
     const K = 'rebelAntsPageState:v1', L = 'rebelAntsCrashLight:v1';
     const kept = JSON.parse(localStorage.getItem(L) || 'null');
     if (kept && Date.now() - kept.at < 3 * 864e5) n = Math.max(0, Math.min(2, kept.n | 0));
+    window._prevPageState = sessionStorage.getItem(K);
     if (sessionStorage.getItem(K) === 'on') { n = Math.min(2, n + 1); localStorage.setItem(L, JSON.stringify({ n, at: Date.now() })); window._crashLightNew = true; }
     let left = false;   // (a page being left turns hidden after its pagehide: that stays 'off')
     const set = v => { try { sessionStorage.setItem(K, v); } catch (e) {} };
@@ -7471,6 +7538,59 @@ const CRASH_LIGHT = (() => {
   return n;
 })();
 window._crashLight = CRASH_LIGHT;
+// Back where you were (phones, Dec 20; Miguel's iPhone on launch day: "when I took a picture it restarted the entire
+// village again and brought me back to enter village aerial view"). An iPhone ends a page that uses a lot of memory
+// while it is in the background (another app opened from the photo's share sheet, a call) or when it runs out on screen,
+// and Safari loads it again from the start: the aerial view and Enter Village. Where the Rebel stands is kept in this tab
+// (sessionStorage) every 3 s while walking and when the page goes to the background; a page loaded again after such an
+// end (the tab's page state was 'hidden' or 'on'; never after a reload or a page left: 'off') walks straight in there,
+// within 15 minutes, in the same village (a room: its own restore takes the Rebel back in). Not twice within 90 s (a page
+// that keeps closing gets the aerial view). The aerial view and leaving the village forget the spot.
+const RESUME_KEY = 'rebelAntsResume:v1', RESUME_AT_KEY = 'rebelAntsResumedAt:v1';
+function saveResumePoint() {
+  try { // (the module may still be loading when the first timer fires)
+    if (!LITE_GRAPHICS || !walkMode || adminMode || !charMesh || filmOn() || leavePage.done) return;
+    const r = { v: CURRENT_VILLAGE_ID, at: Date.now() };
+    if (ActiveInterior) r.room = 1;
+    else { const p = charMesh.position; r.x = +p.x.toFixed(2); r.y = +p.y.toFixed(2); r.z = +p.z.toFixed(2); r.yaw = +charMesh.rotation.y.toFixed(3); }
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify(r));
+  } catch (e) {}
+}
+function forgetResumePoint() { try { sessionStorage.removeItem(RESUME_KEY); } catch (e) {} }
+function resumeAfterReload() {
+  if (!LITE_GRAPHICS || walkMode || adminMode || GameJump || PlaytestNote) return false;
+  const prev = window._prevPageState;
+  if (prev !== 'hidden' && prev !== 'on') return false;
+  let r = null, last = 0;
+  try { r = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null'); last = +sessionStorage.getItem(RESUME_AT_KEY) || 0; } catch (e) {}
+  if (!r || r.v !== CURRENT_VILLAGE_ID || !(Date.now() - (+r.at || 0) < 15 * 60e3) || Date.now() - last < 90e3) return false;
+  try { sessionStorage.setItem(RESUME_AT_KEY, String(Date.now())); } catch (e) {}
+  window._resumed = { prev, at: Date.now(), room: !!r.room };
+  let n = 0;
+  const go = () => {
+    if (walkMode || adminMode) return;
+    if (!charMesh) { if (++n < 400) setTimeout(go, 300); return; } // (the Rebel's model still loading)
+    if (!r.room && [r.x, r.y, r.z].every(Number.isFinite)) {
+      charMesh.position.set(r.x, r.y, r.z); if (Number.isFinite(r.yaw)) charMesh.rotation.y = r.yaw;
+      charMesh._vel = 0; _playerDeckSnapUntil = performance.now() + 1500;
+    }
+    setPlayerStartupVisible(false);
+    toggleWalk();
+    unlockVillageMusic(); // (as Enter Village does; a phone starts the sound at the first tap)
+    // (a page that closed on screen also comes back lighter: one note says both, the after-crash note is not shown)
+    if (window._crashLightNew) showToast("Back where you were. Universe closed on this phone (it ran out of memory), so it's running lighter for a few days.", 9000);
+    else showToast('Back where you were.', 2600);
+  };
+  go();
+  return true;
+}
+if (LITE_GRAPHICS) {
+  setInterval(saveResumePoint, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveResumePoint(); });
+}
+window._resume = { save:saveResumePoint, forget:forgetResumePoint, resume:resumeAfterReload, // tests
+  where:() => { try { return charMesh ? { x:charMesh.position.x, y:charMesh.position.y, z:charMesh.position.z, yaw:charMesh.rotation.y, walk:walkMode } : null; } catch (e) { return null; } },
+  put:(x, z, yaw = 0) => { if (charMesh) { charMesh.position.x = x; charMesh.position.z = z; charMesh.rotation.y = yaw; _playerDeckSnapUntil = performance.now() + 1500; } } };
 // phones: pictures larger than 1024 px come in at 1024 (Babylon scales them down as it loads them): a 2048 texture takes a
 // quarter of the memory, which an iPhone needs (it closed the page once the Hub, its Rebel and another player passed its
 // limit). ?texcap=<px> (0 = none) to compare.
@@ -12898,7 +13018,7 @@ function villagePhotoCaption() { return `${VILLAGE_REGISTRY[CURRENT_VILLAGE_ID]?
 async function takeVillagePhoto(caption) {
   if (!walkMode || adminMode || VillagePhoto.busy || document.getElementById('photoOverlay')?.classList.contains('on')) return false;
   if (VillageClip.on || VillageClip.busy) { showToast('A clip is recording: stop it first (Shift+P).'); return false; }
-  VillagePhoto.busy = true;
+  VillagePhoto.busy = true; perfNote('photo');
   const guide = scene.getTransformNodeByName?.('questTargetAutoGuide'), guideOn = guide?.isEnabled();
   try {
     guide?.setEnabled(false);
@@ -13010,6 +13130,7 @@ function openVillagePhotoSite(url, label) {
   return false;
 }
 async function shareVillagePhotoTo(target) {
+  perfNote('share:' + target);
   if (VillageClip.res) return shareVillageClipTo(target);
   const pic = villagePhotoPicture();
   if (!pic) { photoMsg('One moment: the polaroid is still developing.'); return; }
@@ -17108,6 +17229,20 @@ function applyWeatherLighting() {
 // its fade from black and back out to the real light over a few seconds afterwards. Every value here is laid over what
 // the weather light set this frame (so it never drifts); the image settings (set once at start) are kept and put back.
 const OpeningGrade = { saved:null };
+// Contrast and exposure are written to their own fields. Babylon's setters tell every material to look at every mesh
+// again (each material loops over all the scene's meshes and redoes its shader settings), and while the grade eased back
+// after a film that cost a phone about a quarter of a second every frame (an iPhone's report: 4 frames a second for the
+// 16 s after the Hub's film). The shaders read both values each time they draw, so nothing else needs telling. The
+// setter still runs when a value goes to or from exactly 1, which switches the shaders' CONTRAST / EXPOSURE code.
+function setGradeValue(ip, key, v) {
+  if (!Number.isFinite(v) || ip[key] === v) return;
+  const f = '_' + key;
+  if (typeof ip[f] === 'number' && (ip[key] !== 1) === (v !== 1)) {
+    ip[f] = v;
+    if (ip[key] === v) return;
+  }
+  ip[key] = v;
+}
 function applyOpeningGrade() {
   // (a village's first-visit film, assets/village-arrival.js, asks for its own look: only what it gives is laid over)
   const AG = window.VillageArrival?.grade?.();
@@ -17115,7 +17250,7 @@ function applyOpeningGrade() {
   const ip = scene.imageProcessingConfiguration, G = OpeningGrade;
   if (w <= .001) {
     if (G.saved) {
-      ip.contrast = G.saved.contrast; ip.vignetteWeight = G.saved.vignette; ip.exposure = G.saved.exposure;
+      setGradeValue(ip, 'contrast', G.saved.contrast); ip.vignetteWeight = G.saved.vignette; setGradeValue(ip, 'exposure', G.saved.exposure);
       G.saved = null;
     }
     return;
@@ -17132,12 +17267,12 @@ function applyOpeningGrade() {
       if (g.fog.c) scene.fogColor = C(scene.fogColor || new BABYLON.Color3(.58, .74, .9), ...g.fog.c);
     }
     if (g.clear) scene.clearColor.set(L(scene.clearColor.r, g.clear[0]), L(scene.clearColor.g, g.clear[1]), L(scene.clearColor.b, g.clear[2]), 1);
-    if (g.contrast != null) ip.contrast = L(G.saved.contrast, g.contrast);
+    if (g.contrast != null) setGradeValue(ip, 'contrast', L(G.saved.contrast, g.contrast));
     if (g.vignette != null) ip.vignetteWeight = L(G.saved.vignette, g.vignette);
     // (at night, in the rain or in fog the village is lifted a little so its shots read: more exposure, a brighter sky light)
     let nk = 0; try { nk = Math.max(0, Math.min(1, getNaturalDarkness())); } catch (e) {}
     const lift = nk * (g.nightLift ?? .45) * (AG.close ? 1.7 : 1);
-    if (g.exposure != null || lift > 0) ip.exposure = L(G.saved.exposure, (g.exposure ?? G.saved.exposure) * (1 + lift));
+    if (g.exposure != null || lift > 0) setGradeValue(ip, 'exposure', L(G.saved.exposure, (g.exposure ?? G.saved.exposure) * (1 + lift)));
     if (lift > 0) hemi.intensity = L(hemi.intensity, hemi.intensity * (1 + 1.6 * lift));
     return;
   }
@@ -17147,7 +17282,7 @@ function applyOpeningGrade() {
   if (scene.fogMode === BABYLON.Scene.FOGMODE_NONE) { scene.fogMode = BABYLON.Scene.FOGMODE_EXP2; scene.fogDensity = 0; }
   scene.fogDensity = L(scene.fogDensity || 0, .0026); scene.fogColor = C(scene.fogColor || new BABYLON.Color3(.58, .74, .9), .93, .62, .47);
   scene.clearColor.set(L(scene.clearColor.r, .93), L(scene.clearColor.g, .62), L(scene.clearColor.b, .47), 1);
-  ip.contrast = L(G.saved.contrast, 1.2); ip.vignetteWeight = L(G.saved.vignette, 2.3); ip.exposure = L(G.saved.exposure, 1.06);
+  setGradeValue(ip, 'contrast', L(G.saved.contrast, 1.2)); ip.vignetteWeight = L(G.saved.vignette, 2.3); setGradeValue(ip, 'exposure', L(G.saved.exposure, 1.06));
 }
 
 function updateWeatherLabel() {
@@ -21305,7 +21440,7 @@ async function tryLoadNPCModel(root, npc) {
     root.metadata.modelLoaded = true;
     updateHubGuideQuestMarker(root);
   } catch (_) {
-    root.metadata.modelFailed = true;
+    if (root?.metadata) root.metadata.modelFailed = true;   // (the NPC can be gone by the time a failed download answers)
   } finally {
     if (root?.metadata) root.metadata.modelLoading = false;
   }
@@ -29762,6 +29897,19 @@ function configureInteriorEditCamera() {
 const AERIAL_VIEW_BTN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5 8.5 12l3.5 4 2.5-3 6.5 5.5z" fill="currentColor" opacity=".55"/>'
   + '<path d="M12 3.2c-3.3 0-6 2.2-7.2 4.6 1.2 2.4 3.9 4.6 7.2 4.6s6-2.2 7.2-4.6C18 5.4 15.3 3.2 12 3.2zm0 7.2a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z" fill="currentColor"/></svg>'
   + '<span class="wb-label">Aerial view</span>';
+// Enter Village can come before the Rebel's model has downloaded (a phone; a guest's Rebel #262 is ~9 MB): the first-visit
+// films checked once, found no Rebel and never played (Dec 20, on the dev preview). Their sound is made now, inside the tap
+// (phones start sound only in one), and they start once the model is in, within 30 s, while the walk lasts.
+function filmsWhenRebelIn() {
+  try { window.VillageOpening?.prime?.(); window.VillageArrival?.prime?.(); } catch (e) {}
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    if (!walkMode || adminMode || performance.now() - t0 > 30000) { clearInterval(iv); return; }
+    if (!charMesh) return;
+    clearInterval(iv);
+    window.VillageOpening?.walkStarted?.(); window.VillageArrival?.walkStarted?.();
+  }, 250);
+}
 function toggleWalk() {
   walkMode = !walkMode;
   const wb = document.getElementById('wb'), xh = document.getElementById('xhair');
@@ -29782,6 +29930,7 @@ function toggleWalk() {
     if (PendingRoomRestore) enterPendingRoomRestore();
     window.VillageOpening?.walkStarted?.(); // the Hub's opening scene, the first time a new player walks in the Hub
     window.VillageArrival?.walkStarted?.(); // a village's film, the first time the player walks in it
+    if (!charMesh) filmsWhenRebelIn(); // (Enter Village before the Rebel's model was in: the films wait for it)
   } else {
     stopEmote(); closeEmoteBar();
     if (VillageClip.on) stopVillageClip('walk');
@@ -29790,6 +29939,7 @@ function toggleWalk() {
     }
     wb.textContent = '⚔️  ENTER VILLAGE'; wb.removeAttribute('title'); wb.removeAttribute('aria-label'); wb.classList.remove('on'); xh.classList.remove('on');
     runVillagePerformancePass(true);
+    forgetResumePoint(); // (the aerial view: a page the phone ends now comes back there)
   }
 }
 document.addEventListener('keydown', async e => {
@@ -32716,10 +32866,12 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(loadForgeCollectionsConfig, 650);
   schedulePostInteractiveStartupTask(startVillagePetalEffects, 1200);
   schedulePostInteractiveStartupTask(initVillageHud, 300);
+  schedulePostInteractiveStartupTask(resumeAfterReload, 450); // a page the phone ended comes back where the Rebel was
+  schedulePostInteractiveStartupTask(startPerfDiag, 500); // (dev previews: the film hand-over and reload reports)
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
-  if (window._crashLightNew) schedulePostInteractiveStartupTask(() => showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000), 2000);
+  if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
   // loaded again with the starter ant because the Rebel's model didn't download (rigFallbackToStarter): say so, and take
   // the test parameters off the address so a reload tries the Rebel again
@@ -36352,6 +36504,7 @@ function applyFakeLightState(force = false) {
   applyActiveInteriorLightingState(factor);
   if (!scene?.transformNodes) return;
   const stats = { total:0, active:0, static:0, culled:0 };
+  const glowTo = new Map();   // each glowing material's colour this time (the last entry that names it, as before)
   scene.transformNodes.forEach(root => {
     const entries = root?.metadata?._fakeLightMaterials;
     if (!Array.isArray(entries)) return;
@@ -36381,9 +36534,16 @@ function applyFakeLightState(force = false) {
         : veryFar
           ? Math.max(isInteriorGlow ? .18 : (entry.minFactor ?? .04), .045)
           : Math.max(isInteriorGlow ? .32 : (entry.minFactor ?? .08), Math.min(factor, .14));
-      if (entry.baseEmissive) mat.emissiveColor = entry.baseEmissive.scale(applied);
+      if (entry.baseEmissive) glowTo.set(mat, entry.baseEmissive.scale(applied));
       if (Number.isFinite(entry.baseAlpha)) mat.alpha = Math.min(1, entry.baseAlpha * (.58 + applied * .42));
     });
+  });
+  // a colour is given only when it changes: giving one (even the same) makes these materials look at every mesh in the
+  // scene again, which cost a frame every time this ran (about every second); materials several entries share were
+  // given each entry's colour in turn
+  glowTo.forEach((c, mat) => {
+    const ce = mat.emissiveColor;
+    if (!ce || Math.abs(ce.r - c.r) > 1e-4 || Math.abs(ce.g - c.g) > 1e-4 || Math.abs(ce.b - c.b) > 1e-4) mat.emissiveColor = c;
   });
   const toroTotal = scene.transformNodes.filter(node => Array.isArray(node?.metadata?._toroGlowMats) && !node.isDisposed?.()).length;
   stats.total += toroTotal;

@@ -13,7 +13,7 @@
 // The film owns the walk camera while it plays (camera()), asks for its village's look (grade(): light, haze, contrast,
 // vignette, lanterns), holds the weather back from storms and fog (holdWeather()), quiets the village music (duck()), and
 // leaves heavy work to the page until it has settled (settling()), as the Hub's does.
-// window.VillageArrival = { init(host), walkStarted(), update(dt), key(e), camera(), grade(), holdWeather(), duck(), skip(),
+// window.VillageArrival = { init(host), walkStarted(), prime(), update(dt), key(e), camera(), grade(), holdWeather(), duck(), skip(),
 //   again(), on, prepping, prepLeft(), settling(ms), films, _test }
 (function () {
   'use strict';
@@ -322,6 +322,7 @@
     const lvl = Number(S.H.scoreLevel?.()) || 0;
     if (lvl <= 0 || window._arrivalDt) return;
     loadScore();
+    if (A.ctx && A.ctx.state !== 'closed' && A.gain) { A.gain.gain.value = Math.min(1, lvl); return; } // (made in the tap: prime)
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       A.ctx = new AC(); A.ctx.resume?.().catch(() => {});
@@ -338,6 +339,16 @@
     src.onended = () => { if (A.src === src) { A.playing = false; scoreClose(); } };
   }
   function scoreTime() { return A.src && A.ctx && A.ctx.state === 'running' ? A.ctx.currentTime - A.t0 : null; }
+  // Enter Village before the Rebel's model was in (a phone still downloading it): the page starts the film once it is
+  // (walkStarted again); the score's sound is made now, inside the tap (phones start sound only in one), and let go when
+  // no film came
+  function prime() {
+    try {
+      if (S.on || A.ctx || !S.film || !due(S.v)) return;
+      scoreStart();
+      const c = A.ctx; if (c) setTimeout(() => { if (A.ctx === c && !S.on) scoreClose(); }, 40000);
+    } catch (e) {}
+  }
   function scoreClose() { const c = A.ctx; A.ctx = null; A.gain = null; A.src = null; A.playing = false; if (c) { try { c.close(); } catch (e) {} } }
   function scoreStop(fade) {
     if (!A.ctx) return;
@@ -806,7 +817,7 @@ void main(void) {
   }
 
   window.VillageArrival = {
-    init, walkStarted, update, key, camera, grade, holdWeather, duck, skip, again,
+    init, walkStarted, prime, update, key, camera, grade, holdWeather, duck, skip, again,
     get on() { return S.on; },
     get prepping() { return !!(S.on && S.prep); },
     prepLeft: () => S.on && S.prep ? Math.max(0, PREP.max - (performance.now() - S.prep.at)) : 0,
