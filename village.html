@@ -5644,7 +5644,11 @@ function perfNote(name) {
   try { sessionStorage.setItem('rebelAntsDiagLast:v1', JSON.stringify({ name:String(name).slice(0, 40), at:Date.now() })); } catch (e) {}
 }
 function perfSend(d) {
-  try { const body = JSON.stringify({ pid:PerfDiag.pid, ...d }).slice(0, 7900); (navigator.sendBeacon && navigator.sendBeacon('/api/voice-diag', new Blob([body], { type:'application/json' }))) || fetch('/api/voice-diag', { method:'POST', body, headers:{ 'content-type':'application/json' }, keepalive:true }).catch(() => {}); } catch (e) {}
+  // (one runtime log line each: kept under ~3.8 KB by shortening the lists, never cut mid-way, which would not parse)
+  try { const o = { pid:PerfDiag.pid, ...d }; let body = JSON.stringify(o);
+    for (const n of [40, 20, 8]) { if (body.length <= 3800) break; for (const k of ['slow', 'ev', 'heavy']) if (Array.isArray(o[k])) o[k] = o[k].slice(0, n); body = JSON.stringify(o); }
+    if (body.length > 7900) return;
+    (navigator.sendBeacon && navigator.sendBeacon('/api/voice-diag', new Blob([body], { type:'application/json' }))) || fetch('/api/voice-diag', { method:'POST', body, headers:{ 'content-type':'application/json' }, keepalive:true }).catch(() => {}); } catch (e) {}
 }
 function startPerfDiag() {
   const D = PerfDiag;
@@ -5674,8 +5678,11 @@ function startPerfDiag() {
       const end = D.film.end, rel = t => Math.round(t - end);
       const dts = []; for (let i = 1; i < D.frames.length; i++) if (D.frames[i] >= end - 4000) dts.push([rel(D.frames[i]), Math.round(D.frames[i] - D.frames[i - 1])]);
       const win = (a, b) => { const x = dts.filter(d => d[0] >= a && d[0] < b).map(d => d[1]).sort((p, q) => p - q); return x.length ? [x.length, x[x.length >> 1], x[Math.floor(x.length * .9)], x[x.length - 1]] : null; };
+      // the slow frames: the worst 60 (in time order); the events: repeats within 250 ms as one with a count
+      const slow = dts.filter(d => d[1] > 50).sort((p, q) => q[1] - p[1]).slice(0, 60).sort((p, q) => p[0] - q[0]);
+      const ev = []; for (const e of D.ev) { if (e[0] < end - 4000) continue; const r = rel(e[0]), l = ev[ev.length - 1]; if (l && l[1] === e[1] && r - l[0] < 250) l[2] = (l[2] || 1) + 1; else ev.push([r, e[1]]); }
       perfSend({ kind:'film', film:D.film.kind, dev, win:{ '-4..0':win(-4000, 0), '0..3':win(0, 3000), '3..6':win(3000, 6000), '6..12':win(6000, 12000), '12..20':win(12000, 20000) },
-        slow:dts.filter(d => d[1] > 50).slice(0, 90), ev:D.ev.filter(e => e[0] >= end - 4000).map(e => [rel(e[0]), e[1]]).slice(0, 80),
+        slow, ev:ev.slice(0, 80),
         heavy:(HeavyWork.log || []).filter(e => e.at >= end - 4000).map(e => [rel(e.at), e.name]) });
       D.film = null;
     }
