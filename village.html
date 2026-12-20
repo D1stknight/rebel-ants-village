@@ -15744,10 +15744,15 @@ function updateSunPathForShadows(h) {
   if (typeof refreshStaticShadows === 'function') refreshStaticShadows();
 }
 
-// ── Footprints in the sand ──────────────────────────────────
-// Walking on a village's sand / dirt yards (and beach sand) leaves left-right prints that fade out over ~30 s.
+// ── Footprints in the sand (and the snow) ───────────────────
+// Walking on a village's sand / dirt yards (and beach sand), or on the ground while snow lies on it, leaves left-right
+// prints that fade out over ~30 s.
 // One thin-instanced mesh (one draw call), 72 prints recycled; fading via per-print instance colour alpha.
-const SandPrints = { mesh: null, n: 72, next: 0, born: new Float32Array(72).fill(-1e9), last: null, side: 1, lastFade: 0, full: 20, fade: 10 }; // seconds
+const SandPrints = { mesh: null, n: 72, next: 0, born: new Float32Array(72).fill(-1e9), kind: new Uint8Array(72), last: null, side: 1, lastFade: 0, full: 20, fade: 10 }; // seconds
+// prints in snow (Dec 20: "I also didn't see the footsteps in the snow"): the same mesh, a cool grey-blue (a pressed-in
+// shadow on white). Instance colours multiply the material's sand brown (.16, .12, .08), so a snow print's colour is
+// that factor over it (the sand prints keep their exact look).
+const PRINT_LOOK = [{ c: [1, 1, 1], a: .62 }, { c: [.70 / .16, .73 / .12, .80 / .08], a: .55 }];
 window._sandPrints = SandPrints;
 function sandPrintsMesh() {
   if (SandPrints.mesh || !scene) return SandPrints.mesh;
@@ -15773,6 +15778,25 @@ function onSandAt(x, z) {
   const sy = NT.recipe?.sea?.y; if (Number.isFinite(sy) && NT.sea) { const h = NT.heightAt(x, z); return h > sy - .1 && h < sy + 1.6; }
   return false;
 }
+// snow lies here: enough snow on the ground, on the ground itself (no deck, floor or walk box under the feet), not in the
+// water, not too steep for snow to lie (the ground shader keeps it off steep slopes)
+function onSnowAt(x, z, groundY) {
+  if ((WeatherManager.snowCover || 0) < .6 || SWIM.on || SWIM.wading) return false;
+  let onFloor = false;
+  villageSurfacesAt(x, z, (sf, local) => {
+    if (onFloor || sf.kind === 'terrain_stamp') return;
+    const y = sf.kind === 'ramp' ? villageRampHeightAt(sf, local) : sf.y;
+    if (Number.isFinite(y) && Math.abs(y - groundY) < .5) onFloor = true;
+  });
+  if (onFloor) return false;
+  const NT = window._newTerrain;
+  if (NT?.heightAt) {
+    const h = NT.heightAt(x, z), sy = NT.recipe?.sea?.y;
+    if (Number.isFinite(sy) && NT.sea && groundY < sy + .2) return false;
+    if (Math.hypot(NT.heightAt(x + .6, z) - h, NT.heightAt(x, z + .6) - h) / .6 > .75) return false;
+  }
+  return true;
+}
 function updateSandFootprints(groundY) {
   if (!walkMode || !charMesh || ActiveInterior || !window._newTerrain || !Number.isFinite(groundY)) { SandPrints.last = null; return; }
   const p = charMesh.position, now = performance.now();
@@ -15781,8 +15805,10 @@ function updateSandFootprints(groundY) {
   if (d > 4) SandPrints.last = { x: p.x, z: p.z }; // teleport / portal
   else if (d >= .62) {
     SandPrints.last = { x: p.x, z: p.z };
-    if (Math.abs(p.y - groundY) < .6 && onSandAt(p.x, p.z) && !(typeof villageOnKitDeck === 'function' && villageOnKitDeck(p.x, p.z))) {
-      const m = sandPrintsMesh(), i = SandPrints.next; SandPrints.next = (i + 1) % SandPrints.n; SandPrints.side = -SandPrints.side;
+    const onGround = Math.abs(p.y - groundY) < .6 && !(typeof villageOnKitDeck === 'function' && villageOnKitDeck(p.x, p.z));
+    const snowy = onGround && onSnowAt(p.x, p.z, groundY);
+    if (onGround && (snowy || onSandAt(p.x, p.z))) {
+      const m = sandPrintsMesh(), i = SandPrints.next; SandPrints.next = (i + 1) % SandPrints.n; SandPrints.side = -SandPrints.side; SandPrints.kind[i] = snowy ? 1 : 0;
       const yaw = Math.atan2(dx, dz), ox = Math.cos(yaw) * .16 * SandPrints.side, oz = -Math.sin(yaw) * .16 * SandPrints.side;
       BABYLON.Matrix.ComposeToRef(BABYLON.Vector3.One(), BABYLON.Quaternion.FromEulerAngles(0, yaw, 0), new BABYLON.Vector3(p.x + ox, groundY + .025, p.z + oz), BABYLON.TmpVectors.Matrix[0]);
       BABYLON.TmpVectors.Matrix[0].copyToArray(SandPrints.mats, i * 16); SandPrints.born[i] = now;
@@ -15792,7 +15818,7 @@ function updateSandFootprints(groundY) {
   // fade: full for 20 s, gone by 30 s (colour buffer refreshed 4x a second)
   if (SandPrints.mesh && now - SandPrints.lastFade > 250) {
     SandPrints.lastFade = now;
-    for (let i = 0; i < SandPrints.n; i++) { const age = (now - SandPrints.born[i]) / 1000, a = age < SandPrints.full ? .62 : Math.max(0, .62 * (1 - (age - SandPrints.full) / SandPrints.fade)); SandPrints.cols.set([1, 1, 1, a], i * 4); }
+    for (let i = 0; i < SandPrints.n; i++) { const L = PRINT_LOOK[SandPrints.kind[i]], age = (now - SandPrints.born[i]) / 1000, a = age < SandPrints.full ? L.a : Math.max(0, L.a * (1 - (age - SandPrints.full) / SandPrints.fade)); SandPrints.cols.set([L.c[0], L.c[1], L.c[2], a], i * 4); }
     SandPrints.mesh.thinInstanceBufferUpdated('color');
   }
 }
