@@ -5,8 +5,9 @@
 //                                        Economy: takes the price, then uses one of the Rebel's forges (counted on the
 //                                        owner) and opens a 24 h forge window; a retried chargeId never charges twice
 //   POST {action:'reset', tokenId}    -> admin: gives the Rebel all of its forges back
-// resting: true while Meshy credits are low (api/_forge-rest.mjs): no quote, a new forge is refused (code forge_resting,
-// nothing charged) and a holder reading or starting is noted as waiting. // Admin forges are free and never use a Rebel's allowance; asPlayer=1 (GET) / asPlayer: true (POST) = an admin forges
+// resting: true while Meshy credits are low or OpenAI refuses the account (api/_forge-rest.mjs): no quote, a new forge is
+// refused (code forge_resting, nothing charged) and a holder reading or starting is noted as waiting.
+// Admin forges are free and never use a Rebel's allowance; asPlayer=1 (GET) / asPlayer: true (POST) = an admin forges
 // like a holder, price included. FORGE_PRICE_POINTS=0 = free forges (the old flow).
 import { isAdminRequest } from './_admin-auth.mjs';
 import { enforceRateLimit } from './_guard.mjs';
@@ -66,7 +67,7 @@ export default async function handler(req, res) {
       return res.status(p.status).json(p.body);
     }
     const st0 = await forgeStatus(col, tokenId, owner);                 // (an open forge carries on; a new one waits while the Forge rests)
-    if (!(st0.open && st0.open.wallet === wallet) && (await forgeRest().catch(() => null))?.resting) {
+    if (!(st0.open && st0.open.wallet === wallet) && (await forgeRest({ openai: 'charge' }).catch(() => null))?.resting) {
       await noteWaiting({ wallet, col, tok: tokenId });
       return res.status(503).json({ ok: false, error: RESTING_TEXT, code: 'forge_resting', resting: true });
     }

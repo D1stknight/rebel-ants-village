@@ -10,7 +10,12 @@
 //   forge:rest:v1:<site>:wait:<since> (wallet -> { at, col, tok }, one entry a wallet); the rest's start in :now { since },
 //   the last rest in :last { since, until, waited }. Holders turned away by the day's limit (SITE_DAILY paid forges a day):
 //   forge:rest:v1:<site>:full:<UTC day>. Each site keeps its own lists (the live site and the dev preview).
+// - (Dec 20) The Forge also rests while OpenAI (its drawings) refuses the account: out of credit, the key refused, a
+//   spending limit (api/_forge-openai.mjs). forgeRest({ openai: 'charge' }) checks OpenAI before a forge takes points when
+//   its last answer is older than 10 minutes; reads ('look') only check again while it is refused, so the Forge opens by
+//   itself once OpenAI works. why = 'meshy' | 'openai' | 'both'.
 import { MESHY_V2 } from './_meshy.mjs';
+import { openaiGate } from './_forge-openai.mjs';
 
 export const MESHY_PER_VERSION = 30;                                  // a version: Meshy 6 shape + Meshy 7 textures (Dec 16 tasks)
 export const MESHY_PER_SET = 3 * MESHY_PER_VERSION;                   // each forge sculpts three versions at a time
@@ -74,15 +79,19 @@ async function closeRest() {
   await redis([['SET', K.last, JSON.stringify({ since: r.since, until: Date.now(), waited: Number(n) || 0 }), 'EX', String(KEEP_S)], ['DEL', K.now]]);
 }
 
-// -> { resting, known, balance } (unknown credits = open)
-export async function forgeRest(opts) {
-  const b = await meshyBalance(opts);
-  const resting = !!(b.ok && b.balance < REST_BELOW);
+// -> { resting, why, known, balance, openai } (unknown credits or an unknown OpenAI = open)
+// opts: { fresh, fetchImpl, openai: 'look' (default) | 'charge' (before points are taken) | 'admin' }
+export async function forgeRest(opts = {}) {
+  const [b, o] = await Promise.all([
+    meshyBalance(opts),
+    openaiGate({ mode: opts.openai || 'look', fetchImpl: opts.fetchImpl }).catch(() => ({ refused: false, known: false, state: null }))
+  ]);
+  const low = !!(b.ok && b.balance < REST_BELOW), refused = !!o.refused, resting = low || refused;
   try {
     if (resting) await redis([['SET', K.now, JSON.stringify({ since: Date.now() }), 'NX', 'EX', String(KEEP_S)]], 1500);
     else if (b.ok && Date.now() - MEM.closedAt > MEM_MS) { MEM.closedAt = Date.now(); await closeRest(); }
   } catch (e) {}
-  return { resting, known: !!b.ok, balance: b.ok ? b.balance : null };
+  return { resting, why: low && refused ? 'both' : low ? 'meshy' : refused ? 'openai' : null, known: !!b.ok, balance: b.ok ? b.balance : null, openai: o.state };
 }
 
 const addr = (w) => (/^0x[0-9a-fA-F]{40}$/.test(String(w || '')) ? String(w).toLowerCase() : '');
@@ -111,7 +120,7 @@ const listOf = (flat) => {
 // the Admin Hub's Forge part: Meshy credits, what they cover, the rest now / the last one, who waited, who found it full today
 export async function restInfo({ fresh = false, fetchImpl } = {}) {
   const b = await meshyBalance({ fresh, fetchImpl });
-  const st = await forgeRest();                                       // (notes a rest's start / end from this read too)
+  const st = await forgeRest({ openai: 'admin', fetchImpl });         // (notes a rest's start / end from this read too)
   const [cur, last, full] = await redis([['GET', K.now], ['GET', K.last], ['HGETALL', K.full(utcDay())]]);
   const r = parse(cur);
   let rest = null;
@@ -121,6 +130,6 @@ export async function restInfo({ fresh = false, fetchImpl } = {}) {
     ok: true, meshy: b.ok ? { ok: true, balance: b.balance, at: b.at, api: b.api } : { ok: false, error: b.error, at: b.at },
     perVersion: MESHY_PER_VERSION, perSet: MESHY_PER_SET, perForgeMax: MESHY_PER_FORGE_MAX, restBelow: REST_BELOW,
     siteDaily: SITE_DAILY, dayNeed: SITE_DAILY * MESHY_PER_SET, dayNeedMax: SITE_DAILY * MESHY_PER_FORGE_MAX,
-    resting: st.resting, rest, last: parse(last), fullToday: { day: utcDay(), count: fl.length, list: fl.slice(0, 60) }
+    resting: st.resting, restWhy: st.why, openai: st.openai, rest, last: parse(last), fullToday: { day: utcDay(), count: fl.length, list: fl.slice(0, 60) }
   };
 }
