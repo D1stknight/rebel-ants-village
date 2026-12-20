@@ -69,7 +69,7 @@
   }
 
   // On a chair. Universe's chairs (the Comedy Club's) are a Rebel's height; a Sherwood rig sits on the Colony's lower stool,
-  // so on a chair its body went down through the seat (#17 at this size: 32 cm). seat(): once, before any move plays, the
+  // so on a chair its body went down through the seat (#17 at this size: 22 cm). seat(): once, before any move plays, the
   // underside of its seat in its own sit_idle's first frame (its buttocks and thighs, the lowest point of each 1 cm column,
   // as the Colony's rig tester measures it: colony-rigging tools/seatcalc.py) and the hips' height standing (the lower of
   // idle's and stand_to_sit's first frames: the sit starts from a blend of the two) and seated. While it sits (r.seatH =
