@@ -404,7 +404,7 @@ html.vt-touch #antTalk input{font-size:16px}`;
     S.here = !!sch;
     if (!sch) { if (S.shown) hide(true); if (T.open) close(); return; }
     // (a phone in the lightest after-crash mode skips his model: he stays on the timetable and in the Rebel panel)
-    if (!S.model) { if ((H.light || 0) < 2 && !H.hold?.() && me && Math.hypot(me.x - sch.x, me.z - sch.z) < SHOW_R * 1.5) loadModel(); return; }
+    if (!S.model) { if ((H.light || 0) < 2 && me && Math.hypot(me.x - sch.x, me.z - sch.z) < SHOW_R * 1.5 && !H.hold?.()) loadModel(); return; } // (hold: the page's turn for heavy work)
     if (!canSee) { if (S.shown) hide(false); return; }
     const dPlayer = Math.hypot(me.x - S.x, me.z - S.z);
     if (!S.shown) { S.x = sch.x; S.z = sch.z; S.y = H.ground(S.x, S.z) || 0; S.yaw = sch.yaw; S.node.setEnabled(true); S.shown = true; if (sch.pose === 'arrive') flash(); }
@@ -573,7 +573,7 @@ html.vt-touch #antTalk input{font-size:16px}`;
   window.VillageAnthony = {
     start, where, nextIn, talk, near, dots, open: () => T.open, close, asleep, wakesAt, homePrompt, homeUse,
     get speaking() { return !!S.speak; },
-    get loading() { return !!S.loading; }, // (his model on its way: the Hub's opening film waits on black for it)
+    get loading() { return !!S.loading || S.pack === 'loading'; }, // (his model on its way: the Hub's opening film waits on black for it)
     get state() { const me = H?.player?.(); return { here: S.here, shown: S.shown, loaded: !!S.model, x: S.x, z: S.z, y: S.y, yaw: S.yaw, pose: S.model?.cur?.name?.replace('antThony_', '') || null, talking: S.talking, open: T.open, lines: T.lines.slice(), speaking: !!S.speak, jaw: S.jawK, route: ROUTE ? ROUTE.length : 0, greeted: greetedToday(), dist: me ? Math.hypot(me.x - S.x, me.z - S.z) : null, moves: S.model ? Object.keys(S.model.groups) : [] }; },
     get home() { return { on: HM.on, awake: HM.awake, plank: HM.plank, asleep: asleep(), x: S.node?.position.x, y: S.node?.position.y, z: S.node?.position.z, rx: S.node?.rotation.x, ry: S.node?.rotation.y, enabled: !!S.node?.isEnabled(), pose: S.model?.cur?.name?.replace('antThony_', '') || null }; },
     _test: { scheduled, homeTick: () => homeTick(0, performance.now()), wakeUp, noteText, setForce: (v) => { FORCE = v || ''; }, model: () => S.model, lie: () => lieDown(true), pose: (n, t) => { play(n, false, 1, 1, true); const g = S.model?.groups[n]; if (g && t != null) { g.goToFrame(g.from + t * (g.to - g.from)); g.pause(); } }, buildRoute: () => (ROUTE = buildRoute()), planOf, setRoute: (r) => { ROUTE = r; S.plan = null; }, greet, say, flash, tick, level: () => speakLevel(),

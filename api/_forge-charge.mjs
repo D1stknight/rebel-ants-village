@@ -130,8 +130,9 @@ export async function startPaidForge({ chargeId, wallet, owner, u, col, tok }) {
     // this wallet's forge for the Rebel is still open (a page that lost track of it): carry on in it, nothing taken
     if (pre.open && pre.open.wallet === wallet) return decline(rec, 200, { ok: true, already: true, used: pre.used, limit: pre.limit, left: pre.left, price: rec.amount, charged: 0 });
     if (!pre.ok) return decline(rec, 429, refusal(pre));
-    // (Dec 19) Meshy credits under one forge's worth: the Forge rests, nothing is taken, and the holder is noted as waiting
-    const rest = await forgeRest();
+    // (Dec 19) Meshy credits under one forge's worth: the Forge rests, nothing is taken, and the holder is noted as waiting.
+    // (Dec 20) OpenAI too: checked here when its last answer is older than 10 minutes (api/_forge-openai.mjs)
+    const rest = await forgeRest({ openai: 'charge' });
     if (rest.resting) { await noteWaiting({ wallet, col, tok }); return decline(rec, 503, { ok: false, error: RESTING_TEXT, code: 'forge_resting', resting: true }); }
     if (!(await cas(rec.id, 'new', 'debiting'))) return { status: 409, body: { ok: false, error: 'This forge is already starting', code: 'busy' } };
     rec.status = 'debiting';

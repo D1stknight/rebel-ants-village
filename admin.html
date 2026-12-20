@@ -154,6 +154,8 @@ a.tile:hover{border-color:#343846;color:var(--fg)}
 .chip.ok{color:var(--ok-text);border-color:#1d4d24}.chip.warn{color:var(--amber);border-color:var(--amber-line)}.chip.bad{color:var(--red);border-color:var(--red-line)}
 .svc{display:flex;flex-direction:column;gap:8px}
 .svc .r{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.svc .r .chip{white-space:nowrap;flex:none}
+@media (max-width:560px){.svc .r{flex-wrap:wrap;row-gap:6px}.svc .r .note{flex-basis:100%;order:3;padding-left:2px}.svc .r .note:empty{display:none}}
 .svc .r .nm{font-weight:600;flex:1}
 .svc .r .ms{font:12px var(--mono);color:var(--muted)}
 .cc h3.fh{font:600 13px var(--sans);color:var(--gold2);margin-top:4px}
@@ -466,7 +468,7 @@ details.how b{color:var(--fg)}
       <section class="cc"><div class="ch"><h2>The Forge</h2><span class="sub" id="s-forge-sub"></span></div><div class="dt kv" id="s-forge"></div>
         <h3 class="fh">Waiting for the Forge</h3><div class="dt" id="s-forge-wait"></div>
         <h3 class="fh">Turned away today: the Forge was full</h3><div class="dt" id="s-forge-full"></div>
-        <p class="note">Each version of a Rebel takes about 30 Meshy credits: 90 for the three a forge makes, up to 270 if the player asks for all nine. Under 270 credits the Forge rests by itself: new forges are refused before anything is charged, and it opens again within a minute of a top-up at meshy.ai. Holders who come to forge while it rests are listed above, one line a wallet.</p></section>
+        <p class="note">Each version of a Rebel takes about 30 Meshy credits: 90 for the three a forge makes, up to 270 if the player asks for all nine. Under 270 credits the Forge rests by itself: new forges are refused before anything is charged, and it opens again within a minute of a top-up at meshy.ai. It also rests while OpenAI (the drawings) refuses the account: out of credit, a spending limit, or the key refused. OpenAI has no balance to read, so the Forge checks it with a one-line question (a fraction of a cent) before a forge takes points when OpenAI's last answer is over 10 minutes old, and every 10 minutes while it is refused; it opens again by itself once OpenAI works. Holders who come to forge while it rests are listed above, one line a wallet.</p></section>
       <section class="cc"><div class="ch"><h2>This site</h2></div><div class="dt" id="s-site"></div>
         <p class="note">The multiplayer rooms run on Cloudflare (one set for the live site, one for the dev preview); the database is Upstash Redis; Rebel Points, accounts and the Badge Wall are the Rebel Economy. A red line here is also a red alert on the Dashboard.</p></section>
     </section>
@@ -1915,9 +1917,16 @@ function renderServices() {
   const f = d.forge;
   if (f) {   // (Dec 19) Meshy credits: the Forge's sculpts
     const m = f.ok ? f.meshy : null, r = mk('div', 'r');
-    const [cls, txt] = !m ? ['bad', '● not read'] : !m.ok ? ['bad', '● not read'] : f.resting ? ['bad', '● resting'] : m.balance < f.dayNeed ? ['warn', '● low'] : ['ok', '● working'];
+    const [cls, txt] = !m ? ['bad', '● not read'] : !m.ok ? ['bad', '● not read'] : f.resting && f.restWhy !== 'openai' ? ['bad', '● resting'] : m.balance < f.dayNeed ? ['warn', '● low'] : ['ok', '● working'];
     r.append(mk('span', 'chip ' + cls, txt), mk('span', 'nm', "Meshy (the Forge's sculpts)"), mk('span', 'note', !m ? f.error : m.ok ? `${fmtN(m.balance)} credits` : m.error), mk('span', 'ms', ''));
     rows.push(r);
+    // (Dec 20) OpenAI, the Forge's drawings: how it last answered (no balance to read: api/_forge-openai.mjs)
+    if (f.ok) {
+      const o = f.openai, q = mk('div', 'r');
+      const [c2, t2] = !o ? ['warn', '● not checked yet'] : o.ok ? ['ok', '● working'] : ['bad', '● refused'];
+      q.append(mk('span', 'chip ' + c2, t2), mk('span', 'nm', "OpenAI (the Forge's drawings)"), mk('span', 'note', !o ? 'Checked before the next forge takes points' : o.ok ? `answered ${ago(o.at)}` : `${o.why} · ${ago(o.at)}`), mk('span', 'ms', ''));
+      rows.push(q);
+    }
   }
   $('s-list').replaceChildren(...rows);
   renderForge(f);
@@ -1936,7 +1945,8 @@ function renderForge(f) {
     ['Meshy credits', cr == null ? m.error || '–' : `${fmtN(cr)} · read ${ago(m.at)}`],
     ['Forges they cover', cr == null ? '–' : `about ${fmtN(Math.floor(cr / f.perSet))}, or ${fmtN(Math.floor(cr / f.perForgeMax))} if every player asks for all 9 versions`],
     [`One day at the limit (${f.siteDaily} ${f.siteDaily === 1 ? 'forge' : 'forges'})`, `${fmtN(f.dayNeed)} credits, up to ${fmtN(f.dayNeedMax)}`],
-    ['The Forge', f.resting ? `Resting since ${when(f.rest?.since)}: credits under ${fmtN(f.restBelow)}` : `Open · rests by itself under ${fmtN(f.restBelow)} credits`],
+    ['The Forge', f.resting ? `Resting since ${when(f.rest?.since)}: ${f.restWhy === 'openai' ? 'OpenAI refused its drawings' : f.restWhy === 'both' ? `credits under ${fmtN(f.restBelow)} and OpenAI refused its drawings` : `credits under ${fmtN(f.restBelow)}`}` : `Open · rests by itself under ${fmtN(f.restBelow)} credits, or while OpenAI refuses its drawings`],
+    ['OpenAI (drawings)', !f.openai ? 'Not checked yet: checked before the next forge takes points' : f.openai.ok ? `Working · answered ${ago(f.openai.at)}` : `Refused: ${f.openai.why} · ${ago(f.openai.at)}`],
     ['Waiting now', f.resting ? `${fmtN(f.rest?.waiting || 0)} ${f.rest?.waiting === 1 ? 'holder' : 'holders'}` : 'Nobody: the Forge is open'],
     ['Last rest', f.last ? `${when(f.last.since)} to ${when(f.last.until)} · ${fmtN(f.last.waited)} waited` : 'None yet'],
     ['Turned away today: full', `${fmtN(f.fullToday?.count || 0)} ${f.fullToday?.count === 1 ? 'holder' : 'holders'} · the limit is ${f.siteDaily} paid ${f.siteDaily === 1 ? 'forge' : 'forges'} a day`]

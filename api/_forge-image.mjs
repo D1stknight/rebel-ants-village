@@ -6,6 +6,7 @@ import { lookup as dnsLookup } from 'dns/promises';
 import { isIP } from 'net';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { accountRefusal, noteOpenAI } from './_forge-openai.mjs';
 
 export const FORGE_RESPONSES_MODEL = process.env.FORGE_RESPONSES_MODEL || 'gpt-5.5';
 
@@ -149,7 +150,7 @@ function buildAttempts() {
 
 // images: array of data URLs, in the order the prompt refers to them (Image 1, Image 2, ...)
 export async function forgeImageEdit({ apiKey, prompt, images, size = '1024x1536' }) {
-  const tried = [];
+  const tried = [], refusals = [];
 
   for (const extra of buildAttempts()) {
     const tool = { type: 'image_generation', action: 'edit', size, ...extra };
@@ -183,10 +184,20 @@ export async function forgeImageEdit({ apiKey, prompt, images, size = '1024x1536
     if (!response.ok) {
       const message = data?.error?.message || ('status ' + response.status);
       tried.push(`${label}: ${message}`);
+      // (Dec 20) the account itself refused: the Forge rests until OpenAI works again (api/_forge-openai.mjs). Out of credit,
+      // a spending limit or the key refused (401) is the same for every model: no other model is tried. A 403 counts only
+      // when every model refused (one model can be closed to an account).
+      const acct = accountRefusal(response.status, data);
+      if (acct && response.status !== 403) {
+        await noteOpenAI(false, { ...acct, status: response.status });
+        throw new Error(`OpenAI image edit failed (${label}): ${message}`);
+      }
+      refusals.push(acct ? { ...acct, status: response.status } : null);
       // 4xx = this model/param combo was rejected -> try the next one. 5xx/429 = real failure.
       if (response.status >= 400 && response.status < 500 && response.status !== 429) continue;
       throw new Error(`OpenAI image edit failed (${label}): ${message}`);
     }
+    await noteOpenAI(true);
 
     const call = (data?.output || []).find(item => item.type === 'image_generation_call' && item.result);
     if (!call) {
@@ -202,6 +213,7 @@ export async function forgeImageEdit({ apiKey, prompt, images, size = '1024x1536
     };
   }
 
+  if (refusals.length && refusals.every(Boolean)) await noteOpenAI(false, refusals[refusals.length - 1]);
   throw new Error('All image model attempts failed: ' + tried.join(' | '));
 }
 
@@ -216,7 +228,12 @@ export async function forgeVisionAsk({ apiKey, prompt, images }) {
     })
   });
   let data = null; try { data = await response.json(); } catch (e) { data = null; }
-  if (!response.ok) throw new Error('vision check failed: ' + (data?.error?.message || response.status));
+  if (!response.ok) {
+    const acct = accountRefusal(response.status, data);
+    if (acct) await noteOpenAI(false, { ...acct, status: response.status });
+    throw new Error('vision check failed: ' + (data?.error?.message || response.status));
+  }
+  await noteOpenAI(true);
   const text = data?.output_text || (data?.output || []).flatMap(o => o.content || []).map(c => c.text || '').join(' ');
   return String(text || '').trim();
 }
