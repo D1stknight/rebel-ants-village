@@ -6,8 +6,8 @@
 //             freezes, each village, device families), from the pages' minute reports
 //   telemetry what went wrong on players' screens (api/_telemetry.mjs: errors, startup problems, how long villages took)
 //   counters  the site's days (api/_site-stats.mjs: players a day, sign-ins, Rebel Points paid, forges, saves, badges)
-//   forge     Meshy credits (the Forge's sculpts), the Forge resting while they are low, who waited, who found it full today
-//             (api/_forge-rest.mjs)
+//   forge     Meshy credits (the Forge's sculpts), OpenAI's last answer (its drawings), the Forge resting while credits are
+//             low or OpenAI refuses the account, who waited, who found it full today (api/_forge-rest.mjs, _forge-openai.mjs)
 //   alerts    what needs a look, worked out from the above (red: something is down; amber: worse than it should be)
 // Each part answers on its own: one that fails says so (ok: false, error) and the rest still come.
 import { isAdminRequest } from './_admin-auth.mjs';
@@ -90,7 +90,15 @@ export function alertsOf({ health, perf, telemetry, online, counters, forge }) {
   if (forge && !forge.ok) amber('forge', `the Forge's numbers could not be read (${forge.error})`, 'The next time they can be read (every 30 s).', 'Usually passes by itself. ' + ASK);
   if (forge?.ok) {
     const f = forge, cr = f.meshy.ok ? f.meshy.balance : null, nf = (v) => Math.round(v).toLocaleString('en-US');
-    if (f.resting) red('forge', `The Forge is resting: Meshy credits are ${cr == null ? 'under ' + nf(f.restBelow) : nf(cr)}, ${f.rest?.waiting || 0} ${f.rest?.waiting === 1 ? 'holder is' : 'holders are'} waiting`, `By itself within a minute of Meshy credits being ${nf(f.restBelow)} or more.`, 'Top up Meshy credits at meshy.ai. Services → The Forge lists who is waiting.');
+    const waiting = `${f.rest?.waiting || 0} ${f.rest?.waiting === 1 ? 'holder is' : 'holders are'} waiting`;
+    // (Dec 20) or OpenAI (its drawings) refuses the account
+    const oa = f.openai && !f.openai.ok ? f.openai : null;
+    const oaDo = !oa ? '' : /quota|billing/.test(oa.code || '') ? 'Add credit at platform.openai.com → Settings → Billing, and turn on auto-recharge.'
+      : /no_key|invalid_api_key/.test(oa.code || '') || oa.status === 401 ? 'Put a working OpenAI key in OPENAI_API_KEY in Vercel (this site\'s environment), then redeploy.'
+      : 'Check the OpenAI project that the key belongs to at platform.openai.com. If it stays, tell Claude.';
+    if (f.resting && f.restWhy === 'openai') red('forge', `The Forge is resting: OpenAI refused its drawings (${oa?.why || 'refused'}), ${waiting}`, 'By itself within 10 minutes of OpenAI working again (checked every 10 minutes while someone opens the Forge or this page).', oaDo + ' Nobody is charged meanwhile. Services → The Forge lists who is waiting.');
+    else if (f.resting && f.restWhy === 'both') red('forge', `The Forge is resting: Meshy credits are ${cr == null ? 'under ' + nf(f.restBelow) : nf(cr)} and OpenAI refused its drawings (${oa?.why || 'refused'}), ${waiting}`, `By itself once Meshy credits are ${nf(f.restBelow)} or more and OpenAI works again.`, 'Top up Meshy credits at meshy.ai. ' + oaDo);
+    else if (f.resting) red('forge', `The Forge is resting: Meshy credits are ${cr == null ? 'under ' + nf(f.restBelow) : nf(cr)}, ${waiting}`, `By itself within a minute of Meshy credits being ${nf(f.restBelow)} or more.`, 'Top up Meshy credits at meshy.ai. Services → The Forge lists who is waiting.');
     else if (cr != null && cr < f.dayNeed) amber('forge', `Meshy credits are low: ${nf(cr)} left (about ${nf(Math.floor(cr / f.perSet))} forges)`, `When credits are back over ${nf(f.dayNeed)} (one day at the ${f.siteDaily}-forge limit).`, `Top up Meshy credits at meshy.ai before a busy day. Under ${nf(f.restBelow)} the Forge rests by itself (nobody is charged).`);
     if (!f.meshy.ok) amber('forge', `Meshy credits could not be read: ${f.meshy.error}`, 'The next time Meshy answers (every 30 s).', "If it says the key is refused, check MESHY_API_KEY in Vercel. Otherwise Meshy may be down, and forges may fail meanwhile (their points come back). If it stays, tell Claude.");
     if (f.fullToday?.count) amber('forge', `${f.fullToday.count} ${f.fullToday.count === 1 ? 'holder was' : 'holders were'} turned away today: the Forge was full (${f.siteDaily} paid ${f.siteDaily === 1 ? 'forge' : 'forges'} a day)`, 'At midnight UTC, when a new day starts.', `To allow more, raise FORGE_SITE_DAILY in Vercel (Production) and redeploy, if Meshy credits cover it (about ${f.perSet} a forge).`);
