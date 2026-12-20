@@ -694,9 +694,21 @@ void main(void) {
   }
   function prepTick() {
     const P = S.prep, H = S.H, now = performance.now();
-    if (now - P.at > PREP.max + (P.worked ? PREP.work : 0)) { P.why = 'cap'; return true; }
+    if (now - P.at > PREP.max + (P.worked ? PREP.work : 0)) {
+      // (Dec 20) at the cap the page's own heavy work is still done here, on black, with what has arrived: on the live site
+      // models were still downloading when the player walked, the hold never settled, and the minimap's picture then came
+      // after the film (the hitch Miguel saw on his phone). The hold then waits for that alone, up to PREP.work more.
+      if (!P.worked && !P.late) { P.late = true; let w = 0; try { w = Number(H.prepWork?.()) || 0; } catch (e) {} if (w) { P.worked = true; P.pending = { ...(P.pending || {}), work:w }; return false; } }
+      P.why = 'cap'; return true;
+    }
     if (now - P.last < PREP.every) return false;
     P.last = now;
+    if (P.late) { // (after the cap: only that picture)
+      let w = 0; try { w = Number(H.prepWork?.()) || 0; } catch (e) {}
+      P.pending = { ...(P.pending || {}), work:w };
+      if (!w) { P.why = 'cap'; return true; }
+      return false;
+    }
     let meshes = 0; try { meshes = notReady(); } catch (e) {}
     const npcs = (S.film.host && H.npcPending?.(S.film.host) ? 1 : 0) + (Number(H.npcsLoading?.()) || 0);
     const score = A.ctx && !A.done ? 1 : 0;
