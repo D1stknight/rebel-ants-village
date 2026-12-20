@@ -8,6 +8,8 @@
 //   Rebel's next forge status read (settleDue); when a sculpt or rig in it failed, the forge comes back too (a forge the
 //   holder left unfinished stays used, as before forges had a price). A forge that could not open after the points were
 //   taken gives them back at once. A wallet whose forge for this Rebel is still open carries on in it: nothing is taken.
+// While Meshy credits are low the Forge rests (Dec 19): a new forge is refused before anything is taken and its holder is
+// noted as waiting (api/_forge-rest.mjs); one turned away by the day's limit is noted too.
 // Records (shared by production and previews, like the economy itself): forge:charge:v1:quote:<id> (15 min),
 // :rec:<id> (details) + :st:<id> (the state, changed only by compare-and-set), 90 days; :due (zset id -> due time, ms);
 // :rebel:<col>:<tok> (the Rebel's last 20 charges); :site:<day> (paid forges that UTC day); :lock:<id> (one settler).
@@ -16,10 +18,11 @@
 import crypto from 'crypto';
 import { redis, forgeStatus, forgePrecheck, openForge, giveForgeBack } from './_wallet.mjs';
 import { econDebit, econCredit } from './_econ.mjs';
+import { SITE_DAILY, RESTING_TEXT, forgeRest, noteWaiting, noteFull } from './_forge-rest.mjs';
 
 const rawPrice = process.env.FORGE_PRICE_POINTS;
 export const FORGE_PRICE = rawPrice == null || rawPrice === '' ? 20000 : Math.max(0, parseInt(rawPrice, 10) || 0);   // 0 = free forges, as before
-export const SITE_DAILY = Math.max(1, parseInt(process.env.FORGE_SITE_DAILY || '40', 10));
+export { SITE_DAILY };
 const P = 'forge:charge:v1', TTL = 90 * 86400, QUOTE_TTL = 900, WINDOW_MS = 24 * 3600e3, GRACE_MS = 3600e3, WAIT_MAX_MS = 24 * 3600e3;
 const K = {
   quote: (id) => `${P}:quote:${id}`, rec: (id) => `${P}:rec:${id}`, st: (id) => `${P}:st:${id}`, due: `${P}:due`,
@@ -127,11 +130,14 @@ export async function startPaidForge({ chargeId, wallet, owner, u, col, tok }) {
     // this wallet's forge for the Rebel is still open (a page that lost track of it): carry on in it, nothing taken
     if (pre.open && pre.open.wallet === wallet) return decline(rec, 200, { ok: true, already: true, used: pre.used, limit: pre.limit, left: pre.left, price: rec.amount, charged: 0 });
     if (!pre.ok) return decline(rec, 429, refusal(pre));
+    // (Dec 19) Meshy credits under one forge's worth: the Forge rests, nothing is taken, and the holder is noted as waiting
+    const rest = await forgeRest();
+    if (rest.resting) { await noteWaiting({ wallet, col, tok }); return decline(rec, 503, { ok: false, error: RESTING_TEXT, code: 'forge_resting', resting: true }); }
     if (!(await cas(rec.id, 'new', 'debiting'))) return { status: 409, body: { ok: false, error: 'This forge is already starting', code: 'busy' } };
     rec.status = 'debiting';
     // the site's paid forges today (counted by the start that won the state change, so a racing twin never counts twice)
     const d = utcDay(), [n] = await redis([['INCR', K.site(d)], ['EXPIRE', K.site(d), '172800']]);
-    if (Number(n?.result) > SITE_DAILY) { await redis([['DECR', K.site(d)]]); return decline(rec, 429, { ok: false, error: 'The Forge is full for today. Come back tomorrow.', code: 'site_daily' }); }
+    if (Number(n?.result) > SITE_DAILY) { await redis([['DECR', K.site(d)]]); await noteFull({ wallet, col, tok }); return decline(rec, 429, { ok: false, error: 'The Forge is full for today. Come back tomorrow.', code: 'site_daily' }); }
     rec.site = d; await save(rec);
   }
 

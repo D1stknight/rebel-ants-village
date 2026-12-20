@@ -6,6 +6,8 @@
 //             freezes, each village, device families), from the pages' minute reports
 //   telemetry what went wrong on players' screens (api/_telemetry.mjs: errors, startup problems, how long villages took)
 //   counters  the site's days (api/_site-stats.mjs: players a day, sign-ins, Rebel Points paid, forges, saves, badges)
+//   forge     Meshy credits (the Forge's sculpts), the Forge resting while they are low, who waited, who found it full today
+//             (api/_forge-rest.mjs)
 //   alerts    what needs a look, worked out from the above (red: something is down; amber: worse than it should be)
 // Each part answers on its own: one that fails says so (ok: false, error) and the rest still come.
 import { isAdminRequest } from './_admin-auth.mjs';
@@ -14,6 +16,7 @@ import { signCommand } from './mp-admin.mjs';
 import { summary } from './_telemetry.mjs';
 import { daily } from './_site-stats.mjs';
 import { econEnv, econCall } from './_econ.mjs';
+import { restInfo } from './_forge-rest.mjs';
 
 const timed = async (fn) => { const t0 = Date.now(); try { const v = await fn(); return { v, ms: Date.now() - t0 }; } catch (e) { return { e, ms: Date.now() - t0 }; } };
 async function rooms(cmd, args, site) {
@@ -36,7 +39,7 @@ async function redisPing() {
 
 // Each alert says when it clears by itself (clears) and what to do (todo): the dashboard shows both under it (Nov 5,
 // Miguel: "add the what clears it / what to do line under each alert"). The windows named are the ones its rule reads.
-export function alertsOf({ health, perf, telemetry, online, counters }) {
+export function alertsOf({ health, perf, telemetry, online, counters, forge }) {
   const out = [], add = (level, area, text, clears, todo) => out.push({ level, area, text, ...(clears ? { clears } : {}), ...(todo ? { todo } : {}) });
   const red = (area, text, clears, todo) => add('red', area, text, clears, todo), amber = (area, text, clears, todo) => add('amber', area, text, clears, todo);
   const ASK = 'If it stays, tell Claude.';
@@ -83,6 +86,15 @@ export function alertsOf({ health, perf, telemetry, online, counters }) {
     const slow = (t.ready || []).filter(r => r.p === 'village' && r.n >= 3 && r.avgMs > (r.d === 'p' ? 45000 : 30000));
     for (const r of slow.slice(0, 3)) amber('start', `${r.v || 'a village'} takes ${(r.avgMs / 1000).toFixed(0)} s to be ready on ${r.d === 'p' ? 'phones' : 'computers'} (${r.n} starts)`, `When its average over the last ${hours} h drops under ${r.d === 'p' ? 45 : 30} s.`, 'Send Issues → How long villages take to be ready to Claude.');
   }
+  // (Dec 19) the Forge: Meshy credits (its sculpts) and holders turned away
+  if (forge && !forge.ok) amber('forge', `the Forge's numbers could not be read (${forge.error})`, 'The next time they can be read (every 30 s).', 'Usually passes by itself. ' + ASK);
+  if (forge?.ok) {
+    const f = forge, cr = f.meshy.ok ? f.meshy.balance : null, nf = (v) => Math.round(v).toLocaleString('en-US');
+    if (f.resting) red('forge', `The Forge is resting: Meshy credits are ${cr == null ? 'under ' + nf(f.restBelow) : nf(cr)}, ${f.rest?.waiting || 0} ${f.rest?.waiting === 1 ? 'holder is' : 'holders are'} waiting`, `By itself within a minute of Meshy credits being ${nf(f.restBelow)} or more.`, 'Top up Meshy credits at meshy.ai. Services → The Forge lists who is waiting.');
+    else if (cr != null && cr < f.dayNeed) amber('forge', `Meshy credits are low: ${nf(cr)} left (about ${nf(Math.floor(cr / f.perSet))} forges)`, `When credits are back over ${nf(f.dayNeed)} (one day at the ${f.siteDaily}-forge limit).`, `Top up Meshy credits at meshy.ai before a busy day. Under ${nf(f.restBelow)} the Forge rests by itself (nobody is charged).`);
+    if (!f.meshy.ok) amber('forge', `Meshy credits could not be read: ${f.meshy.error}`, 'The next time Meshy answers (every 30 s).', "If it says the key is refused, check MESHY_API_KEY in Vercel. Otherwise Meshy may be down, and forges may fail meanwhile (their points come back). If it stays, tell Claude.");
+    if (f.fullToday?.count) amber('forge', `${f.fullToday.count} ${f.fullToday.count === 1 ? 'holder was' : 'holders were'} turned away today: the Forge was full (${f.siteDaily} paid ${f.siteDaily === 1 ? 'forge' : 'forges'} a day)`, 'At midnight UTC, when a new day starts.', `To allow more, raise FORGE_SITE_DAILY in Vercel (Production) and redeploy, if Meshy credits cover it (about ${f.perSet} a forge).`);
+  }
   if (online?.ok) for (const r of online.villages) if (r.copies > 1 && r.players >= 45 * r.copies) amber('rooms', `${r.v}: ${r.players} players in ${r.copies} copies (nearly full)`, 'When that village has fewer than 45 players a copy.', 'If every copy fills, raise Copies per village on the Limits page.');
   return out;
 }
@@ -94,14 +106,15 @@ export default async function handler(req, res) {
   if (!admin) return res.status(401).json({ ok: false, error: 'Admin login required' });
   const site = siteOf(), hours = Math.max(1, Math.min(336, Math.round(+req.query?.hours || 24))), url = roomsUrl(site);
   const econOn = (() => { const e = econEnv(); return !!(e.REBEL_ECONOMY_URL && e.REBEL_ECONOMY_SERVICE_KEY); })();
-  const [rh, rd, re, st, on, tl, ct] = await Promise.all([
+  const [rh, rd, re, st, on, tl, ct, fr] = await Promise.all([
     timed(async () => { if (!url) throw new Error('not switched on'); const r = await fetch(url.replace(/^ws/, 'http') + '/v1/health', { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(`answered ${r.status}`); return r.json(); }),
     timed(redisPing),
     econOn ? timed(async () => { const r = await econCall(`/api/internal/user-by-wallet?address=0x${'0'.repeat(39)}1`, null, 'GET'); if (r.status === 401 || r.status === 403) throw new Error('our key is refused'); if (r.status >= 500) throw new Error(`answered ${r.status}`); return true; }) : Promise.resolve(null),
     timed(() => rooms('stats', { hours }, site)),
     timed(() => rooms('online', {}, site)),
     timed(() => summary({ hours })),
-    timed(() => daily(14))
+    timed(() => daily(14)),
+    timed(() => restInfo())
   ]);
   const health = [
     { id: 'rooms', label: 'Multiplayer rooms', ok: !rh.e, ms: rh.ms, note: rh.e ? rh.e.message : '' },
@@ -121,7 +134,8 @@ export default async function handler(req, res) {
   }
   const telemetry = tl.e ? { ok: false, error: tl.e.message } : tl.v;
   const counters = ct.e ? { ok: false, error: ct.e.message } : { ok: true, ...ct.v };
-  const alerts = alertsOf({ health, perf, telemetry, online, counters });
+  const forge = fr.e ? { ok: false, error: fr.e.message } : fr.v;
+  const alerts = alertsOf({ health, perf, telemetry, online, counters, forge });
   return res.status(200).json({ ok: true, site, at: Date.now(), hours, deploy: { env: process.env.VERCEL_ENV || 'local', commit: String(process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7), branch: process.env.VERCEL_GIT_COMMIT_REF || '' },
-    health, online, perf, telemetry, counters, alerts });
+    health, online, perf, telemetry, counters, forge, alerts });
 }
