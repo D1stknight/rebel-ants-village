@@ -442,6 +442,7 @@
   }
   function disposeModel(p) {
     const m = p.model; if (!m) return; p.model = null; p.cur = null; p.anim = '';
+    if (m.ride) { try { H.seat?.(p.id, null, null, false); } catch (e) {} }   // (the stool it sat on goes back to the usual one)
     disposeCopy(m);
     if (!p.lite) p.holder.scaling.setAll(1); else liteShown(p, true);
     placeTag(p);
@@ -694,7 +695,7 @@
         if (p.once) playOnce(p, p.once, true);
         const a = p.s[4] || 'idle', held = p.hold && now < p.hold.until && (a === 'idle' || (p.hold.over && !ONCE.has(a)));
         playAnim(p, held ? p.hold.a : a);
-        if (p.model?.ride) p.model.ride.seatH = /^sit_|^stand_to_sit$/.test(p.anim) ? (H.seatH?.(p.holder.position.y) ?? null) : null; // (a Sherwood Rebel on a chair)
+        if (p.model?.ride) p.model.ride.seatH = H.seat ? H.seat(p.id, p.model.ride, p.holder, /^sit_|^stand_to_sit$/.test(p.anim)) : null; // (a Sherwood Rebel sitting: on a stool that takes its size, or up to a chair)
         if (p.hold && now >= p.hold.until) p.hold = null;
       }
       p.once = null;
