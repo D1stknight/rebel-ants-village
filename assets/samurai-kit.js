@@ -4481,7 +4481,7 @@
   // y1..sy), the mic and the stool on it, the cocktail tables (TX x TY), the snack bar in the front right corner (SNACK: x0, y0),
   // the trophy case in the front left (TROPHY), the wall of fame (PY along each side wall, pictures PS square, centred at PZ)
   const AC = { HX: 15, HY: 13, H: 9, DW: 3.6, DH: 4.6, ST: { x0: -9, x1: 9, y0: -13, y1: -6.2, h: 1.1, sx0: 2.6, sx1: 4.8, sy: -4 },
-    MIC: [0, -8.4], STOOL: [2.3, -9.3], TX: [-10.5, -6, 6, 10.5], TY: [-1.6, 3, 7.6], SEAT_X: .62, SEAT_Y: 1.05, SEAT_H: .48, SNACK: [6.4, 9.8], TROPHY: [-8, 11.4],
+    MIC: [0, -8.4], STOOL: [2.3, -9.3], TX: [-10.5, -6, 6, 10.5], TY: [-1.6, 3, 7.6], SEAT_X: .62, SEAT_Y: 1.05, SEAT_H: .48, LOW_X: 1.5, LOW_Y: .35, SNACK: [6.4, 9.8], TROPHY: [-8, 11.4],
     PY: [-5.2, -2.9, -.6, 1.7, 4, 6.3, 8.6], PS: 1.9, PZ: 4 };
   // Hub Rebel Ants After Dark (the south-east courtyard dojo, Oct 26; afterdark.rebelants.io in the colony): the Hold Em table in
   // the middle (TAB: centre x, y, top radius, height), Rebel 21's half-moon table against the left wall (T21: centre, radius), the
@@ -4711,8 +4711,12 @@
       // the chairs a player can sit on: [x, z, facing] (two a table, facing the stage)
       seats: AC.TX.flatMap(x => AC.TY.flatMap((y, row) => [-1, 1].map(t => [x + t * AC.SEAT_X, y + AC.SEAT_Y, Math.PI, row === 0 ? 1 : 0]))), // (the front row: golden seats)
       seatH: AC.SEAT_H, // (the chairs' top over the floor: a smaller character sits up to it, assets/sherwood-rig.js)
+      // the stools for Sherwood Rebels (Dec 20): two at each table, beside it, facing the stage; [x, z, facing, golden] like the chairs.
+      // Universe draws them (assets/sherwood-rig.js stools): each takes the size of its sitter's stool in the Colony's rig tester
+      stools: AC.TX.flatMap(x => AC.TY.flatMap((y, row) => [-1, 1].map(t => [x + t * AC.LOW_X, y + AC.LOW_Y, Math.PI, row === 0 ? 1 : 0]))),
       blockers: [{ box: [-9.1, -6.98, -6.75, -6.4], minY: .5 }, { box: [6.75, -6.98, 9.1, -6.4], minY: .5 }, { box: [-12.45, -11.9, -10.75, -10.5] }, { box: [10.75, -11.9, 12.45, -10.5] },
         { circle: [...AC.MIC, .42], minY: .5 }, { circle: [...AC.STOOL, .5], minY: .5 }, ...AC.TX.flatMap(x => AC.TY.map(y => ({ circle: [x, y + .45, 1.3] }))),
+        ...AC.TX.flatMap(x => AC.TY.flatMap(y => [-1, 1].map(t => ({ circle: [x + t * AC.LOW_X, y + AC.LOW_Y, .22] })))),
         { box: [AC.SNACK[0], AC.SNACK[1], AC.HX, AC.HY] }, { box: [AC.TROPHY[0] - 1.45, AC.TROPHY[1] - 1.05, AC.TROPHY[0] + 1.45, AC.TROPHY[1] + 1.05] }]
     },
     room_hub_anthony_home: {

@@ -13899,7 +13899,13 @@ const SIT_EMOTES = [
   { id:'sit_laugh', name:'Laugh', svg:'<circle cx="20" cy="20" r="12"/><path d="M13.5 22.5q6.5 8 13 0zM14 16l3 1.5-3 1.5M26 16l-3 1.5 3 1.5"/>' },
   { id:'sit_idle', name:'Relax', svg:'<path d="M12 10v14h16M12 24v8M28 24v8M16 18h14"/><circle cx="21" cy="9" r="3.4"/>' }
 ];
-function seatList() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seats) || null; }
+// Sherwood Rebels (Dec 20) sit on the room's stools where it has them (SamuraiKit.rooms[type].stools: the Comedy Club's two a
+// table): their sit moves were made for the Colony's low stool, and on a chair their tucked-back shins went into the seat.
+// Each stool takes the sitter's own tester stool (assets/sherwood-rig.js stools) and the sitter is placed with its buttocks on
+// the stool's middle, feet on the floor, no lift. Everyone else keeps the chairs.
+function roomStools() { return ActiveInterior?.root?.metadata?.stools || null; }
+function onStools() { return !!(window._sherwoodRide && roomStools()); }
+function seatList() { const t = ActiveInterior?.root?.metadata?.kitRoom, r = t && window.SamuraiKit?.rooms?.[t]; return (r && (onStools() ? r.stools : r.seats)) || null; }
 // the chairs' top over the room's floor (metres; the kit room's seatH)
 function seatTop() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seatH) || .48; }
 function seatTaken(sx, sz) {
@@ -13946,9 +13952,13 @@ async function sitDown(i) {
     if (!walkMode || ActiveInterior?.root?.metadata?.kitRoom == null || seatTaken(s[0], s[1])) return true;
     stopEmote(); closeEmoteBar();
     moveForward = moveBackward = turnLeft = turnRight = runKey = false; charMesh._vel = 0;
-    charMesh.position.x = s[0]; charMesh.position.z = s[1]; charMesh.rotation.y = s[2];
+    const from = { x:charMesh.position.x, z:charMesh.position.z }, stool = onStools();
+    charMesh.rotation.y = s[2];
+    const at = stool ? roomStools().place(i, window._sherwoodRide, charMesh) : null;   // (its buttocks on the stool's middle)
+    charMesh.position.x = at ? at.x : s[0]; charMesh.position.z = at ? at.z : s[1];
     try { snapWalkCameraBehindPlayer(); } catch (e) {}
-    Seat.on = { i, x:s[0], z:s[1], yaw:s[2], from:{ x:charMesh.position.x, z:charMesh.position.z } };
+    Seat.on = { i, x:charMesh.position.x, z:charMesh.position.z, yaw:s[2], stool, from };
+    if (stool) roomStools().fit(i, window._sherwoodRide, 'me');
     seatPlay('stand_to_sit', false);
     const g = animGroups[down], ms = Math.max(400, ((g.to - g.from) / 60) * 1000 / (g.speedRatio || 1) - 60);
     clearTimeout(Seat.timer); Seat.timer = setTimeout(() => { if (Seat.on && Seat.anim === 'stand_to_sit') seatPlay('sit_idle', true); }, ms);
@@ -13977,6 +13987,7 @@ function standUp() {
     const spots = [[-fx, -fz], [fz, -fx], [-fz, fx], [fx, fz]].map(([dx, dz]) => [s.x + dx * SEAT_STEP * 1.05, s.z + dz * SEAT_STEP * 1.05]);
     const free = spots.find(([x, z]) => !(b?.blockers?.length && interiorPointBlocked(b.blockers, x, z, INTERIOR_PLAYER_COLLISION_RADIUS, 0, 0))) || spots[0];
     charMesh.position.x = free[0]; charMesh.position.z = free[1];
+    if (s.stool) roomStools()?.leave('me');
     Seat.on = null; Seat.anim = '';
     if (slot != null && animState === slot) { animGroups[slot].stop(); animState = -1; }
     switchAnim(0, true);
@@ -13993,12 +14004,23 @@ function seatKey(key) {
 }
 // every frame: a Rebel that left the room or the walk (or went into a game) is up again at once; it stays on its chair
 function seatFrame() {
-  if (window._sherwoodRide) window._sherwoodRide.seatH = Seat.on ? seatTop() + getActiveInteriorPlayerFloorY() - charMesh.position.y : null; // (a Sherwood Rebel sits up to the chair: its top over the root)
+  if (window._sherwoodRide) window._sherwoodRide.seatH = Seat.on && !Seat.on.stool ? seatTop() + getActiveInteriorPlayerFloorY() - charMesh.position.y : null; // (a Sherwood Rebel on a chair sits up to its top over the root; on a stool: none)
   if (!Seat.on) return;
-  if (!walkMode || !ActiveInterior || adminMode || MiniGames.on) { clearTimeout(Seat.timer); Seat.on = null; Seat.anim = ''; return; }
+  if (!walkMode || !ActiveInterior || adminMode || MiniGames.on) { clearTimeout(Seat.timer); if (Seat.on.stool) roomStools()?.leave('me'); Seat.on = null; Seat.anim = ''; return; }
   if (Seat.anim !== 'sit_up') { charMesh.position.x = Seat.on.x; charMesh.position.z = Seat.on.z; charMesh.rotation.y = Seat.on.yaw; charMesh._vel = 0; }
 }
-window._seat = { state:Seat, near:nearestSeat, sit:sitDown, stand:standUp, move:seatMove, list:seatList }; // tests
+// another player's Sherwood Rebel sitting (village-multiplayer.js, each frame): on the stool under it, which takes its size, or
+// where a room has only chairs, up to the chair's top (the lift: its top over the copy's root); not sitting / gone: id leaves
+// its stool. -> the lift (metres) or null
+function copySeat(id, ride, holder, sitting) {
+  const st = roomStools();
+  if (!sitting || !ride || !holder) { st?.leave(id); return null; }
+  if (st) { const i = st.under(ride); if (i != null) st.fit(i, ride, id); return null; }
+  const t = ActiveInterior?.root?.metadata?.kitRoom;
+  return t && window.SamuraiKit?.rooms?.[t]?.seats ? seatTop() + getActiveInteriorPlayerFloorY() - holder.position.y : null;
+}
+window._seat = { state:Seat, near:nearestSeat, sit:sitDown, stand:standUp, move:seatMove, list:seatList, stools:roomStools, // tests
+  free:(x, z) => { const b = getActiveInteriorBounds(); return !!b && x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && !(b.blockers?.length && interiorPointBlocked(b.blockers, x, z, INTERIOR_PLAYER_COLLISION_RADIUS, 0, 0)); } };
 function miniGameClipSlot(name) { return MiniGames.weapon?.slots?.[name] ?? GamesPack.slots?.[name] ?? (window._forgeClipSlots || {})[name]; }
 // a move a game held on one pose (ctx.player.pose: paused) stops before the next move plays; stopping keeps the pose, so
 // the next move blends from it
@@ -32717,7 +32739,7 @@ function startVillageMultiplayer() {
     film: () => filmSettling() || !!HeavyWork.holder, // (no new full models while a film plays, in its first moments after, nor beside other heavy work)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
-    seatH: y => (seatList() ? seatTop() + getActiveInteriorPlayerFloorY() - y : null), // (the chairs' top over a copy's root at y: a Sherwood Rebel's copy sits up to it)
+    seat: copySeat, // (a Sherwood Rebel's copy sitting: on a stool that takes its size, or up to a chair's top)
     toast: m => showToast(m, 6000)
   });
   scene.onBeforeRenderObservable.add(() => window.VillageMP.tick(Math.min(.1, engine.getDeltaTime() / 1000)));
@@ -38839,9 +38861,15 @@ function buildKitInteriorRoom(root, kitType) {
     pivot.getChildMeshes(false).forEach(mesh => { mesh.metadata = { ...(mesh.metadata || {}), interiorRuntime:true, interiorGlbModel:true }; });
     if (part.anim) anims.push({ node:pivot, a:part.anim, ph:i * 1.37, y0:pivot.position.y, ry0:pivot.rotation.y });
   });
+  // the stools for Sherwood Rebels (spec stools: [x, z, facing, golden], the Comedy Club's): drawn here in the room's own
+  // materials, each taking its sitter's size (assets/sherwood-rig.js stools; the Seat code below sits them)
+  const stools = spec.stools?.length && window.SherwoodRig?.stools
+    ? window.SherwoodRig.stools(holder, spec.stools, { scene, mat: n => scene.getMaterialByName('samKit_rm_' + n) }) : null;
+  if (stools) holder.getChildMeshes(false).forEach(mesh => { if (/^(clubStool_|stool)/.test(mesh.name)) mesh.metadata = { ...(mesh.metadata || {}), interiorRuntime:true, clubStool:true }; });
+  root.metadata.stools = stools;
   // the room is lit by its own lights only: keep the village's lights off the room's templates (their instances follow)
   const types = [kitType, ...new Set((spec.parts || []).map(part => part.type))];
-  const templates = scene.meshes.filter(mesh => mesh.metadata?.isKitTemplate && types.some(t => mesh.name.startsWith('samKit_' + t + '_')));
+  const templates = [...scene.meshes.filter(mesh => mesh.metadata?.isKitTemplate && types.some(t => mesh.name.startsWith('samKit_' + t + '_'))), ...(stools?.sources || [])];
   scene.lights.forEach(light => {
     if (light.metadata?.interiorRuntime === true) return;
     templates.forEach(t => { if (!light.excludedMeshes.includes(t)) light.excludedMeshes.push(t); });
