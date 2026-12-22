@@ -1,10 +1,10 @@
 // The Sherwood portal's door (rebeluniverse.io/?sherwood=N): can the signed-in player play Sherwood Rebel N now?
-// GET ?n=<Rebel number> -> { ok, code, n, rigUrl?, special?, door? }
+// GET ?n=<Rebel number> -> { ok, code, n, rigUrl?, movesUrl?, special?, door? }
 //   code: ok | bad | closed (the door is closed: admins only, Admin Hub > Sherwood door) | signin | sealed (still in its
 //         pack) | not_yours | locked (3D not unlocked for this holder) | making (the 3D is still being made)
 //         | unavailable (the chain, the Colony or the Rebel Economy did not answer)
 //   door: 'closed' when an admin is let in while the door is closed (the lobby says so)
-// The rig link only to a player who passes every check, as the Colony gave it just now (their rule); never stored.
+// The rig link and its moves pack's only to a player who passes every check, as the Colony gave it just now (their rule); never stored.
 import { enforceRateLimit } from './_guard.mjs';
 import { econSessionOf } from './_econ.mjs';
 import { isAdminRequest } from './_admin-auth.mjs';
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
   const line = JSON.stringify({ n: n || null, code: r.code, why: r.why || null, signedIn: !!s?.u, admin });
   if (r.code === 'unavailable') console.warn('[sherwood-check] unavailable', line); else console.info('[sherwood-check]', line);
   const out = { ok: r.ok, code: r.code, n: n || null };
-  if (r.ok) { out.rigUrl = r.rigUrl; out.special = !!r.special; }
+  if (r.ok) { out.rigUrl = r.rigUrl; if (r.movesUrl) out.movesUrl = r.movesUrl; out.special = !!r.special; }
   if (admin && n && !(await doorState()).open) out.door = 'closed';
   return res.status(200).json(out);
 }

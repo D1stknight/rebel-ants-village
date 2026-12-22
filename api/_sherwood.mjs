@@ -141,16 +141,18 @@ export async function unlockStatus(n) {
   } finally { clearTimeout(t); }
   if (!r.ok || !d || d.ok !== true || Number(d.ant) !== n) throw Object.assign(new Error('The Colony did not answer'), { status: 503 });
   const rig = typeof d.rigUrl === 'string' && RIG_URL.test(d.rigUrl) ? d.rigUrl : null;
+  // its moves pack (Dec 22: Universe's other moves in a file beside the rig, the rig untouched): only ever with its rig
+  const moves = rig && typeof d.movesUrl === 'string' && RIG_URL.test(d.movesUrl) ? d.movesUrl : null;
   return {
     special: d.special === true, sealed: d.sealed === true, unlocked: d.unlocked === true,
     model: ['ready', 'queued', 'making'].includes(d.model) ? d.model : null,
     holder: typeof d.holder === 'string' && /^0x[0-9a-fA-F]{40}$/.test(d.holder) ? d.holder.toLowerCase() : null,
-    rigUrl: rig,
+    rigUrl: rig, movesUrl: moves,
   };
 }
 
 // Can player u (economy account id, or null) play Sherwood Rebel n now?
-// -> { ok: true, code: 'ok', n, rigUrl, special } | { ok: false, code } with code one of
+// -> { ok: true, code: 'ok', n, rigUrl, movesUrl (null: no moves pack yet), special } | { ok: false, code } with code one of
 //    bad (not a Rebel number), closed (the door is closed: admins only), signin, sealed (still in its pack), not_yours,
 //    locked (3D not unlocked for this holder),
 //    making (unlocked, the 3D is still being made), unavailable (the chain, the Colony or the economy did not answer).
@@ -170,7 +172,7 @@ export async function sherwoodCheck(u, n, opts = {}) {
   if (s.holder && s.holder !== h.owner) return { ok: false, code: 'unavailable', n, why: 'holder' };
   if (!s.unlocked) return { ok: false, code: 'locked', n };
   if (!s.rigUrl) return { ok: false, code: 'making', n };
-  return { ok: true, code: 'ok', n, rigUrl: s.rigUrl, special: s.special };
+  return { ok: true, code: 'ok', n, rigUrl: s.rigUrl, movesUrl: s.movesUrl, special: s.special };
 }
 
 // ---- signatures (the wallet proof) ----
