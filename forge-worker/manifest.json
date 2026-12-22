@@ -1,5 +1,5 @@
 {
- "version": "2.49",
+ "version": "2.51",
  "files": [
   "anim/bvhfk.py",
   "anim/clips_anthony.json",
@@ -44,6 +44,7 @@
   "rigger/layerfix.py",
   "rigger/master.py",
   "rigger/mkw.py",
+  "rigger/neckcut.py",
   "rigger/normalize.py",
   "rigger/npcarms.py",
   "rigger/npcstance.py",
