@@ -2045,3 +2045,8 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Test: scratchpad bushitest.cjs (no rig = no card, rig = card picked and stored as book_cast_109, switched off = no card).
 - Needs Rebuild worker (one image for the live site and dev: every other character's job as before).
 - Miguel tested #17's moves pack on dev (Dec 22): no issues.
+
+## Dec 23: saves when the browser's storage is full (dev)
+- Found by #17's run through all 15 villages in one browser (the sixth, Buke, never finished loading): five or six villages' layout copies fill the ~5 MB a browser keeps per site; only layout writes made room (layoutStorageSet), every other save threw QuotaExceededError (progression, quests, room settings; the last one stopped the page's start). On the live site since the villages were built.
+- Fix (village.html, the first script): Storage.prototype.setItem on localStorage: a save that doesn't fit drops the other villages' copies without unsaved edits and old backups, then this village's own copy, and tries again. Layout keys keep their own handling. Room settings also stay in memory for the visit when nothing helps.
+- Test: scratchpad quota/t.cjs old|new (storage filled with five layouts, then Buke): old never ready, new 16 s, a 30 KB progression save kept, 7 rooms, 0 page errors.

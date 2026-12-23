@@ -788,6 +788,37 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <body>
 <div id="ld"><h1>REBEL ANTS</h1><div class="sub">Building the Hidden Village...</div><div class="lb"><div class="lf"></div></div><div id="ldst">Initializing...</div></div>
 <script>
+// Dec 23: a browser keeps about 5 MB per site and the villages' layout copies fill it after some five villages. Then every
+// other save threw (quests, progression, room settings: Buke never finished loading). A save that doesn't fit drops the
+// other villages' copies without unsaved edits and the old backups (they download again), then this village's own copy (the
+// page has it in memory), and tries again. Layout writes keep their own handling (layoutStorageSet).
+(function () {
+  var set = Storage.prototype.setItem, LAYOUT = /^rebelAnts(WorldLayout|LayoutBackup)/;
+  var here = new URLSearchParams(location.search).get('village') || 'hub';
+  function drop(pass) {
+    var keys = [], ls = window.localStorage, n = 0;
+    for (var i = 0; i < ls.length; i++) keys.push(ls.key(i));
+    keys.forEach(function (k) {
+      var m = /^rebelAntsWorldLayout:(.+)$/.exec(k || ''), b = /^rebelAntsLayoutBackup:(.+)$/.exec(k || '');
+      if (m) {
+        if (+ls.getItem('rebelAntsLayoutLocalCacheAt:' + m[1]) > (+ls.getItem('rebelAntsLayoutHardSaveAt:' + m[1]) || 0)) return;   // edits not hard-saved yet
+        if (m[1] === here && pass < 2) return;
+      } else if (b) { if (b[1] === here && pass < 1) return; } else if (k !== 'rebelAntsWorldLayout') return;
+      ls.removeItem(k); n++;
+    });
+    return n;
+  }
+  Storage.prototype.setItem = function (k, v) {
+    try { return set.call(this, k, v); } catch (e) {
+      var own = false; try { own = this === window.localStorage; } catch (_) {}
+      if (!own || LAYOUT.test(k)) throw e;
+      for (var pass = 0; pass < 3; pass++) { try { if (drop(pass)) return set.call(this, k, v); } catch (_) {} }
+      throw e;
+    }
+  };
+})();
+</script>
+<script>
 (function () {
   var ld = document.getElementById('ld'), done = false;
   function show() { if (!done) { done = true; ld.classList.add('fonts'); } }
@@ -36689,13 +36720,17 @@ function applyFakeLightState(force = false) {
   VillagePerformanceRuntime.fakeLightStats = stats;
 }
 
+var _interiorConfigsMemory = null;   // the room settings when browser storage can't take them (this visit only)
 function getInteriorRoomConfigs() {
+  if (_interiorConfigsMemory != null) { try { return JSON.parse(_interiorConfigsMemory) || {}; } catch(e) {} }
   try { return JSON.parse(localStorage.getItem(INTERIOR_ROOM_CONFIG_KEY) || '{}') || {}; }
   catch(e) { return {}; }
 }
 
 function setInteriorRoomConfigs(configs) {
-  localStorage.setItem(INTERIOR_ROOM_CONFIG_KEY, JSON.stringify(configs || {}));
+  const json = JSON.stringify(configs || {});
+  try { localStorage.setItem(INTERIOR_ROOM_CONFIG_KEY, json); _interiorConfigsMemory = null; }
+  catch(e) { _interiorConfigsMemory = json; }
 }
 
 function clampInteriorLightingBrightness(value) {
