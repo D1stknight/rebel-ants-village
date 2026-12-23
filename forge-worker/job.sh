@@ -199,6 +199,8 @@ fi
 # on without it.
 if [ -n "${FORGE_NECK_CUT:-}" ]; then
 step neckcut;    if run "$R/neckcut.py" "$JOB/rig.glb" "$JOB/rig_neck.glb" --report "$JOB/neckcut.json"; then mv "$JOB/rig_neck.glb" "$JOB/rig.glb"; else echo "neckcut failed (non-fatal)" >> "$JOB/log"; fi
+# v2.52 the same cast: arms melted into the ribs in the sculpt get an armpit, so a raised arm no longer pulls the chest plate
+step armcut;     if run "$R/armcut.py" "$JOB/rig.glb" "$JOB/rig_arm.glb" --report "$JOB/armcut.json"; then mv "$JOB/rig_arm.glb" "$JOB/rig.glb"; else echo "armcut failed (non-fatal)" >> "$JOB/log"; fi
 fi
 if [ -z "$NPC" ]; then
 step movespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_WEAPON_CLIPS" "$JOB/moves.glb"
