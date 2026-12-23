@@ -132,6 +132,11 @@ export const anthonyEnv = (rec) => (isRebel001(rec) ? { FORGE_ANTHONY: '1' } : {
 // (a Universe character painted grown from its artwork, bodyType 'universe_grown', has a normal body: the usual landmarks)
 export const chibiEnv = (rec) => (rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown' ? { FORGE_CHIBI: '1' } : {});
 
+// v2.51 the 11 characters of the book (collection book_cast, forged by an admin from pictures of the Playground's models):
+// masks and helmets that hang over the collar come out of the sculpt as one skin with it. Their rigs (first rig, re-rigs,
+// glove fits) get neckcut.py. It changes the finished rig.glb only, so the moves / games packs need nothing.
+export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' ? { FORGE_NECK_CUT: '1' } : {});
+
 // v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
 // #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had
 // (options.gloveAlign), so a later pack (a moves or games run, maybe on another worker version) makes the same skeleton

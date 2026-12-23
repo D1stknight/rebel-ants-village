@@ -83,7 +83,7 @@ async function sherwoodLook(req, s, tok) {
   let admin = false;
   if (n && s) try { admin = (await import('./_admin-auth.mjs')).isAdminRequest(req); } catch (e) { admin = false; }
   const r = n && s ? await sherwoodCheck(s.u, n, { admin }).catch(() => null) : null;
-  return r?.ok ? { t: 'rig', url: r.rigUrl, col: 'sherwood', tok: String(n) } : { t: 'starter', col: 'sherwood', tok: n ? String(n) : '' };
+  return r?.ok ? { t: 'rig', url: r.rigUrl, ...(r.movesUrl ? { mv: r.movesUrl } : {}), col: 'sherwood', tok: String(n) } : { t: 'starter', col: 'sherwood', tok: n ? String(n) : '' };
 }
 function avatarOf(s) {
   if (isNameSession(s) || !/^\d{5,24}$/.test(String(s.d))) return '';

@@ -189,11 +189,11 @@
     p.s = s;
     if (!p.pos) { p.pos = new B.Vector3(s[0], s[1], s[2]); p.yaw = s[3]; }
   }
-  const UNIVERSE_NAMES = { 1: 'Sanguira', 2: 'Elaria' };   // Universe's own characters (index.html UNIVERSE_PLAYABLES)
+  const UNIVERSE_NAMES = { 1: 'Sanguira', 2: 'Elaria' }, BOOK_NAMES = { 109: 'Bushi' };   // Universe's own characters (index.html UNIVERSE_PLAYABLES)
   const label = look => {
     const c = look?.col, t = look?.tok;
     if (!c || !t) return '';
-    return c === 'battle_for_colony' ? 'Rebel #' + t : c === 'chumpz' ? 'Chumpz #' + t : c === 'saints' ? 'Saint #' + t : c === 'universe' ? UNIVERSE_NAMES[t] || 'Character #' + t : c === 'sherwood' ? 'Sherwood #' + String(t).padStart(4, '0') : '#' + t;
+    return c === 'battle_for_colony' ? 'Rebel #' + t : c === 'chumpz' ? 'Chumpz #' + t : c === 'saints' ? 'Saint #' + t : c === 'universe' ? UNIVERSE_NAMES[t] || 'Character #' + t : c === 'book_cast' ? BOOK_NAMES[t] || 'Character #' + t : c === 'sherwood' ? 'Sherwood #' + String(t).padStart(4, '0') : '#' + t;
   };
   function makeTag(p) {
     const W = 512, Ht = 128, dt = new B.DynamicTexture('mpTagTex_' + p.id, { width: W, height: Ht }, H.scene, true), c = dt.getContext();
@@ -289,6 +289,11 @@
   // a Rebel's games pack (its rig's games.glb) for the emotes: the file's other moves (the games') go as it loads; kept
   // like a model file while a copy here plays from it
   const packs = new Map(); // rig url -> games pack url (null: none)
+  // a Sherwood Rebel's moves pack comes with its rig's link in the room ticket (look.mv, checked on the server for that ticket)
+  const swMoves = look => look?.col === 'sherwood' && typeof look.mv === 'string' && COLONY_RIG.test(look.mv) ? look.mv : null;
+  // its pack also has the fight moves (a Rebel's are in the rig)
+  const FIGHT = a => (ONCE.has(a) && a !== 'kick') || a === 'fight_idle';
+  const packFor = (p, a) => PACK_MOVES.has(a) || (FIGHT(a) && !!swMoves(p.look) && !p.model?.groups?.[a]);
   function packUrl(rig) {
     if (!packs.has(rig)) packs.set(rig, Promise.resolve(window.RebelWeapon?.gamesFor?.(rig)).then(u => (typeof u === 'string' && STORE.test(u) ? u : null), () => null));
     return packs.get(rig);
@@ -300,8 +305,9 @@
       f.p = B.SceneLoader.LoadAssetContainerAsync('', H.viaSite(url), H.scene).then(c => {
         loading(-1);
         // (a copy of the list first: a group's dispose takes itself out of its container's list, under a filter's feet)
-        const all = [...c.animationGroups]; c.animationGroups = all.filter(g => PACK_MOVES.has(g.name));
-        for (const g of all) if (!PACK_MOVES.has(g.name)) { try { g.dispose(); } catch (e) {} }
+        const want = g => PACK_MOVES.has(g.name) || (COLONY_RIG.test(url) && FIGHT(g.name));
+        const all = [...c.animationGroups]; c.animationGroups = all.filter(want);
+        for (const g of all) if (!want(g)) { try { g.dispose(); } catch (e) {} }
         f.c = c; f.idle = performance.now(); return c;
       }, e => { loading(-1); if (files.get(url) === f) files.delete(url); throw e; });
       files.set(url, f);
@@ -310,10 +316,11 @@
   }
   async function loadPack(p) {
     const m = p.model; if (!m || m.kind !== 'rig' || m.pack) return;
-    if (p.look?.col === 'sherwood') { m.pack = 'none'; return; }   // (its sitting moves are in the rig itself)
+    const sw = p.look?.col === 'sherwood';
+    if (sw && !swMoves(p.look)) { m.pack = 'none'; return; }   // (no moves pack: its own moves are in the rig itself)
     m.pack = 'loading';
     try {
-      const url = await packUrl(p.look.url);
+      const url = sw ? swMoves(p.look) : await packUrl(p.look.url);
       if (!url) { m.pack = 'none'; return; }
       const c = await packFile(url);
       if (p.model !== m) return; // (their model went meanwhile)
@@ -326,8 +333,9 @@
         g.stop(); g.enableBlending = true; g.blendingSpeed = .12;
         m.groups[src.name] = g; m.extra.push(g);
       }
+      if (m.ride) window.SherwoodRig.unblend(m.extra, m.ride);   // (its mouths: never cross-faded)
       m.pack = 'ready'; log('pack', p.id, Object.keys(m.groups).filter(k => PACK_MOVES.has(k)).join(','));
-      if (p.anim && PACK_MOVES.has(p.anim)) p.anim = ''; // (what plays now comes from the pack)
+      if (p.anim && (PACK_MOVES.has(p.anim) || (sw && p.anim === 'fight_idle'))) p.anim = ''; // (what plays now comes from the pack)
     } catch (e) { m.pack = 'none'; log('pack failed', p.id, e?.message); }
   }
   // as the village does for its own player: the rig's PBR materials take at most 4 lights (the village's 16 overflow the
@@ -365,6 +373,7 @@
       if (!rig && n !== r && n.rotationQuaternion) n.rotationQuaternion = null;
       const k = n.name.startsWith(prefix) ? n.name.slice(prefix.length) : n.name; if (!joints.has(k)) joints.set(k, n);
     }
+    if (found) for (const { mesh, top } of found.cards) for (const n of [top, mesh]) { const k = n.name.startsWith(prefix) ? n.name.slice(prefix.length) : n.name; if (!joints.has(k)) joints.set(k, n); }   // (its mouths, for its moves pack)
     return { inst, meshes, groups, joints, ride };
   }
   // the file a player's full model comes from (null: a kit ape, built here)
@@ -691,7 +700,7 @@
       const v = view(p);
       if (!v) capsuleOf(p).setEnabled(true); else if (p.capsule) p.capsule.setEnabled(false);
       if (v) {
-        if (p.model?.kind === 'rig' && !p.model.pack && (PACK_MOVES.has(p.s[4]) || PACK_MOVES.has(p.once)) && starts > 0 && busy < maxLoads) { starts--; loadPack(p); } // they emote: their moves
+        if (p.model?.kind === 'rig' && !p.model.pack && (packFor(p, p.s[4]) || (p.once && packFor(p, p.once))) && starts > 0 && busy < maxLoads) { starts--; loadPack(p); } // they emote: their moves
         if (p.once) playOnce(p, p.once, true);
         const a = p.s[4] || 'idle', held = p.hold && now < p.hold.until && (a === 'idle' || (p.hold.over && !ONCE.has(a)));
         playAnim(p, held ? p.hold.a : a);

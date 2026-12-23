@@ -788,6 +788,37 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <body>
 <div id="ld"><h1>REBEL ANTS</h1><div class="sub">Building the Hidden Village...</div><div class="lb"><div class="lf"></div></div><div id="ldst">Initializing...</div></div>
 <script>
+// Dec 23: a browser keeps about 5 MB per site and the villages' layout copies fill it after some five villages. Then every
+// other save threw (quests, progression, room settings: Buke never finished loading). A save that doesn't fit drops the
+// other villages' copies without unsaved edits and the old backups (they download again), then this village's own copy (the
+// page has it in memory), and tries again. Layout writes keep their own handling (layoutStorageSet).
+(function () {
+  var set = Storage.prototype.setItem, LAYOUT = /^rebelAnts(WorldLayout|LayoutBackup)/;
+  var here = new URLSearchParams(location.search).get('village') || 'hub';
+  function drop(pass) {
+    var keys = [], ls = window.localStorage, n = 0;
+    for (var i = 0; i < ls.length; i++) keys.push(ls.key(i));
+    keys.forEach(function (k) {
+      var m = /^rebelAntsWorldLayout:(.+)$/.exec(k || ''), b = /^rebelAntsLayoutBackup:(.+)$/.exec(k || '');
+      if (m) {
+        if (+ls.getItem('rebelAntsLayoutLocalCacheAt:' + m[1]) > (+ls.getItem('rebelAntsLayoutHardSaveAt:' + m[1]) || 0)) return;   // edits not hard-saved yet
+        if (m[1] === here && pass < 2) return;
+      } else if (b) { if (b[1] === here && pass < 1) return; } else if (k !== 'rebelAntsWorldLayout') return;
+      ls.removeItem(k); n++;
+    });
+    return n;
+  }
+  Storage.prototype.setItem = function (k, v) {
+    try { return set.call(this, k, v); } catch (e) {
+      var own = false; try { own = this === window.localStorage; } catch (_) {}
+      if (!own || LAYOUT.test(k)) throw e;
+      for (var pass = 0; pass < 3; pass++) { try { if (drop(pass)) return set.call(this, k, v); } catch (_) {} }
+      throw e;
+    }
+  };
+})();
+</script>
+<script>
 (function () {
   var ld = document.getElementById('ld'), done = false;
   function show() { if (!done) { done = true; ld.classList.add('fonts'); } }
@@ -13368,7 +13399,7 @@ async function startMiniGame(def, src) {
   // a game that plays the games pack's moves waits for it the first time (up to 12 s, then its stand-ins). Oct 17: it
   // waited 3.5 s, and a game started at once (a game jump, a game near the gate) missed a pack still downloading, so it
   // played the whole game with the stand-ins (no dribble, no dances)
-  if (impl?.moves && !GamesPack.slots) { const t = loadGamesPack(); await Promise.race([t, new Promise(r => setTimeout(r, 12000))]); }
+  if (impl?.moves && !gamesPackIn()) { const t = loadGamesPack(); await Promise.race([t, new Promise(r => setTimeout(r, 12000))]); }
   RebelGames.HUD.loading(false);
   if (!impl || !walkMode || adminMode) { MiniGames.busy = false; if (!impl) showToast('The game did not load (slow connection?). Press O to try again.', 6000); return true; }
   closeSkillBar(); closeDanceOff(); QuestSpotRuntime.hold = null; endHoldShow(false);
@@ -13770,9 +13801,14 @@ window.togglePlayerGlovePanel = function (on) {
 // gangnam), made by the Forge Rigger for each Rebel beside its rig (games.glb: the skeleton + those clips). Loaded
 // once a visit, a while after the Rebel arrives or when a game that plays them starts (impl.moves). null = this Rebel
 // has none (no rig, or a rig from before the pack): games play their stand-in moves.
-const GamesPack = { ready:null, slots:null }, GAMES_PACK_SLOT0 = 150;
+// A Sherwood Rebel (Dec 22): its moves pack from the Colony (movesUrl, beside its rig) loads the same way and also brings
+// the fight moves, which take the same slots as a Rebel's (F, G, B, V, H, T ...). Its rig's own sitting moves are in slots
+// from the start, so 'more' says that the pack is still to come; 'none' = a move no Sherwood Rebel has (Miguel's pick).
+const GamesPack = { ready:null, slots:null, more:false, none:null }, GAMES_PACK_SLOT0 = 150;
+const gamesPackIn = () => !!GamesPack.slots && !GamesPack.more;
 function loadGamesPack() {
   if (GamesPack.ready) return GamesPack.ready;
+  if (activeCharacter.collectionKey === 'sherwood') return loadSherwoodMoves();
   if (!window.forgeRigBundleInfo || !window.RebelWeapon?.gamesFor || !window._playerImport || !charMesh) return Promise.resolve(null);
   return GamesPack.ready = (async () => {
     const url = await RebelWeapon.gamesFor((activeCharacter.basePath || '') + (_forgeSingleGlb || '')); if (!url) return null;
@@ -13781,6 +13817,23 @@ function loadGamesPack() {
     for (const [name, g] of Object.entries(groups)) { g.enableBlending = true; g.blendingSpeed = 0.12; animGroups[i] = g; slots[name] = i++; }
     return GamesPack.slots = slots;
   })().catch(e => { console.warn('games pack', e); return null; });
+}
+function loadSherwoodMoves() {
+  const slots = GamesPack.slots || (GamesPack.slots = {}), r = window._playerImport;
+  if (!sherwoodMovesUrl || !r || !window.RebelWeapon?.loadMoves) { GamesPack.more = false; return GamesPack.ready = Promise.resolve(slots); }
+  return GamesPack.ready = (async () => {
+    const ride = window._sherwoodRide, groups = await RebelWeapon.loadMoves({ scene, root:r.meshes[0], url:sherwoodMovesUrl, more:ride ? [...ride.tops, ...ride.meshes] : [] });
+    let i = GAMES_PACK_SLOT0 + Object.keys(slots).length;
+    for (const [name, g] of Object.entries(groups)) {
+      g.enableBlending = true; g.blendingSpeed = 0.12;
+      const own = (window._forgeClipSlots || {})[name];
+      if (own != null ? animGroups[own] : slots[name] != null) { g.dispose(); continue; } // (the rig's own move stays)
+      if (own != null) animGroups[own] = g; else { animGroups[i] = g; slots[name] = i++; }
+    }
+    if (ride) window.SherwoodRig.unblend(Object.values(groups), ride);
+    if (slots.dance_gangnam == null && slots.dance_wave != null) slots.dance_gangnam = slots.dance_wave; // (a dance-off has four arrows)
+    return slots;
+  })().catch(e => { console.warn('Sherwood moves', e?.message || e); return slots; }).finally(() => { GamesPack.more = false; });
 }
 window._gamesPack = GamesPack; // tests
 // ── Emotes (multiplayer step 1): E (or the Emote button on a touch screen) opens a row of five: Cheer and four dances,
@@ -13835,6 +13888,7 @@ function openEmoteBar() {
   }
   el.querySelectorAll('.em').forEach(b => {
     const m = list.find(x => x.id === b.dataset.id), off = !Seat.on && kind === 'starter' && !m.once;
+    b.style.display = !Seat.on && GamesPack.none?.has(m.id) ? 'none' : '';
     b.classList.toggle('off', off); b.title = off ? 'Dances come with a forged Rebel' : '';
     b.classList.toggle('on', Emote.on === m.id);
   });
@@ -13846,7 +13900,7 @@ function closeEmoteBar() { Emote.open = false; Emote.el?.classList.remove('on');
 async function playEmote(id) {
   if (Seat.on) { closeEmoteBar(); return seatMove(id); } // (on a chair: clap, laugh, relax)
   const m = EMOTES.find(x => x.id === id); closeEmoteBar();
-  if (!m || emoteBlocked()) return false;
+  if (!m || emoteBlocked() || GamesPack.none?.has(id)) return false;
   stopEmote();
   badgeStat('emotes', id); // (the badges: every emote, and a dance with 5 other players around)
   try { if (!m.once && (window.VillageMP?.near?.(15) || []).length >= 5) badgeStat('emoteCrowd'); } catch (e) {}
@@ -13859,7 +13913,7 @@ async function playEmote(id) {
   const jump = () => playForgeRigAction(runKey && animGroups[10] ? 10 : 4) || (switchAnim(4, false), setTimeout(() => { if (animState === 4) switchAnim(0, true); }, 1000), true);
   if (kind === 'starter') { if (!m.once) return false; switchAnim(4, false); setTimeout(() => { if (animState === 4) switchAnim(0, true); }, 1000); return true; }
   let slot = GamesPack.slots?.[id];
-  if (slot == null) {
+  if (slot == null) { // (the pack still to come)
     const t = loadGamesPack(), slow = setTimeout(() => showToast('Getting the moves…', 2600), 700);
     await Promise.race([t, new Promise(r => setTimeout(r, 9000))]); clearTimeout(slow);
     slot = GamesPack.slots?.[id];
@@ -14359,7 +14413,7 @@ function startHoldShow(hold, hc) {
   const ry = hold.root.rotationQuaternion ? hold.root.rotationQuaternion.toEulerAngles().y : hold.root.rotation.y || 0;
   if (hc.holdFace === 'spot' && charMesh) { const dx = hold.root.position.x - charMesh.position.x, dz = hold.root.position.z - charMesh.position.z; if (Math.hypot(dx, dz) > .4) charMesh.rotation.y = Math.atan2(dx, dz); }
   else if (hc.holdFace != null && charMesh) charMesh.rotation.y = ry + hc.holdFace;
-  if (hc.holdMoves && window.forgeRigBundleInfo && !GamesPack.slots) loadGamesPack();
+  if (hc.holdMoves && window.forgeRigBundleInfo && !gamesPackIn()) loadGamesPack();
   if (hc.holdProp === 'rod') buildHoldRod(hc);
   if (hc.holdProp === 'shovel') buildHoldShovel();
   if (hc.holdProp && hc.holdTake?.length) { const keys = new Set(hc.holdTake.map(k => 'samKit_' + k)); HoldShow.taken = (hold.root.metadata?._piece?.getChildMeshes(false) || []).filter(c => c.isEnabled() && keys.has(c.material?.name)); HoldShow.taken.forEach(c => c.setEnabled(false)); }
@@ -26274,11 +26328,12 @@ const SHERWOOD_FAIL = {
 const sherwoodLabel = r => 'Sherwood Rebel #' + String(r?.tokenId || '').padStart(4, '0');
 // Back to the lobby opens the lobby's Sherwood card again (it checks again, and verifies a wallet there)
 const sherwoodBack = r => /^\d{1,4}$/.test(String(r?.tokenId || '')) ? 'index.html?sherwood=' + Number(r.tokenId) : 'index.html';
+let sherwoodMovesUrl = null; // its moves pack's link, as the check gave it now: in this page only, never stored
 if (activeRebel?.collectionKey === 'sherwood') {
   activeRebel.name = sherwoodLabel(activeRebel); delete activeRebel.activeForgeCharacter;
   let r = null;
   try { const res = await fetch('/api/sherwood-check?n=' + encodeURIComponent(activeRebel.tokenId || ''), { credentials: 'same-origin', cache: 'no-store' }); r = await res.json(); } catch (e) {}
-  if (r?.ok && typeof r.rigUrl === 'string') activeRebel.activeForgeCharacter = { forgeRigGlbUrl: r.rigUrl, sherwood: true };
+  if (r?.ok && typeof r.rigUrl === 'string') { activeRebel.activeForgeCharacter = { forgeRigGlbUrl: r.rigUrl, sherwood: true }; sherwoodMovesUrl = typeof r.movesUrl === 'string' ? r.movesUrl : null; }
   else {
     showStartupProblem(...(SHERWOOD_FAIL[r?.code] || SHERWOOD_FAIL.unavailable)(sherwoodLabel(activeRebel)), sherwoodBack(activeRebel));
     await new Promise(() => {});                              // the card's buttons go on from here
@@ -27976,12 +28031,12 @@ function rigFallbackToStarter(err) {
       if (_slot[g.name] !== undefined) animGroups[_slot[g.name]] = g;
     });
     if (_swRidden) window.SherwoodRig.unblend(r.animationGroups, _swRidden);   // (which mouth shows: never cross-faded)
-    // a Sherwood Rebel has no games pack: its own moves (stand_to_sit, sit_idle, sit_clap, sit_laugh, sleep, wake) take
-    // the pack's slots, so the chairs and games find them by name
+    // a Sherwood Rebel's own moves (stand_to_sit, sit_idle, sit_clap, sit_laugh, sleep, wake) take the pack's slots, so the
+    // chairs and games find them by name; its moves pack (loadSherwoodMoves) adds the others after them
     if (activeCharacter.collectionKey === 'sherwood') {
       const slots = {}; let i = GAMES_PACK_SLOT0;
       for (const g of r.animationGroups) if (_slot[g.name] === undefined && !slots[g.name]) { animGroups[i] = g; slots[g.name] = i++; }
-      GamesPack.slots = slots; GamesPack.ready = Promise.resolve(slots);
+      GamesPack.slots = slots; GamesPack.more = !!sherwoodMovesUrl; GamesPack.none = new Set(['dance_gangnam']);
     }
     // Forge Rigger v1.4: cloth spring bones (robes / armour skirts). The solver owns them, so their clip tracks go. ?cloth=0 turns it off.
     stripForgeClothTracks(r.animationGroups);
@@ -30228,12 +30283,12 @@ document.addEventListener('keydown', async e => {
     const punches = [16, 17, 18, 19, 8].filter(i => animGroups[i]);
     if (punches.length) playForgeRigAction(punches[(window._forgePunchCycle = ((window._forgePunchCycle ?? -1) + 1) % punches.length)]);
   }
-  if (key === 'c' && !adminMode && window.forgeRigBundleInfo) { playForgeRigAction(9); }    // cartwheel
+  if (key === 'c' && !adminMode && window.forgeRigBundleInfo) { playForgeRigAction(animGroups[9] ? 9 : 13); }    // cartwheel (a Sherwood Rebel: a hurricane kick)
   if (key === 'b' && !adminMode && window.forgeRigBundleInfo) { playForgeRigAction(11); }   // backflip
   if (key === 'v' && !adminMode && window.forgeRigBundleInfo) { playForgeRigAction(12); }   // front flip
   if (key === 't' && !adminMode && window.forgeRigBundleInfo && !(window._villageWeapon && window._villageWeapon.state !== 'back')) { toggleForgeFightStance(); } // fight stance on/off
   if (key === 'h' && !adminMode && window.forgeRigBundleInfo) { playForgeRigAction(21); }   // hit reaction
-  if (key === 'k' && !adminMode && window.forgeRigBundleInfo) { playForgeRigAction(22, 23); } // knocked down, then get up
+  if (key === 'k' && !adminMode && window.forgeRigBundleInfo) { if (animGroups[22]) playForgeRigAction(22, 23); else playForgeRigAction(21); } // knocked down, then get up (a Sherwood Rebel: a hit)
    if (e.key === ' ') {
     e.preventDefault();
     if (window.forgePlayerForcedMode === 'jump' && window.forgePlayerForcedModeUntil && performance.now() < window.forgePlayerForcedModeUntil) return;
@@ -36665,13 +36720,17 @@ function applyFakeLightState(force = false) {
   VillagePerformanceRuntime.fakeLightStats = stats;
 }
 
+var _interiorConfigsMemory = null;   // the room settings when browser storage can't take them (this visit only)
 function getInteriorRoomConfigs() {
+  if (_interiorConfigsMemory != null) { try { return JSON.parse(_interiorConfigsMemory) || {}; } catch(e) {} }
   try { return JSON.parse(localStorage.getItem(INTERIOR_ROOM_CONFIG_KEY) || '{}') || {}; }
   catch(e) { return {}; }
 }
 
 function setInteriorRoomConfigs(configs) {
-  localStorage.setItem(INTERIOR_ROOM_CONFIG_KEY, JSON.stringify(configs || {}));
+  const json = JSON.stringify(configs || {});
+  try { localStorage.setItem(INTERIOR_ROOM_CONFIG_KEY, json); _interiorConfigsMemory = null; }
+  catch(e) { _interiorConfigsMemory = json; }
 }
 
 function clampInteriorLightingBrightness(value) {

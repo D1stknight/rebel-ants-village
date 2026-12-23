@@ -173,8 +173,9 @@
   function movesFor(rigUrl) { return packsFor(rigUrl).then((j) => j.moves || null); }
   function gamesFor(rigUrl) { return packsFor(rigUrl).then((j) => j.games || null); }
   // load the pack and re-target its clips onto this Rebel's bones (by name). Returns { name: AnimationGroup }.
-  async function loadMoves({ scene, root, url, prefix = '' }) {
-    const nodes = {}; [root, ...root.getDescendants(false)].forEach((n) => { if (n.name && !(n.name in nodes)) nodes[n.name] = n; });
+  // more: nodes of this character that hang elsewhere than under root (a Sherwood Rebel's mouths: assets/sherwood-rig.js)
+  async function loadMoves({ scene, root, url, prefix = '', more = [] }) {
+    const nodes = {}; [root, ...root.getDescendants(false), ...more].forEach((n) => { if (n.name && !(n.name in nodes)) nodes[n.name] = n; });
     const c = await B().SceneLoader.LoadAssetContainerAsync('', url, scene, null, '.glb');
     const out = {};
     for (const g of c.animationGroups) {

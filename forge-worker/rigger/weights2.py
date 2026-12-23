@@ -40,8 +40,25 @@ if _minc>0:  # drop floating bits (TRELLIS robe tails/tassels as separate shells
         if len(c) < _minc*nv: kill+=c
     bmesh.ops.delete(bm,geom=kill,context='VERTS'); bm.to_mesh(proxy.data); bm.free(); print('proxy dropped verts',len(kill))
 print('proxy verts',len(proxy.data.vertices))
-bpy.ops.object.select_all(action='DESELECT'); proxy.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active=arm
-bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+def heat(ob):
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active=arm
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    return sum(1 for v in ob.data.vertices if sum(g.weight for g in v.groups)<1e-4)/max(1,len(ob.data.vertices))
+def solid(size):   # the same surface as one closed skin: nothing inside it, no slivers
+    p=mesh.copy(); p.data=mesh.data.copy(); bpy.context.scene.collection.objects.link(p)
+    for m in list(p.modifiers): p.modifiers.remove(m)
+    p.parent=None; p.vertex_groups.clear(); md=p.modifiers.new('rm','REMESH'); md.mode='VOXEL'; md.voxel_size=size
+    bpy.ops.object.select_all(action='DESELECT'); p.select_set(True); bpy.context.view_layer.objects.active=p; bpy.ops.object.modifier_apply(modifier='rm'); return p
+# v2.50 bone heat can give up on a whole mesh ("failed to find solution for one or more bones") without an error: every
+# vertex came out without a weight and the body stood still while only the new gloves moved (the book's Bushi, Dec 22; the
+# rig checks passed him). Then it is solved on a closed skin of the same body, and the weights copy back by position as
+# always. A mesh it solves the first time is weighted exactly as before; one nothing solves stops the job here.
+_un=heat(proxy)
+for _size in (0.008,0.012,0.018):
+    if _un<0.5: break
+    print('bone heat failed, unweighted share',round(_un,3),'-> closed skin, voxel',_size)
+    bpy.data.objects.remove(proxy); proxy=solid(_size); proxy.name='proxy'; _un=heat(proxy); print('closed skin verts',len(proxy.data.vertices),'unweighted share',round(_un,3))
+if _un>=0.5: sys.exit('no weights: bone heat found no solution for this sculpt')
 PV=np.array([v.co[:] for v in proxy.data.vertices]); nb=len(arm.data.bones)
 names=[g.name for g in proxy.vertex_groups]; W=np.zeros((len(PV),len(names)))
 for v in proxy.data.vertices:
