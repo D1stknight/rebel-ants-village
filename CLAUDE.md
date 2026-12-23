@@ -2039,3 +2039,9 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Other players (assets/village-multiplayer.js): look.mv is loaded when they emote or fight (packFor), one file per link, only the emotes and fight moves kept. No link: as before (their own 11 moves).
 - No pack, or it won't download: the 11 moves in the rig, as before.
 - Tests: scratchpad swmoves/t.cjs (#17's live rig and pack in Kenshi; CASE=pack PART=keys | emotes | peer, CASE=none, CASE=fail), sher/test_door.mjs 99.
+
+## Dec 23: the book's Bushi (book_cast 109), rigger 2.51 (dev)
+- The Playground chat's patch (Miguel passed it on; made on 5a28c02, applied unchanged as aa45b3e): rigger 2.50 (a sculpt bone heat can't solve is weighted on a closed skin of itself, or the job stops: weights2.py) and 2.51 (neckcut.py: a mask sculpted in one skin with the collar gets its own head side and a neck; only collection book_cast, api/_forge-rig.mjs neckCutEnv; if it fails the rig goes on without it). Lobby: Bushi as a free named card once his public character has a rig (index.html UNIVERSE_PLAYABLES, tokens 101-111 = the book's cast), switched off like #001 in the NPC Forge's Free to play box.
+- Test: scratchpad bushitest.cjs (no rig = no card, rig = card picked and stored as book_cast_109, switched off = no card).
+- Needs Rebuild worker (one image for the live site and dev: every other character's job as before).
+- Miguel tested #17's moves pack on dev (Dec 22): no issues.
