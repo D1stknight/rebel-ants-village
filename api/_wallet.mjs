@@ -207,6 +207,14 @@ export async function openForge(collectionKey, tokenId, wallet, quotaWallet = wa
   const used = Number(inc?.result || st.used + 1);
   return { ok: true, used, limit: FORGE_LIMIT, left: Math.max(0, Math.min(FORGE_LIMIT - used, TOKEN_LIFETIME - st.lifetimeUsed - 1)), open };
 }
+// a free redo (api/_forge-redo.mjs): the same 24 h window with its own step counts, and none of the Rebel's or the wallet's
+// forges used
+export async function openFreeForge(collectionKey, tokenId, wallet) {
+  const open = { wallet, startedAt: new Date().toISOString(), n: 0, redo: true };
+  const [r] = await redis([['SET', oKey(collectionKey, tokenId), JSON.stringify(open), 'EX', WINDOW_TTL], ['DEL', uKey(collectionKey, tokenId)]]);
+  if (r?.result !== 'OK') throw new Error('The forge could not open, try again');
+  return open;
+}
 // whether a forge could open now, counting nothing: the Rebel's forges left and the owner's starts today (a paid forge
 // asks before it takes the points)
 export async function forgePrecheck(collectionKey, tokenId, quotaWallet) {

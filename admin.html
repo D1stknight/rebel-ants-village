@@ -195,6 +195,40 @@ a.wtag:hover{filter:brightness(1.2)}
 .restart .keep{border:1px solid var(--line2);background:var(--card2);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--fg);line-height:1.55}
 .card button.primary:hover{background:var(--gold2);border-color:var(--gold2)}
 /* "How this works" (Nov 5, Miguel: "add all these explanations in its proper place in my admin so I don't forget") */
+.fgbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fgbar .seg button{min-height:38px}.fgbar .seg b{font-weight:500;opacity:.75;margin-left:4px}
+.fgbar input{min-height:38px;width:150px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--card);color:var(--fg);font:16px var(--sans)}
+.fggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px}
+.fgc{display:flex;flex-direction:column;text-align:left;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);cursor:pointer;overflow:hidden;font:13px var(--sans);min-width:0}
+.fgc:hover{border-color:#3a3e4a}.fgc:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.fgc[aria-current="true"]{border-color:var(--gold)}
+.fgc .im{position:relative;aspect-ratio:1;background:#191b21;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.fgc .im>img{width:100%;height:100%;object-fit:contain}
+.fgc .im .nf{position:absolute;left:8px;bottom:8px;width:44px;height:44px;border-radius:8px;border:1px solid var(--line2);object-fit:cover;background:var(--card)}
+.fgc .tx{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fgc .tx b{font-size:15px}.fgc .tx .w{color:var(--muted);font-size:12px}
+.fgchips{display:flex;flex-wrap:wrap;gap:6px}
+#fg-open{scroll-margin-top:12px}#fg-open[hidden]{display:none}
+#fg-open .fgact button{padding-block:8px;line-height:1.3}
+.fgv{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+.fgstage{position:relative;height:min(62vh,560px);min-height:320px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4a4e5a,#1b1d24)}
+.fgstage canvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+.fgstage .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;pointer-events:none}
+.fgstage .bt{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.fgstage .bt button{min-height:36px;background:rgba(12,13,17,.82)}
+.fgpics{display:flex;flex-direction:column;gap:12px;min-width:0}
+.fgpics figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card2);min-width:0}
+.fgpics img{width:100%;display:block;object-fit:contain;max-height:300px;background:#191b21}
+.fgpics figcaption{padding:8px 12px;color:var(--muted);font-size:12px}
+.fgpics .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fgvers{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.card .fgver{flex:0 0 118px;min-height:0;padding:8px;display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;font-size:12px}
+.fgver[aria-pressed="true"]{border-color:var(--gold)}
+.fgver span{color:var(--muted);white-space:normal}
+#fg-open textarea{width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--card2);color:var(--fg);font:16px/1.4 var(--sans);resize:vertical}
+.fgact{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.fgact h3{font:600 14px var(--sans);color:var(--gold2)}
+@media (max-width:900px){#fg-open{scroll-margin-top:84px}.fgv{grid-template-columns:minmax(0,1fr)}.fgstage{height:52vh}.fggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fgc .tx{padding:8px 10px 10px}}
 details.how{border:1px solid var(--line2);background:var(--card2);border-radius:10px;padding:0 14px}
 details.how>summary{cursor:pointer;list-style:none;padding:12px 0;font:600 14px var(--sans);color:var(--gold2);display:flex;align-items:center;gap:8px}
 details.how>summary::-webkit-details-marker{display:none}
@@ -325,6 +359,7 @@ details.how b{color:var(--fg)}
 }
 @media (max-width:560px){#mpa-body .evf{grid-template-columns:1fr}.tile .v{font-size:44px}}
 </style>
+<script src="assets/site-files.js"></script>
 </head>
 <body>
 
@@ -358,6 +393,7 @@ details.how b{color:var(--fg)}
       <a href="npc-forge.html#free"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg><span class="t">Free to play</span><span class="ext" aria-hidden="true">↗</span></a>
     </div>
     <div class="grp"><span class="lbl">FORGE AND WORLD</span>
+      <a href="#forges" data-go="forges"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2C11 8.500 10.500 5.500 12 3z"/></svg><span class="t">Forges</span><span class="nb" id="nb-forges"></span></a>
       <a href="npc-forge.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.9-4.4 3.6-7 7-7s6.1 2.6 7 7"/></svg><span class="t">NPC Forge</span><span class="ext" aria-hidden="true">↗</span></a>
       <a href="village.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="t">Village Builder</span><span class="ext" aria-hidden="true">↗</span></a>
       <a href="forge-collections.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span class="t">Collections</span><span class="ext" aria-hidden="true">↗</span></a>
@@ -558,6 +594,25 @@ details.how b{color:var(--fg)}
       <section class="card" aria-labelledby="h-swd-tries"><h2 id="h-swd-tries">Knocking while closed</h2>
         <p>Sherwood Rebels turned away by the closed door, the last 7 days (Rebel numbers only, no accounts or wallets).</p>
         <div id="swd-days" class="bd-list"><p class="dim">Reading…</p></div></section>
+    </section>
+
+    <!-- ===== Forges (api/forge-review.mjs) ===== -->
+    <section class="page" id="pg-forges" aria-labelledby="h-forges">
+      <header class="phead"><div><span class="k">What players got from the Rebel Forge</span><h1 id="h-forges">Forges</h1><div class="tags"><a class="wtag both" href="#saving" title="Where changes go">Both sites at once</a></div></div><div class="ctrls"><button class="ibtn" type="button" onclick="fgLoad(true)" aria-label="Read again">↻</button></div></header>
+      <details class="how"><summary>How this page works</summary><div class="hb">
+        <ul>
+          <li>Every Rebel, Chumpz and Saint forged so far, the one forged last first. Press one to turn it around in 3D beside its NFT.</li>
+          <li><b>Looks good</b> and <b>Needs a redo</b> are your own notes; players don't see them. When it is forged again, it goes back to <i>Not checked</i>.</li>
+          <li><b>Give a free redo</b>: the wallet that holds it gets one more forge without paying points, and none of its forges are used. They see your note when they open the Forge for it. They keep the one they have until they pick the new one.</li>
+          <li>A redo costs you about 90 Meshy credits, up to 270 when they sculpt three times. If nothing comes of it in 24 hours, they can start it again (three times at most).</li>
+          <li>If the NFT is sold, a redo that hasn't been started ends.</li>
+          <li>Nothing is ever deleted here.</li>
+        </ul>
+      </div></details>
+      <section class="card" id="fg-open" aria-label="The forge you opened" hidden></section>
+      <div class="fgbar"><div class="seg" role="group" aria-label="Show" id="fg-filter"></div><input id="fg-find" type="search" inputmode="numeric" placeholder="Find a number" aria-label="Find a number"><span id="fg-status" class="note" role="status"></span></div>
+      <div id="fg-list" class="fggrid"></div>
+      <div><button class="ibtn" type="button" id="fg-more" hidden>Show more</button></div>
     </section>
 
     <!-- ===== Players and chat (the Multiplayer tools) ===== -->
@@ -1741,7 +1796,169 @@ function swdAsk(open) {
   row.append(yes, no); c.append(row); c.hidden = false;
 }
 
-const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['sherwood'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
+// ---- the Forges page (api/forge-review.mjs: GET pages of Rebels, POST mark / grant / cancel) ----
+const FG = { rows: [], page: -1, pages: 1, total: 0, busy: false, filter: 'new', open: null, ver: null, run: 0, v: null };
+const FG_COL = { battle_for_colony: 'Rebel', chumpz: 'Chumpz', saints: 'Saint' }, FG_AUTO = 10;
+const fgKey = r => r.col + ':' + r.tok, fgName = r => (FG_COL[r.col] || r.col) + ' #' + r.tok;
+const fgNft = (r, s) => '/api/nft-image?c=' + encodeURIComponent(r.col) + '&t=' + encodeURIComponent(r.tok) + '&s=' + s;
+const fgVia = u => (window.viaSite ? viaSite(u) : u);
+const fgDay = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+const fgMark = r => (r.review && !r.review.old ? r.review.mark : 'new');
+const FG_FILTERS = [['new', 'Not checked'], ['redo', 'Needs a redo'], ['good', 'Looks good'], ['all', 'All']];
+function fgStatus(text, err) { const s = $('fg-status'); s.textContent = text || ''; s.style.color = err ? 'var(--red)' : ''; }
+async function fgCall(url, body) {
+  const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.ok) throw new Error(d.error || 'The Forge records did not answer (' + r.status + ')');
+  return d;
+}
+async function fgLoad(fresh) {
+  const run = ++FG.run; if (fresh === true) { FG.page = -1; }
+  FG.busy = true; $('fg-more').hidden = true;
+  try {
+    let n = 0;
+    do {
+      fgStatus(FG.total ? 'Reading ' + Math.min(FG.rows.length, FG.total) + ' of ' + FG.total + '…' : 'Reading…');
+      const d = await fgCall('/api/forge-review?page=' + (FG.page + 1)); if (run !== FG.run) return;
+      if (d.page === 0) FG.rows = [];
+      FG.page = d.page; FG.pages = d.pages; FG.total = d.total;
+      const have = new Set(FG.rows.map(fgKey)); FG.rows.push(...d.rebels.filter(r => !have.has(fgKey(r))));
+      fgRender();
+    } while (FG.page + 1 < FG.pages && ++n < FG_AUTO);
+    fgStatus(fresh === true ? 'Read again ' + new Date().toLocaleTimeString() : '');
+  } catch (e) { if (run === FG.run) fgStatus(e.message, true); }
+  if (run === FG.run) { FG.busy = false; $('fg-more').hidden = FG.page + 1 >= FG.pages; }
+}
+$('fg-more').onclick = () => fgLoad();
+$('fg-find').oninput = () => fgRender();
+function fgChips(r) {
+  const c = mk('div', 'fgchips'), add = (t, k) => c.append(mk('span', 'chip' + (k ? ' ' + k : ''), t)), m = fgMark(r), paid = r.forges[0]?.paid;
+  if (m === 'good') add('Looks good', 'ok'); else if (m === 'redo') add('Needs a redo', 'warn'); else add('Not checked');
+  if (r.redo?.state === 'ready') add('Free redo waiting', 'warn'); else if (r.redo?.state === 'open') add('Redo started', 'warn');
+  if (paid) add(/^refund|^released/.test(paid.status) ? 'Points given back' : 'Paid'); else if (r.forges[0]?.redo) add('Free redo');
+  if (r.holder) add('In use', 'ok');
+  return c;
+}
+function fgRender() {
+  const count = k => (k === 'all' ? FG.rows.length : FG.rows.filter(r => fgMark(r) === k).length), bar = $('fg-filter');
+  bar.replaceChildren(...FG_FILTERS.map(([k, t]) => { const b = mk('button', null, t); b.type = 'button'; b.append(mk('b', null, String(count(k)))); b.setAttribute('aria-pressed', String(FG.filter === k)); b.onclick = () => { FG.filter = k; fgRender(); }; return b; }));
+  const find = $('fg-find').value.replace(/\D/g, ''), box = $('fg-list');
+  const list = FG.rows.filter(r => (find ? r.tok.startsWith(find) : FG.filter === 'all' || fgMark(r) === FG.filter));
+  box.replaceChildren(...list.map(r => {
+    const b = mk('button', 'fgc'); b.type = 'button'; b.setAttribute('aria-current', String(FG.open === fgKey(r))); b.onclick = () => fgOpen(r);
+    const im = mk('div', 'im'), big = mk('img'), nf = mk('img', 'nf'), vs = r.forges.reduce((n, f) => n + f.versions.length, 0);
+    if (r.thumb) { big.loading = 'lazy'; big.alt = ''; big.src = fgVia(r.thumb); big.onerror = () => big.replaceWith(document.createTextNode('No picture')); im.append(big); } else im.append('No picture');
+    nf.loading = 'lazy'; nf.alt = ''; nf.src = fgNft(r, 'thumb'); nf.onerror = () => nf.remove(); im.append(nf);
+    const tx = mk('div', 'tx'); tx.append(mk('b', null, fgName(r)), mk('span', 'w', fgDay(r.at) + ' · ' + (r.forges.length > 1 ? r.forges.length + ' forges, ' : '') + vs + (vs === 1 ? ' version' : ' versions')), fgChips(r));
+    b.append(im, tx); return b;
+  }));
+  if (!list.length && !FG.busy) box.append(mk('p', 'dim', find ? 'No forge with that number.' : FG.rows.length ? 'None here.' : 'Nothing has been forged yet.'));
+}
+function fgPut(r) { const i = FG.rows.findIndex(x => fgKey(x) === fgKey(r)); if (i >= 0) FG.rows[i] = r; fgRender(); }
+function fgOpen(r, keep) {
+  FG.open = fgKey(r); const box = $('fg-open'), all = r.forges.flatMap(f => f.versions);
+  if (!keep || !all.some(v => v.id === FG.ver)) FG.ver = r.shown || all[0]?.id;
+  const typed = keep ? $('fg-note')?.value : '';
+  const stage = keep && FG.v ? FG.v.el : null;
+  const head = mk('div', 'row'), h = mk('h2', null, fgName(r)), x = mk('button', null, 'Close'); x.type = 'button'; x.style.marginLeft = 'auto'; x.onclick = () => { fgStop(); FG.open = null; box.hidden = true; fgRender(); };
+  head.append(h, fgChips(r), x);
+  const v = all.find(q => q.id === FG.ver), f = r.forges.find(q => q.versions.includes(v)) || r.forges[0];
+  const grid = mk('div', 'fgv'), st = stage || mk('div', 'fgstage'), pics = mk('div', 'fgpics');
+  const fig = (src, cap) => { const g = mk('figure'), i = mk('img'); i.alt = cap; i.src = src; i.onerror = () => g.remove(); g.append(i, mk('figcaption', null, cap)); return g; };
+  pics.append(fig(fgNft(r, 'full'), 'The NFT'));
+  const two = mk('div', 'two'); if (f?.art.front) two.append(fig(fgVia(f.art.front), 'Painted front')); if (f?.art.back) two.append(fig(fgVia(f.art.back), 'Painted back')); pics.append(two);
+  grid.append(st, pics);
+  const vers = mk('div', 'fgvers');
+  r.forges.forEach((q, fi) => q.versions.forEach((w, wi) => {
+    const b = mk('button', 'fgver'); b.type = 'button'; b.setAttribute('aria-pressed', String(w.id === FG.ver));
+    b.append(mk('b', null, (r.forges.length > 1 ? 'Forge ' + (r.forges.length - fi) + ' · ' : '') + 'V' + (q.versions.length - wi)));
+    b.append(mk('span', null, w.active === 'holder' ? 'The one in use' : w.active === 'public' ? 'Public character' : w.rig ? 'Picked and rigged' : w.glb ? 'Not picked' : /fail/.test(w.status) ? 'Failed' : 'Not finished'), mk('span', null, new Date(w.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })));
+    b.onclick = () => { FG.ver = w.id; fgOpen(r, true); }; vers.append(b);
+  }));
+  const facts = mk('p'); const bits = [];
+  if (f?.paid) bits.push((/^refund|^released/.test(f.paid.status) ? 'Paid ' + f.paid.amount.toLocaleString() + ' Rebel Points, given back' : 'Paid ' + f.paid.amount.toLocaleString() + ' Rebel Points') + (f.paid.wallet ? ' from ' + f.paid.wallet : ''));
+  else bits.push(f?.redo ? 'Forged with a free redo' : 'No points paid (an admin forge, or from before forges had a price)');
+  if (!r.holder) bits.push('the holder has not made one of these their character');
+  facts.textContent = bits.join(' · ') + '.';
+  const act = mk('div', 'fgact'), msg = mk('span', 'note'), say = (t, bad) => { msg.textContent = t || ''; msg.style.color = bad ? 'var(--red)' : ''; }; msg.setAttribute('role', 'status');
+  const send = async (body, done) => { act.querySelectorAll('button').forEach(b => { b.disabled = true; }); say('Saving…'); try { const d = await fgCall('/api/forge-review', { col: r.col, tok: r.tok, ...body }); if (done.clear) { const n = $('fg-note'); if (n) n.value = ''; } fgPut(d.rebel); if (FG.open === fgKey(r)) { fgOpen(d.rebel, true); $('fg-msg').textContent = done.text; } } catch (e) { act.querySelectorAll('button').forEach(b => { b.disabled = false; }); say(e.message, true); } };
+  msg.id = 'fg-msg';
+  const m = fgMark(r), row = mk('div', 'row');
+  for (const [k, t] of [['good', 'Looks good'], ['redo', 'Needs a redo']]) { const b = mk('button', m === k ? 'primary' : '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(m === k)); b.onclick = () => send({ action: 'mark', mark: m === k ? null : k }, { text: m === k ? 'Back to not checked.' : 'Saved.' }); row.append(b); }
+  row.append(msg); act.append(mk('h3', null, 'Your check'), row, mk('h3', null, 'Free redo'));
+  const rd = r.redo;
+  if (rd?.state === 'ready') {
+    act.append(mk('p', null, 'Given ' + new Date(rd.at).toLocaleString() + '. ' + (rd.opens ? 'They started it ' + rd.opens + (rd.opens === 1 ? ' time' : ' times') + ' without getting a character, so it is waiting again.' : 'The holder has not started it yet.') + (rd.note ? ' Your note: “' + rd.note + '”' : '')));
+    const b = mk('button', null, 'Take it back'), rr = mk('div', 'row'); b.type = 'button'; b.onclick = () => send({ action: 'cancel' }, { text: 'Taken back.' }); rr.append(b); act.append(rr);
+  } else if (rd?.state === 'open') act.append(mk('p', null, 'The holder started it ' + new Date(rd.openAt).toLocaleString() + '. It stays open for 24 hours.'));
+  else {
+    const ta = mk('textarea'); ta.id = 'fg-note'; ta.maxLength = 200; ta.placeholder = 'A note the holder sees in the Forge (optional). Example: The antennae came out wrong, so here is another one on us.'; ta.setAttribute('aria-label', 'Note to the holder'); ta.value = typed || '';
+    const rr = mk('div', 'row'), b = mk('button', null, 'Give a free redo'); b.type = 'button';
+    b.onclick = () => {
+      if (b.dataset.sure) return send({ action: 'grant', note: ta.value }, { text: 'Given. They see it when they open the Forge for ' + fgName(r) + '.', clear: true });
+      b.dataset.sure = '1'; b.className = 'primary'; b.textContent = 'Yes, give it (about 90 Meshy credits, up to 270)';
+      const no = mk('button', null, 'Cancel'); no.type = 'button'; no.onclick = () => { delete b.dataset.sure; b.className = ''; b.textContent = 'Give a free redo'; no.remove(); }; rr.append(no);
+    };
+    rr.append(b); if (rd?.state === 'used') act.append(mk('p', null, 'The last redo is finished.')); act.append(ta, rr);
+  }
+  const go = mk('p'); const a = mk('a', null, 'Open it in the Forge ↗'); a.href = 'forge-v2.html?col=' + encodeURIComponent(r.col) + '&token=' + encodeURIComponent(r.tok); a.target = '_blank'; a.rel = 'noopener'; go.append(a);
+  box.replaceChildren(head, grid, vers, facts, act, go); box.hidden = false;
+  if (!keep) { fgRender(); box.scrollIntoView({ block: 'start' }); }
+  fgShow(st, v);
+}
+// the 3D: one small Babylon view, loaded the first time a forge is opened, stopped when the page or the forge closes
+let fgLib = null;
+function fgBabylon() {
+  return fgLib = fgLib || (async () => {
+    const cur = await fetch('/assets/vendor/babylon/current.json').then(r => r.json()), base = new URL(cur.folder, location.href).href;
+    for (const f of ['babylon.js', 'babylonjs.loaders.min.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = base + f; s.onload = ok; s.onerror = () => no(new Error('The 3D viewer did not load')); document.head.append(s); });
+    BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = base;
+  })().catch(e => { fgLib = null; throw e; });
+}
+function fgStop() { const v = FG.v; FG.v = null; if (v) { v.dead = true; try { v.ro?.disconnect(); v.engine?.dispose(); } catch (e) {} v.el.replaceChildren(); } }
+async function fgShow(el, ver) {
+  const url = ver?.rig || ver?.glb;
+  if (FG.v && FG.v.el === el && FG.v.url === url) return;
+  fgStop(); const me = FG.v = { el, url }, note = mk('div', 'msg', url ? 'Loading the 3D…' : 'This version has no 3D: ' + (/fail/.test(ver?.status || '') ? 'the sculpt failed.' : 'it was not finished.'));
+  el.replaceChildren(note); if (!url) return;
+  try {
+    await fgBabylon(); if (me.dead) return;
+    const c = mk('canvas'); el.prepend(c);
+    const engine = me.engine = new BABYLON.Engine(c, true, { preserveDrawingBuffer: true }), scene = new BABYLON.Scene(engine);
+    engine.setHardwareScalingLevel(1 / Math.min(2, devicePixelRatio || 1));
+    scene.clearColor = new BABYLON.Color4(0, 0, 0, 0);
+    const hemi = new BABYLON.HemisphericLight('h', new BABYLON.Vector3(.2, 1, .3), scene); hemi.intensity = 1.15; hemi.groundColor = new BABYLON.Color3(.4, .4, .46);
+    const sun = new BABYLON.DirectionalLight('d', new BABYLON.Vector3(-.4, -1, -.7), scene); sun.intensity = 1.3;
+    const cam = new BABYLON.ArcRotateCamera('c', Math.PI / 2, 1.4, 4, BABYLON.Vector3.Zero(), scene); cam.fov = .7; cam.attachControl(c, true); cam.minZ = .01; cam.wheelDeltaPercentage = .01; cam.pinchDeltaPercentage = .01;
+    const res = await BABYLON.SceneLoader.ImportMeshAsync('', '', fgVia(url), scene, null, '.glb'); if (me.dead) return;
+    const skins = res.meshes.filter(q => q.getTotalVertices() > 0), idle = res.animationGroups.find(g => /^idle$/i.test(g.name)) || null;
+    res.animationGroups.forEach(g => g.stop());
+    skins.forEach(q => { q.alwaysSelectAsActiveMesh = true; if (q.material?.emissiveColor && !q.material.emissiveTexture) q.material.emissiveColor = BABYLON.Color3.Black(); });
+    scene.render(); let lo = new BABYLON.Vector3(1e9, 1e9, 1e9), hi = lo.scale(-1);
+    skins.forEach(q => { q.refreshBoundingInfo({ applySkeleton: !!q.skeleton }); q.computeWorldMatrix(true); const bb = q.getBoundingInfo().boundingBox; lo = BABYLON.Vector3.Minimize(lo, bb.minimumWorld); hi = BABYLON.Vector3.Maximize(hi, bb.maximumWorld); });
+    const bt = mk('div', 'bt');
+    const H = hi.y - lo.y || 1, mid = lo.add(hi).scale(.5), fit = part => {
+      const [y, h] = part === 'head' ? [hi.y - H * .16, H * .42] : part === 'legs' ? [lo.y + H * .2, H * .5] : [mid.y, H * 1.08];
+      const w = part === 'full' ? Math.max(hi.x - lo.x, .1) * 1.1 : 0, asp = engine.getRenderWidth() / engine.getRenderHeight(), t = 2 * Math.tan(cam.fov / 2);
+      cam.setTarget(new BABYLON.Vector3(mid.x, y, mid.z)); 
+      // the buttons lie over the bottom of the view: the body stands in what is left above them
+      const free = Math.max(.6, 1 - ((bt.offsetHeight || 40) + 16) / (el.clientHeight || 500));
+      cam.radius = Math.max(h / t / free, w / t / asp) + (hi.z - lo.z) / 2;
+      cam.targetScreenOffset.y = (1 - free) / 2 * t * cam.radius;
+    };
+    cam.lowerRadiusLimit = H * .25; cam.upperRadiusLimit = H * 5; cam.panningSensibility = 900 / H;
+    if (idle) idle.start(true);
+    const add = (t, fn) => { const b = mk('button', null, t); b.type = 'button'; b.onclick = fn; bt.append(b); return b; };
+    add('Full', () => fit('full')); add('Head', () => fit('head')); add('Legs', () => fit('legs')); add('Front', () => { cam.alpha = Math.PI / 2; cam.beta = 1.4; }); add('Back', () => { cam.alpha = -Math.PI / 2; cam.beta = 1.4; });
+    const has = n => res.animationGroups.find(g => g.name.toLowerCase() === n), play = g => { res.animationGroups.forEach(q => q.stop()); g.start(true); };
+    if (idle && has('walk')) add('Walk', e => { const on = e.target.textContent === 'Walk'; play(on ? has('walk') : idle); e.target.textContent = on ? 'Stand' : 'Walk'; });
+    el.append(bt); fit('full'); note.remove(); me.cam = cam; me.fit = fit; me.ready = true;
+    me.ro = new ResizeObserver(() => engine.resize()); me.ro.observe(el);
+    engine.runRenderLoop(() => { if (!document.hidden) scene.render(); });
+  } catch (e) { if (!me.dead) { note.textContent = e?.message?.length < 90 ? e.message : 'The 3D could not be shown.'; if (!note.isConnected) el.append(note); } }
+}
+
+const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['sherwood'], forges: ['forges'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
 let PAGE = 'overview', mpaReady = false;
 function route() {
   const key = (location.hash || '').slice(1), r = ROUTES[key] || ROUTES.overview, pg = r[0];
@@ -1752,6 +1969,7 @@ function route() {
   if (pg === 'players' && r[1]) { if (mpaReady) mpaShow(r[1]).catch(e => mpaStatus(e.message, true)); else mpa.tab = r[1]; }
   if (pg === 'limits') limLoad().catch(e => limStatus(e.message, true));
   if (pg === 'boards') bdLoad().catch(e => bdStatus(e.message, true));
+  if (pg === 'forges') { if (!FG.rows.length) fgLoad(); } else fgStop();
   if (pg === 'sherwood') swdLoad().catch(e => swdStatus(e.message, true));
   if (pg === 'content' && r[1]) requestAnimationFrame(() => $(r[1]).scrollIntoView({ block: 'start' }));
   else window.scrollTo(0, 0);

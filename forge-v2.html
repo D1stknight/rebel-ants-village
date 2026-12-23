@@ -1388,7 +1388,10 @@ async function loadOwn(t = state.token) {
 // Oct 20: a forge costs Rebel Points (api/_forge-charge.mjs): taken when it begins, given back if it ends without a
 // character. Admin forges are free.
 const fmtPts = (v) => Number(v || 0).toLocaleString('en-US');
-const forgePrice = () => (state.own && !state.own.admin && !state.own.error ? Number(state.own.price) || 0 : 0);
+// Dec 23: a free redo the Rebel Ants team gave this holder (api/_forge-redo.mjs): the next forge costs nothing and uses
+// none of the forges left
+const redoReady = () => !!(state.own && !state.own.admin && !state.own.error && state.own.isOwner && state.own.redo);
+const forgePrice = () => (state.own && !state.own.admin && !state.own.error && !redoReady() ? Number(state.own.price) || 0 : 0);
 // this wallet's forge for the Rebel is still open (24 h from its start): carry on in it, nothing more to pay
 const openMine = () => !!(state.own && !state.own.admin && state.own.open?.mine);
 const openUntil = () => new Date(Date.parse(state.own.open.startedAt) + 24 * 3600e3).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1494,6 +1497,7 @@ const canForge = () => !!(state.own && (state.own.admin || state.own.isOwner));
 function allowanceNote() {
   const o = state.own || {};
   if (o.admin) return `Admin: your forges are free and do not use the ${NOUN}'s allowance${Number(o.price) ? `; players pay ${fmtPts(o.price)} Rebel Points (test it with Pay as a player)` : ''}.`;
+  if (o.isOwner && redoReady() && !openMine()) return `Your free redo costs nothing and uses none of your forges. It keeps forging if you close the page.`;
   if (o.isOwner) return (o.left > 0 ? `${o.left} of ${o.limit} forges left for you on this ${NOUN}. It keeps forging if you close the page.` : `You have used all ${o.limit} of your forges for this ${NOUN}.`) + pointsNote();
   if (o.wallet) return `Only the wallet that holds this ${NOUN} can forge it. You can still awaken and watch its forged form.`;
   return `Forging needs the wallet that holds this ${NOUN}.`;
@@ -2271,6 +2275,9 @@ function artNoteHTML() {
   return `<div class="note artnote">ADMIN · ${a ? `painting from <b>${esc(a.path.split('/').pop())}</b>, ${COL === 'universe' ? 'grown to normal proportions (not chibi)' : 'not the NFT picture or its traits'}${a.gang ? ` · costume: ${esc(a.gang)}` : ''}` : 'painting from the NFT'}${leave.length ? ` · leaving out: ${esc(leave.join(', '))}` : ''}</div>`;
 }
 
+function redoNoteHTML() {
+  return `<div class="warnbox redobox"><b>A FREE REDO FOR YOU</b><span>${esc(state.own.redo.note || `The Rebel Ants team looked at your forge and thinks your ${NOUN} deserves another try.`)}</span><span>${state.assets?.glb ? `You keep the ${NOUN} you have until you pick the new one.` : 'It costs nothing.'}</span></div>`;
+}
 /* ---- 1. SUMMON 召 ---- */
 function renderSummon(prev, quiet) {
   if (!quiet) { hideAwaken(); gsap.to(U, { uMorph: 0, uScatter: 0, uAlpha: 1, uProgress: 0, uChaos: 1, duration: 1 }); if (!state.summoned) gsap.to(U, { uBuild: 0, duration: 0.6 }); }
@@ -2289,11 +2296,12 @@ function renderSummon(prev, quiet) {
   else if (!state.summoned) cta = `<button class="btn fire wide" id="summonBtn">SUMMON YOUR ${NOUN.toUpperCase()}</button>`;
   else if (!canForge()) cta = state.own?.wallet ? '' : `<button class="btn fire wide" id="signBtn">${window.ethereum ? 'SIGN IN WITH YOUR WALLET TO FORGE' : 'CONNECT YOUR WALLET IN THE LOBBY'}</button>`;
   else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn"><span>CONTINUE YOUR FORGE</span><small>OPEN UNTIL ${openUntil()}</small></button>`;
-  else if (!state.own.admin && state.own.left <= 0) cta = '';
+  else if (!state.own.admin && state.own.left <= 0 && !redoReady()) cta = '';
   else if (restingNow()) cta = `<div class="warnbox"><b>THE FORGE IS RESTING</b><span>New forges open again soon, so come back in a little while. Nothing is charged while it rests.</span></div><button class="btn wide quiet" id="restAgain">CHECK AGAIN</button>`;
   else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn"><span>SIGN IN TO PAY FOR THE FORGE</span><small>${fmtPts(forgePrice())} POINTS</small></button>`;
   else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn"><span>GET REBEL POINTS</span><small>YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</small></button>`;
-  else cta = `<button class="btn fire wide" id="beginBtn"><span>${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
+  else cta = `<button class="btn fire wide" id="beginBtn"><span>${redoReady() ? 'START YOUR FREE REDO' : forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${redoReady() ? 'FREE' : forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
+  if (redoReady() && !active() && !openMine()) cta = redoNoteHTML() + cta;
   if (forged && !active()) cta += `<button class="btn shu wide" id="awakenOld">AWAKEN MY FORGED ${NOUN.toUpperCase()}</button>`;
   if (state.summoned && !active() && state.own?.admin && state.own.resting) cta += `<div class="note">ADMIN · Players see the Forge resting right now: Meshy credits are low. Your admin forges still run.</div>`;
   if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide quiet" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
@@ -2388,6 +2396,7 @@ async function beginForge() {
   // Phase 2: the server checks the wallet holds this Rebel and uses one of its forges (and takes its price); a forge this
   // wallet still has open for the Rebel just carries on
   const carry = openMine();
+  const redo = !carry && redoReady();
   opening = true; const bb = $('#beginBtn'); if (bb) { bb.disabled = true; bb.textContent = forgePrice() && !carry ? 'TAKING THE POINTS…' : 'OPENING THE FORGE…'; }
   if (!carry) {
     try {
@@ -2400,7 +2409,7 @@ async function beginForge() {
       let chargeId = await quote(), d = null;
       if (forgePrice() && !chargeId) throw new Error('Sign in to your Rebel Ants account to pay for the forge');
       for (let tries = 0; ; tries++) {
-        try { d = await api('/api/forge-start', { tokenId: String(state.token), collectionKey: COL, chargeId, ...(asPlayer ? { asPlayer: true } : {}) }); break; }
+        try { d = await api('/api/forge-start', { tokenId: String(state.token), collectionKey: COL, chargeId, ...(redo ? { redo: true } : {}), ...(asPlayer ? { asPlayer: true } : {}) }); break; }
         catch (e) {
           if ((e.code === 'econ_retry' || e.status === 408) && chargeId && tries < 3) { await new Promise((r) => setTimeout(r, 1500 * (tries + 1))); continue; }
           if (e.code === 'quote_expired' && tries < 1) { chargeId = await quote(); continue; }
@@ -2408,6 +2417,7 @@ async function beginForge() {
         }
       }
       if (state.own && !d.admin) Object.assign(state.own, { used: d.used, left: d.left });
+      if (redo && !d.already) { state.own.redo = null; toast('Your free redo has started'); }
       if (d.charged) { if (state.own?.acct && d.balance != null) state.own.acct.balance = d.balance; renderPtsPill(); toast(`${fmtPts(d.charged)} Rebel Points taken${d.balance != null ? ` · ${fmtPts(d.balance)} left` : ''}`); }
     } catch (e) {
       opening = false;
