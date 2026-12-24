@@ -2220,3 +2220,10 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Moved: the two old torii (now on the forest road behind the shrine, z 162 / 171), two fire bowls, the HUB VILLAGE sign. The shrine and its three quest spots went up with the ground.
 - A kit material with `live: true` keeps all its lights (perfKeepLive). The optimizer cuts other kit pieces to two lights, which drops the player's own light: anything walked on at night needs it (hub_step, hub_deck, hub_slab).
 - To test an arrival: &play=book1-main-02 (quest 1's id is first-warning).
+
+## Dec 24: the Knight statues at the Hub's grand entrance (dev)
+- Miguel didn't like the stone ants: two giant Knights (his profile picture) stand at the stairs' foot instead, 20 m tall with their bases, looking in over the stairs; the plaque says KNIGHT, "Our creator built a world where the little guys stand as giants." No shoulder pads, huge antennae (his words).
+- hub_knight = assets/buildings/hub_knight.glb (62k triangles; phones lite/ 28k), made by tools/knight-statue.py from a Higgsfield sculpt (Tripo H3.1, 18 credits, from his second picture; the 24 MB sculpt itself is not in the repo): it turns the head, builds the antennae, makes the robe wine red. The left one is the same model mirrored (scaling z -14). hub_knight_base (samurai-kit.js) = stone, chevrons, plaque (texture knight_plaque).
+- lightKnights() in village.html: they glow softly after dark (their own picture as emissive, no real lights).
+- Moved: two fire bowls to (+-21, 95), two in to x +-5.4, two stone lanterns to x +-20.6, the HUB VILLAGE sign to (-28, 99). hub_ant_guardian is gone.
+- Speed: arrival view 409 draws computer / 254 phone size, pictures 599 / 297 MB, 60 frames a second. On an upright phone they are out of the frame at the arrival spot; they show from the stairs' foot.

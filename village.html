@@ -7325,7 +7325,7 @@ war_armory_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 }
 hub_inner_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 hub_grand_stairs: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_grand_torii: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
-hub_ant_guardian: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_knight_base: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_square: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_red_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_garden: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -7650,6 +7650,14 @@ fence_1: {
   groundOffset: -1,
   noShadows: true
 },
+// the Knight on his base at the grand entrance (tools/knight-statue.py; hub_knight_base is the stone under him)
+hub_knight: {
+  path: "/assets/buildings/hub_knight.glb",
+  scale: 14,
+  rotation: new BABYLON.Vector3(0, Math.PI / 2, 0),
+  absY: true,
+  noGroundSnap: true
+},
 shrine_2: {
   path: "/assets/buildings/shrine_2.glb",
   scale: 12,
@@ -7929,7 +7937,7 @@ for (const C of [BABYLON.AbstractMesh, BABYLON.Mesh, BABYLON.InstancedMesh]) {
   proto.refreshBoundingInfo._noPositions = true;
 }
 if (LITE_GRAPHICS) {
-  for (const k of ['shrine_2', 'dojo_7', 'dojo_5', 'pine_1', 'cherry_blossom']) if (ASSETS[k]?.path) ASSETS[k].path = ASSETS[k].path.replace('/assets/buildings/', '/assets/buildings/lite/');
+  for (const k of ['shrine_2', 'dojo_7', 'dojo_5', 'pine_1', 'cherry_blossom', 'hub_knight']) if (ASSETS[k]?.path) ASSETS[k].path = ASSETS[k].path.replace('/assets/buildings/', '/assets/buildings/lite/');
   // (pine and cherry pictures at 512, the two small pick-ups at 256: tools/lite-glb.py, the same meshes byte for byte)
   for (const k of ['flame_shard', 'root_memory']) if (COLLECTIBLE_TYPES[k]?.modelUrl) COLLECTIBLE_TYPES[k].modelUrl = COLLECTIBLE_TYPES[k].modelUrl.replace('/assets/collectibles/', '/assets/collectibles/lite/');
   const maxDpr = [2, 1.5, 1][CRASH_LIGHT];   // twice the CSS pixels, not 3x (after a crash 1.5x, then 1x)
@@ -37734,6 +37742,14 @@ function ensureFakeLightRegistrations(force = false) {
 // birds roost at night and in storms, and keep out of a game's view (a flock passing the game camera crossed the board)
 // and out of the Hub's opening film (its own birds burst from the great tree)
 function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain', 'light-rain', 'snow'].includes(WeatherManager.mode) && !window._miniGames?.on && !window.VillageOpening?.on; } // (a first-visit film keeps the village's birds)
+// the Knight statues glow softly from within after dark, as if lit from below (their own picture, warm; no real lights)
+var _knightK = -1;
+function lightKnights(k) {
+  if (CURRENT_VILLAGE_ID !== 'hub' || Math.abs(k - _knightK) < .02) return;
+  const M = new Set(); for (const m of scene.meshes) if (m.material?.albedoTexture && !m.isDisposed() && /^hub_knight(?!_)/.test(m.parent?.metadata?.type || '')) M.add(m.material);
+  if (!M.size) return; _knightK = k;
+  M.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; if (m.isFrozen) m.unfreeze(); m.emissiveTexture = m.albedoTexture; m.emissiveColor = new BABYLON.Color3(.62, .5, .36).scale(k); });
+}
 function applyFakeLightState(force = false) {
   const now = performance.now();
   if (!force && now - _lastFakeLightStateUpdateAt < 900) return;
@@ -37741,6 +37757,7 @@ function applyFakeLightState(force = false) {
   ensureFakeLightRegistrations(force);
   const factor = getFakeLightStateFactor();
   window.SamuraiKit?.setLightFactor?.(factor); // samurai kit lanterns, windows and doorways glow brighter at night
+  lightKnights(Math.max(0, (factor - .25) / .75));
   window._newTerrain?.birds?.setVisible(birdsShownFor(factor));
   window._newTerrain?.fireflies?.setNight(factor > .55 && !['storm', 'heavy-rain', 'light-rain', 'snow'].includes(WeatherManager.mode));
   // walking light: soft by day on the new terrain (its bright ground took it as a hard disc at noon), full at night

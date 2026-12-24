@@ -17633,9 +17633,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -21,
+      "x": -28,
       "y": 0.0614847295622242,
-      "z": 101
+      "z": 99
     },
     "rotation": {
       "x": 0.0046754189033844035,
@@ -18895,7 +18895,7 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 6.833641052246094,
+      "x": 5.4,
       "y": 0.05999999865886707,
       "z": 87.67276000976562
     },
@@ -18999,9 +18999,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -6.9,
+      "x": -21,
       "y": 0.05999999865886707,
-      "z": 98
+      "z": 95
     },
     "rotation": {
       "x": 0,
@@ -19103,9 +19103,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 6.9,
+      "x": 21,
       "y": 0.05999999865886707,
-      "z": 98
+      "z": 95
     },
     "rotation": {
       "x": 0,
@@ -19519,7 +19519,7 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -6.897482872009277,
+      "x": -5.4,
       "y": 0.05999999865886707,
       "z": 87.67276000976562
     },
@@ -34361,7 +34361,7 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -6.850213527679443,
+      "x": -5.4,
       "y": 1.159999966621399,
       "z": 87.42330932617188
     },
@@ -34881,7 +34881,7 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 6.880910396575928,
+      "x": 5.4,
       "y": 1.1600000225007534,
       "z": 87.42330932617188
     },
@@ -34985,9 +34985,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -6.9,
+      "x": -21,
       "y": 1.1600000225007534,
-      "z": 98
+      "z": 95
     },
     "rotation": {
       "x": 0,
@@ -35089,9 +35089,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 6.9,
+      "x": 21,
       "y": 1.1600000225007534,
-      "z": 98
+      "z": 95
     },
     "rotation": {
       "x": 0,
@@ -62324,26 +62324,26 @@
     "editorLocked": false
   },
   {
-    "type": "hub_ant_guardian",
-    "name": "hub_ant_guardianRootClone_1795000002003_1",
+    "type": "hub_knight_base",
+    "name": "hub_knight_baseRootClone_1795000002003_1",
     "disableGroundSnap": false,
     "worldUploadedGlb": false,
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -12.9,
+      "x": -12.2,
       "y": 0,
-      "z": 107.5
+      "z": 103.2
     },
     "rotation": {
       "x": 0,
-      "y": 0.3,
+      "y": 0,
       "z": 0
     },
     "scaling": {
-      "x": 1.4,
-      "y": 1.4,
-      "z": 1.4
+      "x": 1,
+      "y": 1,
+      "z": 1
     },
     "signConfig": null,
     "toroColor": null,
@@ -62430,26 +62430,238 @@
     "editorLocked": false
   },
   {
-    "type": "hub_ant_guardian",
-    "name": "hub_ant_guardianRootClone_1795000002004_1",
+    "type": "hub_knight",
+    "name": "hub_knightRootClone_1795000002003_1",
     "disableGroundSnap": false,
     "worldUploadedGlb": false,
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 12.9,
-      "y": 0,
-      "z": 107.5
+      "x": -12.2,
+      "y": 3.88,
+      "z": 103.2
     },
     "rotation": {
       "x": 0,
-      "y": -0.3,
+      "y": 1.5708,
       "z": 0
     },
     "scaling": {
-      "x": 1.4,
-      "y": 1.4,
-      "z": 1.4
+      "x": 14,
+      "y": 14,
+      "z": 14
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "hub",
+    "npcId": null,
+    "factionId": null,
+    "role": null,
+    "displayName": null,
+    "modelUrl": null,
+    "modelScale": null,
+    "fallbackType": null,
+    "behavior": null,
+    "dialogueId": null,
+    "customDialogue": null,
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": null,
+    "moveSpeed": null,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": null,
+    "animationMap": {},
+    "animationSpeed": {},
+    "patrolPoints": null,
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false
+  },
+  {
+    "type": "hub_knight_base",
+    "name": "hub_knight_baseRootClone_1795000002004_1",
+    "disableGroundSnap": false,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": 12.2,
+      "y": 0,
+      "z": 103.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "hub",
+    "npcId": null,
+    "factionId": null,
+    "role": null,
+    "displayName": null,
+    "modelUrl": null,
+    "modelScale": null,
+    "fallbackType": null,
+    "behavior": null,
+    "dialogueId": null,
+    "customDialogue": null,
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": null,
+    "moveSpeed": null,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": null,
+    "animationMap": {},
+    "animationSpeed": {},
+    "patrolPoints": null,
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false
+  },
+  {
+    "type": "hub_knight",
+    "name": "hub_knightRootClone_1795000002004_1",
+    "disableGroundSnap": false,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": 12.2,
+      "y": 3.88,
+      "z": 103.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 14,
+      "y": 14,
+      "z": -14
     },
     "signConfig": null,
     "toroColor": null,
@@ -62967,9 +63179,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 6.2,
+      "x": 20.6,
       "y": 0,
-      "z": 106.6
+      "z": 103.2
     },
     "rotation": {
       "x": 0,
@@ -63073,9 +63285,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -6.2,
+      "x": -20.6,
       "y": 0,
-      "z": 106.6
+      "z": 103.2
     },
     "rotation": {
       "x": 0,

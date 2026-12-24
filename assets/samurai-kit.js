@@ -465,6 +465,16 @@
       c.lineWidth = 7; c.beginPath(); c.arc(cx, cy + 4, 36, .25, Math.PI - .25); c.stroke();
     }),
     // Ant-Thony's house (Hub, Nov 2): his name plate by the door, the river at night through his window, the note over his bed
+    // the plaque on the Knight statues (Hub, the grand entrance): gold letters raised on dark stone
+    knight_plaque: cv => cv('knight_plaque', 1024, 296, (c, W, H) => {
+      c.fillStyle = '#1b1513'; c.fillRect(0, 0, W, H); const r = rng(5); for (let k = 0; k < 2600; k++) { c.fillStyle = r() < .5 ? 'rgba(255,225,190,.035)' : 'rgba(0,0,0,.12)'; c.fillRect(r() * W, r() * H, 2 + r() * 3, 2 + r() * 2); }
+      const frame = (o, q) => { c.beginPath(); c.moveTo(o + q, o); c.lineTo(W - o - q, o); c.quadraticCurveTo(W - o - q, o + q, W - o, o + q); c.lineTo(W - o, H - o - q); c.quadraticCurveTo(W - o - q, H - o - q, W - o - q, H - o); c.lineTo(o + q, H - o); c.quadraticCurveTo(o + q, H - o - q, o, H - o - q); c.lineTo(o, o + q); c.quadraticCurveTo(o + q, o + q, o + q, o); c.closePath(); };
+      frame(10, 26); c.lineWidth = 13; c.strokeStyle = '#6b4518'; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#e0a951'; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      const gold = (t, x, y, f, sp) => { c.font = f; try { c.letterSpacing = sp; } catch (e) {} c.fillStyle = '#080504'; c.fillText(t, x + 3, y + 4); const g = c.createLinearGradient(0, y - 60, 0, y + 8); g.addColorStop(0, '#ffdf9a'); g.addColorStop(.55, '#dfa550'); g.addColorStop(1, '#a86f2a'); c.fillStyle = g; c.fillText(t, x, y); };
+      gold('KNIGHT', W / 2, 120, '700 104px Georgia, serif', '10px');
+      gold('Our creator built a world where', W / 2, 188, '700 51px Georgia, serif', '1px'); gold('the little guys stand as giants.', W / 2, 247, '700 51px Georgia, serif', '1px');
+    }),
     sign_anthony_home: cv => cv('sign_anthony_home', 512, 160, (c, W, H) => {
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a2414'); g.addColorStop(1, '#22140a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
       c.strokeStyle = '#c9a452'; c.lineWidth = 6; c.strokeRect(8, 8, W - 16, H - 16);
@@ -1180,7 +1190,7 @@
     bulb: { col: [1, .9, .62], em: [1, .8, .45] }, popcorn: { col: [.98, .86, .48], em: [.16, .12, .04] }, candle_glass: { col: [.86, .26, .2], em: [.72, .2, .12], alpha: .8 }, shaft_spot: { shaft: [1, .84, .58], alpha: .1 },
     poster_neon: { img: 'assets/interiors/antthony/neon-sign.webp', em: [.3, .3, .3] }, poster_micdrop: { img: 'assets/interiors/antthony/mic-drop.webp', em: [.3, .3, .3] },
     // Ant-Thony's house (Hub, Nov 2)
-    futon: { col: [.92, .89, .82] }, quilt: { tex: 'seigaiha', tint: [.74, .52, 1] }, sign_anthony_home: { tex: 'sign_anthony_home', em: [.2, .16, .09] }, marquee_anthony: { tex: 'marquee_anthony', self: true }, star_anthony: { tex: 'star_anthony', em: [.06, .05, .05] }, antfarm: { tex: 'antfarm', em: [.16, .14, .1] }, plaque_antfarm: { tex: 'plaque_antfarm', em: [.12, .1, .05] }, plastic_green: { col: [.12, .5, .18], spec: [.6, .7, .6], power: 45 }, river_night: { tex: 'river_night', self: true },
+    futon: { col: [.92, .89, .82] }, quilt: { tex: 'seigaiha', tint: [.74, .52, 1] }, knight_plaque: { tex: 'knight_plaque', em: [.5, .46, .4] }, knight_stone: { tex: 'plaster_old', tint: [.27, .25, .26], live: true }, knight_edge: { tex: 'plaster_old', tint: [.4, .37, .36], live: true }, sign_anthony_home: { tex: 'sign_anthony_home', em: [.2, .16, .09] }, marquee_anthony: { tex: 'marquee_anthony', self: true }, star_anthony: { tex: 'star_anthony', em: [.06, .05, .05] }, antfarm: { tex: 'antfarm', em: [.16, .14, .1] }, plaque_antfarm: { tex: 'plaque_antfarm', em: [.12, .1, .05] }, plastic_green: { col: [.12, .5, .18], spec: [.6, .7, .6], power: 45 }, river_night: { tex: 'river_night', self: true },
     note_anthony: { tex: 'note_anthony', em: [.22, .21, .19] }, poster_spotlight: { img: 'assets/interiors/antthony/spotlight.webp', em: [.3, .3, .3] },
     poster_letcook: { img: 'assets/interiors/antthony/let-him-cook.webp', em: [.3, .3, .3] }, poster_receipts: { img: 'assets/interiors/antthony/receipts.webp', em: [.3, .3, .3] },
     poster_touchgrass: { img: 'assets/interiors/antthony/touch-grass.webp', em: [.3, .3, .3] },
@@ -2561,25 +2571,15 @@
       curveTube(M, 'thatch', R, [.16, .26, .34, .26, .16], { segs: 8, n: 3, ridge: .18, k: 3, twist: 3, bump: .03 });
       for (const u of [-.7, -.35, 0, .35, .7]) { const x = u * (X - .9), z = H - 4.8 - (1 - u * u) * 1.5; for (let k = 0; k < 3; k++) for (const f of [1, -1]) M.poly('hub_paper', [[x - .16 + (k % 2) * .16, f * .02, z - k * .42], [x + .16 + (k % 2) * .16, f * .02, z - k * .42], [x + .16 + (k % 2) * .16, f * .02, z - .42 - k * .42], [x - .16 + (k % 2) * .16, f * .02, z - .42 - k * .42]][f > 0 ? 'slice' : 'reverse']()); }
     },
-    // a guardian: a great stone ant sitting like a temple lion on its plinth, 8 m, a red bib and a gold bell; looks to -y
-    hub_ant_guardian(M) {
-      const G = 'hub_guard', B0 = 1.7, L = (p, r, o = {}) => curveTube(M, G, p.map(q => [q[0], q[1], q[2] + B0]), r, { segs: 10, n: 5, ridge: .03, bump: .05, ...o }), S = (c, a, b, d, o = {}) => blob(M, G, [c[0], c[1], c[2] + B0], a, b, d, { amp: .05, freq: 1.4, segs: 20, rings: 13, flat: 0, ...o });
-      M.block('stone', 0, .4, -.4, 5, 6.4, .8); M.block('hub_cap', 0, .4, .4, 4.6, 6, .9); M.block('stone', 0, .4, 1.3, 5, 6.4, .4); M.box('gold', [0, -2.63, .85], [1.7, .08, .6]);
-      S([0, 2, 1.25], 1.5, 1.75, 1.35, { seed: 2 }); for (let k = 0; k < 4; k++) { const y = 1.2 + k * .55, r = [1.42, 1.52, 1.4, 1.05][k]; curveTube(M, 'hub_cap', Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 8; return [Math.cos(a) * r, y + .1, B0 + 1.25 + Math.sin(a) * r * .9]; }), [.07, .09, .07], { segs: 5, n: 3, ridge: 0, bump: 0 }); } // the abdomen and its bands
-      S([0, .55, 2.5], .95, .95, 1.35, { seed: 5 }); S([0, -.25, 3.5], 1.12, 1, 1.05, { seed: 7 }); // the waist and chest, upright
-      S([0, -.75, 5.25], 1.12, 1.2, 1.02, { seed: 11 }); // the head
-      for (const s of [-1, 1]) {
-        blob(M, 'dark', [s * .72, -1.42, B0 + 5.5], .36, .3, .42, { amp: 0, segs: 12, rings: 8 }); M.sphere('gold', [s * .8, -1.66, B0 + 5.62], .1, 1, 6, 4);
-        L([[s * .42, -1.65, 4.72], [s * .62, -2.15, 4.5], [s * .32, -2.5, 4.42], [s * .06, -2.52, 4.44]], [.24, .2, .12, .04]); // the jaws
-        L([[s * .45, -1.1, 6.05], [s * .75, -1.25, 7], [s * 1.25, -1.95, 7.35], [s * 1.5, -2.6, 6.95]], [.17, .14, .12, .11]); M.sphere(G, [s * 1.52, -2.68, B0 + 6.9], .22, 1, 8, 6); // antennae
-        L([[s * .85, -.4, 3.4], [s * 1.35, -1.1, 2.6], [s * 1.1, -1.75, 1.2], [s * 1.05, -1.85, .1]], [.42, .34, .29, .34]); S([s * 1.05, -2.05, .2], .42, .62, .26, { seed: 3 + s }); // front legs, straight like a lion's
-        L([[s * .95, .5, 2.2], [s * 2, .2, 2.5], [s * 2.1, -.35, 1.2], [s * 1.95, -.5, .08]], [.34, .32, .26, .24]); S([s * 1.95, -.68, .16], .32, .48, .2, { seed: 8 + s });
-        L([[s * 1.1, 1.6, 1.5], [s * 2.1, 1.5, 2.1], [s * 2.25, 1.1, .9], [s * 2.1, .95, .08]], [.36, .34, .26, .24]); S([s * 2.1, .78, .16], .32, .48, .2, { seed: 9 + s });
-      }
-      // the bib, tied round the neck, and the bell
-      const bib = (a, t) => [Math.sin(a) * (1.2 + t * .12), -.42 - Math.cos(a) * (1.05 + t * .16), B0 + 4.25 - t * (1.25 - Math.abs(a) * .55)];
-      for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) { const a0 = -1.35 + i * .225, a1 = a0 + .225, t0 = j / 4, t1 = (j + 1) / 4, q = [bib(a0, t0), bib(a1, t0), bib(a1, t1), bib(a0, t1)]; M.poly('red', q); M.poly('red', [...q].reverse()); }
-      curveTube(M, 'gold', Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.sin(a) * 1.16, -.4 - Math.cos(a) * 1.04, B0 + 4.3]; }), [.12, .12], { segs: 6, n: 2, ridge: .1, bump: 0 }); M.sphere('gold', [0, -1.62, B0 + 4], .3, 1, 12, 8);
+    // the base of a Knight statue (his figure is the model hub_knight): stepped dark stone, sloped sides, gold chevrons,
+    // the plaque on the front; the top is 3.9 m up
+    hub_knight_base(M) {
+      const slab = (z0, z1, w0, d0, w1, d1, mat) => { const p = (w, d, z) => [[-w, -d, z], [w, -d, z], [w, d, z], [-w, d, z]], a = p(w0, d0, z0), b = p(w1, d1, z1); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.poly(mat, [a[i], a[j], b[j], b[i]]); } M.poly(mat, b); };
+      slab(-.5, .5, 6.5, 4.4, 6.5, 4.4, 'knight_stone'); slab(.5, .66, 6.5, 4.4, 6.3, 4.2, 'knight_edge'); slab(.66, .95, 6.1, 4, 6.1, 4, 'knight_stone'); slab(.95, 1.08, 6.1, 4, 5.9, 3.8, 'knight_edge');
+      slab(1.08, 3.2, 5.75, 3.65, 5.3, 3.3, 'knight_stone'); slab(3.2, 3.32, 5.5, 3.5, 5.5, 3.5, 'knight_edge'); slab(3.32, 3.72, 5.5, 3.5, 5.2, 3.2, 'knight_stone'); slab(3.72, 3.9, 5.2, 3.2, 5.05, 3.05, 'knight_edge');
+      const y = z => -3.65 + (z - 1.08) * .165, W = 3.75, a = 1.13, b = 3.16; // the plaque leans with the face
+      M.quad('knight_plaque', [[-W, y(a) - .09, a], [W, y(a) - .09, a], [W, y(b) - .09, b], [-W, y(b) - .09, b]]);
+      for (const s of [-1, 1]) for (const z0 of [1.75, 2.2]) for (const q of [-1, 1]) { const x = s * 4.55, u = [x + q * .55, y(z0) - .06, z0], v = [x, y(z0 + .34) - .06, z0 + .34]; M.rod('gold', u, v, .07, 5); }
     },
     // a red arched bridge, 12.4 m over the stream, wide enough for horses: gold caps, stone feet
     hub_red_bridge(M) {
@@ -9242,7 +9242,7 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
-    hub_grand_torii: [], hub_ant_guardian: [],
+    hub_grand_torii: [], hub_knight_base: [],
     hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
     hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
@@ -9355,7 +9355,7 @@
     decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
     { const { H, W, X, D } = HUB_GS; solids.hub_grand_stairs = [-1, 1].flatMap(s => [wall(s * (W + .7), -D / 2 - .3, .65, D / 2 + .7, -1, H + 3), wall(s * (W + 1.5 + X) / 2, -.1, (X - W - 1.5) / 2, .75, -1, H + 3), wall(s * X, -5.6, .7, 5.6, -1, H + 3)]);
-      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14)); solids.hub_ant_guardian = [wall(0, .4, 2.5, 3.2, -1, 9)]; }
+      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14)); solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
     solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
