@@ -221,7 +221,7 @@ html.vt-touch #photoBtn{display:none!important}
   VT.useHint = (label) => {
     label = label || null;
     if (label === hint) return;
-    hint = label; useWord.textContent = label || 'Use'; useBtn.classList.toggle('ready', !!label);
+    hint = label; useWord.textContent = label || 'Use'; useWord.style.fontSize = label && label.length > 7 ? '10.5px' : ''; useBtn.classList.toggle('ready', !!label);
   };
   // capture: before the press itself, whose talk / door / game can clear the hint at once
   useBtn.addEventListener('pointerdown', () => {

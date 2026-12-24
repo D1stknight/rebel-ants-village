@@ -11709,7 +11709,8 @@ function updateInteractionPrompt() {
   }
 
   if (Climb.on) { setInteractionPrompt('', false); return; }
-  if (Pet.on) { setInteractionPrompt('', false); return; } if (nearHorse()) { setInteractionPrompt('Press O to Pet the horse', true); return; }
+  if (Ride.on) { setInteractionPrompt(window.VillageTouch?.on ? 'Press O to Dismount' : 'Riding \u00b7 R Gallop \u00b7 O Get off', true); return; }
+  if (Pet.on) { setInteractionPrompt('', false); return; } if (nearRide()) { setInteractionPrompt('Press O to Ride the horse', true); return; } if (nearHorse()) { setInteractionPrompt('Press O to Pet the horse', true); return; }
   { const h = nearLadder(); if (h) { setInteractionPrompt(h.up ? 'Press O to Climb up' : 'Press O to Climb down', true); return; } }
   if (Climb.aim && nearestSeat() == null) { setInteractionPrompt('Press O to Jump across', true); return; }
   if (seatWins()) { setInteractionPrompt('Press O to Sit', true); return; }
@@ -17076,7 +17077,7 @@ function updateFootstepAudio() {
   const hasMoveInput = moveForward || moveBackward || runKey;
   const forcedMode = window.forgePlayerForcedMode || '';
   const grounded = charMesh && forcedMode !== 'jump' && forcedMode !== 'runJump';
-  const moving = !!(walkMode && !adminMode && charMesh && hasMoveInput && grounded && Math.abs(charMesh._vel || 0) >= .015 && !SWIM.on);
+  const moving = !!(walkMode && !adminMode && charMesh && hasMoveInput && grounded && Math.abs(charMesh._vel || 0) >= .015 && !SWIM.on && !Ride.on);
   const now = performance.now();
   if (!FootstepAudio.checkedAt || now - FootstepAudio.checkedAt > 220) {   // what is underfoot, a few times a second
     FootstepAudio.checkedAt = now;
@@ -29521,9 +29522,9 @@ function startSherwoodLife(NT) {
   const dark = () => { let m = scene.getMaterialByName('horseShade'); if (!m) { const t = new BABYLON.DynamicTexture('horseShade', 64, scene, false), g = t.getContext(), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t.hasAlpha = true; t.update(); m = new BABYLON.StandardMaterial('horseShade', scene); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.specularColor = m.emissiveColor = BABYLON.Color3.Black(); m.disableLighting = true; m.zOffset = -2; } return m; };
   const shade = (n, w, l) => { const s = SherLife.shade ||= (() => { const g = BABYLON.MeshBuilder.CreateGround('horseShade_glow', { width: 1, height: 1 }, scene); g.material = dark(); g.isVisible = false; g.isPickable = false; return g; })(), i = s.createInstance('horseShade_glow_i'); i.parent = n; i.position.y = .05; i.scaling.set(w, 1, l); i.isPickable = false; i.metadata = { camSkip: true }; };
   const sit = (n, x, z, dx, dz, a = 1) => { const f = top(x + dx * a, z + dz * a), b = top(x - dx * a, z - dz * a); n.position.set(x, (f + b) / 2, z); n.rotation.set(Math.atan2(f - b, 2 * a), Math.atan2(-dx, -dz), 0); }; // (front = local -z)
-  // the paddock
+  SherLife.sit = sit; // the paddock
   const PC = sher ? K.sherwood.paddock : { x: spot[0], z: spot[1] }, herd = sher ? ['bay', 'grey', 'brown'] : [spot[2], LITE_GRAPHICS ? spot[2] : spot[3]], roam = sher ? 7.6 : .9;
-  herd.forEach((c, i) => { const n = make('sher_horse_' + c, 'sherHorse_' + c + i), a = i * 2.1 + .4; shade(n, 2.2, 4.4); n.metadata = { ...(n.metadata || {}), graze: i ? 1 : 0 }; SherLife.horses.push({ n, hx: sher ? PC.x : PC.x + (i ? 1.9 : -1.9), hz: PC.z, x: sher ? PC.x + Math.cos(a) * 5 : PC.x + (i ? 1.9 : -1.9), z: sher ? PC.z + Math.sin(a) * 5 : PC.z, h: sher ? a * 2 : Math.atan2(-PC.x, 20 - PC.z) + (i ? .5 : -.4), v: 0, t: 3 + i * 4, go: null }); });
+  herd.forEach((c, i) => { const n = make('sher_horse_' + c, 'sherHorse_' + c + i), a = i * 2.1 + .4; shade(n, 2.2, 4.4); if (RIDE_IN.has(CURRENT_VILLAGE_ID)) K.horseSaddle(n, scene, CURRENT_VILLAGE_ID); n.metadata = { ...(n.metadata || {}), graze: i ? 1 : 0 }; SherLife.horses.push({ n, hx: sher ? PC.x : PC.x + (i ? 1.9 : -1.9), hz: PC.z, x: sher ? PC.x + Math.cos(a) * 5 : PC.x + (i ? 1.9 : -1.9), z: sher ? PC.z + Math.sin(a) * 5 : PC.z, h: sher ? a * 2 : Math.atan2(-PC.x, 20 - PC.z) + (i ? .5 : -.4), v: 0, t: 3 + i * 4, go: null }); });
   if (!sher) { // the rail, its hay and water, on the side away from the village's middle
     const a = Math.atan2(PC.x, PC.z - 20), n = make('sher_hitch', 'horseHitch'), x = PC.x + Math.sin(a) * 4.1, z = PC.z + Math.cos(a) * 4.1; n.position.set(x, top(x, z), z); n.rotation.y = a; SherLife.rail = { n, box: [x, z, Math.cos(a), -Math.sin(a), 2.7, .55, n.position.y] };
   }
@@ -29542,8 +29543,21 @@ function startSherwoodLife(NT) {
     if (!show) { for (const h of SherLife.horses) seen(h.n, h.x, h.z); if (C) for (const n of [C.body, ...C.team]) seen(n, 0, 0); if (SherLife.rail) seen(SherLife.rail.n, 0, 0); petFrame(dt); return; }
     petFrame(dt); if (SherLife.rail && seen(SherLife.rail.n, PC.x, PC.z)) boxes.push(SherLife.rail.box);
     for (const h of SherLife.horses) {
+      if (h.peer && now - h.peerAt > 1200) h.peer = null; // (its rider got off, or left)
+      if (Ride.on?.h === h || h.peer) { const fx = Math.sin(h.h), fz = Math.cos(h.h); if (!h.n.isEnabled(false)) h.n.setEnabled(true); if (!h.peer) sit(h.n, h.x, h.z, fx, fz); const b = [h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]; b.horse = h.n; boxes.push(b); continue; }
+      if (h.away > 0 || h.home) { // got off: it waits, grazes, then walks home round what stands in its way
+        const md = h.n.metadata, dx = h.hx - h.x, dz = h.hz - h.z, d = Math.hypot(dx, dz); let want = 0; if (Pet.on?.n === h.n) h.away = Math.max(h.away, 4);
+        if (h.away > 0) { h.away -= dt; md.graze = h.away < RIDE.wait - 3 && h.away > 1.5 ? 1 : 0; if (h.away <= 0) { h.home = true; h.stuck = 0; } }
+        else if (d < 1.2) { h.home = false; h.t = 3; }
+        else { const y = rideGround(h.x, h.z), aim = Math.atan2(dx, dz); SherLife.skip = h.n; let best = null; for (const k of [0, .4, -.4, .8, -.8, 1.25, -1.25, 1.8, -1.8]) if (rideMay(h.x + Math.sin(aim + k) * .6, h.z + Math.cos(aim + k) * .6, aim + k, y)) { best = aim + k; break; } SherLife.skip = null;
+          if (best === null) h.stuck += dt * 2; else { const q = Math.atan2(Math.sin(best - h.h), Math.cos(best - h.h)); h.h += Math.max(-2 * dt, Math.min(2 * dt, q)); want = Math.abs(q) > .9 ? .5 : 3; } if (d > (h.near ?? 1e9) - .02) h.stuck += dt; else { h.near = d; h.stuck = Math.max(0, h.stuck - dt); }
+          if (h.stuck > 7 && (!me || Math.hypot(me.x - h.x, me.z - h.z) > 22 || h.stuck > 22)) { h.x = h.hx; h.z = h.hz; h.home = false; h.t = 3; } }
+        if (!h.home) h.near = undefined; const fx = Math.sin(h.h), fz = Math.cos(h.h); if (me) { const rx = me.x - h.x, rz = me.z - h.z, f = rx * fx + rz * fz; if (f > 0 && f < 3.4 && Math.abs(rx * fz - rz * fx) < 1.3) want = 0; }
+        h.v += Math.max(-3 * dt, Math.min(1.6 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; if (seen(h.n, h.x, h.z)) { sit(h.n, h.x, h.z, fx, fz); const b = [h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]; b.horse = h.n; boxes.push(b); } continue;
+      }
       h.t -= dt; const md = h.n.metadata;
       if (h.t <= 0) { if (h.go || Math.random() < .45) { h.go = null; md.graze = Math.random() < .75 ? 1 : 0; h.t = 6 + Math.random() * 10; } else { const a = Math.random() * 6.283, r = Math.random() * roam; h.go = [h.hx + Math.cos(a) * r, h.hz + Math.sin(a) * r]; md.graze = 0; h.t = 14; } }
+      if (me && Math.hypot(me.x - h.x, me.z - h.z) < 4.2) { h.go = null; h.t = Math.max(h.t, 2.5); } // (someone comes close: it stands still, so its side stays its side)
       let want = 0; if (h.go) { const dx = h.go[0] - h.x, dz = h.go[1] - h.z, d = Math.hypot(dx, dz), da = Math.atan2(Math.sin(Math.atan2(dx, dz) - h.h), Math.cos(Math.atan2(dx, dz) - h.h)); if (d < (sher ? 1 : .35)) h.t = 0; else { h.h += Math.max(-.9 * dt, Math.min(.9 * dt, da)) * Math.min(1, h.v + .25); want = Math.abs(da) > 1.4 ? .6 : 1.5; } }
       const fx = Math.sin(h.h), fz = Math.cos(h.h), ahead = (x, z, r) => { const rx = x - h.x, rz = z - h.z, f = rx * fx + rz * fz; return f > 0 && f < r && Math.abs(rx * fz - rz * fx) < 1.3; };
       if (me && ahead(me.x, me.z, 3.4)) want = 0; for (const o of SherLife.horses) if (o !== h && ahead(o.x, o.z, sher ? 4.4 : 2.6)) want = 0; if (Pet.on?.n === h.n) { want = 0; h.go = null; h.t = Math.max(h.t, 2); md.graze = 0; }
@@ -29563,7 +29577,7 @@ function startSherwoodLife(NT) {
 }
 function sherLifeBlocks(x, z, pad = 0) { // a horse or the cart at the walker's own height; one you stand inside already lets you out
   if (!SherLife.on || !SherLife.boxes.length) return false; const inside = (b, px, pz, e) => { const rx = px - b[0], rz = pz - b[1]; return Math.abs(rx * b[2] + rz * b[3]) < b[4] + e && Math.abs(rx * b[3] - rz * b[2]) < b[5] + e; }, P = charMesh?.position;
-  return SherLife.boxes.some(b => (!P || Math.abs(P.y - b[6]) < 4) && inside(b, x, z, pad) && !(P && inside(b, P.x, P.z, 0)));
+  return SherLife.boxes.some(b => !(SherLife.skip && b.horse === SherLife.skip) && (!P || Math.abs(P.y - b[6]) < 4) && inside(b, x, z, pad) && !(P && inside(b, P.x, P.z, 0)));
 }
 // petting a horse (Dec 24, Miguel): walk up to one and press O. It stands still, turns its neck to you, and your hand strokes it
 // for a few seconds; walking off or O ends it. Works on every horse: the paddock's, the cart's, the ones in the clan villages.
@@ -29605,6 +29619,130 @@ function petPose() {
   const p = new V(0, -1, 0).addInPlace(side.scale(out * .6)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize(); turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(h))); turn(m.b, at(m.c), A.add(v.scale(d)));
 }
 window._pet = { get on() { return Pet.on; }, near: nearHorse, use: petHorse };
+// riding (Dec 24, Miguel): O at a horse's side gets on, O again gets off (at its head O still pets it). The usual controls: it
+// walks off, trots, and gallops with R (the phone stick past its rim). It turns in a curve, never enters a building, a room,
+// deep water or a drop, and keeps off stairs and bridges of rope. While riding there is no fighting, dancing or playing.
+// Others see it: the state's move is 'ride_<horse>', every page sets that horse under them, and nobody else can take it.
+// Got off, the horse waits, then walks home. RIDE_IN: the villages where it is switched on (one first, for Miguel's iPhone).
+const RIDE_IN = new Set(['samurai']);
+const Ride = { on: null, obs: null, copies: new Map(), rope: null }, RIDE = { walk: 2.5, trot: 6.2, gallop: 12.5, seat: 2.5, wait: 14 };
+function rideFree() { return RIDE_IN.has(CURRENT_VILLAGE_ID) && petFree(); }
+// arms, legs and hips of a character, by the Mixamo names every rig has
+function riderRig(meshes) {
+  const sm = meshes.filter(m => m.skeleton).sort((a, b) => b.getTotalVertices() - a.getTotalVertices())[0], sk = sm?.skeleton; if (!sk) return null;
+  const by = n => { const b = sk.bones.find(x => new RegExp('mixamorig[:_]?' + n + '$').test(x.name)), t = b?.getTransformNode?.(); return b && t ? { bone: b, node: t } : null; }, limbs = [];
+  for (const s of ['Left', 'Right']) limbs.push({ arm: true, a: by(s + 'Arm'), b: by(s + 'ForeArm'), c: by(s + 'Hand') }, { arm: false, a: by(s + 'UpLeg'), b: by(s + 'Leg'), c: by(s + 'Foot') });
+  const hips = by('Hips'), head = by('Head'); return hips && head && limbs.every(q => q.a && q.b && q.c) ? { sm, sk, limbs, hips, head, spine: by('Spine') } : null;
+}
+function horseBody(n) { return n.getChildTransformNodes(true).find(c => c.name.endsWith('_body')); }
+function nearRide() { // the horse whose side the player stands at, or null
+  if (Ride.on || !rideFree()) return null; const b = nearHorse(); if (!b) return null; const h = SherLife.horses.find(q => q.n === b.horse); if (!h || h.peer) return null;
+  const p = charMesh.position; return (p.x - b[0]) * b[2] + (p.z - b[1]) * b[3] < 1.2 ? h : null;
+}
+function rideMount() {
+  if (Ride.on) { rideOff(); return true; } const h = nearRide(); if (!h) return false; const rig = riderRig(charMesh.getChildMeshes(false)); if (!rig) { showToast('This character can’t ride yet.', 4000); return true; }
+  petEnd(); stopEmote(); closeEmoteBar(); charMesh._vel = 0; const p = charMesh.position; h.go = null; h.away = 0; h.home = false; h.n.metadata.graze = 0; h.n.metadata.pet = 0;
+  Ride.on = { h, rig, t: 0, x: h.x, z: h.z, a: h.h, v: 0, fx: p.x, fy: p.y, fz: p.z, refuse: 0, beat: 0, i: SherLife.horses.indexOf(h) }; if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true);
+  if (animState !== 0) switchAnim(0, true); MoonTaleSounds.fx('nicker'); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
+  return true;
+}
+// a free place beside the horse to stand on
+function rideOff(why) {
+  const c = Ride.on; if (!c) return; const g = getVillageBaseGroundHeightAt(c.x, c.z), fx = Math.sin(c.a), fz = Math.cos(c.a); let at = null; SherLife.skip = c.h.n;
+  for (const [s, f] of [[-1.5, .1], [1.5, .1], [-1.7, -1], [1.7, -1], [0, -2.9], [0, 2.9], [-2.6, 0], [2.6, 0]]) { const x = c.x + fz * s + fx * f, z = c.z - fx * s + fz * f; if (rideClear(x, z, g) && Math.abs(getVillageBaseGroundHeightAt(x, z) - g) < .8) { at = [x, z]; break; } }
+  SherLife.skip = null; Ride.on = null; rideRopes(c, false); Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v: 0, away: RIDE.wait, home: false, go: null }); if (at) { charMesh.position.x = at[0]; charMesh.position.z = at[1]; }
+  charMesh.position.y = g; charMesh._terrainY = g; charMesh._vel = 0; charMesh.rotation.z = 0; if (why) showToast(why, 4500);
+}
+function rideClear(x, z, y) { const keep = _villageWalkerY; _villageWalkerY = y; try { return !villagePointBlocked(x, z, .3); } finally { _villageWalkerY = keep; } }
+// may the horse stand at (x, z) looking along a? its middle and its nose: no walls, no water to wade, no steep rise or drop,
+// no floor of a building, no deck but a stone bridge
+function rideMay(x, z, a, y) {
+  const fx = Math.sin(a), fz = Math.cos(a);
+  for (const d of [0, 1.7]) {
+    const X = x + fx * d, Z = z + fz * d, b = window.SamuraiKit.sherwood.bridgeTop(X, Z), bridge = CURRENT_VILLAGE_ID === 'sherwood' && b !== null; if (!rideClear(X, Z, y)) return false;
+    const g = bridge ? b : getVillageBaseGroundHeightAt(X, Z); if (!Number.isFinite(g) || Math.abs(g - y) > .22 + d * .6) return false; if (bridge) continue;
+    const w = villageWaterSurfaceAt(X, Z); if (w != null && w - g > .3) return false; if (villageSeaBlocks(X, Z) || villageOnKitDeck(X, Z)) return false;
+    const s = getVillageWalkableSurfaceHeightAt(X, Z); if (Number.isFinite(s) && s - g > .45 && s - g < 4) return false;
+  }
+  return true;
+}
+function rideGround(x, z) { const b = CURRENT_VILLAGE_ID === 'sherwood' ? window.SamuraiKit.sherwood.bridgeTop(x, z) : null, g = getVillageBaseGroundHeightAt(x, z); return b === null ? g : Math.max(b, g); }
+// one frame of the ride, in place of the walk: dirX / dirZ = the way the player pushes
+function rideMove(dt, hasDir, dirX, dirZ) {
+  const c = Ride.on; dt = Math.min(dt, .05); c.t += dt; if (adminMode || ActiveInterior || MiniGames.on || c.h.n.isDisposed()) { rideOff(); return; } if (c.lost) { rideOff('Someone else got on this horse first.'); return; } if (c.t < .55) { charMesh._vel = 0; return; }
+  const m = window.VillageTouch?.axis?.m, full = runKey ? RIDE.gallop : m != null && m < .6 ? RIDE.walk : RIDE.trot; let want = hasDir ? full : 0, d = 0;
+  if (hasDir) { d = Math.atan2(dirX, dirZ) - c.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.1) want = Math.min(want, 2.6); }
+  const rate = 2.9 - Math.min(1, c.v / RIDE.gallop) * 1.15, st = Math.max(-rate * dt, Math.min(rate * dt, d * Math.min(1, dt * 7))); SherLife.skip = c.h.n; const y = rideGround(c.x, c.z);
+  c.a += st; c.v += Math.max(-(hasDir ? 7 : 9) * dt, Math.min((c.v < 3 ? 5.5 : 4.6) * dt, want - c.v)); if (!hasDir && c.v < .08) c.v = 0;
+  if (c.v > 0) {
+    const s = c.v * dt, go = a => { const x = c.x + Math.sin(a) * s, z = c.z + Math.cos(a) * s; if (!rideMay(x, z, a, y)) return false; c.x = x; c.z = z; return true; };
+    if (!go(c.a)) { // along the wall when it can, else it stops and won't go on
+      let turn = 0; for (const k of [.3, -.3, .6, -.6, .95, -.95]) if (rideMay(c.x + Math.sin(c.a + k) * s, c.z + Math.cos(c.a + k) * s, c.a + k, y)) { turn = k; break; }
+      if (turn) { c.a += Math.sign(turn) * Math.min(Math.abs(turn), 3.4 * dt); c.v = Math.max(1.6, c.v - 16 * dt); go(c.a); } else { if (c.v > 5 && performance.now() > c.refuse) { c.refuse = performance.now() + 2500; MoonTaleSounds.fx('nicker'); } c.v = Math.max(0, c.v - 40 * dt); }
+    }
+  }
+  SherLife.skip = null; const v = c.v; charMesh.rotation.y = c.a; charMesh._vel = v * dt; Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v });
+  c.beat += v * dt; const step = v > 8.5 ? 1.5 : v > 3.4 ? 1.15 : .75; if (c.beat > step && c.t > .6) { c.beat = 0; playFootstep(getFootstepSurfaceType(), v > 3.4, 1.5); }
+}
+function rideSeat(h) { const b = horseBody(h.n); h.n.computeWorldMatrix(true); b.computeWorldMatrix(true); return b.getWorldMatrix(); }
+function rideChain(m) { const c = []; for (; m; m = m.parent) c.unshift(m); return c; }
+// the rider's root: the hips over the saddle, whatever the character's size
+function rideRoot(root, rig, wm, size) {
+  const V = BABYLON.Vector3; for (const n of rideChain(rig.sm)) n.computeWorldMatrix(true); // (where the root is now, not a frame ago)
+  const hy = V.TransformCoordinates(V.Zero(), rig.hips.bone.getFinalMatrix().multiply(rig.sm.getWorldMatrix())).y - root.position.y, P = V.TransformCoordinates(new V(0, RIDE.seat + .04 * size + .08 * (rig.short || 0), .1), wm); return new V(P.x, P.y - hy, P.z);
+}
+function riderSize(rig, root) { if (rig.size) return rig.size; const V = BABYLON.Vector3, at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(rig.sm.getWorldMatrix())); const u = rig.limbs[1], w = rig.limbs[3]; rig.short = Math.max(0, Math.min(1, (.6 - V.Distance(at(u.a), at(w.a)) / 2 - V.Distance(at(u.a), at(u.b)) * .93) / .25)); return rig.size = Math.max(1.5, (at(rig.head).y - at(rig.limbs[1].c).y) * 1.28); } // short: legs too short to reach round the horse (Sherwood Rebels): they sit up on the saddle, the feet out over its sides
+function rideFrame() { // after the walk has put the feet on the ground
+  const c = Ride.on; if (!c) return; const e = Math.min(1, c.t / .5), k = e * e * (3 - 2 * e), P = rideRoot(charMesh, c.rig, rideSeat(c.h), riderSize(c.rig, charMesh)), p = charMesh.position;
+  p.x = c.fx + (P.x - c.fx) * k; p.z = c.fz + (P.z - c.fz) * k; p.y = c.fy + (P.y - c.fy) * k + Math.sin(Math.PI * k) * .55; if (k < 1) { const d = c.a - charMesh.rotation.y; charMesh.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k; }
+}
+// legs down the horse's sides, hands on the reins: bent after the animations, before the cloth springs, on the drawn skeleton
+function ridePoses() {
+  if (Ride.on) ridePose(Ride.on.rig, Ride.on.h, Math.min(1, Ride.on.t / .5), Ride.on, charMesh);
+  const now = performance.now(); for (const [id, q] of Ride.copies) { if (now - q.at > 400 || q.rig.sm.isDisposed() || !q.h.n.isEnabled()) { rideRopes(q, false); if (now - q.at > 400) Ride.copies.delete(id); continue; } ridePose(q.rig, q.h, 1, q, q.root); }
+}
+function ridePose(r, h, w, own, root) {
+  if (r.sm.isDisposed() || w <= 0) return; const V = BABYLON.Vector3, B = rideSeat(h), L = (x, y, z) => V.TransformCoordinates(new V(x, y, z), B), ch = rideChain(r.sm); for (const n of ch) n.computeWorldMatrix(true); r.sk.prepare(true);
+  const wm = r.sm.getWorldMatrix(), at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), q = new BABYLON.Quaternion(), size = riderSize(r, root), f = L(0, 0, -1).subtract(L(0, 0, 0)).normalize(), up = L(0, 1, 0).subtract(L(0, 0, 0)).normalize(), side = V.Cross(up, f).normalize(), H = at(r.hips), hands = [];
+  const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), q); j.node.rotationQuaternion = q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
+  const lean = Math.min(1, (h.v || 0) / RIDE.gallop); if (r.spine && lean > .02) { const s = at(r.spine); turn(r.spine, s.add(up), s.add(up.scale(1)).addInPlace(f.scale(.34 * lean * w))); }
+  for (const m of r.limbs) {
+    const A = at(m.a), Bq = at(m.b), C = at(m.c), la = V.Distance(A, Bq), lb = V.Distance(Bq, C), out = V.Dot(A.subtract(H), side) >= 0 ? 1 : -1, k = size / 3.4;
+    if (!m.arm) { // the thigh out over the saddle to a knee clear of the horse's side, the shin down it, the heel a little back
+      const hx = Math.abs(V.Dot(A.subtract(H), side)), ox = Math.min(la * .93, .6 + .05 * k - hx), fw = Math.min(la * .5, Math.sqrt(Math.max(0, la * la - ox * ox)) * .8), dn = Math.sqrt(Math.max(0, la * la - ox * ox - fw * fw)), K0 = side.scale(out * ox).addInPlace(f.scale(fw)).addInPlace(up.scale(-dn));
+      const sh = r.short || 0; if (sh) K0.scaleInPlace(1 - sh).addInPlace(side.scale(out * .8).addInPlace(f.scale(.55)).addInPlace(up.scale(-.22)).normalize().scaleInPlace(la * sh)); const Kn = V.Lerp(Bq.subtract(A), K0, w).normalize().scaleInPlace(la).addInPlace(A); turn(m.a, Bq, Kn); const C1 = at(m.c), F0 = up.scale(-.95).addInPlace(f.scale(-.26)).addInPlace(side.scale(out * (.03 + .75 * sh))).addInPlace(f.scale(.5 * sh)).normalize(); turn(m.b, C1, V.Lerp(C1.subtract(Kn).normalize(), F0, w).normalize().scaleInPlace(lb).addInPlace(Kn)); own.feet = sh > .5 ? null : { ...(own.feet || {}), [out]: at(m.c) }; continue;
+    }
+    const T = H.add(up.scale(.17 * size)).addInPlace(f.scale((.215 + .07 * (r.short || 0)) * size)).addInPlace(side.scale(out * .05 * size));
+    const G = V.Lerp(C, T, w), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min(la + lb - .003, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x));
+    const p = up.scale(-.8).addInPlace(side.scale(out * .6)).addInPlace(f.scale(-.35)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
+    turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); hands.push([at(m.c), out]);
+  }
+  rideRopes(own, true, hands, h, L);
+}
+// reins from the bit to the hands and stirrup leathers to the feet: one thin rod, stretched
+function rideRopes(own, on, hands, h, L) {
+  if (!on) { own.ropes?.forEach(m => m.dispose()); own.ropes = null; return; } const V = BABYLON.Vector3;
+  if (!Ride.rope || Ride.rope.isDisposed()) { const r = Ride.rope = BABYLON.MeshBuilder.CreateCylinder('horseRein_rope', { height: 1, diameter: 1, tessellation: 5, cap: 0 }, scene), m = r.material = new BABYLON.StandardMaterial('horseRein_rope', scene); m.diffuseColor = new BABYLON.Color3(.1, .06, .035); m.specularColor = BABYLON.Color3.Black(); r.isVisible = false; r.isPickable = false; }
+  if (!own.ropes) own.ropes = Array.from({ length: 4 }, () => { const m = Ride.rope.createInstance('horseRein_rope_i'); m.isPickable = false; m.metadata = { camSkip: true }; m.rotationQuaternion = new BABYLON.Quaternion(); return m; });
+  const hd = h.head ||= h.n.getChildTransformNodes(false).find(n => n.name.endsWith('_head')); hd.computeWorldMatrix(true); const M = hd.getWorldMatrix();
+  const rod = (m, a, b, w) => { const v = b.subtract(a), l = v.length() || .01; m.position.copyFrom(a.add(b).scale(.5)); m.scaling.set(w, l, w); BABYLON.Quaternion.FromUnitVectorsToRef(V.Up(), v.scale(1 / l), m.rotationQuaternion); };
+  const mid = L(0, 0, 0), sx = L(1, 0, 0).subtract(mid).normalize(); hands.forEach(([E, out], i) => { const F = own.feet?.[out], s = V.Dot(E.subtract(mid), sx) >= 0 ? 1 : -1; rod(own.ropes[i * 2], V.TransformCoordinates(new V(s * .13, -.6, -.72), M), E, .035); own.ropes[i * 2 + 1].setEnabled(!!F); if (F) { const q = V.Dot(F.subtract(mid), sx) >= 0 ? 1 : -1; rod(own.ropes[i * 2 + 1], L(q * .5, 2.2, -.05), F, .05); } });
+}
+// another player riding (assets/village-multiplayer.js, each frame): their horse under them, theirs until they stop
+function rideCopy(p, meshes) {
+  const m = /^ride_(\d+)$/.exec(p.s?.[4] || ''), h = m && SherLife.horses[+m[1]]; if (!h) return; const now = performance.now();
+  if (Ride.on?.h === h) { const me = window.VillageMP?.state?.you?.id ?? window.VillageMP?.state?.you; if (Ride.on.t < 3 && Number(p.id) < Number(me)) Ride.on.lost = true; else return; }
+  const y = rideGround(p.pos.x, p.pos.z), dx = p.pos.x - h.x, dz = p.pos.z - h.z; h.peer = p.id; h.peerAt = now; h.v = 0; h.x = p.pos.x; h.z = p.pos.z; h.h = p.yaw; h.away = RIDE.wait; h.home = false; h.go = null; const md = h.n.metadata; md.graze = md.pet = 0; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h));
+  const dt = Math.max(.001, (now - (h.seenAt || now)) / 1000); h.seenAt = now; h.pv = (h.pv || 0) + (Math.min(13, Math.hypot(dx, dz) / dt) - (h.pv || 0)) * .1; h.v = h.pv;
+  let c = Ride.copies.get(p.id); if (meshes && (!c || c.rig.sm.isDisposed() || c.meshes !== meshes[0])) { if (c) rideRopes(c, false); const rig = riderRig(meshes); if (!rig) return; c = { rig, meshes: meshes[0], root: p.holder }; Ride.copies.set(p.id, c); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); }
+  if (c && meshes) { c.h = h; c.at = now; const P = rideRoot(p.holder, c.rig, rideSeat(h), riderSize(c.rig, p.holder)); p.holder.position.copyFrom(P); }
+}
+// not while riding: fighting, jumping, dancing, weapons (the keys never reach the page; phones press the same keys)
+window.addEventListener('keydown', e => {
+  if (!Ride.on || !e.key || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase();
+  if (!(k === ' ' || 'fgtbvchkqe'.includes(k) && k.length === 1)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && performance.now() > (Ride.nag || 0)) { Ride.nag = performance.now() + 3000; showToast('Get off the horse first.', 2500); }
+}, true);
+window._ride = { get on() { return Ride.on; }, near: nearRide, use: rideMount, may: rideMay, copies: Ride.copies };
 /*S5Le*/// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
 // Follows the Master and Ambience sliders; starts on the first click or key press (browsers block sound before that).
 function startNewTerrainWaterSound(NT) {
@@ -30581,7 +30719,7 @@ document.addEventListener('keydown', async e => {
     enterInterior(selectedObject);
     return;
   }
-  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
+  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
     e.preventDefault();
     return;
   }
@@ -32649,7 +32787,8 @@ engine.runRenderLoop(()=>{
     const hasDir = dirX !== 0 || dirZ !== 0;
     let _turnRest = 0, _yawRate = 0;
     if (hasDir && Pet.on) petEnd();
-    if (hasDir && !Climb.on) {
+    if (Ride.on) rideMove(dt, hasDir, dirX, dirZ);
+    if (hasDir && !Climb.on && !Ride.on) {
       let d = Math.atan2(dirX, dirZ) - charMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       const step = d * (1 - Math.exp(-16 * dt));
       charMesh.rotation.y += step; _turnRest = d - step; _yawRate = step / Math.max(dt, 1e-3);
@@ -32657,6 +32796,7 @@ engine.runRenderLoop(()=>{
     charMesh.rotation.z+=((Math.max(-1,Math.min(1,-_yawRate/8))*0.08)-charMesh.rotation.z)*0.12; // a small lean into the turn
     const fwd=new BABYLON.Vector3(Math.sin(charMesh.rotation.y),0,Math.cos(charMesh.rotation.y));
     if(!charMesh._vel)charMesh._vel=0;
+    if (!Ride.on) { // (on a horse: rideMove above)
     const actionMovementSuppressed = isForgeActionMovementSuppressed();
     // turning right round (more than ~90 degrees still to go): nearly on the spot, then off at full speed
     const tv=actionMovementSuppressed||!hasDir||Climb.on?0:moveSpeed*playerMoveSpeedK()*(Math.abs(_turnRest)>1.6?0.25:1); // slower wading and swimming
@@ -32669,6 +32809,7 @@ engine.runRenderLoop(()=>{
       charMesh.position.z = _resolvedPos.z;
       if (_resolvedPos.blocked) charMesh._vel *= 0.2;
     }
+    }
     if (ActiveInterior) updateInteriorDeckY();
     // a game can hold the feet at its own height (ctx.player.float: a surfboard on the sea)
     // in deep water the player swims at the surface (updatePlayerSwim)
@@ -32677,11 +32818,13 @@ engine.runRenderLoop(()=>{
       groundPlayableVisualToTerrain(_terrainY);
       // Slope tilt removed — character stays upright
     }
+    rideFrame(); // (in the saddle)
     emoteFrame(); // (a dance stops as the Rebel moves, so the walk below takes over)
     seatFrame(); // (on a chair: held there, facing the stage)
     // a roam game's own walk (ctx.player.walkAs: the sneak walk) takes the walk's place; running stays the run
     const _ws = MiniGames.on ? MiniGames.walkSlot : null;
-    if (SWIM.on && SWIM.slot != null && !MiniGames.on) playPlayerSwimClip(moveForward||moveBackward||turnLeft||turnRight||runKey);
+    if (Ride.on) { if (animState !== 0) switchAnim(0, true); }
+    else if (SWIM.on && SWIM.slot != null && !MiniGames.on) playPlayerSwimClip(moveForward||moveBackward||turnLeft||turnRight||runKey);
     else if (_ws != null && animGroups[_ws]) { if (animState === _ws || animState < 3) { const mv = moveForward||moveBackward||turnLeft||turnRight; if (mv && runKey) { if (animState !== 2) switchAnim(2, true); } else if (mv) { if (animState !== _ws) switchAnim(_ws, true); } else if (animState !== 0) switchAnim(0, true); } }
     else if(animState!==2&&animState<3){const mv=moveForward||moveBackward||turnLeft||turnRight;if(mv&&animState!==1)switchAnim(1,true);else if(!mv&&animState!==0)switchAnim(0,true);}
     if(window.followLight){if(walkMode&&charMesh){window.followLight.position.x=charMesh.position.x;window.followLight.position.y=charMesh.position.y+4;window.followLight.position.z=charMesh.position.z;window.followLight.intensity=2.8*(window._walkLightK??1)*(MiniGames.on?(MiniGames.walkLight??1):1);updateSandFootprints(SWIM.on ? NaN : _terrainY);}else{window.followLight.position.set(9999,-999,9999);window.followLight.intensity=0;}}
@@ -32700,7 +32843,7 @@ engine.runRenderLoop(()=>{
       else if (Math.abs(charMesh._vel) > .01) { _orbitAngleV += (.35 - _orbitAngleV) * (1 - Math.exp(-.8 * dt)); if (Math.abs(.35 - _orbitAngleV) < .01) _startPitch = null; }
     }
     // the camera keeps its distance when running (it used to back out to 13.5 m, so the character looked a third smaller)
-    _orbitDist+=(9-_orbitDist)*0.06;
+    _orbitDist+=((Ride.on?12:9)-_orbitDist)*0.06; // (further back on a horse)
     let dc=new BABYLON.Vector3(charMesh.position.x+Math.sin(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV),charMesh.position.y+_orbitDist*Math.sin(_orbitAngleV)+2,charMesh.position.z+Math.cos(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV));
     const _camTarget = new BABYLON.Vector3(charMesh.position.x,charMesh.position.y+2.8,charMesh.position.z);
     dc = applyHoldLook(dc, _camTarget, dt);
@@ -33109,6 +33252,7 @@ window.VillageArrival?.init({
 // Step 3: the text chat (assets/village-chat.js), through the same room.
 const MP_ANIMS = ['idle', 'walk', 'run', 'kick', 'jump'];
 function mpAnimName() {
+  if (Ride.on) return 'ride_' + Ride.on.i; // (on that horse: every page sets it under them)
   if (Seat.on && Seat.anim) return Seat.anim; // (on a chair: their copy sits too)
   if (Emote.on) return Emote.on; // (an emote: their copy of this Rebel plays it)
   if (animState < 0) return 'idle';
@@ -33169,6 +33313,7 @@ function startVillageMultiplayer() {
     film: () => filmSettling() || !!HeavyWork.holder, // (no new full models while a film plays, in its first moments after, nor beside other heavy work)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
+    ride: rideCopy, // (on a horse: it goes under their copy)
     seat: copySeat, // (a Sherwood Rebel's copy sitting: on a stool that takes its size, or up to a chair's top)
     toast: m => showToast(m, 6000)
   });

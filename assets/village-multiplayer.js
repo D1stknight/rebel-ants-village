@@ -696,6 +696,7 @@
       free--; starts--; loadModel(p);
     });
     for (const p of list) startLite(p);
+    if (H.ride) for (const p of list) if (/^ride_/.test(p.s?.[4] || '')) { const v = view(p); H.ride(p, v ? v.meshes || (v.node || p.holder).getChildMeshes(false).filter(m => m.isEnabled()) : null); }
     list.forEach(p => {
       const v = view(p);
       if (!v) capsuleOf(p).setEnabled(true); else if (p.capsule) p.capsule.setEnabled(false);
