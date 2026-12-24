@@ -9177,6 +9177,28 @@
     }
   },
   {
+    "type": "sher_owl_stump",
+    "name": "owlstump_s6a_sher_owl_stump",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 21.4,
+      "y": 0,
+      "z": -14.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.6,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
     "type": "treasure_chest",
     "name": "chest_treasure-1_s6a_treasure_chest",
     "disableGroundSnap": false,

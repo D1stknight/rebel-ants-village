@@ -4542,6 +4542,25 @@
       }
       M.tube('lacquer_black', [0, -.36, 1.38], [0, -.5, 1.27], .055, .01, 5); M.box('sher_owl_dk', [0, .4, .25], [.42, .1, .62], 0, -.45);
     },
+    // the same owl in the air: no folded wings (they are sher_owl_wing_l / _r, flapped by the village), a spread tail
+    sher_owl_fly(M) {
+      blob(M, 'sher_owl', [0, 0, .72], .46, .42, .72, { segs: 12, rings: 8, amp: .05, freq: 3, seed: 2 }); blob(M, 'sher_owl_lt', [0, -.17, .7], .34, .32, .56, { segs: 10, rings: 7, amp: .06, freq: 4, seed: 5 }); blob(M, 'sher_owl', [0, -.02, 1.42], .41, .37, .36, { segs: 12, rings: 7, amp: .04, freq: 3, seed: 3 });
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 3; k++) M.rod('gold', [s * .16 + (k - 1) * .07, -.12, .06], [s * .16 + (k - 1) * .1, -.32, .01], .035, 4);
+        M.tube('sher_owl_lt', [s * .17, -.3, 1.45], [s * .185, -.385, 1.45], .2, .17, 12); M.sphere('sher_amber', [s * .18, -.37, 1.47], .1, 1, 10, 7); M.sphere('lacquer_black', [s * .183, -.44, 1.47], .055, 1, 8, 6);
+        M.tube('sher_owl_dk', [s * .07, -.33, 1.6], [s * .42, -.12, 1.98], .07, .015, 5);
+      }
+      M.tube('lacquer_black', [0, -.36, 1.38], [0, -.5, 1.27], .055, .01, 5); M.box('sher_owl_dk', [0, .4, .25], [.42, .1, .62], 0, -.45);
+      for (let k = -2; k <= 2; k++) M.quad('sher_owl_dk', [[k * .1 - .07, .3, .3], [k * .1 + .07, .3, .3], [k * .22 + .1, .42, -.42], [k * .22 - .1, .42, -.42]]), M.quad('sher_owl_dk', [[k * .1 + .07, .3, .3], [k * .1 - .07, .3, .3], [k * .22 - .1, .42, -.42], [k * .22 + .1, .42, -.42]]);
+    },
+    sher_owl_wing_l(M) { owlWing(M, -1); }, sher_owl_wing_r(M) { owlWing(M, 1); },
+    // a dead, broken trunk by the fire: the owl's other perch (its top at 4.3 m)
+    sher_owl_stump(M) {
+      curveTube(M, 'sher_bark_flat', [[0, 0, -.3], [.12, .05, 1.4], [-.06, 0, 2.9], [.02, 0, 4.25]], [.62, .42, .36, .33], { segs: 9, n: 7, ridge: .06, bump: .05 }); M.cyl('sher_leaf_wood', [.02, 0, 4.24], .3, .1, 9, .33);
+      for (const [a, z, l, u] of [[.5, 2.5, 1.5, .7], [2.7, 3.2, 1.2, .8], [4.4, 1.9, .9, .35]]) { const c = Math.cos(a), q = Math.sin(a); curveTube(M, 'sher_bark_flat', [[c * .25, q * .25, z], [c * l * .6, q * l * .6, z + u * .35], [c * l, q * l, z + u]], [.16, .1, .035], { segs: 6, n: 4, ridge: .03, bump: .02 }); }
+      for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3; curveTube(M, 'sher_bark_flat', [[Math.cos(a) * .4, Math.sin(a) * .4, .5], [Math.cos(a) * .85, Math.sin(a) * .85, .12], [Math.cos(a) * 1.25, Math.sin(a) * 1.25, -.2]], [.2, .14, .06], { segs: 6, n: 4, ridge: .02, bump: .02 }); }
+      blob(M, 'sher_leaf_wood', [.3, -.28, 1.7], .16, .14, .3, { segs: 8, rings: 5, seed: 6 }); blob(M, 'sher_leaf_wood', [-.3, .2, .8], .18, .16, .34, { segs: 8, rings: 5, seed: 8 });
+    },
     // the Sheriff's vault in the oak's roots: an iron door under a mossy arch of roots, a crack running through it
     sher_vault(M, open) { // (open: The Heist 19, sher_vault_open)
       const y = -7.3, w = 3.9, h = 4.5; M.block('sher_crag', 0, -5.3, -.4, 5.6, 3.4, 5.4);
@@ -4830,6 +4849,8 @@
   // (buildApe, animateApe: they walk and run by how fast the root moves); each part is drawn from its own joint.
   // root.metadata: crouch 0..1 (down behind something), sack (a hand holds it on the shoulder), yaw / nod (the head)
   const runLimb = (M, a, b, r0, r1, len, x) => { M.tube(a, [0, 0, .04], [x, -.02, -len], r0, r1, 9); M.sphere(b, [x, -.02, -len], r1 * 1.08, 1, 8, 6); };
+  // an open wing from the shoulder at the origin: out along x, its feathers down along z
+  function owlWing(M, s) { const X = x => s * x, f = (m, q) => { M.quad(m, q); M.quad(m, [q[1], q[0], q[3], q[2]]); }; M.tube('sher_owl', [0, 0, 0], [X(.75), -.03, .2], .12, .09, 7); M.tube('sher_owl', [X(.75), -.03, .2], [X(1.5), 0, .1], .09, .04, 7); f('sher_owl', [[X(0), 0, .06], [X(.78), -.02, .24], [X(.8), .02, -.3], [X(0), .03, -.42]]); f('sher_owl', [[X(.78), -.02, .24], [X(1.5), 0, .12], [X(1.45), .02, -.22], [X(.8), .02, -.3]]); for (let k = 0; k < 9; k++) { const u = k / 8, x = .08 + u * 1.42, z = -.36 + .16 * u, l = .42 + .26 * Math.sin(u * 2.6), o = .5 * u * u; f(k % 2 ? 'sher_owl_dk' : 'sher_owl_lt', [[X(x - .1), .03 + .01 * (k % 2), z + .12], [X(x + .1), .03 + .01 * (k % 2), z + .12], [X(x + .07 + o), .04, z - l], [X(x - .05 + o), .04, z - l]]); } }
   const RUN_PARTS = {
     thief: {
       pelvis(M) { lathe(M, 'sher_cloth', [[.56, -.34], [.44, .02], [.36, .24], [.45, .72], [.42, 1.02], [.24, 1.26], [.02, 1.32]], 14); lathe(M, 'sher_bark_flat', [[.41, .14], [.41, .27]], 14); M.box('sher_gilt', [0, -.4, .2], [.17, .06, .17]);
@@ -9230,6 +9251,7 @@
   const WALK_SOFT = /^(rm_)?(leaf|leaves|petal|palm_leaf|banana_leaf|bottle_|banner|noren|sail|rope|cloth|net$|curtain|glow|window_glow|win_lit|fire|water|smoke|ghost|spirit|neon|emblem|mark_|teal_glow|candle$|mist|shaft)/;
   const SUBPART_TYPES = new Set(Object.values(SUBPARTS).flat().map(s => s[0]));
   function walkEligible(type) {
+    if (/^sher_(owl(_fly|_wing_[lr])?|film_\w+|run_\w+)$/.test(type)) return false; // (birds, props in a hand and the film's people: nothing to stand on)
     return !!B[type] && !type.startsWith('room_') && !type.includes('__') && !type.startsWith('chz_ape_') && !CHAR[type] && !FLOAT.has(type) && !STAIRS[type] && !decks[type] && !SUBPART_TYPES.has(type);
   }
   // the solid triangles of a type (from a Kit's parts, or from its built template meshes) and their signature (count + size)

@@ -7527,6 +7527,7 @@ sher_pennon: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY
 sher_fern: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_oak_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_owl: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_owl_stump: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sher_vault: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_campfire: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_log: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -16518,8 +16519,9 @@ const WEATHER_AMBIENCE_MULTIPLIERS = {
   snow: .16
 };
 
+// Sherwood has no music, only the forest (Miguel, Dec 24: "leave it with no music just the forest sounds")
 const VILLAGE_MUSIC_TRACKS = Object.fromEntries(
-  Object.keys(VILLAGE_REGISTRY).map(id => [id, `/assets/audio/music/${id}-theme.mp3`])
+  Object.keys(VILLAGE_REGISTRY).filter(id => id !== 'sherwood').map(id => [id, `/assets/audio/music/${id}-theme.mp3`])
 );
 
 const WEATHER_THUNDER_AUDIO = '/assets/audio/weather/thunder-1.mp3';
@@ -16536,6 +16538,10 @@ const VILLAGE_AMBIENCE_PROFILES = {
   samurai: {
     loops: [{ id:'ambience-samurai-courtyard', path:'/assets/audio/ambience/samurai-courtyard.mp3', volume:.42 }],
     events: ['softChime','templeBell']
+  },
+  sherwood: {
+    loops: [{ id:'ambience-hub-day', path:'/assets/audio/ambience/hub-day.mp3', volume:.42, birds:true, day:true }, { id:'ambience-forest-night', path:'/assets/audio/weather/wind.mp3', volume:.12, night:true }],
+    events: ['hubBirds','windGust']
   }
 };
 const DEFAULT_VILLAGE_AMBIENCE = { loops:[{ id:'ambience-hub-day', path:'/assets/audio/ambience/hub-day.mp3', volume:.24, birds:true }], events:['windGust','templeBell'] };
@@ -17021,7 +17027,7 @@ function getVillageAmbienceTargets() {
   const moodScale = getWeatherAmbienceMultiplier() * (filmDuck() ? .35 : 1); // (under a film's score)
   const birds = birdsWeatherK();
   (profile.loops || []).forEach(track => {
-    targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * (track.birds ? birds : 1) * playerSound('ambience'));
+    targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * (track.birds ? birds : 1) * (track.day ? birdsDayK() : 1) * (track.night ? 1 - birdsDayK() : 1) * playerSound('ambience'));
     getWeatherAudioTrack(track.id, track.path);
   });
   const nearGate = walkMode && !adminMode && getNearestVillageGateInRange(10.5);
@@ -29662,6 +29668,7 @@ function newTerrainLayoutFromSaved(data) {
     if (NT.water || NT.falls?.length || NT.recipe.village?.pools) startNewTerrainWaterSound(NT); // streams, cliff waterfalls, canals
     if (NT.sea && NT.recipe.sea.surf !== false) startNewTerrainSurfSound(NT); // lakes: surf 'calm' (lapping)
     if (CURRENT_VILLAGE_ID === 'saints-la') setTimeout(() => startSaintsTraffic(NT), 1500); // cars on the city streets
+    if (CURRENT_VILLAGE_ID === 'sherwood') { let n = 0; startSherwoodForest(NT); const go = () => { startSherwoodOwl(); if (!SherOwl.on && n++ < 20) setTimeout(go, 1500); }; setTimeout(go, 2500); } // (once the layout's owl is in)
     setTimeout(() => startSherwoodLife(NT), 1500); // horses (every village but C&C, Saints and Chumpz), Sherwood's treasure cart
   }
   return out;
@@ -30099,7 +30106,63 @@ window.addEventListener('keydown', e => {
   if (!(k === ' ' || 'fgtbvchkqe'.includes(k) && k.length === 1)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && performance.now() > (Ride.nag || 0)) { Ride.nag = performance.now() + 3000; showToast('Get off the horse first.', 2500); }
 }, true);
 window._ride = { get on() { return Ride.on; }, ground: rideGround, near: nearRide, use: rideMount, may: rideMay, copies: Ride.copies };
-/*S5Le*/// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
+/*S5Le*/
+/*S7O*/// The owl (Miguel, Dec 24: "an owl that lands by the tree by the fire and makes sounds"). It lives on the great oak's
+// branch (the layout's sher_owl). Now and then, and soon after somebody comes to the campfire, it flies down to the dead trunk
+// beside it (the layout's sher_owl_stump), looks about, hoots, and goes home again; walk right up to it and it leaves sooner. At
+// night it hoots more often. While a game is on it is at home (the Owl's Riddles are asked there).
+const SherOwl = { on: false, mode: 'home', t: 0, next: 14, hoot: 6, d: 99 };
+function startSherwoodOwl() {
+  const K = window.SamuraiKit, V = BABYLON.Vector3; if (SherOwl.on || CURRENT_VILLAGE_ID !== 'sherwood' || !K) return;
+  const find = t => scene.transformNodes.concat(scene.meshes).find(n => n.metadata?.assetType === t || new RegExp('^' + t + 'RootClone').test(n.name)), home = find('sher_owl'), snag = find('sher_owl_stump'); if (!home || !snag) return; SherOwl.on = true;
+  const mk = type => { const n = new BABYLON.TransformNode('sherOwl_' + type, scene); n.metadata = {}; K.build(n, type, scene, null, true); n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); n.setEnabled(false); return n; };
+  const sat = mk('sher_owl'), fly = mk('sher_owl_fly'), wings = ['l', 'r'].map(s => { const w = mk('sher_owl_wing_' + s); w.parent = fly; w.position.set(s === 'l' ? -.3 : .3, 1.02, .08); w.setEnabled(true); return w; });
+  const O = SherOwl, A = home.getAbsolutePosition().clone(), hy = home.rotation.y, B = V.TransformCoordinates(new V(0, 4.3, 0), snag.computeWorldMatrix(true)); O.nodes = { home, sat, fly, wings, A, B };
+  const show = n => { for (const q of [home, sat, fly]) if (q.isEnabled(false) !== (q === n)) q.setEnabled(q === n); }, near = p => { const c = charMesh?.position; return c ? Math.hypot(p.x - c.x, p.z - c.z) : 99; };
+  const say = (what, p) => { if (ActiveInterior || filmDuck()) return; const d = near(p); if (d > 46) return; sherOwlSound(what, p, Math.min(1, 1.15 - d / 46)); };
+  const go = (to) => { const from = to === 'fire' ? A : B, end = to === 'fire' ? B : A, side = new V(end.z - from.z, 0, from.x - end.x).normalize(); O.mode = 'fly'; O.to = to; O.t = 0; O.dur = Math.max(3.4, V.Distance(from, end) / 5.2); O.path = [from.clone(), from.add(end.subtract(from).scale(.22)).addInPlace(side.scale(3.4)).addInPlaceFromFloats(0, to === 'fire' ? 1.6 : 1.2, 0), end.subtract(end.subtract(from).scale(.2)).addInPlace(side.scale(2.6)).addInPlaceFromFloats(0, to === 'fire' ? 1.5 : .3, 0), end.clone()]; O.last = null; O.yaw = to === 'fire' ? hy : sat.rotation.y; say('wings', from); };
+  O.go = go; O.at = (u) => { const [a, b, c, d] = O.path, w = 1 - u; return a.scale(w * w * w).addInPlace(b.scale(3 * w * w * u)).addInPlace(c.scale(3 * w * u * u)).addInPlace(d.scale(u * u * u)); };
+  show(home);
+  O.tick = dt => {
+    if (ActiveInterior || adminMode) { if (O.mode !== 'home') { O.mode = 'home'; O.t = 0; O.next = 20; show(home); } return; }
+    if (MiniGames.on || filmOn()) { if (O.mode !== 'home') { O.mode = 'home'; show(home); } O.t = 0; O.next = Math.max(O.next, 8); return; }
+    O.t += dt; const night = 1 - birdsDayK(), pf = near(B);
+    if (O.mode === 'fly') {
+      const u = Math.min(1, O.t / O.dur), e = u * u * (3 - 2 * u) * .5 + u * .5, p = O.at(e), q = O.at(Math.min(1, e + .02)), dx = q.x - p.x, dz = q.z - p.z; if (Math.hypot(dx, dz) > .001) { const want = Math.atan2(-dx, -dz), d = Math.atan2(Math.sin(want - O.yaw), Math.cos(want - O.yaw)); O.yaw += d * Math.min(1, dt * 5); O.bank = (O.bank || 0) + (Math.max(-.5, Math.min(.5, d * .8)) - (O.bank || 0)) * Math.min(1, dt * 4); }
+      const land = Math.max(0, (u - .82) / .18), off = Math.max(0, 1 - u / .12), up = Math.max(land * land * (3 - 2 * land), off); fly.position.copyFrom(p); fly.rotation.set(-1.15 * (1 - up), O.yaw, (O.bank || 0) * (1 - up)); show(fly);
+      const glide = u > .38 && u < .74 ? 1 : 0; O.g = (O.g || 0) + (glide - (O.g || 0)) * Math.min(1, dt * 5); O.ph = (O.ph || 0) + dt * (land ? 17 : 13); const f = (.12 + .72 * Math.sin(O.ph)) * (1 - O.g * .85) + .1 * O.g; wings[0].rotation.y = f; wings[1].rotation.y = -f; // (wing beats, a glide, a flutter to land)
+      if (u >= 1) { O.mode = O.to === 'fire' ? 'fire' : 'home'; O.t = 0; O.hoot = 2.2; if (O.mode === 'fire') { const c = charMesh?.position, fx = 15, fz = -19, tx = c && pf < 30 ? c.x : fx, tz = c && pf < 30 ? c.z : fz; sat.position.copyFrom(B); sat.rotation.y = Math.atan2(-(tx - B.x), -(tz - B.z)); O.next = 26 + Math.random() * 22; show(sat); } else { O.next = (night > .5 ? 34 : 52) + Math.random() * 40; show(home); } }
+      return;
+    }
+    const here = O.mode === 'fire' ? sat : home, P = O.mode === 'fire' ? B : A;
+    if ((O.hoot -= dt) <= 0) { say('hoot', P); O.said = (O.said || 0) + 1; O.hoot = O.mode === 'fire' ? 9 + Math.random() * 8 : (night > .5 ? 16 : 32) + Math.random() * 18; O.nod = 1; }
+    if (O.mode === 'fire') { const c = charMesh?.position; if (c && pf < 22) { const w = Math.atan2(-(c.x - B.x), -(c.z - B.z)), d = Math.atan2(Math.sin(w - sat.rotation.y), Math.cos(w - sat.rotation.y)); sat.rotation.y += Math.max(-1.6 * dt, Math.min(1.6 * dt, Math.abs(d) > .5 ? d : 0)); } if (O.t > O.next || (pf < 2.4 && O.t > 3)) go('home'); }
+    else { const by = pf < 17; if (by && !O.was) O.next = Math.min(O.next, O.t + 4); O.was = by; if (O.t > O.next) { if (pf < 70) go('fire'); else O.next = O.t + 15; } } // (nobody about: it stays)
+    if (O.nod > 0) { O.nod = Math.max(0, O.nod - dt * .7); here.rotation.x = -.16 * Math.sin(O.nod * Math.PI); }
+  };
+  scene.onBeforeRenderObservable.add(() => { try { O.tick(Math.min(.1, engine.getDeltaTime() / 1000)); } catch (e) { if (!O.err) { O.err = true; console.warn('owl', e); } } });
+}
+// its voice: a recording when there is one (assets/audio/forest/owl-hoot.mp3, owl-wings.mp3), else made in the browser
+function sherOwlSound(what, p, level) { SherOwl.heard = [what, +level.toFixed(2)]; if (window._sherOwlFile?.(what, p, level)) return; try { MoonTaleSounds.fx(what === 'hoot' ? (Math.random() < .5 ? 'hoo' : 'owlcall') : 'wings'); } catch (e) {} }
+window._sherOwl = SherOwl;
+// The forest's own sounds beside the birds, the wind and the river: the campfire crackling (heard within 22 m) and crickets
+// after dark. Both made in the browser, under Ambience & weather; silent in rooms and in rain, quiet under a film.
+const SherForest = { on: false, fire: 0, night: 0, river: 0 };
+function startSherwoodForest(NT) {
+  if (SherForest.on || CURRENT_VILLAGE_ID !== 'sherwood') return; SherForest.on = true; let g = null; const F = SherForest;
+  const loop = (ctx, sec, fill, freq, q) => { const n = Math.round(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) fill(b.getChannelData(c), n, ctx.sampleRate, c); const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; const o = ctx.createGain(); o.gain.value = 0; s.connect(f).connect(o).connect(ctx.destination); s.start(); return o; };
+  const make = () => { const ctx = footstepCtx(); if (!ctx || g) return;
+    const fire = loop(ctx, 9, (d, n, sr) => { let l = 0; for (let i = 0; i < n; i++) { l = (l + .03 * (Math.random() * 2 - 1)) / 1.03; d[i] = l * .9; } for (let k = 0; k < 95; k++) { const a = Math.floor(Math.random() * (n - sr * .06)), v = .12 + .6 * Math.random() ** 3, w = 1 / (sr * (.0015 + Math.random() * .006)); for (let i = 0; i < sr * .05; i++) d[a + i] += v * (Math.random() * 2 - 1) * Math.exp(-i * w); } }, 1500, .35);
+    const night = loop(ctx, 11, (d, n, sr, c) => { for (const [f0, gap, pulses, v, off] of [[4350, .62, 3, .30, 0], [4720, .81, 4, .17, .3], [3980, 1.13, 2, .22, .55], [5150, .47, 3, .10, .15]]) { const pan = c ? .5 + .5 * Math.sin(f0) : .5 - .5 * Math.sin(f0), N = Math.round(11 / gap), g2 = 11 / N; for (let k = 0; k < N; k++) for (let p = 0; p < pulses; p++) { const a = Math.floor(((k + off) * g2 + p * .034 + Math.sin(k * 7.3) * .02 + 11) % 11 * sr), L = Math.floor(.021 * sr), vv = v * (.35 + .65 * pan) * (.7 + .3 * Math.sin(k * 2.1)); for (let i = 0; i < L; i++) d[(a + i) % n] += vv * Math.sin(Math.PI * i / L) ** 2 * Math.sin(2 * Math.PI * f0 * i / sr); } } }, 4400, .6);
+    g = { ctx, fire, night }; };
+  setInterval(() => {
+    if (!charMesh || (!g && FootstepAudio.ctx?.state !== 'running')) return; make(); if (!g) return;
+    const p = charMesh.position, all = (ActiveInterior || document.hidden || !WeatherManager.masterAudioEnabled ? 0 : 1) * (filmDuck() ? .3 : 1) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * playerSound('ambience') * voiceDuck(VoiceDuck.amb), wet = Math.min(1, birdsWeatherK());
+    F.fire = .55 * Math.max(0, 1 - Math.hypot(p.x - 15, p.z + 19) / 22) ** 1.5; F.night = .16 * (1 - birdsDayK()) * wet; g.fire.gain.setTargetAtTime(F.fire * all, g.ctx.currentTime, .3); g.night.gain.setTargetAtTime(F.night * all, g.ctx.currentTime, 1);
+  }, 250);
+}
+window._sherForest = SherForest;
+/*S7Oe*/// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
 // Follows the Master and Ambience sliders; starts on the first click or key press (browsers block sound before that).
 function startNewTerrainWaterSound(NT) {
   let ctx = null, gain = null;
