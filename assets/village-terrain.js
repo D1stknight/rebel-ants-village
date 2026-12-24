@@ -110,7 +110,22 @@ export const TERRAIN_RECIPES = {
     water: {
       path: [[326, 322], [312, 309], [304.2, 301.2], [286, 282], [270, 262], [257, 250], [240, 238], [224, 216], [207, 207], [192, 188], [178, 176], [163, 160]],
       lip: 1, pool: 2, halfW: 3.4, depth: 1.1, poolR: 8, pondR: 15
-    }
+    },
+    // The square (Hub refresh, step 2): cobbles out to the wall, a ring stream round the middle, then three broad stone
+    // steps down to the great cherry tree, shallow enough to walk everywhere. Gardens in the corners. The steps' stone and
+    // the stream's banks are the kit's hub_terraces; the bridges stand at the four compass points.
+    sunk: true, // things placed in the dip go down with it
+    village: {
+      rect: [-111, -111, 111, 111], res: 1, wall: .9,
+      terraces: [], ramps: [],
+      digs: [{ ring: [0, 0, 48, 56], depth: 1, edge: 2.4 },
+        { c: [0, 0, 43], depth: .45, edge: .9 }, { c: [0, 0, 33], depth: .45, edge: .9 }, { c: [0, 0, 23], depth: .45, edge: .9 }],
+      pools: [{ c: [0, 0, 55.4], ring: [48.6, 55.4], y: -.42, hole: true }],
+      pave: [['r', -112, -112, 112, 112]],
+      beds: [[52, 52, 11], [-52, 52, 11], [52, -52, 11], [-52, -52, 11], [90, 30, 8], [-90, 30, 8], [90, -30, 8], [-90, -30, 8], [40, 92, 8], [-40, 92, 8], [-34, -94, 7], [34, -94, 7]],
+      grass: 3600, flowers: 700
+    },
+    flowers: { count: 260, stem: [0.16, 0.3, 0.1], petal: [0.96, 0.66, 0.78] }
   },
   // Ronin: the unseen elite. A shut-in valley under tall jagged black cliffs, near-black pines, dead trees, ash-grey
   // peaks, crimson spider lilies, heavy cold mist and a dim sun. Matte black and crimson, like their armour.
@@ -838,6 +853,7 @@ export function makeVillageShape(V, baseAt = () => 0) {
       else d = segD(x, z, q[0], q[1], q[2], q[3]) - q[4];
       p = Math.max(p, 1 - smooth(-.4, .6, d));
     }
+    for (const b of V.beds || []) p *= smooth(-.5, .5, Math.hypot(x - b[0], z - b[1]) - b[2]); // round garden beds cut out of the paving
     return p;
   };
   // steep stone faces (terrace walls, ramp sides) are not walkable
@@ -2151,10 +2167,15 @@ function buildPools(scene, pools) {
   m.specularColor = new BABYLON.Color3(.85, .88, .85); m.specularPower = 90; m.alpha = .86; m.backFaceCulling = false;
   m.bumpTexture = nt; nt.level = .55;
   scene.onBeforeRenderObservable.add(() => { nt.vOffset -= Math.min(.05, scene.getEngine().getDeltaTime() / 1000) * .1; });
+  // clear shallow water: the bed and the koi show through
+  const clearWater = () => { const c = m.clone('streamWaterMat'); c.bumpTexture = nt; c.diffuseColor = new BABYLON.Color3(.1, .29, .31); c.emissiveColor = new BABYLON.Color3(.015, .05, .055); c.alpha = .55; return c; };
   return pools.map((p, i) => {
     let g; // a rectangle (r), or a disc (c: [x, z, radius]; a moat: the ground hides all but the ring)
-    if (p.c) { g = BABYLON.MeshBuilder.CreateDisc('canalWater_' + i, { radius: p.c[2], tessellation: 96 }, scene); g.rotation.x = Math.PI / 2; g.position.set(p.c[0], p.y, p.c[1]); }
-    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } g.material = m; g.isPickable = false; g.receiveShadows = true;
+    if (p.hole) { // a ring stream round lower ground: only the ring is water
+      const A = [], B = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * Math.PI * 2; for (const [L, q] of [[A, p.ring[0]], [B, p.ring[1]]]) L.push(new BABYLON.Vector3(p.c[0] + Math.cos(a) * q, p.y, p.c[1] + Math.sin(a) * q)); }
+      g = BABYLON.MeshBuilder.CreateRibbon('canalWater_' + i, { pathArray: [A, B] }, scene); const w = g.getVerticesData('position'), uv = []; for (let k = 0; k < w.length; k += 3) uv.push(w[k] / 5, w[k + 2] / 5); g.setVerticesData('uv', uv); }
+    else if (p.c) { g = BABYLON.MeshBuilder.CreateDisc('canalWater_' + i, { radius: p.c[2], tessellation: 96 }, scene); g.rotation.x = Math.PI / 2; g.position.set(p.c[0], p.y, p.c[1]); }
+    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } g.material = p.hole ? clearWater() : m; g.isPickable = false; g.receiveShadows = true;
     g.metadata = { type: 'terrain_water', visualOnly: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
     nt.uScale = 1; return g;
   });

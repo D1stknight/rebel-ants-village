@@ -1057,6 +1057,7 @@
   const MAT = {
     roof: { tex: 'roof' }, wood: { tex: 'wood' }, darkwood: { tex: 'darkwood' }, plaster: { tex: 'plaster' }, stone: { tex: 'stone' },
     thatch: { tex: 'thatch' }, bark: { tex: 'bark' }, earth: { tex: 'earth' }, shoji: { tex: 'shoji', em: [.5, .38, .2] },
+    hub_azalea: { col: [.78, .2, .42] }, hub_azalea_pale: { col: [.93, .6, .72] }, hub_root: { tex: 'bark', tint: [1.25, .62, .5] },
     red: { col: [.55, .06, .05] }, gold: { col: [.85, .62, .22], spec: [.9, .75, .4], power: 40 }, dark: { col: [.03, .02, .015] },
     interior: { col: [.1, .06, .03], em: [.45, .25, .1] }, lantern: { col: [.9, .25, .08], em: [.95, .3, .1] }, fire: { col: [1, .5, .1], em: [1, .45, .08] },
     cloth: { col: [.6, .09, .07] }, rope: { col: [.62, .5, .32] }, iron: { col: [.12, .12, .13], spec: [.5, .5, .55], power: 48 }, water: { col: [.05, .12, .14], spec: [.8, .8, .8], power: 90 },
@@ -1943,6 +1944,8 @@
     for (const x of [-2.6, 2.6]) M.rod('wood', [x, .36, 3.4], [x, 2.6, -.2], .12, 6);
     if (withBanner) { M.cyl('darkwood', [0, .55, 0], .1, 7.8, 8); M.box('darkwood', [0, .5, 7.5], [1.8, .1, .1]); M.quad('banner_warrior', [[-.8, .46, 4.9], [.8, .46, 4.9], [.8, .46, 7.45], [-.8, .46, 7.45]]); M.quad('banner_warrior', [[.8, .44, 4.9], [-.8, .44, 4.9], [-.8, .44, 7.45], [.8, .44, 7.45]], [[1, 0], [0, 0], [0, 1], [1, 1]]); M.cyl('gold', [0, .55, 7.8], .1, .3, 6, .02); }
   }
+  // the Hub's red bridges: length, half the walking width, and the arch's height along it
+  const HUB_BR = { L: 12.4, W: 2.5, H: 1.35, r: 52 }, hubArch = y => .06 + HUB_BR.H * Math.cos(Math.max(-1, Math.min(1, y / (HUB_BR.L / 2))) * Math.PI / 2);
   function steps(M, cx, yEdge, zTop, width, n, tread = .45) { for (let i = 0; i < n; i++) M.block('stone', cx, yEdge - (i + .5) * tread, 0, width, tread, zTop - i * zTop / n); }
 
   // ── Chumpz apes: low-poly, rigged. Each part's geometry is authored in the rest pose (Blender coords, front -y) and
@@ -2495,6 +2498,45 @@
     // eave (bulbs round it), a marquee canopy over the doors, a purple noren with the mic crest, two of Miguel's Antthony
     // pictures as posters, purple lanterns under the eaves, stone lanterns by the steps; front faces -y (the room's door is a
     // layout door in front of the recess)
+    // ── The Hub's square (Hub refresh, step 2): the stone of the steps down to the great tree and of the stream's banks
+    //    (village-terrain.js hub.village digs the ground), four red bridges, gardens, stepping stones, roots ──
+    hub_square(M) {
+      const ring = (mat, r0, r1, z, th, n, gaps, slope = 0) => { for (let k = 0; k < n; k++) { const a = k * 360 / n, m = a + 180 / n; if (gaps && [0, 90, 180, 270].some(g => Math.abs(((m - g + 540) % 360) - 180) < gaps)) continue; arcSlab(M, mat, a + .03, a + 360 / n - .03, r0, r1, z, z + slope, th); } };
+      [[43, 0, 120], [33, -.45, 96], [23, -.9, 72]].forEach(([r, z, n]) => { ring('stone', r - .45, r + .45, z + .035, .3, n); ring('stone', r - 1.25, r - .46, z - .15, .4, n); });
+      ring('stone', 55.75, 56.55, .16, .75, 144, 2.9); ring('stone', 47.45, 48.25, .16, .75, 120, 3.4);
+      // boulders, reeds and lilies along the water; a line of stepping stones over it at two corners
+      const at = (r, a) => spol(r, a, 0);
+      for (let k = 0; k < 26; k++) { const a = k * 13.85 + (k % 3) * 2.1; if ([0, 90, 180, 270].some(g => Math.abs(((a - g + 540) % 360) - 180) < 6) || [45, 225].some(g => Math.abs(((a - g + 540) % 360) - 180) < 4)) continue;
+        const out = k % 2, [x, y] = at(out ? 54.6 : 49.3, a), q = .45 + (k * 7 % 5) * .09; blob(M, 'granite', [x, y, -.35], q * 1.3, q, q * .8, { amp: .2, seed: k * 3.1, segs: 9, rings: 5, flat: .3 });
+        if (k % 3 === 0) { const [rx, ry] = at(out ? 53.9 : 50, a + 1.6); for (let i = 0; i < 7; i++) M.rod('needles', [rx + Math.cos(i * 2.4) * .3, ry + Math.sin(i * 2.4) * .3, -.9], [rx + Math.cos(i * 2.4) * .55, ry + Math.sin(i * 2.4) * .55, .5 + (i % 3) * .25], .035, 3); }
+        if (k % 3 === 1) for (let i = 0; i < 4; i++) { const [lx, ly] = at(51 + i * .75, a + 2 + i * .9); M.cyl('lily', [lx, ly, -.42], .42 - i * .05, .03, 9); if (i === 1) for (let f = 0; f < 6; f++) M.sphere('flower_pink', [lx + Math.cos(f) * .13, ly + Math.sin(f) * .13, -.3], .12, .8, 5, 4); } }
+      for (const g of [45, 225]) for (let i = 0; i < 6; i++) { const [x, y] = at(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5)); M.cyl('stone', [x, y, -1.2], .62, 1.12, 9); }
+    },
+    // a red arched bridge, 12.4 m over the stream, wide enough for horses: gold caps, stone feet
+    hub_red_bridge(M) {
+      const L = HUB_BR.L, W = HUB_BR.W * 2, n = 18, zAt = y => hubArch(y);
+      for (let i = 0; i < n; i++) { const y0 = -L / 2 + i * L / n, y1 = y0 + L / n, z0 = zAt(y0), z1 = zAt(y1), t = Math.atan2(z1 - z0, L / n), h = Math.hypot(L / n, z1 - z0) + .03; M.box('wood', [0, (y0 + y1) / 2, (z0 + z1) / 2 - .09], [W, h, .18], 0, t);
+        for (const sd of [-1, 1]) M.box('red', [sd * (W / 2 + .06), (y0 + y1) / 2, (z0 + z1) / 2 - .16], [.24, h, .5], 0, t); }
+      for (const sd of [-1, 1]) { const x = sd * (W / 2 + .06);
+        for (let i = 0; i <= 6; i++) { const y = -L / 2 + .25 + i * (L - .5) / 6, z = zAt(y), e = i === 0 || i === 6; M.block('red', x, y, z - .3, e ? .3 : .2, e ? .3 : .2, e ? 1.75 : 1.4); if (e) { M.cyl('gold', [x, y, z + 1.45], .2, .1, 8); M.sphere('gold', [x, y, z + 1.68], .19, 1.15, 8, 5); } else M.box('gold', [x, y, z + 1.12], [.24, .24, .06]); }
+        for (let i = 0; i < 14; i++) { const y0 = -L / 2 + .25 + i * (L - .5) / 14, y1 = y0 + (L - .5) / 14; M.rod('red', [x, y0, zAt(y0) + 1.02], [x, y1, zAt(y1) + 1.02], .1, 6); M.rod('red', [x, y0, zAt(y0) + .55], [x, y1, zAt(y1) + .55], .055, 4); }
+        for (const y of [-3.1, 3.1]) M.block('stone_dark', sd * (W / 2 - .5), y, -1.3, .7, .7, zAt(y) + 1.15); }
+      for (const sd of [-1, 1]) M.block('stone', 0, sd * (L / 2 + .3), -.5, W + .9, .8, .56);
+    },
+    // planting for a round garden bed (about 10 m): clipped shrubs, pink azaleas, rocks, a stone edge
+    hub_garden(M) {
+      for (let k = 0; k < 24; k++) { const a = k * 15; arcSlab(M, 'stone', a + .5, a + 14.5, 10.7, 11.2, .14, .14, .4); }
+      for (let k = 0; k < 13; k++) { const a = k * 27.7, r = 6.4 + (k * 5 % 4) * .9, q = .7 + (k * 3 % 4) * .16, [x, y] = spol(r, a, 0); blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][k % 4], [x, y, q * .55], q * 1.25, q * 1.15, q * .85, { amp: .2, freq: 2.2, seed: k * 7.3, segs: 10, rings: 6, flat: .5 }); }
+      for (const [a, r, q, k] of [[40, 8.4, .9, 1], [52, 7.1, .55, 2], [200, 8.6, .8, 3], [310, 5.2, .6, 4]]) { const [x, y] = spol(r, a, 0); blob(M, 'granite', [x, y, q * .3], q * 1.3, q, q * .85, { amp: .22, seed: k * 5.3, segs: 10, rings: 6, flat: .3 }); }
+    },
+    // the great tree's roots, spread over the lowest step
+    hub_roots(M) {
+      [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [150, 18.5, .85], [186, 15.5, .75], [221, 20, .95], [258, 14.5, .7], [292, 19, .9], [328, 16, .75]].forEach(([a, L, r], k) => {
+        const P = []; for (let i = 0; i <= 6; i++) { const t = i / 6, q = spol(2.4 + (L - 2.4) * t, a + Math.sin(t * 5 + k * 1.7) * 9 * t, 0); P.push([q[0], q[1], .35 * (1 - t) ** 1.3 * r - .24 - t * .1]); }
+        curveTube(M, 'hub_root', P, [r * 1.1, r * .72, r * .54, r * .42, r * .32, r * .2], { segs: 9, n: 4, ridge: .07, bump: .16, seed: k * 4.7 });
+        const m = P[3], q = spol(5.5 + (L - 5.5) * .82, a + (k % 2 ? 17 : -17), 0); curveTube(M, 'hub_root', [[m[0], m[1], m[2]], [(m[0] + q[0]) / 2 + .3, (m[1] + q[1]) / 2, m[2] - .02], [q[0], q[1], -.42]], [r * .42, r * .3, r * .1], { segs: 7, n: 4, ridge: .06, bump: .15, seed: k * 9.1 });
+      });
+    },
     hub_comedy_club(M) {
       const W = 20, D = 14, Z = .9, WH = 5.4, wy = .6, yF = wy - (D - 3) / 2, yB = -(D + 1.6) / 2; // yF: the front wall, yB: the base's front edge
       M.block('stone', 0, 0, 0, W + 1.6, D + 1.6, Z);
@@ -9131,6 +9173,8 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
+    hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
+    hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
     shogun_bridge: [{ x: 0, z: -2.75, halfX: 1.05, halfZ: 2.75, y0: 0, y1: 1.3 }, { x: 0, z: 2.75, halfX: 1.05, halfZ: 2.75, y0: 1.3, y1: 0 }],
     ronin_great_dojo: [{ x: 0, z: 0, halfX: 15, halfZ: 12, y: 1.6 }, { x: 0, z: -13.13, halfX: 4.4, halfZ: 1.13, y0: 0, y1: 1.6, steps: 5, surface: 'stone' }],
     // the Bushi dojo's stone base, its veranda boards and three front steps; the Ashigaru dojo's floor and four steps
@@ -9239,6 +9283,7 @@
     decks.sher_toll_booth = []; solids.sher_toll_booth = [wall(0, -1.5, 1.9, .3, -1, 5), wall(-1.7, 0, .2, 1.5, -1, 5), wall(1.7, 0, .2, 1.5, -1, 5), wall(0, 1.4, 1.8, .2, -1, 5), wall(-3, -2.4, .4, .7, -1, 3), wall(2.6, -1.6, .6, .6, -1, 2)];
     decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
+    solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
     decks.sher_paddock = []; solids.sher_paddock = Array.from({ length: 26 }, (_, k) => { const a = -81 + (k + .5) * 342 / 26, p = spol(11, a); return wall(p[0], p[1], .15, 11 * Math.tan(171 / 26 * RAD) + .1, -2, 2, -a * RAD); }).concat([wall(5, 9.2, 1.2, .5, -1, 1.5, .5)]); }
@@ -9288,7 +9333,7 @@
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
+  window.SamuraiKit = { hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
     // the cart's round, a closed line: over the bridge, the hamlet, up the rock, round the yard and home; stops [x, z, look after this share of the way, seconds]
     cartRoad: [[-54, -35.6], [-62, -36], [-79, -36], [-96, -36], [-108, -35], [-119, -28], [-127, -17], [-131, -11], [-136.5, -12], [-142, -22], [-152, -34], [-152, -46], [-145, -56], [-144, -64], [-144, -72], [-140, -75], [-138.6, -79], [-141.5, -82.8], [-146.5, -82.8], [-149.4, -79], [-148, -75], [-144, -72], [-144, -64], [-145, -56], [-152, -46], [-152, -34], [-142, -22], [-136.5, -12], [-131, -11], [-127, -17], [-119, -28], [-108, -35], [-96, -36], [-79, -36], [-62, -36], [-54, -35.4], [-46, -34], [-41, -28], [-45, -22], [-51, -25], [-52, -32]], cartStops: [[-146.5, -82.8, 0, 9], [-59, -36, .5, 7]] }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },

@@ -2205,3 +2205,11 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Checked: 31 close-ups and wide shots day and night, snow on the roofs, the walking map on a 3 m grid (the same), picking up, the portal prompt, the opening film, all 15 villages start.
 - Compare pictures from the old files (a folder served over the repo) and look at them side by side: the first try had lost the torii and the sparks, which no number showed.
 
+## Dec 24: Hub refresh step 2: the great tree, the steps, the stream (dev)
+- The square is a village ground now (TERRAIN_RECIPES.hub.village): a ring stream at r 48-56 (bed -1, water -.42: waded), then three broad steps of .45 m at r 43 / 33 / 23 down to the tree (-1.35), walkable everywhere. `sunk: true` = saved heights go down with the dip; `beds` = round garden beds cut out of the paving; a pool with `hole: true` is a clear water ring. The old lantern square, courtyard meshes and the inner fence are gone.
+- Kit: hub_square (step stones, banks, reeds, lilies, stepping stones at 45 / 225 degrees), hub_red_bridge (N / E / S / W at r 52; HUB_BR, hubArch; horses may cross: hubBridgeTop -> rideBridge), hub_garden (corner beds round the four small cherries), hub_roots.
+- village.html: growGreatTree = the tree's own branches and blossoms above its fork, made once and set twice more round the trunk, turned and 1.34 / 1.42 times bigger (GREAT_TREE); HUB_LANTERNS = where the 12 lanterns hang (layout pieces) and their cords; hangTreeLanterns draws them as copies of one with materials of their own; startHubKoi.
+- Shared lamp materials (mat / pbr are cached by colour) fade a little more on every light pass when several pieces register them: give a lamp that must stay solid its own material.
+- Moved: two chests, Root Burrow, Root Seal, Colony Corners, Shell Game, the Courtyard Circuit (round the outside, 542 m, medals 75 / 87 / 112), two gate guards, the horses. A game board in the square must stay clear of the step edges.
+- Measured against step 1: arriving view 141 -> 164 draws (phone size 112 -> 129), pictures 556 -> 556 MB (285 -> 287), processor per frame 4.4 -> 4.7 ms (3.9 -> 4.4), 60 frames a second.
+- Edit assets/world-layout.json with Node (JSON.stringify(_, null, 2)): Python writes small numbers differently and the whole file changes.

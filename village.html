@@ -7323,6 +7323,10 @@ wok_shed_wall: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 war_cellar_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 war_armory_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 hub_inner_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
+hub_square: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_red_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_garden: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_roots: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_comedy_club: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 hub_anthony_house: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 cc_hall_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -29619,7 +29623,7 @@ function newTerrainDeltaAt(x, z) {
   const NT = window._newTerrain;
   if (!NT || !Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 350 || Math.abs(z) > 350) return 0;
   const nh = NT.heightAt(x, z) ?? 0;
-  const n = NT.sea && nh < 0 ? nh : Math.max(nh, newTerrainFlatGroundAt(x, z, true));
+  const n = (NT.sea || NT.recipe?.sunk) && nh < 0 ? nh : Math.max(nh, newTerrainFlatGroundAt(x, z, true));
   const o = Math.max(NT.oldHeightAt(x, z) ?? 0, newTerrainFlatGroundAt(x, z, false));
   return n - o;
 }
@@ -29792,7 +29796,7 @@ function saintsTrafficBlocks(x, z, pad = 0) {
 // Two horses stand in the Hub and in every clan village as well (Miguel: not in Cute & Creepy, Saints or Chumpz), by a rail with
 // hay and water, on level ground away from quests and doors: HORSE_SPOTS [x, z, colours]. Phones draw both in one colour.
 const SherLife = { on: false, horses: [], cart: null, boxes: [] };
-const HORSE_SPOTS = { hub: [22, 22, 'bay', 'grey'], samurai: [22, 2, 'bay', 'brown'], ronin: [16, -8, 'brown', 'grey'], shogun: [12, -2, 'grey', 'brown'], bushi: [24, 4, 'bay', 'grey'], buke: [14, 8, 'brown', 'bay'], ashigaru: [24, 4, 'bay', 'grey'], kenshi: [32, 12, 'grey', 'bay'], yamabushi: [14, 12, 'grey', 'brown'], sohei: [16, -12, 'bay', 'grey'], wokou: [20, 18, 'brown', 'bay'], warrior: [20, 28, 'bay', 'brown'] };
+const HORSE_SPOTS = { hub: [19, 20, 'bay', 'grey'], samurai: [22, 2, 'bay', 'brown'], ronin: [16, -8, 'brown', 'grey'], shogun: [12, -2, 'grey', 'brown'], bushi: [24, 4, 'bay', 'grey'], buke: [14, 8, 'brown', 'bay'], ashigaru: [24, 4, 'bay', 'grey'], kenshi: [32, 12, 'grey', 'bay'], yamabushi: [14, 12, 'grey', 'brown'], sohei: [16, -12, 'bay', 'grey'], wokou: [20, 18, 'brown', 'bay'], warrior: [20, 28, 'bay', 'brown'] };
 function startSherwoodLife(NT) {
   const K = window.SamuraiKit, sher = CURRENT_VILLAGE_ID === 'sherwood', spot = !sher && !CRASH_LIGHT && HORSE_SPOTS[CURRENT_VILLAGE_ID]; if (SherLife.on || !K || !(sher || spot)) return; SherLife.on = true;
   const FAR = sher ? (LITE_GRAPHICS ? 110 : 170) : LITE_GRAPHICS ? 60 : 100, top = (x, z) => { if (!sher) return getVillageBaseGroundHeightAt(x, z); const b = K.sherwood.bridgeTop(x, z), h = NT.heightAt(x, z); return b === null ? h : Math.max(b, h); };
@@ -30036,17 +30040,19 @@ function rideOff(why, at) { // off at once, on the spot given (or a free one)
 function rideClear(x, z, y) { const keep = _villageWalkerY; _villageWalkerY = y; try { return !villagePointBlocked(x, z, .3); } finally { _villageWalkerY = keep; } }
 // may the horse stand at (x, z) looking along a? its middle and its nose: no walls, no water to wade, no steep rise or drop,
 // no floor of a building, no deck but a stone bridge
+// a bridge a horse may walk on: Sherwood's stone bridge, the Hub's four red ones
+function rideBridge(x, z) { const K = window.SamuraiKit; return CURRENT_VILLAGE_ID === 'sherwood' ? K.sherwood.bridgeTop(x, z) : CURRENT_VILLAGE_ID === 'hub' ? K.hubBridgeTop(x, z) : null; }
 function rideMay(x, z, a, y) {
   const fx = Math.sin(a), fz = Math.cos(a);
   for (const d of [0, 1.7]) {
-    const X = x + fx * d, Z = z + fz * d, b = window.SamuraiKit.sherwood.bridgeTop(X, Z), bridge = CURRENT_VILLAGE_ID === 'sherwood' && b !== null; if (!rideClear(X, Z, y)) return false;
+    const X = x + fx * d, Z = z + fz * d, b = rideBridge(X, Z), bridge = b !== null; if (!rideClear(X, Z, y)) return false;
     const g = bridge ? b : getVillageBaseGroundHeightAt(X, Z); if (!Number.isFinite(g) || Math.abs(g - y) > .22 + d * .6) return false; if (bridge) continue;
     const w = villageWaterSurfaceAt(X, Z); if (w != null && w - g > .3) return false; if (villageSeaBlocks(X, Z) || villageOnKitDeck(X, Z)) return false;
     const s = getVillageWalkableSurfaceHeightAt(X, Z); if (Number.isFinite(s) && s - g > .45 && s - g < 4) return false;
   }
   return true;
 }
-function rideGround(x, z) { const b = CURRENT_VILLAGE_ID === 'sherwood' ? window.SamuraiKit.sherwood.bridgeTop(x, z) : null, g = getVillageBaseGroundHeightAt(x, z); return b === null ? g : Math.max(b, g); }
+function rideGround(x, z) { const b = rideBridge(x, z), g = getVillageBaseGroundHeightAt(x, z); return b === null ? g : Math.max(b, g); }
 // one frame of the ride, in place of the walk: dirX / dirZ = the way the player pushes
 function rideMove(dt, hasDir, dirX, dirZ) {
   const c = Ride.on; dt = Math.min(dt, .05); c.t += dt; if (adminMode || ActiveInterior || MiniGames.on || c.h.n.isDisposed()) { rideOff(); return; } if (c.lost) { rideOff('Someone else got on this horse first.'); return; } 
@@ -31390,6 +31396,69 @@ window.addEventListener('resize',()=>{ engine.resize(); applyMiniGameFov(); }); 
   halo.isPickable = false;
 })();
 
+// ── THE GREAT CHERRY TREE (Hub refresh, step 2) ───────────────
+// The square's tree with a crown about twice as wide: the tree's own branches and blossoms above its fork, made once as
+// two meshes and set round the trunk again, turned and a third bigger (instances: two more draws in all). The Hub's
+// hanging lanterns hang from it: HUB_LANTERNS = [x, z, the lantern's height, the branch's height]
+// (the lanterns themselves are layout pieces; this is their cords).
+const HUB_LANTERNS = [[4,16,9.5,20.3],[-8,19,12,27.2],[14,15,10.5,27.2],[21,9,9,24.1],[-3,25,11,26.3],[-21,-9,9.5,21.3],[2,-20,10.5,27.3],[-16,-12,12.5,24.7],[25,14,12,27.7],[-5.6,31.5,9.5,23.9],[-6.6,37.4,12,25.8],[10.6,9.2,13,26.8]];
+const GREAT_TREE = { fork: [.6, 19.4, 14], turns: [[2.05, 1.34], [4.2, 1.42]] };
+function growGreatTree() {
+  if (CURRENT_VILLAGE_ID !== 'hub') return;
+  const root = scene.transformNodes.concat(scene.meshes).find(n => n.metadata?.type === 'cherry_blossom' && n.metadata.isClone && Math.hypot(n.position.x + 1.51, n.position.z + 2.41) < 1);
+  if (!root) return;
+  const grow = () => {
+    const parts = root.getChildMeshes(false).filter(m => (m.sourceMesh || m).getTotalVertices() > 100); if (parts.length < 2) return false;
+    root.computeWorldMatrix(true); const y0 = root.getAbsolutePosition().y, [fx, fy, fz] = GREAT_TREE.fork, v = new BABYLON.Vector3();
+    for (const m of parts) {
+      const g = m.sourceMesh || m, W = m.computeWorldMatrix(true), P = g.getVerticesData('position'), N = g.getVerticesData('normal'), U = g.getVerticesData('uv'), I = g.getIndices(), leaf = /bloss/i.test(m.name), map = new Map(), p = [], n = [], u = [], ix = [], q = [];
+      for (let i = 0; i < P.length; i += 3) { BABYLON.Vector3.TransformCoordinatesFromFloatsToRef(P[i], P[i + 1], P[i + 2], W, v); q.push(v.x - fx, v.y - y0 - fy, v.z - fz); }
+      if (!leaf) for (let i = 0; i < q.length; i += 3) { const t = Math.max(0, Math.min(1, q[i + 1] / 4)), k = .42 + .58 * t * t * (3 - 2 * t); q[i] *= k; q[i + 2] *= k; } // (the cut end tucked inside the trunk)
+      const flip = W.determinant() < 0;
+      for (let t = 0; t < I.length; t += 3) {
+        const T = [I[t], I[t + 1], I[t + 2]]; if (!leaf && T.some(k => q[k * 3 + 1] < 0)) continue; if (flip) T.reverse();
+        for (const k of T) { if (!map.has(k)) { map.set(k, p.length / 3); p.push(q[k * 3], q[k * 3 + 1], q[k * 3 + 2]); BABYLON.Vector3.TransformNormalFromFloatsToRef(N[k * 3], N[k * 3 + 1], N[k * 3 + 2], W, v); v.normalize(); n.push(v.x, v.y, v.z); u.push(U[k * 2], U[k * 2 + 1]); } ix.push(map.get(k)); }
+      }
+      const src = new BABYLON.Mesh('greatCrown_' + (leaf ? 'leaf' : 'limb'), scene), vd = new BABYLON.VertexData(); vd.positions = p; vd.normals = n; vd.uvs = u; vd.indices = ix; vd.applyToMesh(src);
+      src.material = g.material; src.sideOrientation = g.sideOrientation;
+      GREAT_TREE.turns.forEach(([a, k], i) => { const c = i ? src.createInstance(src.name + '_' + i) : src; c.position.set(fx, y0 + fy, fz); c.rotation.y = a; c.scaling.setAll(k); c.isPickable = false; c.metadata = { visualOnly: true, camSkip: true, type: 'great_crown' }; c.computeWorldMatrix(true); c.freezeWorldMatrix(); if (!i) c.receiveShadows = m.receiveShadows; });
+    }
+    const cords = HUB_LANTERNS.map(([x, z, a, b]) => { const c = BABYLON.MeshBuilder.CreateCylinder('hubCord', { height: b - a + .6, diameter: .07, tessellation: 4, cap: BABYLON.Mesh.NO_CAP }, scene); c.position.set(x, (a + b + .6) / 2, z); return c; }), rope = BABYLON.Mesh.MergeMeshes(cords, true);
+    rope.name = 'greatCrown_rope'; rope.material = new BABYLON.StandardMaterial('greatCrownRope', scene); rope.material.diffuseColor.set(.16, .09, .06); rope.material.specularColor.set(0, 0, 0); rope.isPickable = false; rope.metadata = { visualOnly: true, camSkip: true }; rope.freezeWorldMatrix();
+    hangTreeLanterns(); scheduleShadowRefresh('great tree', 400); return true;
+  };
+  let tries = 0; if (!grow()) { const id = setInterval(() => { if (grow() || ++tries > 60 || root.isDisposed()) clearInterval(id); }, 1000); }
+}
+// the lanterns under the great tree, drawn as copies of one (they were a dozen parts each), solid by day, bright after dark
+function hangTreeLanterns() {
+  const L = scene.transformNodes.filter(n => n.metadata?.type === 'hangingLantern' && n.metadata.isClone && HUB_LANTERNS.some(q => Math.hypot(q[0] - n.position.x, q[1] - n.position.z) < .1)); if (!L.length) return;
+  const tmp = new BABYLON.TransformNode('treeLanternTmp', scene); buildHangingLantern(tmp, '#ffc36a', 1.15);
+  const T = joinByMaterial(tmp.getChildMeshes(true).filter(m => !/warmCore/.test(m.name)), 'treeLantern', m => { m._wasPaper = m.material === tmp.metadata._fakeLightMaterials[0].material; m.position.set(0, -10000, 0); m.isPickable = false; m.metadata = { isToroTemplate: true, camSkip: true }; }); tmp.dispose();
+  const own = T.map(t => (t.material = t.material.clone(t.name + 'Mat'))), glow = own.find((m, k) => m.name && T[k]._wasPaper); // (own materials: the shared ones fade with the day)
+  own.forEach(m => { m.alpha = 1; });
+  L.forEach((n, i) => {
+    n.getChildMeshes(false).forEach(m => m.dispose()); n.metadata.treeLantern = true; n.metadata._fakeLightMaterials = [];
+    T.forEach((t, k) => { const c = t.createInstance('treeLantern_' + i + '_' + k); c.parent = n; c.position.set(0, 0, 0); c.isPickable = true; c._editRoot = n; c.metadata = { camSkip: true }; });
+    if (!i) { registerFakeLightMaterial(n, glow, { minFactor: .3 }); n.metadata._fakeLightMaterials[0].baseAlpha = null; }
+  });
+}
+// the stream's koi: ten fish in one mesh of thin instances, idling round the ring; hidden in rooms
+function startHubKoi(NT) {
+  const pool = CURRENT_VILLAGE_ID === 'hub' && NT?.recipe?.village?.pools?.[0]; if (!pool) return;
+  const m = new BABYLON.Mesh('hubKoi', scene), P = [], C = [], I = [], S = [[0, .02], [.12, .1], [.32, .17], [.58, .15], [.8, .07], [.92, .035]], ring = 6;
+  S.forEach(([t, r]) => { for (let j = 0; j < ring; j++) { const a = j / ring * Math.PI * 2; P.push(Math.cos(a) * r, Math.sin(a) * r * .8, .5 - t); C.push(1, 1, 1, 1); } });
+  for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < ring; j++) { const a = i * ring + j, b = i * ring + (j + 1) % ring; I.push(a, a + ring, b, b, a + ring, b + ring); }
+  { const b = P.length / 3; P.push(0, 0, -.4, -.2, .02, -.68, .2, .02, -.68, .12, 0, .16, .34, -.03, 0, .1, 0, 0, -.12, 0, .16, -.34, -.03, 0, -.1, 0, 0); for (let k = 0; k < 9; k++) C.push(1, 1, 1, 1); I.push(b, b + 1, b + 2, b + 3, b + 4, b + 5, b + 6, b + 8, b + 7); }
+  const N = []; BABYLON.VertexData.ComputeNormals(P, I, N); const vd = new BABYLON.VertexData(); Object.assign(vd, { positions: P, indices: I, normals: N, colors: C }); vd.applyToMesh(m);
+  const mat = new BABYLON.StandardMaterial('hubKoiMat', scene); mat.backFaceCulling = false; mat.specularColor.set(.3, .3, .3); mat.emissiveColor.set(.12, .1, .09); m.material = mat; m.isPickable = false; m.metadata = { visualOnly: true, camSkip: true }; m.alwaysSelectAsActiveMesh = false;
+  const n = LITE_GRAPHICS ? 8 : 14, F = Array.from({ length: n }, (_, i) => ({ a: i * 6.283 / n + (i % 3) * .12, r: 51 + (i * 7 % 5) * .55, v: (i % 4 ? 1 : -1) * (.5 + (i * 3 % 5) * .1), s: 1.15 + (i * 5 % 4) * .18, p: i * 1.9 })), M4 = new Float32Array(n * 16), col = new Float32Array(n * 4), Q = [[.95, .32, .08], [.96, .93, .88], [.98, .62, .12], [.9, .2, .1], [.95, .8, .55]];
+  F.forEach((f, i) => col.set([...Q[i % 5], 1], i * 4)); m.thinInstanceSetBuffer('matrix', M4, 16, false); m.thinInstanceSetBuffer('color', col, 4, true);
+  const X = new BABYLON.Matrix(), q = new BABYLON.Quaternion(), sc = new BABYLON.Vector3(), pos = new BABYLON.Vector3(); let t = 0;
+  const swim = dt => { t += dt; F.forEach((f, i) => { f.a += f.v * dt / f.r; const r = f.r + Math.sin(t * .23 + f.p) * .7, w = Math.sin(t * 5 * Math.abs(f.v) + f.p) * .16, d = Math.sign(f.v); BABYLON.Quaternion.RotationYawPitchRollToRef(-f.a + (d > 0 ? 0 : Math.PI) + w, 0, 0, q); sc.setAll(f.s); pos.set(Math.cos(f.a) * r, pool.y - .1 - (i % 3) * .05, Math.sin(f.a) * r); BABYLON.Matrix.ComposeToRef(sc, q, pos, X); X.copyToArray(M4, i * 16); }); m.thinInstanceBufferUpdated('matrix'); };
+  swim(.01); m.thinInstanceRefreshBoundingInfo(false); m.freezeWorldMatrix();
+  scene.onBeforeRenderObservable.add(() => { const far = charMesh ? Math.abs(Math.hypot(charMesh.position.x, charMesh.position.z) - 52) > (LITE_GRAPHICS ? 30 : 60) : false, on = !ActiveInterior && !far; if (m.isEnabled(false) !== on) m.setEnabled(on); if (on) swim(Math.min(.05, scene.getEngine().getDeltaTime() / 1000)); });
+}
+
 // ── CHERRY BLOSSOM PETALS ─────────────────────
 (()=>{
   if (CURRENT_VILLAGE_ID !== 'hub') return;
@@ -31398,8 +31467,8 @@ window.addEventListener('resize',()=>{ engine.resize(); applyMiniGameFov(); }); 
   ps.particleTexture = new BABYLON.Texture('assets/vendor/babylon/flare.png', scene);
   // Emit across the whole courtyard area
   ps.emitter = new BABYLON.Vector3(0, 18, 0);
-  ps.minEmitBox = new BABYLON.Vector3(-60, 0, -60);
-  ps.maxEmitBox = new BABYLON.Vector3(60, 5, 60);
+  ps.minEmitBox = new BABYLON.Vector3(-52, 0, -44);
+  ps.maxEmitBox = new BABYLON.Vector3(52, 7, 60);
   // Pink petal colors
   ps.color1 = new BABYLON.Color4(1.0, 0.6, 0.75, 0.9);
   ps.color2 = new BABYLON.Color4(0.95, 0.5, 0.65, 0.7);
@@ -31407,7 +31476,7 @@ window.addEventListener('resize',()=>{ engine.resize(); applyMiniGameFov(); }); 
   // Small petal size
   ps.minSize = 0.25; ps.maxSize = 0.55;
   ps.minLifeTime = 6; ps.maxLifeTime = 12;
-  ps.emitRate = 18;
+  ps.emitRate = 30;
   // Slow drift downward with slight wind
   ps.gravity = new BABYLON.Vector3(0.3, -0.8, 0.1);
   ps.minEmitPower = 0.1; ps.maxEmitPower = 0.4;
@@ -34031,6 +34100,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(startPerfDiag, 500); // (dev previews: the film hand-over and reload reports)
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
+  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startHubKoi(window._newTerrain); }
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
@@ -37623,6 +37693,7 @@ function ensureFakeLightRegistrations(force = false) {
       return;
     }
 
+    if (root.metadata?.treeLantern) return; // (the great tree's: growGreatTree)
     if (type === 'hanging_lantern' || type === 'hangingLantern') {
       root.getChildMeshes?.(false).forEach(mesh => {
         const mat = mesh?.material;
