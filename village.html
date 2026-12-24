@@ -29516,7 +29516,7 @@ const HORSE_SPOTS = { hub: [22, 22, 'bay', 'grey'], samurai: [22, 2, 'bay', 'bro
 function startSherwoodLife(NT) {
   const K = window.SamuraiKit, sher = CURRENT_VILLAGE_ID === 'sherwood', spot = !sher && !CRASH_LIGHT && HORSE_SPOTS[CURRENT_VILLAGE_ID]; if (SherLife.on || !K || !(sher || spot)) return; SherLife.on = true;
   const FAR = sher ? (LITE_GRAPHICS ? 110 : 170) : LITE_GRAPHICS ? 60 : 100, top = (x, z) => { if (!sher) return getVillageBaseGroundHeightAt(x, z); const b = K.sherwood.bridgeTop(x, z), h = NT.heightAt(x, z); return b === null ? h : Math.max(b, h); };
-  const make = (type, name) => { const n = new BABYLON.TransformNode(name, scene); n.metadata = {}; K.build(n, type, scene, null, true); // (the sun's shadows are drawn once: a walking horse would leave its own behind)
+  const make = (type, name) => { const n = new BABYLON.TransformNode(name, scene); n.metadata = /^sher_horse_/.test(type) ? { hoof: v => horseHoof(n, v) } : {}; K.build(n, type, scene, null, true); // (the sun's shadows are drawn once: a walking horse would leave its own behind)
     n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); return n; };
   // a soft shadow that goes with them
   const dark = () => { let m = scene.getMaterialByName('horseShade'); if (!m) { const t = new BABYLON.DynamicTexture('horseShade', 64, scene, false), g = t.getContext(), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t.hasAlpha = true; t.update(); m = new BABYLON.StandardMaterial('horseShade', scene); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.specularColor = m.emissiveColor = BABYLON.Color3.Black(); m.disableLighting = true; m.zOffset = -2; } return m; };
@@ -29542,6 +29542,7 @@ function startSherwoodLife(NT) {
     const seen = (n, x, z) => { const on = show && (!me || Math.hypot(me.x - x, me.z - z) < FAR || adminMode); if (n.isEnabled(false) !== on) n.setEnabled(on); return on; };
     if (!show) { for (const h of SherLife.horses) seen(h.n, h.x, h.z); if (C) for (const n of [C.body, ...C.team]) seen(n, 0, 0); if (SherLife.rail) seen(SherLife.rail.n, 0, 0); petFrame(dt); return; }
     petFrame(dt); if (SherLife.rail && seen(SherLife.rail.n, PC.x, PC.z)) boxes.push(SherLife.rail.box);
+    horseCalls(dt);
     for (const h of SherLife.horses) {
       if (h.peer && now - h.peerAt > 1200) h.peer = null; // (its rider got off, or left)
       if (Ride.on?.h === h || h.peer) { const fx = Math.sin(h.h), fz = Math.cos(h.h); if (!h.n.isEnabled(false)) h.n.setEnabled(true); if (!h.peer) sit(h.n, h.x, h.z, fx, fz); const b = [h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]; b.horse = h.n; boxes.push(b); continue; }
@@ -29592,7 +29593,7 @@ function petHorse() {
   if (Pet.on) { petEnd(); return true; } const h = nearHorse(); if (!h) return false; stopEmote(); closeEmoteBar(); charMesh._vel = 0; climbRigSetup();
   const p = charMesh.position, right = (p.x - h[0]) * h[3] - (p.z - h[1]) * h[2] >= 0 ? 1 : -1, tx = h[0] + h[2] * 1.3 + h[3] * right * 1.5, tz = h[1] + h[3] * 1.3 - h[2] * right * 1.5, go = !villageSegmentBlocked(p.x, p.z, tx, tz);
   Pet.on = { n: h.horse, right, t: 0, fx: p.x, fz: p.z, tx: go ? tx : p.x, tz: go ? tz : p.z, beat: .9 }; h.horse.metadata.pet = right; if (!Pet.obs) Pet.obs = scene.onAfterAnimationsObservable.add(petPose);
-  setTimeout(() => { if (Pet.on) MoonTaleSounds.fx('nicker'); }, 700); badgeStat('pets', 1); return true;
+  setTimeout(() => { if (Pet.on) horseSound('nicker', h[0], h[1], .75); }, 700); badgeStat('pets', 1); return true;
 }
 function petEnd() { const c = Pet.on; if (!c) return; Pet.on = null; if (c.n.metadata) c.n.metadata.pet = 0; }
 function petSpot(c) { const y = c.n.rotation.y, dx = -Math.sin(y), dz = -Math.cos(y), P = c.n.position; return { P, dx, dz, sx: dz * c.right, sz: -dx * c.right }; }
@@ -29619,12 +29620,34 @@ function petPose() {
   const p = new V(0, -1, 0).addInPlace(side.scale(out * .6)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize(); turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(h))); turn(m.b, at(m.c), A.add(v.scale(d)));
 }
 window._pet = { get on() { return Pet.on; }, near: nearHorse, use: petHorse };
+// the horses' sounds (assets/audio/horse, tools/horse/make-horse-sounds.mjs), each from where its horse is: a hoofbeat as each hoof
+// lands (animateHorse calls metadata.hoof), snorts, nickers, a neigh. Loaded the first time a horse is within earshot
+const HorseSound = { buf: {}, asked: false, last: 0, idle: 8 };
+function horseSoundLoad() {
+  if (HorseSound.asked) return; const ctx = footstepCtx(); if (!ctx) return; HorseSound.asked = true;
+  for (const n of ['neigh', 'nicker', 'snort-1', 'snort-2', ...[1, 2, 3, 4].flatMap(i => ['hoof-hard-' + i, 'hoof-soft-' + i])]) fetch('/assets/audio/horse/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ctx.decodeAudioData(b)).then(b => { HorseSound.buf[n] = b; }).catch(() => {});
+}
+function horseSound(name, x, z, level = 1, rate = 1) {
+  const ctx = footstepCtx(), p = charMesh?.position; if (!ctx || !p || ActiveInterior) return false; const d = Math.hypot(x - p.x, z - p.z); if (d > 34) return false; horseSoundLoad(); const b = HorseSound.buf[name]; if (!b || ctx.state !== 'running') return false;
+  const src = ctx.createBufferSource(), g = ctx.createGain(), pan = ctx.createStereoPanner?.(), cam = scene.activeCamera, near = 1 / (1 + (d / 7) ** 2) * (1 - d / 34); src.buffer = b; src.playbackRate.value = rate * (.95 + Math.random() * .1);
+  g.gain.value = WeatherManager.masterVolume * WeatherManager.footstepVolume * playerSound('effects') * near * level; src.connect(g);
+  if (pan && cam) { const r = cam.getDirection(BABYLON.Axis.X); pan.pan.value = Math.max(-.7, Math.min(.7, d < .5 ? 0 : ((x - p.x) * r.x + (z - p.z) * r.z) / d * Math.min(1, d / 6) * .7)); g.connect(pan).connect(FootstepAudio.out); } else g.connect(FootstepAudio.out);
+  src.start(); return true;
+}
+function horseHoof(n, v) { // hard ground clops, earth and grass thump
+  const p = n.position, s = CURRENT_VILLAGE_ID === 'sherwood' && window.SamuraiKit.sherwood.bridgeTop(p.x, p.z) !== null ? 'stone' : window._newTerrain?.surfaceAt?.(p.x, p.z) || 'stone', hard = /stone|wood|metal/.test(s) && !(WeatherManager.snowCover > .45);
+  horseSound((hard ? 'hoof-hard-' : 'hoof-soft-') + (1 + Math.floor(Math.random() * 4)), p.x, p.z, (hard ? .3 : .42) * Math.min(1.25, .55 + v * .07));
+}
+function horseCalls(dt) { // now and then the nearest horse says something
+  if ((HorseSound.idle -= dt) > 0) return; HorseSound.idle = 11 + Math.random() * 16; const p = charMesh?.position; if (!p) return; let best = null, bd = 16; for (const h of SherLife.horses) { const d = Math.hypot(h.x - p.x, h.z - p.z); if (d < bd && h.n.isEnabled()) { bd = d; best = h; } }
+  if (best) horseSound(best.v > 5 || Math.random() < .55 ? 'snort-' + (Math.random() < .5 ? 1 : 2) : 'nicker', best.x, best.z, .5); if (best?.v > 5) HorseSound.idle *= .6;
+}
 // riding (Dec 24, Miguel): O at a horse's side gets on, O again gets off (at its head O still pets it). The usual controls: it
 // walks off, trots, and gallops with R (the phone stick past its rim). It turns in a curve, never enters a building, a room,
 // deep water or a drop, and keeps off stairs and bridges of rope. While riding there is no fighting, dancing or playing.
 // Others see it: the state's move is 'ride_<horse>', every page sets that horse under them, and nobody else can take it.
-// Got off, the horse waits, then walks home. RIDE_IN: the villages where it is switched on (one first, for Miguel's iPhone).
-const RIDE_IN = new Set(['samurai']);
+// Got off, the horse waits, then walks home. RIDE_IN: every village with horses (the cart's team in Sherwood can only be petted).
+const RIDE_IN = new Set(['sherwood', ...Object.keys(HORSE_SPOTS)]);
 const Ride = { on: null, obs: null, copies: new Map(), rope: null }, RIDE = { walk: 2.5, trot: 6.2, gallop: 12.5, seat: 2.5, wait: 14 };
 function rideFree() { return RIDE_IN.has(CURRENT_VILLAGE_ID) && petFree(); }
 // arms, legs and hips of a character, by the Mixamo names every rig has
@@ -29639,18 +29662,50 @@ function nearRide() { // the horse whose side the player stands at, or null
   if (Ride.on || !rideFree()) return null; const b = nearHorse(); if (!b) return null; const h = SherLife.horses.find(q => q.n === b.horse); if (!h || h.peer) return null;
   const p = charMesh.position; return (p.x - b[0]) * b[2] + (p.z - b[1]) * b[3] < 1.2 ? h : null;
 }
+// getting on and off, one move played both ways: u 0 = in the saddle, 1 = on the ground beside the horse. The rider stands in
+// the near stirrup, the far leg swings back over the horse's rump, the hands hold mane and saddle, then a slide down and a
+// landing with bent knees, turned toward the horse. step { u, t, dur, dir (1 off, -1 on), sd (1 the horse's left), G, yaw }
+const RSTEP = { off: 1.45, on: 1.05, side: 1.35 };
+const rideEase = (x, p, q) => { const k = Math.min(1, Math.max(0, (x - p) / (q - p))); return k * k * (3 - 2 * k); };
+function rideStep(c, dir, sd, G, yaw) { c.step = { dir, sd, G, yaw, t: 0, u: dir > 0 ? 0 : 1, dur: dir > 0 ? RSTEP.off : RSTEP.on }; }
+function rideStepTick(st, dt) { st.t += dt; const k = Math.min(1, st.t / st.dur); st.u = st.dir > 0 ? k : 1 - k; return k >= 1; }
+function rideStepPlace(root, rig, h, st) { // the root on its way between the saddle and G; its turn
+  const B = rideSeat(h), size = riderSize(rig, root), S = rideRoot(root, rig, B, size), V = BABYLON.Vector3, left = V.TransformNormal(new V(st.sd, 0, 0), B).normalize(), u = st.u, A = rideEase(u, .04, .46), w = Math.min(1, Math.max(0, (u - .46) / .32)), up = .3 * rideEase(u, 0, .22);
+  const X = S.x + left.x * .74 * A, Z = S.z + left.z * .74 * A, Y = S.y + up, m = rideEase(w, 0, 1); st.dip = u > .76 ? .075 * size * Math.sin(Math.PI * Math.min(1, (u - .76) / .24) ** .75) : 0;
+  const d = Math.atan2(Math.sin(st.yaw - h.h), Math.cos(st.yaw - h.h)); root.position.set(X + (st.G[0] - X) * m, Y + (st.G[1] - Y) * w * w - st.dip, Z + (st.G[2] - Z) * m); root.rotation.y = h.h + d * rideEase(u, .1, .62);
+}
+function rideStepPose(r, h, own, root) {
+  const st = own.step, u = st.u, V = BABYLON.Vector3; if (r.sm.isDisposed()) return; const fresh = () => { for (const n of rideChain(r.sm)) n.computeWorldMatrix(true); r.sk.prepare(true); }; fresh();
+  const wm = r.sm.getWorldMatrix(), at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), idle = r.limbs.map(m => at(m.c)), size = riderSize(r, root), sh = r.short || 0;
+  if (u < .62) ridePose(r, h, 1, own, root); rideRopes(own, u < .1 && !!own.ropes, own.hands, h, own.L); fresh();
+  const B = rideSeat(h), L = (x, y, z) => V.TransformCoordinates(new V(x, y, z), B), sd = st.sd, up = V.Up(), f = new V(Math.sin(root.rotation.y), 0, Math.cos(root.rotation.y)), inv = new BABYLON.Matrix(), q = new BABYLON.Quaternion();
+  const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), q); j.node.rotationQuaternion = q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
+  const lean = .5 * Math.sin(Math.PI * Math.min(1, u / .72)) + .22 * (st.dip / (.075 * size)); if (r.spine && lean > .01) { const s = at(r.spine), to = V.Lerp(L(0, 0, -1).subtract(L(0, 0, 0)).normalize(), f, rideEase(u, .3, .7)); turn(r.spine, s.add(up), s.add(up).addInPlace(to.scale(lean))); }
+  const reach = (m, G, pole) => { const A = at(m.a), Bq = at(m.b), C = at(m.c), la = V.Distance(A, Bq), lb = V.Distance(Bq, C), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min(la + lb - .003, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x)), p = pole.subtract(v.scale(V.Dot(pole, v))); p.normalize(); turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); };
+  const mix = (a, b, c) => a + (b - a) * c, near = sd > 0 ? 1 : 3, H = at(r.hips), rs = V.Cross(up, f);
+  for (const i of [1, 3]) {
+    const m = r.limbs[i], ground = idle[i].add(up.scale(st.dip)), C = at(m.c), out = V.Dot(at(m.a).subtract(H), rs) >= 0 ? 1 : -1; let G;
+    if (i === near) G = V.Lerp(V.Lerp(C, L(sd * mix(.68, .56, sh), mix(1.62, 2.3, sh), -.1), rideEase(u, 0, .16)), ground, rideEase(u, .44, .72));
+    else { const K = [L(-sd * .66, mix(1.55, 2.35, sh), .1), L(-sd * .62, 2.35, .9), L(-sd * .02, 2.98, 1.2), L(sd * .72, 2.5, 1), ground, ground], T = [0, .15, .29, .42, .68, 1.01]; let k = 0; while (k < 4 && u > T[k + 1]) k++; G = V.CatmullRom(K[Math.max(0, k - 1)], K[k], K[k + 1], K[Math.min(5, k + 2)], (u - T[k]) / (T[k + 1] - T[k])); G = V.Lerp(C, G, rideEase(u, 0, .1)); }
+    reach(m, G, f.scale(1).addInPlace(rs.scale(out * .35)).addInPlace(up.scale(-.2)));
+  }
+  for (const i of [0, 2]) { const m = r.limbs[i], own1 = i === near - 1, hold = own1 ? L(sd * .16, 2.86, -.98) : L(sd * .06, 2.72, -.5), C = at(m.c), out = V.Dot(at(m.a).subtract(H), rs) >= 0 ? 1 : -1; reach(m, V.Lerp(V.Lerp(C, hold, rideEase(u, 0, .14)), idle[i], rideEase(u, .66, .9)), up.scale(-.8).addInPlace(rs.scale(out * .7)).addInPlace(f.scale(-.35))); }
+}
 function rideMount() {
-  if (Ride.on) { rideOff(); return true; } const h = nearRide(); if (!h) return false; const rig = riderRig(charMesh.getChildMeshes(false)); if (!rig) { showToast('This character can’t ride yet.', 4000); return true; }
+  if (Ride.on) { if (!Ride.on.step) Ride.on.getOff = true; return true; } const h = nearRide(); if (!h) return false; const rig = riderRig(charMesh.getChildMeshes(false)); if (!rig) { showToast('This character can’t ride yet.', 4000); return true; }
   petEnd(); stopEmote(); closeEmoteBar(); charMesh._vel = 0; const p = charMesh.position; h.go = null; h.away = 0; h.home = false; h.n.metadata.graze = 0; h.n.metadata.pet = 0;
-  Ride.on = { h, rig, t: 0, x: h.x, z: h.z, a: h.h, v: 0, fx: p.x, fy: p.y, fz: p.z, refuse: 0, beat: 0, i: SherLife.horses.indexOf(h) }; if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true);
-  if (animState !== 0) switchAnim(0, true); MoonTaleSounds.fx('nicker'); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
+  Ride.on = { h, rig, t: 0, x: h.x, z: h.z, a: h.h, v: 0, fx: p.x, fy: p.y, fz: p.z, refuse: 0, beat: 0, i: SherLife.horses.indexOf(h) }; rideStep(Ride.on, -1, (p.x - h.x) * Math.cos(h.h) - (p.z - h.z) * Math.sin(h.h) < 0 ? 1 : -1, [p.x, p.y, p.z], charMesh.rotation.y); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true);
+  if (animState !== 0) switchAnim(0, true); setTimeout(() => horseSound('snort-1', h.x, h.z, .6), 900); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
   return true;
 }
 // a free place beside the horse to stand on
-function rideOff(why) {
-  const c = Ride.on; if (!c) return; const g = getVillageBaseGroundHeightAt(c.x, c.z), fx = Math.sin(c.a), fz = Math.cos(c.a); let at = null; SherLife.skip = c.h.n;
-  for (const [s, f] of [[-1.5, .1], [1.5, .1], [-1.7, -1], [1.7, -1], [0, -2.9], [0, 2.9], [-2.6, 0], [2.6, 0]]) { const x = c.x + fz * s + fx * f, z = c.z - fx * s + fz * f; if (rideClear(x, z, g) && Math.abs(getVillageBaseGroundHeightAt(x, z) - g) < .8) { at = [x, z]; break; } }
-  SherLife.skip = null; Ride.on = null; rideRopes(c, false); Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v: 0, away: RIDE.wait, home: false, go: null }); if (at) { charMesh.position.x = at[0]; charMesh.position.z = at[1]; }
+function rideSpot(c) {
+  const g = getVillageBaseGroundHeightAt(c.x, c.z), fx = Math.sin(c.a), fz = Math.cos(c.a); let at = null; SherLife.skip = c.h.n;
+  for (const [s, f] of [[-RSTEP.side, .1], [RSTEP.side, .1], [-1.7, -1], [1.7, -1], [0, -2.9], [0, 2.9], [-2.6, 0], [2.6, 0]]) { const x = c.x + fz * s + fx * f, z = c.z - fx * s + fz * f; if (rideClear(x, z, g) && Math.abs(getVillageBaseGroundHeightAt(x, z) - g) < .8) { at = [x, getVillageBaseGroundHeightAt(x, z), z, s]; break; } }
+  SherLife.skip = null; return at;
+}
+function rideOff(why, at) { // off at once, on the spot given (or a free one)
+  const c = Ride.on; if (!c) return; at ||= rideSpot(c); const g = at ? at[1] : getVillageBaseGroundHeightAt(c.x, c.z); Ride.on = null; rideRopes(c, false); Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v: 0, away: RIDE.wait, home: false, go: null }); if (at) { charMesh.position.x = at[0]; charMesh.position.z = at[2]; }
   charMesh.position.y = g; charMesh._terrainY = g; charMesh._vel = 0; charMesh.rotation.z = 0; if (why) showToast(why, 4500);
 }
 function rideClear(x, z, y) { const keep = _villageWalkerY; _villageWalkerY = y; try { return !villagePointBlocked(x, z, .3); } finally { _villageWalkerY = keep; } }
@@ -29669,20 +29724,22 @@ function rideMay(x, z, a, y) {
 function rideGround(x, z) { const b = CURRENT_VILLAGE_ID === 'sherwood' ? window.SamuraiKit.sherwood.bridgeTop(x, z) : null, g = getVillageBaseGroundHeightAt(x, z); return b === null ? g : Math.max(b, g); }
 // one frame of the ride, in place of the walk: dirX / dirZ = the way the player pushes
 function rideMove(dt, hasDir, dirX, dirZ) {
-  const c = Ride.on; dt = Math.min(dt, .05); c.t += dt; if (adminMode || ActiveInterior || MiniGames.on || c.h.n.isDisposed()) { rideOff(); return; } if (c.lost) { rideOff('Someone else got on this horse first.'); return; } if (c.t < .55) { charMesh._vel = 0; return; }
+  const c = Ride.on; dt = Math.min(dt, .05); c.t += dt; if (adminMode || ActiveInterior || MiniGames.on || c.h.n.isDisposed()) { rideOff(); return; } if (c.lost) { rideOff('Someone else got on this horse first.'); return; } 
+  if (c.step) { charMesh._vel = 0; c.v = 0; Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v: 0 }); if (rideStepTick(c.step, dt)) { const st = c.step; c.step = null; if (st.dir > 0) { rideOff(null, st.G); playFootstep(getFootstepSurfaceType(), false, 1); } } return; }
+  if (c.getOff) { hasDir = false; if (c.v < .3) { const at = rideSpot(c); if (!at) { rideOff(); return; } const sd = at[3] > 0 ? -1 : 1; rideStep(c, 1, sd, at, c.a + sd * 1.15); return; } } // it stops first, then the rider climbs down
   const m = window.VillageTouch?.axis?.m, full = runKey ? RIDE.gallop : m != null && m < .6 ? RIDE.walk : RIDE.trot; let want = hasDir ? full : 0, d = 0;
   if (hasDir) { d = Math.atan2(dirX, dirZ) - c.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.1) want = Math.min(want, 2.6); }
   const rate = 2.9 - Math.min(1, c.v / RIDE.gallop) * 1.15, st = Math.max(-rate * dt, Math.min(rate * dt, d * Math.min(1, dt * 7))); SherLife.skip = c.h.n; const y = rideGround(c.x, c.z);
-  c.a += st; c.v += Math.max(-(hasDir ? 7 : 9) * dt, Math.min((c.v < 3 ? 5.5 : 4.6) * dt, want - c.v)); if (!hasDir && c.v < .08) c.v = 0;
+  c.a += st; c.v += Math.max(-(hasDir ? 7 : c.getOff ? 16 : 9) * dt, Math.min((c.v < 3 ? 5.5 : 4.6) * dt, want - c.v)); if (!hasDir && c.v < .08) c.v = 0;
   if (c.v > 0) {
     const s = c.v * dt, go = a => { const x = c.x + Math.sin(a) * s, z = c.z + Math.cos(a) * s; if (!rideMay(x, z, a, y)) return false; c.x = x; c.z = z; return true; };
     if (!go(c.a)) { // along the wall when it can, else it stops and won't go on
       let turn = 0; for (const k of [.3, -.3, .6, -.6, .95, -.95]) if (rideMay(c.x + Math.sin(c.a + k) * s, c.z + Math.cos(c.a + k) * s, c.a + k, y)) { turn = k; break; }
-      if (turn) { c.a += Math.sign(turn) * Math.min(Math.abs(turn), 3.4 * dt); c.v = Math.max(1.6, c.v - 16 * dt); go(c.a); } else { if (c.v > 5 && performance.now() > c.refuse) { c.refuse = performance.now() + 2500; MoonTaleSounds.fx('nicker'); } c.v = Math.max(0, c.v - 40 * dt); }
+      if (turn) { c.a += Math.sign(turn) * Math.min(Math.abs(turn), 3.4 * dt); c.v = Math.max(1.6, c.v - 16 * dt); go(c.a); } else { if (c.v > 5 && performance.now() > c.refuse) { c.refuse = performance.now() + 2500; horseSound('neigh', c.x, c.z, .55); } c.v = Math.max(0, c.v - 40 * dt); }
     }
   }
   SherLife.skip = null; const v = c.v; charMesh.rotation.y = c.a; charMesh._vel = v * dt; Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v });
-  c.beat += v * dt; const step = v > 8.5 ? 1.5 : v > 3.4 ? 1.15 : .75; if (c.beat > step && c.t > .6) { c.beat = 0; playFootstep(getFootstepSurfaceType(), v > 3.4, 1.5); }
+  if (v > 10.5 && !c.cried) { c.cried = true; horseSound('neigh', c.x, c.z, .5); } // (its first gallop of the ride)
 }
 function rideSeat(h) { const b = horseBody(h.n); h.n.computeWorldMatrix(true); b.computeWorldMatrix(true); return b.getWorldMatrix(); }
 function rideChain(m) { const c = []; for (; m; m = m.parent) c.unshift(m); return c; }
@@ -29693,13 +29750,12 @@ function rideRoot(root, rig, wm, size) {
 }
 function riderSize(rig, root) { if (rig.size) return rig.size; const V = BABYLON.Vector3, at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(rig.sm.getWorldMatrix())); const u = rig.limbs[1], w = rig.limbs[3]; rig.short = Math.max(0, Math.min(1, (.6 - V.Distance(at(u.a), at(w.a)) / 2 - V.Distance(at(u.a), at(u.b)) * .93) / .25)); return rig.size = Math.max(1.5, (at(rig.head).y - at(rig.limbs[1].c).y) * 1.28); } // short: legs too short to reach round the horse (Sherwood Rebels): they sit up on the saddle, the feet out over its sides
 function rideFrame() { // after the walk has put the feet on the ground
-  const c = Ride.on; if (!c) return; const e = Math.min(1, c.t / .5), k = e * e * (3 - 2 * e), P = rideRoot(charMesh, c.rig, rideSeat(c.h), riderSize(c.rig, charMesh)), p = charMesh.position;
-  p.x = c.fx + (P.x - c.fx) * k; p.z = c.fz + (P.z - c.fz) * k; p.y = c.fy + (P.y - c.fy) * k + Math.sin(Math.PI * k) * .55; if (k < 1) { const d = c.a - charMesh.rotation.y; charMesh.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * k; }
+  const c = Ride.on; if (!c) return; if (c.step) rideStepPlace(charMesh, c.rig, c.h, c.step); else { charMesh.position.copyFrom(rideRoot(charMesh, c.rig, rideSeat(c.h), riderSize(c.rig, charMesh))); charMesh.rotation.y = c.a; }
 }
 // legs down the horse's sides, hands on the reins: bent after the animations, before the cloth springs, on the drawn skeleton
 function ridePoses() {
-  if (Ride.on) ridePose(Ride.on.rig, Ride.on.h, Math.min(1, Ride.on.t / .5), Ride.on, charMesh);
-  const now = performance.now(); for (const [id, q] of Ride.copies) { if (now - q.at > 400 || q.rig.sm.isDisposed() || !q.h.n.isEnabled()) { rideRopes(q, false); if (now - q.at > 400) Ride.copies.delete(id); continue; } ridePose(q.rig, q.h, 1, q, q.root); }
+  const pose = (c, root) => c.step ? rideStepPose(c.rig, c.h, c, root) : ridePose(c.rig, c.h, 1, c, root); if (Ride.on) pose(Ride.on, charMesh);
+  const now = performance.now(); for (const [id, q] of Ride.copies) { if (now - q.at > 400 || q.rig.sm.isDisposed() || !q.h.n.isEnabled()) { rideRopes(q, false); if (now - q.at > 400) Ride.copies.delete(id); continue; } pose(q, q.root); }
 }
 function ridePose(r, h, w, own, root) {
   if (r.sm.isDisposed() || w <= 0) return; const V = BABYLON.Vector3, B = rideSeat(h), L = (x, y, z) => V.TransformCoordinates(new V(x, y, z), B), ch = rideChain(r.sm); for (const n of ch) n.computeWorldMatrix(true); r.sk.prepare(true);
@@ -29717,7 +29773,7 @@ function ridePose(r, h, w, own, root) {
     const p = up.scale(-.8).addInPlace(side.scale(out * .6)).addInPlace(f.scale(-.35)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
     turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); hands.push([at(m.c), out]);
   }
-  rideRopes(own, true, hands, h, L);
+  own.hands = hands; own.L = L; rideRopes(own, true, hands, h, L);
 }
 // reins from the bit to the hands and stirrup leathers to the feet: one thin rod, stretched
 function rideRopes(own, on, hands, h, L) {
@@ -29730,19 +29786,24 @@ function rideRopes(own, on, hands, h, L) {
 }
 // another player riding (assets/village-multiplayer.js, each frame): their horse under them, theirs until they stop
 function rideCopy(p, meshes) {
-  const m = /^ride_(\d+)$/.exec(p.s?.[4] || ''), h = m && SherLife.horses[+m[1]]; if (!h) return; const now = performance.now();
+  let c = Ride.copies.get(p.id); const m = /^ride(off)?_(\d+)(?:_([lr]))?$/.exec(p.s?.[4] || ''), h = m ? SherLife.horses[+m[2]] : c?.step ? c.h : null; if (!h) return; const now = performance.now(), first = m && !m[1] && h.peer !== p.id, was = [p.pos.x, p.pos.y, p.pos.z], wasYaw = p.yaw;
+  if (first && Math.hypot(p.s[0] - was[0], p.s[2] - was[2]) < 4) { p.pos.set(p.s[0], p.s[1], p.s[2]); p.yaw = p.s[3]; } // (getting on: the horse is where it says, the climb starts where they stood)
   if (Ride.on?.h === h) { const me = window.VillageMP?.state?.you?.id ?? window.VillageMP?.state?.you; if (Ride.on.t < 3 && Number(p.id) < Number(me)) Ride.on.lost = true; else return; }
-  const y = rideGround(p.pos.x, p.pos.z), dx = p.pos.x - h.x, dz = p.pos.z - h.z; h.peer = p.id; h.peerAt = now; h.v = 0; h.x = p.pos.x; h.z = p.pos.z; h.h = p.yaw; h.away = RIDE.wait; h.home = false; h.go = null; const md = h.n.metadata; md.graze = md.pet = 0; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h));
+  const dx = m ? p.pos.x - h.x : 0, dz = m ? p.pos.z - h.z : 0; h.peer = p.id; h.peerAt = now; h.v = 0; if (m) { h.x = p.pos.x; h.z = p.pos.z; h.h = p.yaw; } h.away = RIDE.wait; h.home = false; h.go = null; const md = h.n.metadata; md.graze = md.pet = 0; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h));
   const dt = Math.max(.001, (now - (h.seenAt || now)) / 1000); h.seenAt = now; h.pv = (h.pv || 0) + (Math.min(13, Math.hypot(dx, dz) / dt) - (h.pv || 0)) * .1; h.v = h.pv;
-  let c = Ride.copies.get(p.id); if (meshes && (!c || c.rig.sm.isDisposed() || c.meshes !== meshes[0])) { if (c) rideRopes(c, false); const rig = riderRig(meshes); if (!rig) return; c = { rig, meshes: meshes[0], root: p.holder }; Ride.copies.set(p.id, c); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); }
-  if (c && meshes) { c.h = h; c.at = now; const P = rideRoot(p.holder, c.rig, rideSeat(h), riderSize(c.rig, p.holder)); p.holder.position.copyFrom(P); }
+  if (meshes && (!c || c.rig.sm.isDisposed() || c.meshes !== meshes[0])) { if (c) rideRopes(c, false); const rig = riderRig(meshes); if (!rig) return; c = { rig, meshes: meshes[0], root: p.holder }; Ride.copies.set(p.id, c); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); }
+  if (!c || !meshes) return; c.h = h; c.at = now; const side = (sd, y) => { const X = h.x - sd * RSTEP.side * Math.cos(h.h), Z = h.z + sd * RSTEP.side * Math.sin(h.h); return [X, y ?? getVillageBaseGroundHeightAt(X, Z), Z]; };
+  if (first && Math.hypot(was[0] - h.x, was[2] - h.z) < 3.2) rideStep(c, -1, (was[0] - h.x) * Math.cos(h.h) - (was[2] - h.z) * Math.sin(h.h) < 0 ? 1 : -1, was, wasYaw);
+  if (m?.[1] && !c.gone) { c.gone = true; const sd = m[3] === 'r' ? -1 : 1; rideStep(c, 1, sd, side(sd), h.h + sd * 1.15); } else if (m && !m[1]) c.gone = false;
+  if (c.step && rideStepTick(c.step, Math.min(.05, dt)) && (c.step.dir < 0 || !m)) { if (c.step.dir > 0) { p.pos.set(...c.step.G); p.yaw = c.step.yaw; h.peerAt = 0; h.peer = null; } c.step = null; }
+  if (c.step) rideStepPlace(p.holder, c.rig, h, c.step); else if (m) p.holder.position.copyFrom(rideRoot(p.holder, c.rig, rideSeat(h), riderSize(c.rig, p.holder)));
 }
 // not while riding: fighting, jumping, dancing, weapons (the keys never reach the page; phones press the same keys)
 window.addEventListener('keydown', e => {
   if (!Ride.on || !e.key || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase();
   if (!(k === ' ' || 'fgtbvchkqe'.includes(k) && k.length === 1)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && performance.now() > (Ride.nag || 0)) { Ride.nag = performance.now() + 3000; showToast('Get off the horse first.', 2500); }
 }, true);
-window._ride = { get on() { return Ride.on; }, near: nearRide, use: rideMount, may: rideMay, copies: Ride.copies };
+window._ride = { get on() { return Ride.on; }, ground: rideGround, near: nearRide, use: rideMount, may: rideMay, copies: Ride.copies };
 /*S5Le*/// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
 // Follows the Master and Ambience sliders; starts on the first click or key press (browsers block sound before that).
 function startNewTerrainWaterSound(NT) {
@@ -33252,7 +33313,7 @@ window.VillageArrival?.init({
 // Step 3: the text chat (assets/village-chat.js), through the same room.
 const MP_ANIMS = ['idle', 'walk', 'run', 'kick', 'jump'];
 function mpAnimName() {
-  if (Ride.on) return 'ride_' + Ride.on.i; // (on that horse: every page sets it under them)
+  if (Ride.on) return Ride.on.step?.dir > 0 ? 'rideoff_' + Ride.on.i + (Ride.on.step.sd > 0 ? '_l' : '_r') : 'ride_' + Ride.on.i; // (on that horse: every page sets it under them)
   if (Seat.on && Seat.anim) return Seat.anim; // (on a chair: their copy sits too)
   if (Emote.on) return Emote.on; // (an emote: their copy of this Rebel plays it)
   if (animState < 0) return 'idle';
@@ -33305,7 +33366,7 @@ function startVillageMultiplayer() {
   window.VillageMP.start({
     scene, village: CURRENT_VILLAGE_ID, lite: LITE_GRAPHICS, maxFull: CRASH_LIGHT ? [4, 2, 1][CRASH_LIGHT] : undefined, maxLite: CRASH_LIGHT ? [40, 20, 10][CRASH_LIGHT] : undefined,
     shadows: () => shadows,
-    player: () => charMesh ? { x: charMesh.position.x, y: charMesh.position.y, z: charMesh.position.z, yaw: charMesh.rotation.y, anim: mpAnimName(),
+    player: () => Ride.on?.step && charMesh ? { x: Ride.on.x, y: charMesh.position.y, z: Ride.on.z, yaw: Ride.on.a, anim: mpAnimName(), interior: null } : charMesh ? { x: charMesh.position.x, y: charMesh.position.y, z: charMesh.position.z, yaw: charMesh.rotation.y, anim: mpAnimName(),
       interior: ActiveInterior ? String(ActiveInterior.targetInteriorId || ActiveInterior.interiorType || 'room') : null } : null,
     canSend: () => walkMode && !adminMode,
     // for the dashboard's minute reports: a touch screen, the after-crash light level, in a game or dance-off
@@ -33313,7 +33374,7 @@ function startVillageMultiplayer() {
     film: () => filmSettling() || !!HeavyWork.holder, // (no new full models while a film plays, in its first moments after, nor beside other heavy work)
     character: () => { const c = window.activeCharacter || activeCharacter; return { col: c.collectionKey || 'battle_for_colony', tok: c.tokenId ? String(c.tokenId) : '' }; },
     viaSite: u => (window.viaSite ? window.viaSite(u) : u),
-    ride: rideCopy, // (on a horse: it goes under their copy)
+    riding: id => !!Ride.copies.get(id)?.step, ride: rideCopy, // (on a horse: it goes under their copy)
     seat: copySeat, // (a Sherwood Rebel's copy sitting: on a stool that takes its size, or up to a chair's top)
     toast: m => showToast(m, 6000)
   });

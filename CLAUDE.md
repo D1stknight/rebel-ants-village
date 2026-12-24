@@ -2110,8 +2110,8 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - "Two textures of different types use the same sampler location" / "Mismatch between texture format and sampler type": in every village while loading, never a slowdown, only draws the browser refused. Two causes: terrainMat drew before its two pictures had arrived (1 to 160 frames without ground behind the loading screen; now their average colours stand in), and meshes that stop receiving shadows kept a frozen shader that asks for the shadow map (dropReceivedShadow: markDirty, and no shader hot swapping for 5 s). 30 loads over 16 villages: none left.
 - To find such a draw: wrap gl.drawElements*, call gl.getError() after each, and note the mesh, the material and what is bound to each sampler unit.
 
-## Dec 24: riding, one village first (dev)
-- Miguel (his list, through the other chat): mount and dismount on one button, walk / trot / gallop, hands on the reins for Rebels and Sherwood characters, others see it, no fighting or games in the saddle, the horse goes home after. Samurai first; the other villages and Sherwood only after his iPhone test: add their ids to RIDE_IN (village.html, block /*S5L*/; saddles come with it).
+## Dec 24: riding (dev)
+- Miguel (his list, through the other chat): mount and dismount on one button, walk / trot / gallop, hands on the reins for Rebels and Sherwood characters, others see it, no fighting or games in the saddle, the horse goes home after. Samurai was tried first on his iPhone ("Smooth"); now every village with horses (RIDE_IN in village.html, block /*S5L*/; saddles come with it).
 - O (phones: the big button) at a horse's side = Ride, at its head = Pet, in the saddle = Dismount. A horse stands still while a player is within 4.2 m. Stick: a light push walks (2.5 m/s), under the rim trots (6.2), past it gallops (12.5); keys trot, R gallops.
 - rideMay = where a horse may stand (its middle and its nose): no blocker, no water deeper than .3 m, no steep step, no building floor or deck (Sherwood's stone bridge is allowed). No rooms, games, emotes, jumps or fight keys while riding.
 - The seat: rideRoot puts the drawn hips on the saddle, ridePose bends legs and arms after the animations. riderRig.short (0-1) = legs too short to reach round the horse (Sherwood #17's are .36 m): they sit up on the saddle, feet out over its sides. Read the hips only after rideChain's world matrices are fresh, or the rider sinks to half height.
@@ -2119,3 +2119,10 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Off: the horse waits 14 s, then walks home round obstacles; stuck for long, it is put back when nobody is near.
 - Kit apes (unforged Chumpz) can't ride yet: they have no Mixamo skeleton. Sherwood is in no multiplayer list, so nobody sees you ride there.
 - Animals' gaits: animateHorse (walk, trot, gallop by speed). The horses' barrels are 15 % narrower since this step.
+
+## Dec 24: riding everywhere, a real dismount, horse sounds (dev)
+- Miguel after Samurai: "Smooth the only think I didn't like was the dismount", then "Let's also make sure we have horse sounds in".
+- Getting on and off is one move played both ways (rideStep / rideStepPlace / rideStepPose; u 0 = in the saddle, 1 = on the ground): stand in the near stirrup, the far leg swings back over the rump, slide down holding mane and saddle, land with bent knees, turned toward the horse. Off 1.45 s, on 1.05 s. Worked out on the character's own bones over its idle: no new moves, no packs. A moving horse stops first. Others see it: the state's move is 'rideoff_<horse>_<l|r>' and the page sends the horse's place, not the rider's, while climbing.
+- Sounds: assets/audio/horse (92 KB, made by tools/horse/make-horse-sounds.mjs, no recordings): hoofbeats hard / soft, snorts, a nicker, a neigh. animateHorse calls metadata.hoof(v) as each hoof lands; horseSound places each sound by its horse (silent past 34 m), under Sound effects. Neigh: the first gallop of a ride, and a hard stop.
+- Checked in all 13 villages: on, six gallops, off, the walk home; a flood fill with the horse's own rule reaches the whole village everywhere.
+- Test tip: SherLife.skip = the ridden horse's node, or its own box blocks rideMay.
