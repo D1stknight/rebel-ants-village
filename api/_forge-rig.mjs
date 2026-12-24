@@ -140,6 +140,11 @@ export const chibiEnv = (rec) => (rec?.collectionKey === 'universe' && rec.bodyT
 const NECK_CUT_FOR = new Set(['108', '109']);
 export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' && NECK_CUT_FOR.has(String(rec.tokenId)) ? { FORGE_NECK_CUT: '1' } : {});
 
+// v2.52 the book's Warrior (110): the loose end of his bandana came out of the sculpt as a scrap in the air behind his head.
+// Every job of his builds (rig, re-rigs, moves / games packs) takes it off the source first, so they all measure the same body.
+const DROP_LOOSE_FOR = new Set(['110']);
+export const dropLooseEnv = (rec) => (rec?.collectionKey === 'book_cast' && DROP_LOOSE_FOR.has(String(rec.tokenId)) ? { FORGE_DROP_LOOSE: '1' } : {});
+
 // v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
 // #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had
 // (options.gloveAlign), so a later pack (a moves or games run, maybe on another worker version) makes the same skeleton

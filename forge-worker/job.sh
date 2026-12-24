@@ -59,6 +59,11 @@ fail(){ echo "failed" > "$JOB/progress"; printf '{"ok":false,"step":"%s","second
 trap 'fail "$(cat "$JOB/progress" 2>/dev/null)"' ERR
 
 step download;   curl -fsSL --retry 3 "$SRC_URL" -o "$JOB/src.glb"
+# v2.52 a bit of the sculpt that hangs in the air on its own goes (FORGE_DROP_LOOSE, set by the API for the builds that need
+# it only: the loose end of the book Warrior's bandana). Optional: if it fails, the sculpt stays as it came.
+if [ -n "${FORGE_DROP_LOOSE:-}" ]; then
+step looseparts; if run "$R/looseparts.py" "$JOB/src.glb" "$JOB/src_whole.glb"; then mv "$JOB/src_whole.glb" "$JOB/src.glb"; else echo "looseparts failed (non-fatal)" >> "$JOB/log"; fi
+fi
 # v1.9: part-built characters. SRC is the body alone; a separately generated armour set (FORGE_ARMOR_URL, pieces fitted
 # with per-piece 2D anchors from FORGE_ANCHORS_URL) is put on before the head
 if [ -n "${FORGE_ARMOR_URL:-}" ]; then
