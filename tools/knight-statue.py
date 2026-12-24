@@ -65,6 +65,10 @@ for v0 in bm.verts:
     print('island', len(isl))
     if len(isl) < 400: crumbs += isl
 bmesh.ops.delete(bm, geom=crumbs, context='VERTS')
+# the sculpt leans 11 degrees back (the picture looks up at him): stood up straight, soles flat, the head moved as it is
+z0 = min(v.co.z for v in bm.verts); up_ = lambda z: .17 * (min(z, .3) - z0)
+for v in bm.verts: v.co.x += up_(v.co.z)
+C.x += up_(C.z)
 # feet on the ground, between them the middle; the sword's point stays on the stone
 foot = [v.co for v in bm.verts if v.co.z < -.44]; lo = min(v.co.z for v in bm.verts); mx = (min(c.x for c in foot) + max(c.x for c in foot)) / 2; my = (min(c.y for c in foot) + max(c.y for c in foot)) / 2
 print('feet x', min(c.x for c in foot), max(c.x for c in foot), 'y', min(c.y for c in foot), max(c.y for c in foot))
@@ -89,10 +93,10 @@ def tube(P, rad, n):
 bm = bmesh.new(); bm.from_mesh(o.data); uv = bm.loops.layers.uv.active; C += Vector((-mx, -my, -lo)); n1 = len(bm.faces)
 tube([Vector((-.03, .01, -.125)), Vector((-.016, .006, -.085)), Vector((-.004, 0, -.055)), Vector((.012, 0, -.02))], lambda t: .035 + .022 * sm(.4, 1, t), 8) # (the neck under the collar, whole)
 for s in (-1, 1):
-    A = [Vector(q) for q in ((.044, s * .024, .055), (.072, s * .040, .115), (.096, s * .054, .168), (.118, s * .064, .196))]
-    B = [Vector(q) for q in ((.112, s * .062, .190), (.170, s * .084, .222), (.265, s * .112, .238), (.355, s * .134, .222), (.425, s * .146, .186))]
-    tube(A, lambda t: .0158 - .0022 * t + .0022 * sm(.8, .95, t), 10); J = 12
-    tube(B, lambda t: (.0186 - .0045 * t) * (.74 + .3 * abs(math.sin(math.pi * t * J)) ** .55) * (1 if t < .97 else .75), J * 6)
+    A = [Vector(q) for q in ((.046, s * .024, .060), (.064, s * .035, .096), (.080, s * .045, .124), (.094, s * .052, .138))]
+    B = [Vector(q) for q in ((.090, s * .050, .135), (.126, s * .064, .152), (.182, s * .082, .158), (.236, s * .096, .148), (.276, s * .104, .130))]
+    tube(A, lambda t: .0098 - .0014 * t + .0014 * sm(.8, .95, t), 10); J = 9
+    tube(B, lambda t: (.0112 - .0024 * t) * (.78 + .26 * abs(math.sin(math.pi * t * J)) ** .55) * (1 if t < .97 else .75), J * 6)
 bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.index < 0 or f.index >= n1]); bm.to_mesh(o.data); bm.free()
 o.name = o.data.name = 'hub_knight'; print('KNIGHT', k, '->', len(o.data.polygons), [round(v, 3) for v in o.dimensions])
 for i in bpy.data.images:

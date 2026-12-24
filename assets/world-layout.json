@@ -17633,9 +17633,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -28,
+      "x": -31,
       "y": 0.0614847295622242,
-      "z": 99
+      "z": 93
     },
     "rotation": {
       "x": 0.0046754189033844035,
@@ -18999,9 +18999,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -21,
+      "x": -26.5,
       "y": 0.05999999865886707,
-      "z": 95
+      "z": 89
     },
     "rotation": {
       "x": 0,
@@ -19103,9 +19103,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 21,
+      "x": 26.5,
       "y": 0.05999999865886707,
-      "z": 95
+      "z": 89
     },
     "rotation": {
       "x": 0,
@@ -34985,9 +34985,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -21,
+      "x": -26.5,
       "y": 1.1600000225007534,
-      "z": 95
+      "z": 89
     },
     "rotation": {
       "x": 0,
@@ -35089,9 +35089,9 @@
     "disableGroundSnap": false,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 21,
+      "x": 26.5,
       "y": 1.1600000225007534,
-      "z": 95
+      "z": 89
     },
     "rotation": {
       "x": 0,
@@ -62331,9 +62331,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -12.2,
+      "x": -17.6,
       "y": 0,
-      "z": 103.2
+      "z": 100.6
     },
     "rotation": {
       "x": 0,
@@ -62341,9 +62341,9 @@
       "z": 0
     },
     "scaling": {
-      "x": 1,
-      "y": 1,
-      "z": 1
+      "x": 1.5,
+      "y": 1.5,
+      "z": 1.5
     },
     "signConfig": null,
     "toroColor": null,
@@ -62437,9 +62437,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -12.2,
-      "y": 3.88,
-      "z": 103.2
+      "x": -17.6,
+      "y": 5.82,
+      "z": 100.6
     },
     "rotation": {
       "x": 0,
@@ -62447,9 +62447,9 @@
       "z": 0
     },
     "scaling": {
-      "x": 14,
-      "y": 14,
-      "z": 14
+      "x": 21,
+      "y": 21,
+      "z": 21
     },
     "signConfig": null,
     "toroColor": null,
@@ -62543,9 +62543,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 12.2,
+      "x": 17.6,
       "y": 0,
-      "z": 103.2
+      "z": 100.6
     },
     "rotation": {
       "x": 0,
@@ -62553,9 +62553,9 @@
       "z": 0
     },
     "scaling": {
-      "x": 1,
-      "y": 1,
-      "z": 1
+      "x": 1.5,
+      "y": 1.5,
+      "z": 1.5
     },
     "signConfig": null,
     "toroColor": null,
@@ -62649,9 +62649,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 12.2,
-      "y": 3.88,
-      "z": 103.2
+      "x": 17.6,
+      "y": 5.82,
+      "z": 100.6
     },
     "rotation": {
       "x": 0,
@@ -62659,9 +62659,9 @@
       "z": 0
     },
     "scaling": {
-      "x": 14,
-      "y": 14,
-      "z": -14
+      "x": 21,
+      "y": 21,
+      "z": -21
     },
     "signConfig": null,
     "toroColor": null,
@@ -63179,9 +63179,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 20.6,
+      "x": 7.6,
       "y": 0,
-      "z": 103.2
+      "z": 92.8
     },
     "rotation": {
       "x": 0,
@@ -63285,9 +63285,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -20.6,
+      "x": -7.6,
       "y": 0,
-      "z": 103.2
+      "z": 92.8
     },
     "rotation": {
       "x": 0,
