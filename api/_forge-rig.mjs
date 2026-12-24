@@ -135,7 +135,10 @@ export const chibiEnv = (rec) => (rec?.collectionKey === 'universe' && rec.bodyT
 // v2.51 the 11 characters of the book (collection book_cast, forged by an admin from pictures of the Playground's models):
 // masks and helmets that hang over the collar come out of the sculpt as one skin with it. Their rigs (first rig, re-rigs,
 // glove fits) get neckcut.py. It changes the finished rig.glb only, so the moves / games packs need nothing.
-export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' ? { FORGE_NECK_CUT: '1' } : {});
+// Only Buke (108) and Bushi (109) need it: a character whose mask is clear of the collar (Warrior 110) is better without,
+// the cut went through his bandana's loose end.
+const NECK_CUT_FOR = new Set(['108', '109']);
+export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' && NECK_CUT_FOR.has(String(rec.tokenId)) ? { FORGE_NECK_CUT: '1' } : {});
 
 // v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
 // #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had

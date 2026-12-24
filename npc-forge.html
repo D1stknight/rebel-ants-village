@@ -1122,8 +1122,8 @@ async function mendSnaps() {
 let freeRoster = null, freeErr = null;   // { tokens: Set, hidden: Set, saved, env, busy }
 const FREE_COLS = [['battle_for_colony', 'Rebel', 'Rebels'], ['chumpz', 'Chumpz', 'Chumpz'], ['saints', 'Saint', 'Saints'], ['universe', 'Character', 'Characters'], ['book_cast', 'Book character', 'The book']];
 // #001 and the Chumpz Racer are the lobby's own cards (never on the roster); Nov 2 their tick switches the card off
-const FREE_NEVER = { '1': 'the lobby\'s #001 card', 'chumpz:900001': 'the lobby\'s Chumpz Racer card', 'universe:1': 'the lobby\'s Sanguira card, once rigged', 'universe:2': 'the lobby\'s Elaria card, once rigged', 'book_cast:109': 'the lobby\'s Bushi card, once rigged' };
-const UNIVERSE_NAMES = { 1: 'Sanguira', 2: 'Elaria' }, BOOK_NAMES = { 109: 'Bushi' };   // Universe's own characters (index.html UNIVERSE_PLAYABLES)
+const FREE_NEVER = { '1': 'the lobby\'s #001 card', 'chumpz:900001': 'the lobby\'s Chumpz Racer card', 'universe:1': 'the lobby\'s Sanguira card, once rigged', 'universe:2': 'the lobby\'s Elaria card, once rigged', 'book_cast:108': 'the lobby\'s Buke card, once rigged', 'book_cast:109': 'the lobby\'s Bushi card, once rigged', 'book_cast:110': 'the lobby\'s Warrior card, once rigged', 'book_cast:111': 'the lobby\'s Yamabushi card, once rigged' };
+const UNIVERSE_NAMES = { 1: 'Sanguira', 2: 'Elaria' }, BOOK_NAMES = { 108: 'Buke', 109: 'Bushi', 110: 'Warrior', 111: 'Yamabushi' };   // Universe's own characters (index.html UNIVERSE_PLAYABLES)
 const freeKey = (col, tok) => (col === 'battle_for_colony' ? String(tok) : `${col}:${tok}`);
 const freeParse = (k) => { const m = /^([a-z_]+):(\d+)$/.exec(k); return m ? { col: m[1], tok: m[2] } : { col: 'battle_for_colony', tok: k }; };
 async function loadFreeRoster() {

@@ -1284,7 +1284,10 @@ const UNIVERSE_PLAYABLES = [
   { id: 'universe_2', rebelId: 'universe_2', tokenId: '2', name: 'Elaria', image: 'assets/lobby/elaria.jpg', collectionKey: 'universe', free: true, named: true, keepArt: true, formLabel: 'Rebel Universe' },
   // Dec 22 the characters of the book (collection book_cast, tokens 101-111, forged by an admin from the Playground's models):
   // the same kind of card, with the rig's own portrait. The next ones: a line here and in the lists named BOOK / book_cast
-  { id: 'book_cast_109', rebelId: 'book_cast_109', tokenId: '109', name: 'Bushi', image: 'assets/forge/sources/book_bushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' }
+  { id: 'book_cast_108', rebelId: 'book_cast_108', tokenId: '108', name: 'Buke', image: 'assets/forge/sources/book_buke_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_109', rebelId: 'book_cast_109', tokenId: '109', name: 'Bushi', image: 'assets/forge/sources/book_bushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_110', rebelId: 'book_cast_110', tokenId: '110', name: 'Warrior', image: 'assets/forge/sources/book_warrior_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_111', rebelId: 'book_cast_111', tokenId: '111', name: 'Yamayamabushi', image: 'assets/forge/sources/book_yamabushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' }
 ];
 const loadFriendPlayables = async () => [...(await Promise.all(FRIEND_PLAYABLES.map((r) => attachActiveForgeCharacter({ ...r })))),
   ...(await Promise.all(UNIVERSE_PLAYABLES.map((r) => attachActiveForgeCharacter({ ...r })))).filter((r) => getRebelForgeStatus(r) === 'ready')];
@@ -1297,7 +1300,7 @@ const villageRigged = (rebel) => (sameCollection(rebel, {}) ? VILLAGE_RIGGED[Str
 // Oct 20 the Free to play roster (api/free-roster.mjs, ticked in the NPC Forge): forged characters anyone can play:
 // guests, wallets without a Rebel and holders whose own Rebels are not forged yet. An entry is a Rebel's number or, since
 // Oct 25, a Chumpz / Saint as '<collection>:<token>'. Never #001 (the starter card) nor the Racer (its own card).
-const FREE_NEVER = new Set(['1', 'chumpz:900001', 'universe:1', 'universe:2', 'book_cast:109']);
+const FREE_NEVER = new Set(['1', 'chumpz:900001', 'universe:1', 'universe:2', 'book_cast:108', 'book_cast:109', 'book_cast:110', 'book_cast:111']);
 const GUEST_START_TOKEN = '262', GUEST_START_KEY = 'rebelAntsGuestStart:v1';   // guests' first Rebel (Nov 2)
 const freeEntry = (e) => { const m = /^([a-z_]+):(\d+)$/.exec(String(e)); return m ? { col: m[1], tok: m[2] } : { col: 'battle_for_colony', tok: String(e) }; };
 const cardKey = (r) => `${r?.collectionKey || 'battle_for_colony'}:${r?.tokenId || ''}`;   // a Chumpz #5 is not Rebel #5

@@ -189,7 +189,7 @@
     p.s = s;
     if (!p.pos) { p.pos = new B.Vector3(s[0], s[1], s[2]); p.yaw = s[3]; }
   }
-  const UNIVERSE_NAMES = { 1: 'Sanguira', 2: 'Elaria' }, BOOK_NAMES = { 109: 'Bushi' };   // Universe's own characters (index.html UNIVERSE_PLAYABLES)
+  const UNIVERSE_NAMES = { 1: 'Sanguira', 2: 'Elaria' }, BOOK_NAMES = { 108: 'Buke', 109: 'Bushi', 110: 'Warrior', 111: 'Yamabushi' };   // Universe's own characters (index.html UNIVERSE_PLAYABLES)
   const label = look => {
     const c = look?.col, t = look?.tok;
     if (!c || !t) return '';
