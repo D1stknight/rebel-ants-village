@@ -7066,5 +7066,1273 @@
         ]
       }
     }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-listen",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 10.3,
+      "y": 0,
+      "z": -37.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-listen",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "hold",
+      "holdSeconds": 9,
+      "label": "Put your ear to the vault",
+      "questId": "sherwood-heist-11",
+      "sound": "stonewake",
+      "holdLook": [
+        -1.4,
+        2.4,
+        -1.2
+      ],
+      "holdLines": [
+        "Cold iron. Your own breath.",
+        "Click.",
+        "Click.",
+        "...click?"
+      ],
+      "text": "Three clicks, each one further in than the last. Something behind the iron is still turning, very slowly, after a hundred years."
+    }
+  },
+  {
+    "type": "sher_rune_stone",
+    "name": "rune1_s6a_sher_rune_stone",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 14.6,
+      "y": 0,
+      "z": -39.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": -2.6,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-rubbing-1",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 15.373252057732195,
+      "y": 0,
+      "z": -38.31466686994658
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-rubbing-1",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "hold",
+      "holdSeconds": 4,
+      "label": "Take a rubbing",
+      "questId": "sherwood-heist-12",
+      "sound": "polish",
+      "absY": false,
+      "text": "The charcoal finds an acorn in the middle of the wheel. It is smiling, a little."
+    }
+  },
+  {
+    "type": "sher_rune_stone",
+    "name": "rune2_s6a_sher_rune_stone",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -63.4,
+      "y": 0,
+      "z": -41.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-rubbing-2",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -64.1191383079063,
+      "y": 0,
+      "z": -42.91637384283556
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-rubbing-2",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "hold",
+      "holdSeconds": 4,
+      "label": "Take a rubbing",
+      "questId": "sherwood-heist-12",
+      "sound": "polish",
+      "absY": false,
+      "text": "An antler. Forty guards walk past this stone every day, and one of them has leaned a broom on it."
+    }
+  },
+  {
+    "type": "sher_rune_stone",
+    "name": "rune3_s6a_sher_rune_stone",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -53.6,
+      "y": 14,
+      "z": -50.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.8415926535897933,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-rubbing-3",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -53.02020408148608,
+      "y": 14,
+      "z": -49.91164203144396
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-rubbing-3",
+      "glint": "quest",
+      "radius": 2.2,
+      "action": "hold",
+      "holdSeconds": 4,
+      "label": "Take a rubbing",
+      "questId": "sherwood-heist-12",
+      "sound": "polish",
+      "absY": true,
+      "text": "A feather, so fine that it takes three tries. From up here you can see everyone, and nobody looks up.",
+      "requires": {
+        "minY": 12,
+        "hint": "The stone is up in the crow's nest."
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-owl-riddles",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 11.6,
+      "y": 0,
+      "z": -24.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": -2.7515445813263435,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-owl-riddles",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "riddle",
+        "id": "sher-owl-riddles",
+        "title": "The Owl's Riddles",
+        "ask": 6,
+        "pass": 5,
+        "points": 80,
+        "questOn": "pass",
+        "at": [
+          0,
+          6.4,
+          9.7
+        ],
+        "cam": [
+          1.6,
+          1.9,
+          -1.2
+        ],
+        "bell": 440,
+        "riddles": [
+          {
+            "q": "Three chests: gold, silver, lead. Gold says: the key is in me. Silver says: the key is not in me. Lead says: the key is not in the gold one. Only one of them tells the truth. Where is the key?",
+            "a": [
+              "In the silver chest",
+              "In the gold chest",
+              "In the lead chest"
+            ],
+            "right": 0,
+            "why": "In the silver one only the lead chest is right. Any other place makes two of them honest."
+          },
+          {
+            "q": "Three numbers. Multiply them: thirty-six. Add them: thirteen. The largest of them has no twin. What are they?",
+            "a": [
+              "2, 2 and 9",
+              "1, 6 and 6",
+              "3, 3 and 4",
+              "1, 4 and 9"
+            ],
+            "right": 0,
+            "why": "Only 1, 6, 6 and 2, 2, 9 do both, and in the first the largest has a twin."
+          },
+          {
+            "q": "Three toll gates stand on the road. At each, the Sheriff takes half your coins and one more. After the third you have none. How many did you set out with?",
+            "a": [
+              "14",
+              "12",
+              "16",
+              "22"
+            ],
+            "right": 0,
+            "why": "Backwards: 0, then 2, then 6, then 14. Add the one, then double."
+          },
+          {
+            "q": "Three outlaws. Ash says: Birch is lying. Birch says: Cedar is lying. Cedar says: Ash and Birch are both lying. Who is honest?",
+            "a": [
+              "Birch",
+              "Ash",
+              "Cedar",
+              "None of them"
+            ],
+            "right": 0,
+            "why": "If Birch is honest, Cedar lies, and so does Ash. Every other choice trips over itself."
+          },
+          {
+            "q": "A snail sits at the bottom of a well twelve metres deep. By day it climbs four, by night it slips back three. On which day is it out?",
+            "a": [
+              "The ninth",
+              "The twelfth",
+              "The tenth",
+              "The eighth"
+            ],
+            "right": 0,
+            "why": "After eight days and nights it is at eight metres. On the ninth day it climbs four, and is out before night."
+          },
+          {
+            "q": "Twelve outlaws meet. Each shakes hands once with every other. How many handshakes?",
+            "a": [
+              "66",
+              "132",
+              "144",
+              "72"
+            ],
+            "right": 0,
+            "why": "Twelve times eleven, halved: every handshake belongs to two."
+          },
+          {
+            "q": "A dark bag holds ten green feathers, eight red and four black. How many must you draw to be sure of three alike?",
+            "a": [
+              "7",
+              "9",
+              "3",
+              "6"
+            ],
+            "right": 0,
+            "why": "Two of each colour can still be six. The seventh must make three."
+          },
+          {
+            "q": "Six archers loose six arrows in six minutes. How many archers loose sixty arrows in sixty minutes?",
+            "a": [
+              "6",
+              "60",
+              "10",
+              "1"
+            ],
+            "right": 0,
+            "why": "One archer looses one arrow in six minutes, so ten in sixty. Six archers: sixty."
+          },
+          {
+            "q": "I hoot six times, evenly, and it takes ten seconds from the first hoot to the last. How long do twelve hoots take?",
+            "a": [
+              "22 seconds",
+              "20 seconds",
+              "24 seconds",
+              "18 seconds"
+            ],
+            "right": 0,
+            "why": "Count the silences. Five make ten seconds, eleven make twenty-two."
+          },
+          {
+            "q": "Two wheels turn together: the small has twelve teeth, the large eighteen. Both marks point up. How many turns of the small wheel until they do again?",
+            "a": [
+              "3",
+              "6",
+              "2",
+              "18"
+            ],
+            "right": 0,
+            "why": "Thirty-six teeth must pass: three turns of the small one, two of the large."
+          },
+          {
+            "q": "Five sit on one log. Cedar is at an end, Ash beside Cedar, Elm in the middle, and Dale sits somewhere between Ash and Birch. Who sits at the other end?",
+            "a": [
+              "Birch",
+              "Dale",
+              "Elm",
+              "Ash"
+            ],
+            "right": 0,
+            "why": "Cedar, Ash, Elm, Dale, Birch. There is no other way to seat them."
+          },
+          {
+            "q": "The Sheriff counts his boxes. In threes, one is left over. In fours, two. In fives, three. He has fewer than sixty. How many?",
+            "a": [
+              "58",
+              "46",
+              "38",
+              "28"
+            ],
+            "right": 0,
+            "why": "Two more, and they would fit threes, fours and fives alike. That is sixty, so he has fifty-eight."
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "sher_river_log",
+    "name": "riverlog_s6a_sher_river_log",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -72.4,
+      "y": 0,
+      "z": -13
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-staff-fight",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -60.6,
+      "y": 0,
+      "z": -13
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-staff-fight",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "staff",
+        "id": "sher-staff-fight",
+        "title": "Staff Fight on the Log",
+        "pass": 200,
+        "points": 80,
+        "questOn": "pass",
+        "y": 0.72,
+        "origin": [
+          -72.4,
+          -13
+        ]
+      }
+    }
+  },
+  {
+    "type": "npc",
+    "name": "sher-sheriff_s6a_npc",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -136,
+      "y": 18,
+      "z": -82.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": -0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "npcId": "sher-sheriff",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Sheriff Lucius Grimthorpe",
+    "modelUrl": null,
+    "modelScale": 1,
+    "fallbackType": "kit:sher_sheriff",
+    "behavior": "idle",
+    "dialogueId": "default",
+    "customDialogue": "Sheriff Lucius Grimthorpe looks at you as if you were a stain.\nEverything the light touches is mine. The rest I am looking into.\nA tax on shadows. Write that down, somebody.",
+    "baseRotationY": -0.5,
+    "moveSpeed": 0.6,
+    "wanderRadius": 0,
+    "animationMap": {},
+    "animationSpeed": {}
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-patrol",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -143,
+      "y": 18,
+      "z": -71.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.141592653589793,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-patrol",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "silent",
+        "id": "sher-patrol",
+        "title": "Sheriff's Patrol",
+        "theme": "castle",
+        "pass": 60,
+        "points": 90,
+        "questOn": "pass",
+        "cell": 1.2,
+        "at": [
+          0,
+          6.8
+        ],
+        "levels": [
+          {
+            "rows": [
+              "###.S#",
+              "##...#",
+              ".#....",
+              "......",
+              "......",
+              "...@.."
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    3,
+                    4
+                  ],
+                  [
+                    3,
+                    3
+                  ],
+                  [
+                    3,
+                    2
+                  ],
+                  [
+                    3,
+                    1
+                  ]
+                ],
+                "r": 1
+              }
+            ],
+            "best": 6
+          },
+          {
+            "rows": [
+              "S.#...",
+              "...#..",
+              "#.....",
+              "...#..",
+              "......",
+              "....@."
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    5,
+                    5
+                  ],
+                  [
+                    5,
+                    4
+                  ],
+                  [
+                    5,
+                    3
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    4,
+                    4
+                  ],
+                  [
+                    3,
+                    4
+                  ],
+                  [
+                    2,
+                    4
+                  ],
+                  [
+                    1,
+                    4
+                  ],
+                  [
+                    0,
+                    4
+                  ]
+                ],
+                "r": 2
+              }
+            ],
+            "best": 9
+          },
+          {
+            "rows": [
+              "S.###..",
+              ".##...#",
+              "...##..",
+              ".#.##.#",
+              "...#..#",
+              "#..#.##",
+              "....@.#"
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    2,
+                    3
+                  ],
+                  [
+                    2,
+                    4
+                  ],
+                  [
+                    2,
+                    5
+                  ],
+                  [
+                    2,
+                    6
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "at": [
+                  4,
+                  4
+                ],
+                "f": "NESW",
+                "r": 3
+              }
+            ],
+            "best": 13
+          },
+          {
+            "rows": [
+              "...#..S",
+              ".#....#",
+              "...#..#",
+              "#......",
+              "...#...",
+              ".....#.",
+              "@#..##."
+            ],
+            "guards": [
+              {
+                "at": [
+                  4,
+                  4
+                ],
+                "f": "W",
+                "r": 3
+              },
+              {
+                "p": [
+                  [
+                    4,
+                    5
+                  ],
+                  [
+                    3,
+                    5
+                  ],
+                  [
+                    2,
+                    5
+                  ],
+                  [
+                    1,
+                    5
+                  ],
+                  [
+                    0,
+                    5
+                  ]
+                ],
+                "r": 3
+              },
+              {
+                "at": [
+                  0,
+                  4
+                ],
+                "f": "N",
+                "r": 3
+              }
+            ],
+            "best": 16
+          },
+          {
+            "rows": [
+              "##S.#..#",
+              "........",
+              ".##...##",
+              "#..##...",
+              "##.#..##",
+              ".###...#",
+              ".......#",
+              ".@.##..."
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    5,
+                    1
+                  ],
+                  [
+                    5,
+                    2
+                  ],
+                  [
+                    5,
+                    3
+                  ],
+                  [
+                    5,
+                    4
+                  ],
+                  [
+                    5,
+                    5
+                  ]
+                ],
+                "r": 3
+              },
+              {
+                "p": [
+                  [
+                    5,
+                    4
+                  ],
+                  [
+                    4,
+                    4
+                  ]
+                ],
+                "r": 3
+              },
+              {
+                "p": [
+                  [
+                    5,
+                    5
+                  ],
+                  [
+                    5,
+                    4
+                  ],
+                  [
+                    5,
+                    3
+                  ],
+                  [
+                    5,
+                    2
+                  ]
+                ],
+                "r": 1
+              }
+            ],
+            "best": 19
+          },
+          {
+            "rows": [
+              "#.S.....",
+              ".....###",
+              ".###....",
+              "##.##...",
+              "##....#.",
+              "#.##.##.",
+              "#.......",
+              ".#@....."
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    5,
+                    4
+                  ],
+                  [
+                    5,
+                    3
+                  ],
+                  [
+                    5,
+                    2
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    7,
+                    3
+                  ],
+                  [
+                    6,
+                    3
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    7,
+                    4
+                  ],
+                  [
+                    7,
+                    5
+                  ],
+                  [
+                    7,
+                    6
+                  ],
+                  [
+                    7,
+                    7
+                  ]
+                ],
+                "r": 1
+              },
+              {
+                "at": [
+                  2,
+                  4
+                ],
+                "f": "N",
+                "r": 3
+              }
+            ],
+            "best": 22
+          },
+          {
+            "rows": [
+              ".#S####.#",
+              ".......#.",
+              "####.#..#",
+              "..####...",
+              "#.#.##...",
+              "#......#.",
+              "..#.#....",
+              ".#.....#.",
+              "...@.##.."
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    6,
+                    5
+                  ],
+                  [
+                    6,
+                    4
+                  ],
+                  [
+                    6,
+                    3
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    1,
+                    1
+                  ],
+                  [
+                    2,
+                    1
+                  ],
+                  [
+                    3,
+                    1
+                  ],
+                  [
+                    4,
+                    1
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    7,
+                    8
+                  ],
+                  [
+                    8,
+                    8
+                  ]
+                ],
+                "r": 3
+              },
+              {
+                "at": [
+                  6,
+                  1
+                ],
+                "f": "N",
+                "r": 3
+              },
+              {
+                "at": [
+                  1,
+                  8
+                ],
+                "f": "S",
+                "r": 3
+              }
+            ],
+            "best": 25
+          },
+          {
+            "rows": [
+              "##S......",
+              "#####.##.",
+              ".#.#.....",
+              "#####..##",
+              "#..#.#..#",
+              ".#.......",
+              "#.....#..",
+              "..#.###..",
+              ".@#...###"
+            ],
+            "guards": [
+              {
+                "at": [
+                  0,
+                  7
+                ],
+                "f": "NESW",
+                "r": 3
+              },
+              {
+                "p": [
+                  [
+                    3,
+                    5
+                  ],
+                  [
+                    4,
+                    5
+                  ],
+                  [
+                    5,
+                    5
+                  ],
+                  [
+                    6,
+                    5
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    6,
+                    4
+                  ],
+                  [
+                    6,
+                    3
+                  ],
+                  [
+                    6,
+                    2
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    7,
+                    4
+                  ],
+                  [
+                    7,
+                    5
+                  ],
+                  [
+                    7,
+                    6
+                  ],
+                  [
+                    7,
+                    7
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    6,
+                    0
+                  ],
+                  [
+                    7,
+                    0
+                  ],
+                  [
+                    8,
+                    0
+                  ]
+                ],
+                "r": 3
+              }
+            ],
+            "best": 28
+          },
+          {
+            "rows": [
+              "#.#S...#.#",
+              "...#.#....",
+              "....#####.",
+              ".#......#.",
+              "###.##..#.",
+              ".#..#.#...",
+              "#.#.#.#.##",
+              ".........#",
+              "....##.##.",
+              "#..@.#...."
+            ],
+            "guards": [
+              {
+                "p": [
+                  [
+                    6,
+                    0
+                  ],
+                  [
+                    5,
+                    0
+                  ],
+                  [
+                    4,
+                    0
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    8,
+                    1
+                  ],
+                  [
+                    9,
+                    1
+                  ]
+                ],
+                "r": 1
+              },
+              {
+                "p": [
+                  [
+                    7,
+                    3
+                  ],
+                  [
+                    7,
+                    4
+                  ],
+                  [
+                    7,
+                    5
+                  ],
+                  [
+                    7,
+                    6
+                  ],
+                  [
+                    7,
+                    7
+                  ]
+                ],
+                "r": 3
+              },
+              {
+                "p": [
+                  [
+                    1,
+                    7
+                  ],
+                  [
+                    0,
+                    7
+                  ]
+                ],
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    2,
+                    2
+                  ],
+                  [
+                    1,
+                    2
+                  ]
+                ],
+                "r": 1
+              },
+              {
+                "at": [
+                  5,
+                  3
+                ],
+                "f": "ES",
+                "r": 2
+              }
+            ],
+            "best": 32
+          },
+          {
+            "rows": [
+              "S.##....##",
+              "#.#...#..#",
+              "..#..#..#.",
+              "#...#.....",
+              "#.####..#.",
+              "..##...#.#",
+              "#.#.#.#.#.",
+              ".#.....#.#",
+              "..##.##...",
+              ".........@"
+            ],
+            "guards": [
+              {
+                "at": [
+                  7,
+                  9
+                ],
+                "f": "NESW",
+                "r": 3
+              },
+              {
+                "at": [
+                  3,
+                  9
+                ],
+                "f": "WN",
+                "r": 3
+              },
+              {
+                "p": [
+                  [
+                    4,
+                    1
+                  ],
+                  [
+                    5,
+                    1
+                  ]
+                ],
+                "r": 1
+              },
+              {
+                "at": [
+                  6,
+                  7
+                ],
+                "f": "N",
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    8,
+                    3
+                  ],
+                  [
+                    7,
+                    3
+                  ],
+                  [
+                    6,
+                    3
+                  ],
+                  [
+                    5,
+                    3
+                  ]
+                ],
+                "r": 1
+              },
+              {
+                "at": [
+                  2,
+                  7
+                ],
+                "f": "NESW",
+                "r": 2
+              },
+              {
+                "p": [
+                  [
+                    7,
+                    3
+                  ],
+                  [
+                    7,
+                    4
+                  ]
+                ],
+                "r": 3
+              }
+            ],
+            "best": 36
+          }
+        ]
+      }
+    }
   }
 ]

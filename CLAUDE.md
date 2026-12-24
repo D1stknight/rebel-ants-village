@@ -2143,3 +2143,10 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Treetop Run = course.js with style 'hoop' and heights: a gate's third number and start[3] (placeWorld takes a height too). From the lookout over all four bridges to house B, about 17 s for a clean run.
 - The mill wheel stands still while quest 10 waits for its paddles (SamuraiKit.mill.on). Heist 07 brings the cart over the bridge as the player lies down (SherLife.heistCartPass).
 - Hints say "push the stick" instead of R / WASD on touch screens in these three games (course.js: every village's run).
+
+## Dec 24: the Sherwood village, step 6, part 3: Learn the vault (dev, its door closed)
+- Heist quests 11-15. The vault's order is acorn, antler, feather (part 4's Crack the vault uses it). The Sheriff stands in the castle yard (sher_sheriff); the key is on his belt "except after supper".
+- assets/games/staff.js (Staff Fight on the Log): block high, hop low, strike while he is open; five guards. The Rebel's staff runs through both fists each frame (grip Left / Right), so it fits any rig and any move. def.origin = the log's middle (world).
+- Sheriff's Patrol = silent.js with its own ten levels in the spot's def and theme 'castle' (fewest 6 to 36 turns; made by a hill climb with a BFS on the game's own rules, each way replayed in the page). Grass under the board steps aside.
+- The Owl's Riddles = riddle.js, twelve riddles, six asked, each worked out by brute force.
+- sher_river_log (-72.4, -13): walkable, a second way over the river. sher_rune_stone x 3: by the vault, by the toll bridge, in the crow's nest (reached only by the jump course).

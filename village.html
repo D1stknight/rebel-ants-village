@@ -3813,7 +3813,12 @@ const SHERWOOD_HEIST_QUESTS = [
   makeHeistQuest(7, 'Eyes in the Ferns', 'Captain Redfeather', 'You cannot stop a cart you have not watched. The best ferns are just off the toll bridge.', ['Lie low in the ferns by the toll bridge.', 'Tell Captain Redfeather what you saw.'], ['+55 progress'], 'One driver, one guard, two horses. The guard looks back when he hears something, and he always stirs first. That is the whole plan.'),
   makeHeistQuest(8, 'Stop the Cart', 'Captain Redfeather', 'There is a bough over the wood road. The cart goes under it. So could you, briefly.', ['Rob the toll cart on the wood road (300 points).', 'Bring the news to Captain Redfeather.'], ['+70 progress'], 'I dropped out of a tree onto the Sheriff\'s money. The horses did not mind at all.'),
   makeHeistQuest(9, 'Give It Back', 'Captain Redfeather', 'It was never ours. Six doors, one sack, and a tax man who starts early.', ['Leave a purse on the doorsteps before the tax man knocks (100 points).', 'Talk to Barley at the mill.'], ['+70 progress'], 'A bowl of coins on every step. Nobody opened a door, but all the curtains moved.'),
-  makeHeistQuest(10, 'The Miller\'s Wheel', 'Barley', 'The Sheriff\'s men took the paddles off the wheel over one late coin. No wheel, no flour. No flour, no feast.', ['Find the three paddles along the river.', 'Hammer them back onto the wheel.', 'Talk to Barley.'], ['+70 progress'], 'It groaned, it thought about it, and then it turned. The whole hamlet came out to listen to a wheel.')
+  makeHeistQuest(10, 'The Miller\'s Wheel', 'Barley', 'The Sheriff\'s men took the paddles off the wheel over one late coin. No wheel, no flour. No flour, no feast.', ['Find the three paddles along the river.', 'Hammer them back onto the wheel.', 'Talk to Barley.'], ['+70 progress'], 'It groaned, it thought about it, and then it turned. The whole hamlet came out to listen to a wheel.'),
+  makeHeistQuest(11, 'Behind the Ivy', 'Captain Redfeather', 'Everybody says the vault cannot be opened. Nobody says they have actually listened to it.', ['Put your ear to the vault.', 'Tell the Keeper what you heard.'], ['+55 progress'], 'Click. Click. And a third one, so quiet that I might have made it up. The Keeper went very still when I said three.'),
+  makeHeistQuest(12, 'Three Rubbings', 'The Keeper', 'The wheel on the vault is worn smooth. But whoever cut it, cut it three more times, to be safe.', ['Take a rubbing of the three carved stones.', 'Bring them to the Keeper.'], ['+60 progress'], 'One by the vault, one by the toll bridge under everybody\'s nose, and one up in the crow\'s nest, because of course it was.'),
+  makeHeistQuest(13, 'The Owl\'s Riddles', 'The Keeper', 'Three wheels, but which way round? Only one creature in Sherwood has watched that door every night for a hundred years.', ['Answer the owl under the great oak (5 of 6).', 'Tell the Keeper.'], ['+70 progress'], 'The owl never blinked. I did, twice. Acorn, antler, feather: that is the order, and I will not be writing it down.'),
+  makeHeistQuest(14, 'A Borrowed Helmet', 'Captain Redfeather', 'To walk into a castle, look like you live there. To look like you live there, you need a hat.', ['Win the staff fight on the log over the river (200 points).', 'Show Captain Redfeather.'], ['+70 progress'], 'He fell in, the helmet floated. It smells of river and somebody else\'s lunch, and it fits.'),
+  makeHeistQuest(15, 'Unseen', 'Captain Redfeather', 'The guards change over in the yard. Learn how they walk, and the castle is just a building.', ['Cross the castle yard: Sheriff\'s Patrol, level 3 or higher.', 'Look the Sheriff in the eye.'], ['+80 progress'], 'I stood in front of Sheriff Lucius Grimthorpe in a wet helmet and he told me to stand up straight. The key hangs on his belt. It is much smaller than he is.')
 ];
 const SHERWOOD_HEIST_WIRING = {
   1: { giver:'sher-captain',
@@ -3887,6 +3892,41 @@ const SHERWOOD_HEIST_WIRING = {
       { id:'mend', objective:'Hammer the paddles back onto the wheel.', objectiveType:'useQuestSpot', targetObjectId:'sher-mend-wheel', villageId:'sherwood' },
       { id:'turning', objective:'Talk to Barley.', objectiveType:'talkToNpc', targetNpcId:'sher-miller', villageId:'sherwood',
         say:['Oh, listen to that. Round and round and nobody\u2019s business but its own.', 'There will be bread by tonight. Tell your captain the hamlet is with you, all six doors of it.', 'And if you ever need somewhere to hide, nobody looks in a flour sack twice.'] }
+    ] },
+  11: { giver:'sher-captain',
+    offer:['We have the hamlet, we have bread, and we have a very cross Sheriff. Time to talk about the vault.', 'Go and put your ear on it. Not your eyes, everybody has tried eyes. Then tell the Keeper what it said.'],
+    steps:[
+      { id:'listen', objective:'Put your ear to the vault.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-listen', villageId:'sherwood' },
+      { id:'keeper', objective:'Tell the Keeper what you heard.', objectiveType:'talkToNpc', targetNpcId:'sher-keeper', villageId:'sherwood',
+        say:['Three? You are sure it was three?', 'Then the story is true, and it is not a lock at all. It is three wheels, one behind the other, and they are still turning.'] }
+    ] },
+  12: { giver:'sher-keeper',
+    offer:['The wheel on that door is worn as smooth as my teeth. But the ants who hung it were careful ants.', 'They cut the same wheel into three stones, in case the forest forgot. One is close to the vault. One is where everybody pays and nobody looks.', 'And one is as high as a careful ant can climb. Take some charcoal. Rub gently.'],
+    steps:[
+      { id:'rubbings', objective:'Take a rubbing of the three carved stones: by the vault, by the toll bridge, in the crow\u2019s nest.', objectiveType:'useQuestSpot', targetObjectId:'sher-rubbing', count:3, villageId:'sherwood' },
+      { id:'show', objective:'Bring the rubbings to the Keeper.', objectiveType:'talkToNpc', targetNpcId:'sher-keeper', villageId:'sherwood',
+        say:['An acorn. An antler. A feather. Oh, they were clever, and they were showing off.', 'Three marks for three wheels. But they do not say which comes first, and a wrong start jams the lot for a year.'] }
+    ] },
+  13: { giver:'sher-keeper',
+    offer:['There is somebody who knows the order. He has sat over that door every night since before my beard.', 'He is on the branch by the second house. Stand under him and be polite.', 'He will not simply tell you. He is an owl. It would be bad for his reputation.'],
+    steps:[
+      { id:'owl', objective:'Answer the owl under the great oak (5 of 6).', objectiveType:'useQuestSpot', targetObjectId:'sher-owl-riddles', villageId:'sherwood' },
+      { id:'order', objective:'Tell the Keeper.', objectiveType:'talkToNpc', targetNpcId:'sher-keeper', villageId:'sherwood',
+        say:['Acorn, antler, feather. What fell, who took it, who takes it back. Of course. It was a story the whole time.', 'I have been telling it in the wrong order for forty years. Do not mention that to the captain.'] }
+    ] },
+  14: { giver:'sher-captain',
+    offer:['Right. We know how it opens. Now we need the last piece, and it is hanging off the Sheriff.', 'You are going into the castle. Through the front, in a helmet, like somebody with a job.', 'There is a guard who practises on the fallen log over the river. He has a helmet. Ask him for it, with a staff.'],
+    steps:[
+      { id:'log', objective:'Win the staff fight on the log over the river (200 points).', objectiveType:'useQuestSpot', targetObjectId:'sher-staff-fight', villageId:'sherwood' },
+      { id:'helmet', objective:'Show Captain Redfeather the helmet.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['Let me see. Chin up. No, further. Now look bored.', 'Terrifying. I nearly paid you a toll.'] }
+    ] },
+  15: { giver:'sher-captain',
+    offer:['The castle yard is where they all walk about looking important. Watch them. They go there and back, there and back, like a wet Tuesday.', 'Get across it unseen three times over and you will know their steps better than they do.', 'And if you meet the man himself, stand up straight. He likes that. It makes him feel tall.'],
+    steps:[
+      { id:'yard', objective:'Cross the castle yard unseen: Sheriff\u2019s Patrol, level 3 or higher.', objectiveType:'useQuestSpot', targetObjectId:'sher-patrol', villageId:'sherwood' },
+      { id:'sheriff', objective:'Look the Sheriff in the eye.', objectiveType:'talkToNpc', targetNpcId:'sher-sheriff', villageId:'sherwood',
+        say:['You. The damp one. Why is there a duckweed on my guard?', 'No, do not answer. Stand up straight. I am Sheriff Lucius Grimthorpe, and I have one hundred and four locked boxes, and only one key worth having.', 'This one. On my belt. It never leaves my belt, except when I polish it. Which is after supper. Why am I telling you this? Dismissed.'] }
     ] }
 };
 
@@ -7473,6 +7513,9 @@ sher_tavernkeep: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, 
 sher_keeper: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_miller: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_sheriff: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_river_log: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_rune_stone: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_guard_staff: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sher_bough: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sher_paddle: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sher_acorn_dark: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },

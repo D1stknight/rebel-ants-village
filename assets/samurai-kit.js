@@ -4498,6 +4498,17 @@
     sher_paddle(M) { // a paddle off the mill's wheel, washed up on the bank
       M.box('sher_wood', [0, 0, .3], [1.9, 1.05, .12], .18, .16, .3); for (const s of [-.62, .62]) M.box('sher_dk', [s, s * .18, .37 + s * .12], [.14, 1.1, .05], .18, .16, .3);
     },
+    // the fallen oak over the river: a bridge for the brave, and the Staff Fight's ring (its top .72 m over the banks)
+    sher_river_log(M) {
+      const n = 11, P = [], W = []; for (let i = 0; i < n; i++) { const x = -10.6 + 21.2 * i / (n - 1); P.push([x, .05 * Math.sin(x * .7), .1]); W.push(.66 - .008 * i); } curveTube(M, 'sher_bark', P, W, { segs: 12, n: 3, ridge: .035, seed: 12, cap: true });
+      for (const [x, a, l] of [[-7.2, .7, 1.3], [6.8, -.9, 1.6], [8.8, .5, 1]]) curveTube(M, 'sher_bark', [[x, 0, .2], [x + .4, Math.sin(a) * l * .6, .4], [x + .9, Math.sin(a) * l, .75]], [.24, .17, .1], { segs: 6, n: 2, ridge: .04, seed: x + 20, cap: true });
+      for (const [x, y, q] of [[-9, .25, .6], [-4.5, -.35, .5], [3.6, .38, .55], [9.4, -.2, .7]]) blob(M, 'sher_turf', [x, y, .56], q, q * .55, .16, { segs: 9, rings: 4, amp: .15, seed: x + 30 });
+      for (const s of [-1, 1]) { blob(M, 'sher_crag', [s * 9.6, s * .9, -.2], 1, .7, .6, { segs: 8, rings: 5, amp: .2, seed: s + 5 }); blob(M, 'sher_crag', [s * 11.3, 0, -.12], .95, 1.05, .42, { segs: 9, rings: 5, amp: .1, seed: s + 8 }); }
+    },
+    sher_rune_stone(M) { // a leaning slab with the vault's old wheel cut into it
+      const y = -.3; M.poly('sher_crag', [[-.7, y, 0], [.7, y, 0], [.62, y + .06, 1.5], [.25, y + .1, 1.95], [-.35, y + .1, 1.9], [-.66, y + .06, 1.35]]); blob(M, 'sher_crag', [0, .12, .85], .82, .44, 1.12, { segs: 11, rings: 8, amp: .1, seed: 14 }); blob(M, 'sher_turf', [0, .1, .06], 1, .7, .22, { segs: 9, rings: 4, amp: .2, seed: 15 });
+      const c = 1.08, f = y - .06; for (const [r, w] of [[.5, .05], [.2, .045]]) for (let i = 0; i < 20; i++) { const p = i / 20 * 6.2832, q = (i + 1) / 20 * 6.2832; M.tube('sher_gilt', [Math.cos(p) * r, f, c + Math.sin(p) * r], [Math.cos(q) * r, f, c + Math.sin(q) * r], w * .6, w * .6, 5); } for (let i = 0; i < 6; i++) { const p = i / 6 * 6.2832; M.tube('sher_gilt', [Math.cos(p) * .2, f, c + Math.sin(p) * .2], [Math.cos(p) * .5, f, c + Math.sin(p) * .5], .026, .026, 5); }
+    },
     sher_tree_far(M) {
       curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 3], [0, 0, 9]], [1.1, .66, .35], { segs: 6, n: 2, ridge: .06, seed: 4, cap: false });
       [[0, 0, 12.6, 3.9], [3.5, 40, 10.4, 3.4], [3.6, 160, 10.8, 3.3], [3.5, 280, 10, 3.5]].forEach(([r, a, z, s], k) => blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .76, { segs: 7, rings: 5, amp: .3, freq: 1.8, seed: k + 5, uvs: 3 }));
@@ -4669,14 +4680,14 @@
   }
   // a Sheriff's guard: a black ant in a steel cap and a crimson coat with the gold stag's colours (placeholders until the
   // Forge's own guard); sit: on the cart's bench with the reins
-  function sherGuard(M, sit) {
+  function sherGuard(M, sit, staff) {
     const h = sit ? .55 : 1.25; // the hips' height
     for (const s of [-1, 1]) { if (sit) { M.tube('sher_dk', [s * .2, .1, h], [s * .24, -.62, h + .02], .17, .14, 8); M.tube('sher_dk', [s * .24, -.62, h + .02], [s * .24, -.72, h - .62], .14, .12, 8); M.box('sher_ant', [s * .24, -.85, h - .7], [.24, .5, .2]); } else { M.tube('sher_dk', [s * .22, 0, h], [s * .25, 0, .2], .17, .13, 8); M.box('sher_ant', [s * .26, -.1, .12], [.27, .56, .24]); } }
     lathe(M, 'sher_crimson', [[.5, h - (sit ? .1 : .5)], [.42, h + .15], [.36, h + .32], [.43, h + .75], [.3, h + 1.02], [.02, h + 1.05]], 12); at0(M, 0, 0, () => lathe(M, 'sher_dk', [[.4, h + .24], [.4, h + .36]], 12)); M.box('sher_gilt', [0, -.4, h + .3], [.16, .06, .16]); for (const s of [-1, 1]) for (const [a, b, c, d] of [[0, .52, .13, .72], [.13, .72, .1, .9], [.07, .63, .21, .8]]) M.rod('sher_gilt', [s * a, -.43, h + b], [s * c, -.42, h + d], .028, 5);
-    for (const s of [-1, 1]) { M.sphere('sher_steel', [s * .46, 0, h + .86], .2, .85, 8, 5); const e = sit ? [s * .5, -.3, h + .42] : s < 0 ? [-.62, -.2, h + .45] : [.62, -.02, h + .4], w = sit ? [s * .2, -.72, h + .45] : s < 0 ? [-.6, -.58, h + .62] : [.55, -.18, h + .02]; M.tube('sher_dk', [s * .46, 0, h + .84], e, .12, .1, 7); M.tube('sher_dk', e, w, .1, .085, 7); M.sphere('sher_ant', w, .13, 1, 7, 5); }
+    for (const s of [-1, 1]) { M.sphere('sher_steel', [s * .46, 0, h + .86], .2, .85, 8, 5); const e = staff ? [s * .6, -.3, h + .5] : sit ? [s * .5, -.3, h + .42] : s < 0 ? [-.62, -.2, h + .45] : [.62, -.02, h + .4], w = staff ? [s * .34, -.72, h + .5 + s * .1] : sit ? [s * .2, -.72, h + .45] : s < 0 ? [-.6, -.58, h + .62] : [.55, -.18, h + .02]; M.tube('sher_dk', [s * .46, 0, h + .84], e, .12, .1, 7); M.tube('sher_dk', e, w, .1, .085, 7); M.sphere('sher_ant', w, .13, 1, 7, 5); }
     const c = h + 1.45; M.sphere('sher_ant', [0, -.02, c], .42, .95, 14, 9); for (const s of [-1, 1]) { M.sphere('sher_white', [s * .17, -.33, c + .02], .13, 1.15, 9, 6); M.sphere('sher_eye', [s * .175, -.405, c + .01], .1, 1.1, 9, 6); M.sphere('sher_ant', [s * .175, -.478, c + .01], .042, 1, 6, 4); curveTube(M, 'sher_ant', [[s * .16, 0, c + .5], [s * .32, -.08, c + .95], [s * .62, -.3, c + 1], [s * .7, -.42, c + .82]], [.045, .04, .035, .05], { segs: 6, n: 4, ridge: 0, bump: 0 }); }
     at0(M, 0, 0, () => lathe(M, 'sher_steel', [[.68, c + .13], [.5, c + .2], [.45, c + .3], [.36, c + .52], [.18, c + .64], [.02, c + .68]], 16)); lathe(M, 'sher_steel', [[.44, c + .16], [.68, c + .125]], 16);
-    if (!sit) { M.rod('sher_timber', [-.6, -.58, 0], [-.6, -.58, 3.5], .045, 6); M.tube('sher_steel', [-.6, -.58, 3.45], [-.6, -.58, 4.1], .11, .01, 4); M.box('sher_crimson', [-.42, -.58, 3.25], [.36, .03, .3]); }
+    if (!sit && !staff) { M.rod('sher_timber', [-.6, -.58, 0], [-.6, -.58, 3.5], .045, 6); M.tube('sher_steel', [-.6, -.58, 3.45], [-.6, -.58, 4.1], .11, .01, 4); M.box('sher_crimson', [-.42, -.58, 3.25], [.36, .03, .3]); }
   }
   // the horse: its parts hang on joints (buildHorse), so each is drawn from its own joint; faces -y. Joints [x, y, z]
   const HORSE_J = { body: [0, 0, 0], neck: [0, -1, 2.12], head: [0, -1.92, 3.2], tail: [0, 1.27, 2.28], fl: [-.3, -.82, 1.6], fr: [.3, -.82, 1.6], hl: [-.3, .92, 1.75], hr: [.3, .92, 1.75], fk: [0, 0, -.78], hk: [0, .1, -.9] };
@@ -4696,7 +4707,7 @@
   // wall section, along x, its outside at -y, its foot deep in the rock
   Object.assign(B, {
     ...Object.fromEntries(Object.keys(HORSE_COL).map(c => ['sher_horse_' + c, M => HORSE_PARTS.body(M, HORSE_COL[c][0])])),
-    sher_guard(M) { sherGuard(M, false); }, sher_guard_seat(M) { sherGuard(M, true); },
+    sher_guard(M) { sherGuard(M, false); }, sher_guard_seat(M) { sherGuard(M, true); }, sher_guard_staff(M) { sherGuard(M, false, true); }, // (the staff fight: his staff is the game's)
     sher_castle_wall(M) {
       const { L, T, W } = SHC; M.block('sher_castle', 0, 0, -9, L, T, 9 + W); M.box('sher_castle', [0, -T / 2 - .2, -2.4], [L, .9, 5.6], 0, -.12); M.block('sher_stone', 0, -T / 2 - .04, W - .55, L, .22, .3); merlons(M, -L / 2, L / 2, -T / 2 + .27, W);
       M.box('sher_dk', [0, -T / 2 - .01, 3.7], [.26, .06, 1.7]); M.box('sher_dk', [0, -T / 2 - .01, 3.8], [.8, .06, .26]); M.block('sher_cobble', 0, .27, W - .02, L, T - .55, .05);
@@ -9148,6 +9159,7 @@
     decks.sher_stable = []; solids.sher_stable = [wall(0, 2.4, 5, .3, -1, 6), ...[-4.8, 0, 4.8].map(x => wall(x, 0, .15, 2.5, -1, 6)), wall(-3.6, -3.4, 1, .45, -1, 1.5)];
     for (const [t, q] of [['hay_bales', [1.5, .6]], ['straw_man', [.4, .4]], ['well', [1.5, 1.4]], ['guard', [.4, .4]]]) { decks['sher_' + t] = []; solids['sher_' + t] = [wall(0, 0, q[0], q[1], -1, 3)]; }
     decks.sher_toll_booth = []; solids.sher_toll_booth = [wall(0, -1.5, 1.9, .3, -1, 5), wall(-1.7, 0, .2, 1.5, -1, 5), wall(1.7, 0, .2, 1.5, -1, 5), wall(0, 1.4, 1.8, .2, -1, 5), wall(-3, -2.4, .4, .7, -1, 3), wall(2.6, -1.6, .6, .6, -1, 2)];
+    decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
