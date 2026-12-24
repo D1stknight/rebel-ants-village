@@ -13971,7 +13971,10 @@ function buildMiniGameCtx(def, src, frame) {
       // by the game, then ride(). bow { aim (world), pull 0..1, w 0..1 } bends the arms to a bow; it is handed grip, nock, dir
       // and after() is called once the arms are placed. mount() false: this character can't sit (a kit ape: it stands)
       mount(h, bow) { const rig = riderRig(charMesh.getChildMeshes(false)); MiniGames.mount = { h, rig, a: h.h, v: 0, bow: rig ? bow : null }; if (rig && !Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); charMesh._vel = 0; if (animState !== 0) switchAnim(0, true); return !!rig; },
-      ride() { const m = MiniGames.mount; if (!m) return; const h = m.h; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); m.a = h.h; rideFrame(); },
+      ride() { const m = MiniGames.mount; if (!m) return; const h = m.h; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); if (h.up) h.n.position.y += h.up; if (h.tilt) h.n.rotation.x += h.tilt; m.a = h.h; rideFrame(); },
+      seat(h) { SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); if (h.up) h.n.position.y += h.up; if (h.tilt) h.n.rotation.x += h.tilt; }, // (a rival's horse; up: a jump or a swim, tilt: its nose up)
+      hooves(n) { n.metadata = { ...(n.metadata || {}), hoof: v => horseHoof(n, v) }; }, // (its hoofbeats)
+      clear(x, z, y) { return rideClear(x, z, y); },
       dismount() { const m = MiniGames.mount; if (!m) return; rideRopes(m, false); MiniGames.mount = null; },
       float(y) { MiniGames.floatY = Number.isFinite(y) ? +y : null; if (MiniGames.floatY != null) groundPlayableVisualToTerrain(MiniGames.floatY); },
       running() { return !!runKey; },

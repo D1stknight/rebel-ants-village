@@ -4703,7 +4703,7 @@
   }
   // the horse: its parts hang on joints (buildHorse), so each is drawn from its own joint; faces -y. Joints [x, y, z]
   const HORSE_J = { body: [0, 0, 0], neck: [0, -1, 2.12], head: [0, -1.92, 3.2], tail: [0, 1.27, 2.28], fl: [-.3, -.82, 1.6], fr: [.3, -.82, 1.6], hl: [-.3, .92, 1.75], hr: [.3, .92, 1.75], fk: [0, 0, -.78], hk: [0, .1, -.9] };
-  const HORSE_COL = { bay: ['sher_bay', 'sher_bay_dk'], grey: ['sher_grey', 'sher_grey_dk'], brown: ['sher_brown', 'sher_brown_dk'] };
+  const HORSE_COL = { black: ['sher_dk', 'sher_ant'], bay: ['sher_bay', 'sher_bay_dk'], grey: ['sher_grey', 'sher_grey_dk'], brown: ['sher_brown', 'sher_brown_dk'] };
   const HORSE_PARTS = {
     body(M, c) { yLoft(M, c, [[1.36, 2.02, .1, .14], [1.28, 1.99, .3, .4], [1, 1.96, .46, .58], [.55, 1.88, .46, .58], [0, 1.84, .45, .59], [-.5, 1.86, .44, .6], [-.88, 1.92, .42, .62], [-1.18, 1.96, .32, .48], [-1.34, 1.98, .12, .18]], 16); },
     neck(M, c, d) { yLoft(M, c, [[.12, -.24, .36, .5], [-.12, .1, .32, .47], [-.42, .5, .235, .37], [-.7, .84, .19, .29], [-.95, 1.12, .175, .25]], 12);
@@ -4854,6 +4854,7 @@
       kn_l(M) { M.tube('sher_dk', [0, 0, .02], [0, 0, -.42], .15, .125, 9); M.box('sher_ant', [0, -.1, -.46], [.26, .54, .18]); }, kn_r(M) { M.tube('sher_dk', [0, 0, .02], [0, 0, -.42], .15, .125, 9); M.box('sher_ant', [0, -.1, -.46], [.26, .54, .18]); }
     }
   };
+  RUN_PARTS.sheriff = { ...RUN_PARTS.guard, neck(M) { folkHead.sheriff(M); }, el_r: RUN_PARTS.guard.el_l, pelvis(M) { RUN_PARTS.guard.pelvis(M); lathe(M, 'sher_crimson', [[.3, 1.14], [.6, 1.5]], 14); for (const s of [-1, 1]) for (const z of [.42, .62, .82]) M.sphere('sher_gilt', [s * .15, -.5, z], .04, 1, 5, 4); M.poly('sher_red', [[-.5, .3, 1.16], [.5, .3, 1.16], [.8, 1.0, .1], [-.8, 1.0, .1]]); M.poly('sher_red', [[.5, .31, 1.16], [-.5, .31, 1.16], [-.8, 1.01, .1], [.8, 1.01, .1]]); } }; // (the Sheriff on horseback)
   for (const [k, P] of Object.entries(RUN_PARTS)) { for (const [j, f] of Object.entries(P)) B[`sher_run_${k}__${j}`] = f; B['sher_run_' + k] = M => { M.block('sher_dk', 0, 0, 0, .1, .1, .1); }; }
   // what a real character (a Sherwood Rebel, a forged guard) carries in the film: the sack of gold, a torch (origin = the fist)
   B.sher_film_sack = M => { blob(M, 'sher_hay', [0, 0, 0], .43, .36, .47, { segs: 16, rings: 10, amp: .07, freq: 3, seed: 22 }); M.tube('sher_hay', [0, -.05, .38], [0, -.12, .62], .15, .12, 9); M.tube('sher_bark_flat', [0, -.065, .42], [0, -.08, .47], .165, .165, 9); M.tube('sher_hay', [0, -.12, .6], [0, -.15, .72], .11, .2, 9); for (let i = 0; i < 6; i++) M.sphere('gold', [Math.cos(i * 1.05) * .1, -.15 + Math.sin(i * 1.05) * .1, .72], .055, .8, 7, 5); };
@@ -5232,6 +5233,7 @@
     let yaw = 0, nod = 0; if (a.runner) { // (Sherwood's runners: down behind something, a sack held on the shoulder, a torch held up, where the head looks)
       const m = a.root.metadata || {}, k = Math.min(1, dt * 7), c = a.cr = (a.cr || 0) + ((m.crouch || 0) - (a.cr || 0)) * k, L = (x, y) => x + (y - x) * c; thL = L(thL, 1.35); knL = L(knL, -2.05); thR = L(thR, .55); knR = L(knR, -1.95); lean = L(lean, -.42); shL = L(shL, .75); elL = L(elL, .9);
       if (m.sack) { shR = .62 + .08 * s * A; elR = 2.15; splay = .2; } if (m.torch) { shR = 1.05 + .16 * s * A; elR = .75; } yaw = a.hy = (a.hy || 0) + ((m.yaw || 0) - (a.hy || 0)) * k; nod = m.nod || 0;
+      if (m.ride) { thL = thR = 1.12; knL = knR = -1.2; lean = -.1 - .16 * R + .03 * Math.sin(t * 9 + a.ph) * R; shL = shR = .82 + .1 * Math.sin(t * 9 + a.ph) * R; elL = elR = .75; splay = .06; twist = 0; } // (in the saddle: the legs round the horse, the hands on the reins)
     }
     N.hip_l.rotation.x = thL; N.hip_r.rotation.x = thR; N.kn_l.rotation.x = knL; N.kn_r.rotation.x = knR;
     N.sh_l.rotation.set(shL, 0, -splay); N.sh_r.rotation.set(shR, 0, splay); N.el_l.rotation.x = elL; N.el_r.rotation.x = elR;
@@ -5240,7 +5242,7 @@
     if (a.runner) { N.neck.rotation.y += yaw; N.neck.rotation.x += nod; }
     // keep the lower foot on the ground: drop the body by what the bent legs lose in reach
     const reach = (th, k) => APE_L1 * Math.cos(th) + APE_L2 * Math.cos(th + k);
-    a.body.position.y = Math.max(reach(thL, knL), reach(thR, knR)) - APE_L1 - APE_L2 + lift;
+    a.body.position.y = Math.max(reach(thL, knL), reach(thR, knR)) - APE_L1 - APE_L2 + lift; if (a.runner && a.root.metadata?.ride) { a.body.position.y = 0; N.hip_l.rotation.z = -.52; N.hip_r.rotation.z = .52; }
   }
   // the Owl of Summoning: his wings are pivots at his shoulders, folded away on the branch and spread in flight; like the
   // apes he reads his motion from how fast the root moves (or root.metadata.owlAir: true holds him in the air, false on a perch)
