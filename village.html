@@ -15966,6 +15966,8 @@ function refreshTaleDawn() {
 }
 window.getVillageClockHour = () => villageClockHour();
 window.setTaleDawn = on => { TaleDawn.preview = on === undefined ? undefined : !!on; TaleDawn.since = on ? performance.now() - TALE_DAWN_MS : null; updateSky(); return villageClockHour(); };
+// how golden the evening is, and how far it has sunk into the night (0..1 each)
+function goldenEvening(h) { const s = (a, b) => { const t = Math.min(1, Math.max(0, (h - a) / (b - a))); return t * t * (3 - 2 * t); }; return [s(16, 17.3), s(18.9, 20)]; }
 function updateSky(){
   if (_worklightOn) return; // don't override worklight
   const now=new Date(), h=villageClockHour(now);
@@ -15989,6 +15991,17 @@ function updateSky(){
     const n = TaleDawn.night || { sunI:_dw.sun, sunC:dc, hemiI:_dw.hemi, hemiC:dh };
     sun.intensity = n.sunI + (_dw.sun - n.sunI) * _dk; sun.diffuse = BABYLON.Color3.Lerp(n.sunC, dc, _dk);
     hemi.intensity = n.hemiI + (_dw.hemi - n.hemiI) * _dk; hemi.diffuse = BABYLON.Color3.Lerp(n.hemiC, dh, _dk);
+  }
+  // long golden evenings (recipe.golden, Sherwood): from about half past four the light turns gold, stays through sunset and
+  // sinks into the village's moonlight by eight
+  const _gd = villageRecipe()?.golden;
+  if (_gd) {
+    updateSky.hemi0 ??= hemi.diffuse.clone(); const _mn = villageRecipe().moon, c3 = a => new BABYLON.Color3(...a);
+    if (h >= 6 && h < 20) {
+      const [gk, late] = goldenEvening(h), day = updateSky.hemi0, mix = (a, b, k) => a + (b - a) * k;
+      sun.intensity = mix(mix(sun.intensity, _gd.sun, gk), _mn.sun, late); sun.diffuse = BABYLON.Color3.Lerp(BABYLON.Color3.Lerp(sun.diffuse, c3(_gd.color), gk), c3(_mn.color), late);
+      hemi.intensity = mix(mix(hemi.intensity, _gd.hemi, gk), .18 * (_vl?.hemi ?? 1) * _mn.hemi, late); hemi.diffuse = BABYLON.Color3.Lerp(BABYLON.Color3.Lerp(day, c3(_gd.hemiColor), gk), c3(_mn.color), late);
+    }
   }
   const clearFogColor=h>=6&&h<20?new BABYLON.Color3(.58,.74,.9):new BABYLON.Color3(.04,.06,.16);
   scene.fogColor=clearFogColor;
@@ -17320,6 +17333,8 @@ function applyWeatherLighting() {
     scene.fogDensity = vf?.density ?? 0.0016;
     const night = (WeatherManager.baseFogColor?.r ?? 1) < .2;
     scene.fogColor = vf ? new BABYLON.Color3(...(night ? vf.night : vf.day)) : (cfg.fogColor || WeatherManager.baseFogColor);
+    const _gf = window._newTerrain.recipe.golden?.fog;
+    if (_gf && !night) { const _h = villageClockHour(); if (_h >= 16 && _h < 20) { const [gk, late] = goldenEvening(_h); scene.fogColor = BABYLON.Color3.Lerp(BABYLON.Color3.Lerp(new BABYLON.Color3(...vf.day), new BABYLON.Color3(..._gf), gk), new BABYLON.Color3(...vf.night), late); } }
     const _dk = taleDawnProgress(), _df = window._newTerrain.recipe.dawn?.fog; // Moon Tales 20: the sky blushes
     if (_dk && _df && vf) scene.fogColor = BABYLON.Color3.Lerp(new BABYLON.Color3(...vf.night), new BABYLON.Color3(..._df), _dk);
   } else if (cfg.fog === BABYLON.Scene.FOGMODE_NONE) {
@@ -31622,6 +31637,7 @@ function villageWaterSurfaceAt(x, z) {
   const NT = window._newTerrain; if (!NT) return null;
   let y = null;
   if (NT.sea && Number.isFinite(NT.seaY) && NT.heightAt(x, z) < NT.seaY) y = NT.seaY;
+  { const r = NT.riverLevelAt?.(x, z); if (r != null && NT.heightAt(x, z) < r) y = r; } // a valley's river (Sherwood)
   for (const p of NT.recipe?.village?.pools || []) { // canals, ponds, a moat (as waterSoundAt reads them)
     let inside;
     if (p.c) { const rho = Math.hypot(x - p.c[0], z - p.c[1]); inside = p.ring ? rho >= p.ring[0] && rho <= p.ring[1] : rho <= p.c[2]; }
