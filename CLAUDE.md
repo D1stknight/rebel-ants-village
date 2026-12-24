@@ -2136,3 +2136,10 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - "Captain Redfeather" is a working name: Miguel hasn't picked one. The Sheriff is Sheriff Lucius Grimthorpe.
 - New spot field `sit`: a hold that starts when the player sits within its radius (the Keeper's legend by the fire), no prompt of its own. SHER_HIGH_NPCS = people who stand on a deck. In Sherwood nobody talks through a floor.
 - Range: spot sher-split-arrow (archery, 40 to clear).
+
+## Dec 24: the Sherwood village, step 6, part 2: Take from the rich (dev, its door closed)
+- Heist quests 06-10, the miller Barley (sher_miller, by the mill door). Miguel is also trying characters rigged with their animations elsewhere; if that doesn't work, the NPC Forge.
+- New games: assets/games/cartrob.js (Rob the Cart: drop from sher_bough on the wood road, hold while the guard looks ahead; five carts, three slips; pass 300) and assets/games/giveback.js (Give It Back: a purse to each of six doors before the tax man; five days; pass 100). Both take world coordinates from their spot's def.
+- Treetop Run = course.js with style 'hoop' and heights: a gate's third number and start[3] (placeWorld takes a height too). From the lookout over all four bridges to house B, about 17 s for a clean run.
+- The mill wheel stands still while quest 10 waits for its paddles (SamuraiKit.mill.on). Heist 07 brings the cart over the bridge as the player lies down (SherLife.heistCartPass).
+- Hints say "push the stick" instead of R / WASD on touch screens in these three games (course.js: every village's run).

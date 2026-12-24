@@ -6396,5 +6396,675 @@
     },
     "villageId": "sherwood",
     "enabled": true
+  },
+  {
+    "type": "npc",
+    "name": "sher-miller_s6a_npc",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -85.6,
+      "y": 0,
+      "z": 23.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "npcId": "sher-miller",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Barley",
+    "modelUrl": null,
+    "modelScale": 1,
+    "fallbackType": "kit:sher_miller",
+    "behavior": "idle",
+    "dialogueId": "default",
+    "customDialogue": "Barley the miller has flour on everything, including the horse.\nThe river does the work. I mostly stand here and approve.\nSix doors in this hamlet, counting mine. The Sheriff counts them too.",
+    "baseRotationY": -1.5,
+    "moveSpeed": 0.6,
+    "wanderRadius": 0,
+    "animationMap": {},
+    "animationSpeed": {}
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-treetop-run",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -28.6,
+      "y": 7,
+      "z": -32.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.141592653589793,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-treetop-run",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "absY": true,
+      "game": {
+        "type": "course",
+        "id": "sher-treetop-run",
+        "title": "Treetop Run",
+        "style": "hoop",
+        "points": 60,
+        "radius": 2.3,
+        "questOn": "pass",
+        "text": "Over the bridges, all the way to the high house",
+        "start": [
+          -29.7,
+          -35.4,
+          3.141592653589793,
+          6.8
+        ],
+        "gates": [
+          [
+            -29.8,
+            -47.5,
+            5.3
+          ],
+          [
+            -28.6,
+            -63.4,
+            6.5
+          ],
+          [
+            -21.0,
+            -70.2,
+            6.5
+          ],
+          [
+            -10.1,
+            -81.2,
+            5.9
+          ],
+          [
+            3.9,
+            -83.7,
+            8
+          ],
+          [
+            15.6,
+            -85.0,
+            8
+          ],
+          [
+            27.4,
+            -73.6,
+            9
+          ],
+          [
+            29.6,
+            -65.2,
+            9
+          ],
+          [
+            22.06,
+            -54.3,
+            8.3
+          ],
+          [
+            14.2,
+            -44.9,
+            10
+          ]
+        ],
+        "medals": [
+          20,
+          27,
+          60
+        ],
+        "limit": 150
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-ferns",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -51.4,
+      "y": 0,
+      "z": -40.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-ferns",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "hold",
+      "holdSeconds": 22,
+      "label": "Lie low in the ferns",
+      "questId": "sherwood-heist-07",
+      "holdLook": [
+        -22,
+        1.5,
+        5
+      ],
+      "holdMoves": [
+        {
+          "clip": "game_plant",
+          "at": 0,
+          "loop": true,
+          "speed": 0.03
+        }
+      ],
+      "holdFace": -1.35,
+      "holdDoneMove": "nod",
+      "holdLines": [
+        "Wheels on stone. Here it comes.",
+        "One driver. One guard behind him, looking bored.",
+        "A twig snaps. Not yours. Probably.",
+        "The guard stirs... and then he looks back. A long look.",
+        "He turns round again. He always stirs first."
+      ],
+      "text": "The cart rattles past, close enough to count the nails.\n\nOne driver, one guard. He stirs, then he looks, then he forgets. A patient ant could do a great deal in between."
+    }
+  },
+  {
+    "type": "sher_fern",
+    "name": "fern0_s6a_sher_fern",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -53.4,
+      "y": 0,
+      "z": -39.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_fern",
+    "name": "fern1_s6a_sher_fern",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -50.2,
+      "y": 0,
+      "z": -42.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.1,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_fern",
+    "name": "fern2_s6a_sher_fern",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -49.6,
+      "y": 0,
+      "z": -39.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 4.0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_fern",
+    "name": "fern3_s6a_sher_fern",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -53.0,
+      "y": 0,
+      "z": -42.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 5.2,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_bough",
+    "name": "bough_s6a_sher_bough",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -22,
+      "y": 0,
+      "z": -13.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-rob-cart",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -25.6,
+      "y": 0,
+      "z": -13.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-rob-cart",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "cartrob",
+        "id": "sher-rob-cart",
+        "title": "Rob the Cart",
+        "pass": 300,
+        "points": 80,
+        "questOn": "pass",
+        "bough": [
+          -22,
+          -17.9,
+          6.72
+        ],
+        "road": [
+          [
+            -4,
+            -17
+          ],
+          [
+            -13,
+            -18
+          ],
+          [
+            -24,
+            -18
+          ],
+          [
+            -34,
+            -19.5
+          ],
+          [
+            -42,
+            -24.5
+          ],
+          [
+            -50,
+            -28.5
+          ],
+          [
+            -57,
+            -32
+          ],
+          [
+            -64,
+            -35.5
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-give-back",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -134.2,
+      "y": 0,
+      "z": -5.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-give-back",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "giveback",
+        "id": "sher-give-back",
+        "title": "Give It Back",
+        "pass": 100,
+        "points": 70,
+        "questOn": "pass",
+        "sack": [
+          -134.2,
+          -5.6
+        ],
+        "doors": [
+          [
+            -124.2,
+            -11.1,
+            "the long house"
+          ],
+          [
+            -129,
+            2.4,
+            "the red cottage"
+          ],
+          [
+            -139,
+            14.4,
+            "the top cottage"
+          ],
+          [
+            -145.2,
+            8.1,
+            "the old house"
+          ],
+          [
+            -146.8,
+            -1.5,
+            "the corner cottage"
+          ],
+          [
+            -84.6,
+            26,
+            "the mill"
+          ]
+        ],
+        "route": [
+          [
+            -143,
+            -23
+          ],
+          [
+            -136,
+            -11.5
+          ],
+          [
+            -126.4,
+            -10.4,
+            0
+          ],
+          [
+            -131,
+            -7
+          ],
+          [
+            -130.6,
+            3.4,
+            1
+          ],
+          [
+            -132,
+            8
+          ],
+          [
+            -137.4,
+            12.4,
+            2
+          ],
+          [
+            -143.2,
+            7.4,
+            3
+          ],
+          [
+            -144.6,
+            -1.8,
+            4
+          ],
+          [
+            -139,
+            -3
+          ],
+          [
+            -138.6,
+            4
+          ],
+          [
+            -131,
+            12
+          ],
+          [
+            -125.5,
+            16.3
+          ],
+          [
+            -112,
+            22.5
+          ],
+          [
+            -97,
+            25
+          ],
+          [
+            -87,
+            26.4,
+            5
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-paddle-1",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -78.4,
+      "y": 0,
+      "z": 7.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.3,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-paddle-1",
+      "glint": "quest",
+      "radius": 2.5,
+      "action": "inspect",
+      "label": "Pick up the paddle",
+      "questId": "sherwood-heist-10",
+      "piece": "sher_paddle",
+      "sound": "thock",
+      "text": "Half in the mud, half in a duck’s nest. The duck wants a word."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-paddle-2",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -81.6,
+      "y": 0,
+      "z": 38.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.6,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-paddle-2",
+      "glint": "quest",
+      "radius": 2.5,
+      "action": "inspect",
+      "label": "Pick up the paddle",
+      "questId": "sherwood-heist-10",
+      "piece": "sher_paddle",
+      "sound": "thock",
+      "text": "One paddle, still wearing its iron straps. Somebody pulled hard."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-paddle-3",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -88,
+      "y": 0,
+      "z": 49.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.9000000000000004,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-paddle-3",
+      "glint": "quest",
+      "radius": 2.5,
+      "action": "inspect",
+      "label": "Pick up the paddle",
+      "questId": "sherwood-heist-10",
+      "piece": "sher_paddle",
+      "sound": "thock",
+      "text": "The last one went the furthest. It almost made it out of the valley."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-mend-wheel",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -75.6,
+      "y": 0,
+      "z": 18.9
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-mend-wheel",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "light",
+      "label": "Mend the wheel",
+      "questId": "sherwood-heist-10",
+      "doneSound": "stonewake",
+      "text": "The last nail goes in. For a moment nothing happens.\n\nThen the river leans on the wheel, the wheel leans back, and the whole mill gives a long, happy groan.",
+      "skill": {
+        "hits": 4,
+        "speed": 1.2,
+        "zone": 0.16,
+        "title": "Hammer the paddles on",
+        "startText": "Strike when the marker is in the gold. Four good blows.",
+        "hitText": [
+          "Thunk!",
+          "One paddle on!",
+          "It holds!",
+          "All three!"
+        ]
+      }
+    }
   }
 ]

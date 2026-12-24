@@ -4487,6 +4487,17 @@
     // a stretch of cliff, 16 m tall and about 12 wide, its face to -y: broken columns side by side, ledges, grass on their tops
     sher_cliff(M) { [[-4.8, .6, 4, 11.5, 3], [.6, 0, 4.7, 16, 11], [5.4, .5, 3.9, 13.4, 19], [2.6, -3.1, 3, 7.4, 35], [-3.2, -2.6, 2.8, 5, 43], [6.4, -2.6, 2.2, 3.2, 51]].forEach(([x, y, r, h, sd]) => sherRock(M, [x, y], r, [0, .22, .27, .55, .6, .88, 1].map((t, k) => t * h + (k % 6 ? Math.sin(sd + k * 2.1) * .5 : 0)), [1.3, 1.14, 1, 1.05, .84, .8, .42], 6, sd)); },
     // the same oak from afar: the hills and the Sheriff's side (about a fifth of the shapes)
+    // the old oak whose bough hangs over the wood road (Rob the Cart): its bough runs out to the front, 4.5 m and more
+    sher_bough(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.08, .1, 3], [0, 0, 6], [.1, .5, 10]], [1.25, .82, .74, .3], { segs: 9, n: 3, ridge: .06, seed: 9, cap: false });
+      curveTube(M, 'sher_bark', [[0, 0, 5.5], [0, -1.4, 6.35], [.05, -3.4, 6.42], [.1, -5.6, 6.5], [.3, -7.4, 7.1]], [.52, .42, .36, .27, .1], { segs: 8, n: 3, ridge: .05, seed: 4, cap: false });
+      curveTube(M, 'sher_bark', [[0, 0, 6.4], [-1.6, .5, 8], [-2.8, .9, 9.6]], [.4, .28, .1], { segs: 6, n: 2, ridge: .05, seed: 6, cap: false });
+      [[0, .8, 12.2, 3.1], [-3, 1, 10.6, 2.5], [2.6, 1.6, 11, 2.7], [.2, 3.2, 10.4, 2.5]].forEach(([x, y, z, s], i) => blob(M, 'sher_leaves_crown', [x, y, z], s, s, s * .72, { segs: 9, rings: 6, amp: .28, freq: 1.8, seed: i + 21, uvs: 3 }));
+      [[.4, -7.6, 7.5, .95], [-.7, -6.6, 7.4, .7]].forEach(([x, y, z, s], i) => blob(M, 'sher_leaves_crown', [x, y, z], s, s, s * .7, { segs: 7, rings: 5, amp: .3, freq: 2, seed: i + 31, uvs: 2 }));
+    },
+    sher_paddle(M) { // a paddle off the mill's wheel, washed up on the bank
+      M.box('sher_wood', [0, 0, .3], [1.9, 1.05, .12], .18, .16, .3); for (const s of [-.62, .62]) M.box('sher_dk', [s, s * .18, .37 + s * .12], [.14, 1.1, .05], .18, .16, .3);
+    },
     sher_tree_far(M) {
       curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 3], [0, 0, 9]], [1.1, .66, .35], { segs: 6, n: 2, ridge: .06, seed: 4, cap: false });
       [[0, 0, 12.6, 3.9], [3.5, 40, 10.4, 3.4], [3.6, 160, 10.8, 3.3], [3.5, 280, 10, 3.5]].forEach(([r, a, z, s], k) => blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .76, { segs: 7, rings: 5, amp: .3, freq: 1.8, seed: k + 5, uvs: 3 }));
@@ -5091,13 +5102,14 @@
   const CHAR = { sher_captain: 'folk', sher_tavernkeep: 'folk', sher_keeper: 'folk', sher_miller: 'folk', sher_sheriff: 'folk', cc_storm_stone_lit: 'still', cc_storm_orb: 'still', chz_torch_lit: 'still', chz_bonfire_lit: 'still', sher_campfire: 'still', sher_owl: 'rock', sher_guard: 'breathe', sher_mill_wheel: 'wheel', chz_crab: 'rock', chz_crab_shades: 'rock', cc_flower_moon: 'rock', cc_nariko: 'rock', cc_ostara: 'rock', cc_lunar_witch: 'rock', cc_witch_ophira: 'rock', cc_witch_elyndra: 'rock', cc_witch_lunara: 'rock', cc_witch_seer: 'rock', cc_petal_drift: 'hover', cc_rose_pendant: 'hover', cc_mamoru: 'bob', cc_mochi: 'bob', cc_trickster: 'hover', cc_chime_light: 'hover', cc_shadow: 'hover' };
   const SUBPARTS = { ...FOLK_PARTS, cc_storm_stone_lit: [['cc_storm_spark', [.14, -.02, 3.12], 'pulse']], cc_storm_orb: [['cc_storm_orb_core', [0, 0, 3.7], 'pulse']], chz_torch_lit: [['chz_torch_flame', [0, 0, 2.5], 'flicker']], chz_bonfire_lit: [['chz_bonfire_flame', [0, 0, .05], 'flicker']], sher_campfire: [['sher_fire_flame', [0, 0, .1], 'flicker']], cc_mamoru: [['cc_paw_black', [.36, -.25, .92], 'wave'], ['cc_candle_flame', [0, 0, 2.17], 'flicker']], cc_mochi: [['cc_paw_white', [.36, -.25, .92], 'wave']], cc_nariko: [['cc_orb', [0, -.56, .74], 'pulse']], cc_witch_ophira: [['cc_ophira_star', [0, 0, 0], 'shimmer']], cc_witch_elyndra: [['cc_elyndra_bolts', [0, 0, 0], 'crackle']], cc_witch_seer: [['cc_seer_beams', [0, 0, 0], 'shimmer']] };
   const actors = [];
+  const mill = { on: true }; // Sherwood's mill wheel: off = it runs down and stands (the page sets it)
   function animateActors(t) {
     for (let i = actors.length - 1; i >= 0; i--) {
       const a = actors[i]; if (a.body.isDisposed?.()) { actors.splice(i, 1); continue; }
       if (a.kind === 'ape') { animateApe(a, t); continue; }
       if (a.kind === 'owl') { animateOwl(a, t); continue; }
       if (a.kind === 'horse') { animateHorse(a, t); continue; }
-      if (a.kind === 'wheel') { a.body.rotation.z = t * .32; continue; }
+      if (a.kind === 'wheel') { a.k = (a.k ?? 1) + ((mill.on ? 1 : 0) - (a.k ?? 1)) * .02; a.body.rotation.z += Math.min(.1, Math.max(0, t - (a.t0 ?? t))) * .32 * a.k; a.t0 = t; continue; }
       if (a.kind === 'still') { /* only the subparts move */ }
       else if (a.kind === 'rock') { a.body.rotation.z = .07 * Math.sin(t * 1.5 + a.ph); a.body.rotation.x = .035 * Math.sin(t * 1.1 + a.ph * 2); }
       else if (a.kind === 'hover') { a.body.position.y = .22 + .18 * Math.sin(t * 2.2 + a.ph); a.body.rotation.z = .12 * Math.sin(t * 1.4 + a.ph); a.body.rotation.y = .35 * Math.sin(t * .7 + a.ph); }
@@ -9136,6 +9148,7 @@
     decks.sher_stable = []; solids.sher_stable = [wall(0, 2.4, 5, .3, -1, 6), ...[-4.8, 0, 4.8].map(x => wall(x, 0, .15, 2.5, -1, 6)), wall(-3.6, -3.4, 1, .45, -1, 1.5)];
     for (const [t, q] of [['hay_bales', [1.5, .6]], ['straw_man', [.4, .4]], ['well', [1.5, 1.4]], ['guard', [.4, .4]]]) { decks['sher_' + t] = []; solids['sher_' + t] = [wall(0, 0, q[0], q[1], -1, 3)]; }
     decks.sher_toll_booth = []; solids.sher_toll_booth = [wall(0, -1.5, 1.9, .3, -1, 5), wall(-1.7, 0, .2, 1.5, -1, 5), wall(1.7, 0, .2, 1.5, -1, 5), wall(0, 1.4, 1.8, .2, -1, 5), wall(-3, -2.4, .4, .7, -1, 3), wall(2.6, -1.6, .6, .6, -1, 2)];
+    decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
     decks.sher_paddock = []; solids.sher_paddock = Array.from({ length: 26 }, (_, k) => { const a = -81 + (k + .5) * 342 / 26, p = spol(11, a); return wall(p[0], p[1], .15, 11 * Math.tan(171 / 26 * RAD) + .1, -2, 2, -a * RAD); }).concat([wall(5, 9.2, 1.2, .5, -1, 1.5, .5)]); }
@@ -9184,7 +9197,7 @@
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
+  window.SamuraiKit = { mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
     // the cart's round, a closed line: over the bridge, the hamlet, up the rock, round the yard and home; stops [x, z, look after this share of the way, seconds]
     cartRoad: [[-54, -35.6], [-62, -36], [-79, -36], [-96, -36], [-108, -35], [-119, -28], [-127, -17], [-131, -11], [-136.5, -12], [-142, -22], [-152, -34], [-152, -46], [-145, -56], [-144, -64], [-144, -72], [-140, -75], [-138.6, -79], [-141.5, -82.8], [-146.5, -82.8], [-149.4, -79], [-148, -75], [-144, -72], [-144, -64], [-145, -56], [-152, -46], [-152, -34], [-142, -22], [-136.5, -12], [-131, -11], [-127, -17], [-119, -28], [-108, -35], [-96, -36], [-79, -36], [-62, -36], [-54, -35.4], [-46, -34], [-41, -28], [-45, -22], [-51, -25], [-52, -32]], cartStops: [[-146.5, -82.8, 0, 9], [-59, -36, .5, 7]] }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },

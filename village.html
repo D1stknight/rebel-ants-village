@@ -3808,7 +3808,12 @@ const SHERWOOD_HEIST_QUESTS = [
   makeHeistQuest(2, 'First One Is Free', 'Captain Redfeather', 'Nobody joins on an empty stomach. The tavern is at the top of the stairs. All the stairs.', ['Climb to the tavern in the top house.', 'Lean on the bar.', 'Talk to Bramble on the porch.'], ['+40 progress'], 'Thirteen metres up and the oak grows straight through the middle of the room. The acorn ale tastes like a dare. Bramble says I climb well for a beginner.'),
   makeHeistQuest(3, 'Acorn Lanterns', 'Bramble', 'When the lanterns are lit, the outlaws are home. Tonight they are all dark.', ['Light the five acorn lanterns along the walkways.', 'Tell Bramble.'], ['+50 progress'], 'Five lanterns, four bridges and one long look down. From the castle they must look like stars that refuse to pay tax.'),
   makeHeistQuest(4, 'The Red Feather', 'Captain Redfeather', 'A red feather is not given. It is shot for, out on the range past the sandy path.', ['Score forty at the archery range.', 'Show Captain Redfeather.'], ['+55 progress'], 'I split the arrow, or near enough. There is a red feather in my hood now, and nobody asked where I came from.'),
-  makeHeistQuest(5, "The Keeper's Legend", 'The Keeper', 'The oldest ant in the forest sits by the fire and says the same thing every night. Tonight the Keeper says all of it.', ['Sit down by the fire and hear the Keeper out.', 'Talk to Captain Redfeather.'], ['+55 progress'], 'The vault was never his. The oak grew round it before there was a Sheriff, and it opens for the whole colony or not at all. So that is how we will do it.')
+  makeHeistQuest(5, "The Keeper's Legend", 'The Keeper', 'The oldest ant in the forest sits by the fire and says the same thing every night. Tonight the Keeper says all of it.', ['Sit down by the fire and hear the Keeper out.', 'Talk to Captain Redfeather.'], ['+55 progress'], 'The vault was never his. The oak grew round it before there was a Sheriff, and it opens for the whole colony or not at all. So that is how we will do it.'),
+  makeHeistQuest(6, 'Over the Bridges', 'Captain Redfeather', 'The toll cart is out early, and half the forest is still asleep. Somebody has to tell them, fast.', ['Run the warning over the rope bridges.', 'Tell Bramble in the top house.'], ['+55 progress'], 'Four bridges, two oaks and a feast table, and I only shouted at the wrong ant once. Bramble hid the soup first and the spoons second.'),
+  makeHeistQuest(7, 'Eyes in the Ferns', 'Captain Redfeather', 'You cannot stop a cart you have not watched. The best ferns are just off the toll bridge.', ['Lie low in the ferns by the toll bridge.', 'Tell Captain Redfeather what you saw.'], ['+55 progress'], 'One driver, one guard, two horses. The guard looks back when he hears something, and he always stirs first. That is the whole plan.'),
+  makeHeistQuest(8, 'Stop the Cart', 'Captain Redfeather', 'There is a bough over the wood road. The cart goes under it. So could you, briefly.', ['Rob the toll cart on the wood road (300 points).', 'Bring the news to Captain Redfeather.'], ['+70 progress'], 'I dropped out of a tree onto the Sheriff\'s money. The horses did not mind at all.'),
+  makeHeistQuest(9, 'Give It Back', 'Captain Redfeather', 'It was never ours. Six doors, one sack, and a tax man who starts early.', ['Leave a purse on the doorsteps before the tax man knocks (100 points).', 'Talk to Barley at the mill.'], ['+70 progress'], 'A bowl of coins on every step. Nobody opened a door, but all the curtains moved.'),
+  makeHeistQuest(10, 'The Miller\'s Wheel', 'Barley', 'The Sheriff\'s men took the paddles off the wheel over one late coin. No wheel, no flour. No flour, no feast.', ['Find the three paddles along the river.', 'Hammer them back onto the wheel.', 'Talk to Barley.'], ['+70 progress'], 'It groaned, it thought about it, and then it turned. The whole hamlet came out to listen to a wheel.')
 ];
 const SHERWOOD_HEIST_WIRING = {
   1: { giver:'sher-captain',
@@ -3846,6 +3851,42 @@ const SHERWOOD_HEIST_WIRING = {
       { id:'legend', objective:'Sit down by the fire and hear the Keeper out.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-legend', villageId:'sherwood' },
       { id:'one-of-us', objective:'Talk to Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
         say:['So. The oak was here first, the vault is older than the Sheriff, and it opens for the whole colony or not at all.', 'I have heard it every night for six years. Tonight is the first time it sounded like a plan.', 'Welcome to the outlaws. Get some rest. Tomorrow we start taking things back.'] }
+    ] },
+  6: { giver:'sher-captain',
+    offer:['Good, you are awake. The toll cart left the castle before sunrise, which means the Sheriff is in a mood.', 'Everyone up in the oaks is still snoring. Start at the lookout, go over all the bridges to the high house, and be loud about it.', 'If you fall off, the ladders are where you left them. It costs you time, nothing else. Then tell Bramble.'],
+    steps:[
+      { id:'run', objective:'Run the warning over the rope bridges, from the lookout.', objectiveType:'useQuestSpot', targetObjectId:'sher-treetop-run', villageId:'sherwood' },
+      { id:'bramble', objective:'Tell Bramble in the top house.', objectiveType:'talkToNpc', targetNpcId:'sher-tavernkeep', villageId:'sherwood',
+        say:['I heard you coming. The birds heard you coming. I think the river heard you coming.', 'The cart, then. Right. Soup goes under the floor, spoons go in the hat.', 'Tell the captain we are ready. And drink something, you are the colour of a radish.'] }
+    ] },
+  7: { giver:'sher-captain',
+    offer:['Before we touch that cart, we look at it. Properly.', 'There is a good patch of fern on this side of the toll bridge. Get down in it, stay down, and watch who sits where.', 'If a guard looks at you, be a fern.'],
+    steps:[
+      { id:'ferns', objective:'Lie low in the ferns by the toll bridge.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-ferns', villageId:'sherwood' },
+      { id:'report', objective:'Tell Captain Redfeather what you saw.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['One in front, one behind, and he stirs before he looks. Every time?', 'Every time. Oh, that is beautiful. That is a lock with the key left in it.'] }
+    ] },
+  8: { giver:'sher-captain',
+    offer:['Here is the plan, and you will notice it is short. The wood road runs under an old bough. You sit on the bough.', 'The cart comes. You drop. You work the box while the guard looks ahead, and you turn to stone when he does not.', 'Nobody gets hurt, nobody gets shouted at. We are thieves, not villains.'],
+    steps:[
+      { id:'cart', objective:'Rob the toll cart from the bough on the wood road (300 points).', objectiveType:'useQuestSpot', targetObjectId:'sher-rob-cart', villageId:'sherwood' },
+      { id:'news', objective:'Bring the news to Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['I heard him from here. "My MONEY," he said. It was not even his voice, it was just the feeling.', 'That sack is heavy because it is full of other people\u2019s winters. So we are not keeping it.'] }
+    ] },
+  9: { giver:'sher-captain',
+    offer:['Over the bridge there is a hamlet. Five cottages and a mill, and the tax man does all six before lunch.', 'The sack is by their well. Get a purse onto every doorstep before he knocks. A house that can pay keeps its table.', 'Do not wait to be thanked. They are shy, and he is quick.'],
+    steps:[
+      { id:'doors', objective:'Leave a purse on the doorsteps before the tax man knocks (100 points).', objectiveType:'useQuestSpot', targetObjectId:'sher-give-back', villageId:'sherwood' },
+      { id:'barley', objective:'Talk to Barley at the mill.', objectiveType:'talkToNpc', targetNpcId:'sher-miller', villageId:'sherwood',
+        say:['There was a purse on my step. I have not had a purse on my step since my step was new.', 'I would bake you something, but there is no flour. Listen. You hear that? No, me neither. That is the trouble.'] }
+    ] },
+  10: { giver:'sher-miller',
+    offer:['The wheel has stopped. I was one coin short, so the guards pulled three paddles off it and threw them in the river.', 'They will have washed up on this bank: one below the mill, two above it.', 'Bring them back and I will find you a hammer. I would do it myself, but I am mostly hat.'],
+    steps:[
+      { id:'paddles', objective:'Find the three paddles along the river.', objectiveType:'useQuestSpot', targetObjectId:'sher-paddle', count:3, villageId:'sherwood' },
+      { id:'mend', objective:'Hammer the paddles back onto the wheel.', objectiveType:'useQuestSpot', targetObjectId:'sher-mend-wheel', villageId:'sherwood' },
+      { id:'turning', objective:'Talk to Barley.', objectiveType:'talkToNpc', targetNpcId:'sher-miller', villageId:'sherwood',
+        say:['Oh, listen to that. Round and round and nobody\u2019s business but its own.', 'There will be bread by tonight. Tell your captain the hamlet is with you, all six doors of it.', 'And if you ever need somewhere to hide, nobody looks in a flour sack twice.'] }
     ] }
 };
 
@@ -7432,6 +7473,8 @@ sher_tavernkeep: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, 
 sher_keeper: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_miller: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_sheriff: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_bough: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
+sher_paddle: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sher_acorn_dark: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_acorn_lit: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_guard: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -12672,7 +12715,7 @@ function tryUseNearbyQuestSpot() {
   if (cfg.action === 'hold') {
     QuestSpotRuntime.hold = { root, startedAt: performance.now(), x: charMesh.position.x, z: charMesh.position.z, line: 0 };
     if (cfg.sound) MoonTaleSounds.play(cfg.sound);
-    startHoldShow(QuestSpotRuntime.hold, cfg);
+    startHoldShow(QuestSpotRuntime.hold, cfg); if (cfg.spotId === 'sher-heist-ferns') SherLife.heistCartPass?.();
     return true;
   }
   if (cfg.action === 'race') {
@@ -13798,7 +13841,7 @@ function buildMiniGameCtx(def, src, frame) {
       // roam games: where the player is (world), stand somewhere in the village (world x, z, facing yaw), hold the walk
       // (a countdown: the walking keys do nothing), and whether R is held
       world() { return charMesh.position.clone(); },
-      placeWorld(x, z, yaw) { charMesh.position.x = x; charMesh.position.z = z; if (yaw != null) charMesh.rotation.y = yaw; charMesh._vel = 0; _playerDeckSnapUntil = performance.now() + 600;
+      placeWorld(x, z, yaw, y) { charMesh.position.x = x; charMesh.position.z = z; if (y != null) charMesh.position.y = charMesh._terrainY = y; if (yaw != null) charMesh.rotation.y = yaw; charMesh._vel = 0; _playerDeckSnapUntil = performance.now() + 600;
         const g = getVillagePlayerGroundHeightAt(x, z); if (Number.isFinite(g)) groundPlayableVisualToTerrain(g); snapWalkCameraBehindPlayer(); },
       hold(on) { MiniGames.holdWalk = !!on; if (on) { moveForward = moveBackward = turnLeft = turnRight = runKey = false; charMesh._vel = 0; } },
       // roam games: walk with another move while the game runs (Silent Steps: the sneak walk), null = the Rebel's own
@@ -29603,6 +29646,8 @@ function startSherwoodLife(NT) {
   if (C) for (const [x, z, r] of [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]]) { const w = make('sher_cart_wheel', 'sherCartWheel'); w.parent = C.body; w.position.set(x, r, z); w.scaling.setAll(r); C.wheels.push([w, r]); }
   if (C) { shade(C.body, 4.2, 6.4); const g = make('sher_guard_seat', 'sherCartDriver'); g.parent = C.body; g.position.set(0, 1.78, -1.5); }
   if (C) C.s = LEN * .3; let last = 0;
+  // the ferns by the toll bridge (The Heist 7): the cart comes over the bridge toward you as you lie down
+  if (C) SherLife.heistCartPass = () => { const b = near(-103, -35.6, LEN * .5); if (C.s < b - 4 || C.s > b + 28) { C.s = b; C.v = 2.3; C.stops.forEach(q => { q.done = false; }); } };
   scene.onBeforeRenderObservable.add(() => {
     const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const me = charMesh?.position, show = !ActiveInterior && !MiniGames.on, boxes = SherLife.boxes; boxes.length = 0;
     const seen = (n, x, z) => { const on = show && (!me || Math.hypot(me.x - x, me.z - z) < FAR || adminMode); if (n.isEnabled(false) !== on) n.setEnabled(on); return on; };
@@ -31346,6 +31391,8 @@ function getVillageWalkSurfaceInfoAt(x, z) {
   return bestSurface ? { surface: bestSurface, height: bestHeight, surfaceType: bestSurface.surfaceType || 'dirt' } : null;
 }
 
+// the mill's wheel stands still while the miller waits for its paddles (The Heist 10)
+setInterval(() => { const m = window.SamuraiKit?.mill; if (m && CURRENT_VILLAGE_ID === 'sherwood') { const s = SideQuestState.active?.['sherwood-heist-10']?.step; m.on = !(s === 'paddles' || s === 'mend'); } }, 700);
 const SHER_HIGH_NPCS = [[3.6, -20.4, 13]]; // Sherwood's people who stand on a deck: [x, z, its height] (decks you can walk under are no ground)
 function getNPCGroundHeightAt(x, z) {
   if (CURRENT_VILLAGE_ID === 'sherwood') { const q = SHER_HIGH_NPCS.find(q => Math.hypot(x - q[0], z - q[1]) < .8); if (q) return q[2]; }
