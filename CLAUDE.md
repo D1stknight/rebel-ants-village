@@ -2081,3 +2081,13 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Tavern: room_sher_tavern (TV in samurai-kit.js), door on house C's deck 13 m up; interiorDefinition.level = its prompt only from its own height.
 - Not yet: stepping out of the glowing door (with the Sherwood door's opening), the Sheriff's lantern at night, villagers.
 - Phone size in desktop Chrome: 98-105 draw calls in the clearing, 130 MB pictures, 0.83 M triangles; computer 249, 158 MB, 1.07 M at the spawn.
+
+## Dec 24: the Sherwood village, step 4: the treetops (dev, its door closed)
+- Miguel on step 3, on the iPhone: "Smooth looks good". A loop of rope bridges: great oak (house A) -> lookout -> Feast deck -> oak 3 -> oak 2 -> house B; seven houses in all. Places, heights and spans in one table: SHT / SHT_SPANS in assets/samurai-kit.js (SamuraiKit.treetops). New oaks at (36, -71) deck 9 m, (9, -91) deck 8 m, the Feast deck (-30, -71) 6.5 m.
+- Climbing (village.html Climb, only where a village has SamuraiKit.ladders / hops): three ladders (O), the mushrooms up to the Feast deck, the broken trunks from the lookout to the crow's nest (14 m). Space, or O while the gold ring shows (phones: the big button says Jump), leaps to the top the Rebel faces. An edge is a fall now, never a snap; falling never hurts.
+- The climb and the leap are worked out on the character's own arms and legs (climbPose: two-bone reach on the drawn skeleton), so no Mixamo move and no new packs are needed. Kit apes and models without that skeleton slide up in their idle.
+- Seats at the feast tables: SamuraiKit.benches -> outSeats (a seat's 5th number = its floor's height). Sherwood Rebels only have the stools by the campfire so far.
+- mergeFlat (samurai-kit.js): a sher_ piece's plain-coloured parts are one mesh with colours in its corners (one draw call). Camera pass-through by its name (rope).
+- A ring deck's railing openings: openRail (walls) and sherDeck's `exact` (posts): give both the same gaps.
+- Not yet: chests at the ends of the two jump courses (step 6), other players (sherwood is in no multiplayer list: api/mp-ticket.mjs, realtime/src/villages.js).
+- Phone size in desktop Chrome: 196 draw calls at the spawn, 72-142 in the trees, 130 MB pictures, 0.65-1.02 M triangles; computer 262, 158 MB, 1.25 M.
