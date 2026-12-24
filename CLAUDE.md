@@ -2192,7 +2192,8 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - The owl (block /*S7O*/ in village.html, SherOwl): lives on the great oak's branch (layout sher_owl), flies to the dead trunk by the campfire (sher_owl_stump) soon after someone comes near and now and then, hoots, goes home. At home during games and films. sher_snag is another piece: the broken trunks of the jump course.
 
 ## Dec 24: Sherwood step 8: the full check (dev, its door closed)
-- Everything played by script on a computer, the games on a phone screen too: 20 quests, 10 games, 8 secrets, 7 chests, 42 seats (and Rebel #17's stools), ladders, both jump courses, every bridge both ways, both rooms, the owl, snow / storm / fog; the other 15 villages start. 60 frames a second at phone size in six places. No human or real-iPhone run of the whole.
+- Everything played by script on a computer, the games on a phone screen too: 20 quests, 12 games, 8 secrets, 7 chests, 42 seats (and Rebel #17's stools), ladders, both jump courses, every bridge both ways, both rooms, the owl, snow / storm / fog; the other 15 villages start. 60 frames a second at phone size in six places. No human or real-iPhone run of the whole.
 - Fixed: the walkway over the castle gate let you sink through its front edge; the middle fire stool stood inside the captain; dropReceivedShadow (village.html) redid the shaders of placed copies every few seconds in every village (a copy takes its shadows from its source).
 - Ground outside the castle wall has no way off, but nobody can get there: a run and jump at the parapet all the way round is held.
+- Seen, not changed: snow in the shade looks turquoise on grass in every village (Samurai too).
 - Still to do before the door opens: the list under "horse archery, Sherwood's secrets, chests and badges", multiplayer lists, and the forged villagers (film, race).
