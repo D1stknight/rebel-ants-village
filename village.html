@@ -3818,7 +3818,12 @@ const SHERWOOD_HEIST_QUESTS = [
   makeHeistQuest(12, 'Three Rubbings', 'The Keeper', 'The wheel on the vault is worn smooth. But whoever cut it, cut it three more times, to be safe.', ['Take a rubbing of the three carved stones.', 'Bring them to the Keeper.'], ['+60 progress'], 'One by the vault, one by the toll bridge under everybody\'s nose, and one up in the crow\'s nest, because of course it was.'),
   makeHeistQuest(13, 'The Owl\'s Riddles', 'The Keeper', 'Three wheels, but which way round? Only one creature in Sherwood has watched that door every night for a hundred years.', ['Answer the owl under the great oak (5 of 6).', 'Tell the Keeper.'], ['+70 progress'], 'The owl never blinked. I did, twice. Acorn, antler, feather: that is the order, and I will not be writing it down.'),
   makeHeistQuest(14, 'A Borrowed Helmet', 'Captain Redfeather', 'To walk into a castle, look like you live there. To look like you live there, you need a hat.', ['Win the staff fight on the log over the river (200 points).', 'Show Captain Redfeather.'], ['+70 progress'], 'He fell in, the helmet floated. It smells of river and somebody else\'s lunch, and it fits.'),
-  makeHeistQuest(15, 'Unseen', 'Captain Redfeather', 'The guards change over in the yard. Learn how they walk, and the castle is just a building.', ['Cross the castle yard: Sheriff\'s Patrol, level 3 or higher.', 'Look the Sheriff in the eye.'], ['+80 progress'], 'I stood in front of Sheriff Lucius Grimthorpe in a wet helmet and he told me to stand up straight. The key hangs on his belt. It is much smaller than he is.')
+  makeHeistQuest(15, 'Unseen', 'Captain Redfeather', 'The guards change over in the yard. Learn how they walk, and the castle is just a building.', ['Cross the castle yard: Sheriff\'s Patrol, level 3 or higher.', 'Look the Sheriff in the eye.'], ['+80 progress'], 'I stood in front of Sheriff Lucius Grimthorpe in a wet helmet and he told me to stand up straight. The key hangs on his belt. It is much smaller than he is.'),
+  makeHeistQuest(16, 'Guard Duty', 'Sheriff Lucius Grimthorpe', 'The Sheriff wants his supper, and somebody in a helmet to stand near his belt.', ['Press the key into the wax, in the castle hall.', 'Report to the Sheriff.'], ['+80 progress'], 'He handed me the job himself. Two minutes alone with the belt, a lump of candle wax, and one very small key.'),
+  makeHeistQuest(17, 'Before the Bell', 'Sheriff Lucius Grimthorpe', 'Wax. On his key. He is putting it together, slowly, and out loud.', ['Run from the castle to the toll bridge (bronze time).', 'Tell Captain Redfeather.'], ['+80 progress'], 'I have never been shouted at by an entire castle before. The bell started when I was already on the bridge.'),
+  makeHeistQuest(18, 'Everybody Pushes', 'Captain Redfeather', 'It opens for the whole colony or not at all. So go and get the whole colony.', ['Ask Bramble.', 'Ask Barley.', 'Ask the Keeper.'], ['+70 progress'], 'Nobody said no. Bramble brought soup, in case it took a while.'),
+  makeHeistQuest(19, 'The Vault', 'Captain Redfeather', 'Three wheels, one wax key, and everyone holding their breath.', ['Crack the vault (300 points).', 'Look inside.'], ['+120 progress'], 'Acorn. Antler. Feather. It never needed the key at all. The oak let go of the door as if it had been waiting for us to ask together.'),
+  makeHeistQuest(20, 'The Feast of Sherwood', 'Captain Redfeather', 'Every coin is home, the soup is hot, and somebody has found the fiddle.', ['Dance at the feast (clear a song).', 'Raise a cup with everyone.', 'Talk to Captain Redfeather.'], ['+150 progress'], 'We danced until the lanterns ran low. Across the river one window stayed lit, and I like to think he could hear the fiddle.')
 ];
 const SHERWOOD_HEIST_WIRING = {
   1: { giver:'sher-captain',
@@ -3927,6 +3932,41 @@ const SHERWOOD_HEIST_WIRING = {
       { id:'yard', objective:'Cross the castle yard unseen: Sheriff\u2019s Patrol, level 3 or higher.', objectiveType:'useQuestSpot', targetObjectId:'sher-patrol', villageId:'sherwood' },
       { id:'sheriff', objective:'Look the Sheriff in the eye.', objectiveType:'talkToNpc', targetNpcId:'sher-sheriff', villageId:'sherwood',
         say:['You. The damp one. Why is there a duckweed on my guard?', 'No, do not answer. Stand up straight. I am Sheriff Lucius Grimthorpe, and I have one hundred and four locked boxes, and only one key worth having.', 'This one. On my belt. It never leaves my belt, except when I polish it. Which is after supper. Why am I telling you this? Dismissed.'] }
+    ] },
+  16: { giver:'sher-sheriff',
+    offer:['You are still here. Good. That is either loyalty or damp.', 'I am going to have my supper. The belt goes on its stand, by my throne, because soup. You will go in there and guard it.', 'Do not touch it. Do not breathe on it. If anybody asks, you are a very small wall.'],
+    steps:[
+      { id:'wax', objective:'Press the key on the Sheriff\u2019s belt into the wax, by the throne in the castle hall.', objectiveType:'interactInteriorLink', targetInteriorId:'sher_castle', targetObjectId:'hotspot_sher_castle_belt', villageId:'sherwood' },
+      { id:'report', objective:'Report to the Sheriff in the yard.', objectiveType:'talkToNpc', targetNpcId:'sher-sheriff', villageId:'sherwood',
+        say:['Anybody go near it? Nobody? Excellent. You may be promoted to a medium wall.', 'Hm. Why does my key smell of candles?'] }
+    ] },
+  17: { giver:'sher-sheriff',
+    offer:['There is wax on my key. There is wax in the little teeth of my key.', 'You guarded my key. You have wax on your glove. You are not on my list of guards. You are... you have ANTENNAE THROUGH THE HELMET WRONG.', 'BELL! Somebody ring the bell! Where is the rope? Who moved the ROPE?'],
+    steps:[
+      { id:'run', objective:'Run from the castle yard to the toll bridge before the bell (bronze time).', objectiveType:'useQuestSpot', targetObjectId:'sher-bell-run', villageId:'sherwood' },
+      { id:'captain', objective:'Tell Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['We could hear him from here. The owl fell off his branch.', 'You have it? In wax? And you kept the helmet. I am so proud I could sit down.'] }
+    ] },
+  18: { giver:'sher-captain',
+    offer:['So this is it. We have the order, and we have the key. But you heard the Keeper. It opens for all of us or it does not open.', 'Go and fetch them. Bramble in the top house, Barley at the mill, the Keeper by the fire. Tell them it is tonight.'],
+    steps:[
+      { id:'bramble', objective:'Ask Bramble, in the top house.', objectiveType:'talkToNpc', targetNpcId:'sher-tavernkeep', villageId:'sherwood', say:['Tonight? I have a pot on. No. The pot can come too.', 'I will push. I have been carrying soup up those stairs for thirty years. I am mostly shoulder.'] },
+      { id:'barley', objective:'Ask Barley, at the mill.', objectiveType:'talkToNpc', targetNpcId:'sher-miller', villageId:'sherwood', say:['All six doors are coming. We voted. It took no time at all, everybody just put their boots on.'] },
+      { id:'keeper', objective:'Ask the Keeper, by the fire.', objectiveType:'talkToNpc', targetNpcId:'sher-keeper', villageId:'sherwood', say:['I have told that story every night of my life, child. I always stopped before the end, because there was not one.', 'Give me your arm. I should like to see what happens.'] }
+    ] },
+  19: { giver:'sher-captain',
+    offer:['Everybody is here. Look at them. That is a whole forest pretending not to be nervous.', 'You know the order. Acorn, antler, feather. Turn, listen, set. When the last bolt goes, we all push.', 'And if the key does not fit, well. I never did trust that key.'],
+    steps:[
+      { id:'crack', objective:'Crack the vault (300 points).', objectiveType:'useQuestSpot', targetObjectId:'sher-crack-vault', villageId:'sherwood' },
+      { id:'look', objective:'Look inside the vault.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-inside', villageId:'sherwood' }
+    ] },
+  20: { giver:'sher-captain',
+    offer:['It is all going home. Every coin, every spoon, and somebody\u2019s left boot, which explains a lot about somebody.', 'And tonight the Feast deck is ours. Bramble has cooked for two hundred. There are about thirty of us, so bring an appetite.', 'Come up. There is a fiddle, and I am told you can dance.'],
+    steps:[
+      { id:'dance', objective:'Dance at the feast (clear a song).', objectiveType:'useQuestSpot', targetObjectId:'sher-feast-dance', villageId:'sherwood' },
+      { id:'cup', objective:'Raise a cup with everyone on the Feast deck.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-cup', villageId:'sherwood' },
+      { id:'captain', objective:'Talk to Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['Do you know what I like best? He can see us. One hundred and four locked boxes, and he is sitting up there in the dark, watching us share a pie.', 'You came out of a tree with bark on your shoulders. Now look. There is a cup up here with your name on it, and I spelled it right.', 'Welcome home, outlaw.'] }
     ] }
 };
 
@@ -4432,7 +4472,13 @@ const MOON_TALE_QUEST_MOONS = { 1:['harvest', 'tell-mamoru'], 2:'harvest', 3:'ha
 // whileActive places hold only while their quest runs (the Coven round the feast table at the Harvest Festival); still =
 // no patrol or wander there (Mamoru keeping watch at the gate). Without a place the NPC stands at its own layout spot.
 const FESTIVAL = { quest:'moon-tales-20', whileActive:true }, STORM_CIRCLE = { quest:'moon-tales-19', step:'release', whileActive:true, still:true }, BEACH_PARTY = { quest:'chumpz-cove-20', whileActive:true, still:true }, BLOCK_PARTY = { quest:'saints-la-20', whileActive:true, still:true };
+const HEIST_VAULT = { quest:'sherwood-heist-19', whileActive:true, still:true }, HEIST_FEAST = { quest:'sherwood-heist-20', whileActive:true, still:true, linger:true };
 const QUEST_NPC_PLACES = {
+  // The Heist: everyone in front of the vault (19), then round the fire on the Feast deck (20; its floor: SHER_HIGH_NPCS)
+  'sher-captain': [{ ...HEIST_VAULT, x:14.6, z:-34.6, ry:-2.2 }, { ...HEIST_FEAST, x:-31.9, z:-68.1, ry:.55 }],
+  'sher-tavernkeep': [{ ...HEIST_VAULT, x:16.8, z:-36.6, ry:-1.75 }, { ...HEIST_FEAST, x:-28.1, z:-68.1, ry:-.55 }],
+  'sher-miller': [{ ...HEIST_VAULT, x:17, z:-39.4, ry:-1.4 }, { ...HEIST_FEAST, x:-33.6, z:-72.4, ry:.6 }],
+  'sher-keeper': [{ ...HEIST_VAULT, x:12.6, z:-41.4, ry:-.75 }, { ...HEIST_FEAST, x:-26.4, z:-72.4, ry:-.6 }],
   // Nariko's circle of seven stones (Moon Tales 17-19) is centred on (-54.5, 16.5), open to the east
   'cc-ostara': [{ quest:'moon-tales-13', step:'meet-ostara', x:-22.6, z:70.2, ry:0 }, { ...FESTIVAL, x:1.25, z:6.75, ry:Math.PI }, { ...STORM_CIRCLE, x:-56.05, z:13.82, ry:.524 }],
   'cc-flower-moon': [{ ...FESTIVAL, x:-1.25, z:6.75, ry:Math.PI }, { ...STORM_CIRCLE, x:-56.05, z:19.18, ry:2.618 }],
@@ -4469,8 +4515,10 @@ const QUEST_NPC_PLACES = {
 };
 function questNpcPlace(places) {
   const reached = p => SideQuestState.active?.[p.quest] && (!p.step || questStepReached(p.quest, SideQuestState.active[p.quest].step, p.step));
-  return places.find(p => p.whileActive && reached(p))
-    || [...places].reverse().find(p => !p.whileActive && (isQuestIdCompleted(p.quest) || SideQuestState.done?.includes(p.quest) || (!p.done && reached(p)))) || null;
+  // linger: once reached, it holds for the rest of the visit, also when its quest is done (nobody vanishes from a feast)
+  const on = places.find(p => p.whileActive && reached(p)); if (on) { if (on.linger) on.seen = true; return on; }
+  const stay = places.find(p => p.seen && (isQuestIdCompleted(p.quest) || SideQuestState.done?.includes(p.quest))); if (stay) return stay;
+  return [...places].reverse().find(p => !p.whileActive && (isQuestIdCompleted(p.quest) || SideQuestState.done?.includes(p.quest) || (!p.done && reached(p)))) || null;
 }
 function applyQuestNpcPlaces() {
   for (const [npcId, places] of Object.entries(QUEST_NPC_PLACES)) {
@@ -7513,6 +7561,7 @@ sher_tavernkeep: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, 
 sher_keeper: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_miller: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_sheriff: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_vault_open: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sher_river_log: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_rune_stone: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_guard_staff: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -14357,6 +14406,7 @@ function goldenSeatHint() {
 function seatWins() {
   const i = nearestSeat(); if (i == null) return false;
   const s = seatList()[i], px = charMesh.position.x, pz = charMesh.position.z, ds = Math.hypot(px - s[0], pz - s[1]);
+  const who = !ActiveInterior && getNearestNPCInRange(); if (who && Math.hypot(px - who.position.x, pz - who.position.z) < ds + 1) return false; // (someone to talk to beside a bench)
   for (const n of [getNearestInteriorNftFrameInRange(), getNearestInteriorHotspotInRange(), getNearestInteriorVideoScreenInRange?.(), getNearestInteriorDisplayInRange?.()]) {
     const p = n?.getAbsolutePosition?.(); if (p && Math.hypot(px - p.x, pz - p.z) < ds) return false;
   }
@@ -16291,7 +16341,8 @@ function villageClockHour(now = new Date()) {
 const QUEST_CLOCKS = [
   { village:'cute-creepy', quest:'moon-tales-20', step:'dawn-told', to:6.6 },
   { village:'chumpz', quest:'chumpz-cove-20', step:'dance', to:21.6, skip:h => h >= 20 || h < 5 },
-  { village:'saints-la', quest:'saints-la-20', step:'dance', to:21.6, skip:h => h >= 20 || h < 5 }
+  { village:'saints-la', quest:'saints-la-20', step:'dance', to:21.6, skip:h => h >= 20 || h < 5 },
+  { village:'sherwood', quest:'sherwood-heist-20', step:'dance', to:20.6, skip:h => h >= 19.5 || h < 5 }
 ];
 const TaleDawn = { since:null, preview:undefined, iv:null };
 const TALE_DAWN_MS = 12000;
@@ -31434,9 +31485,15 @@ function getVillageWalkSurfaceInfoAt(x, z) {
   return bestSurface ? { surface: bestSurface, height: bestHeight, surfaceType: bestSurface.surfaceType || 'dirt' } : null;
 }
 
+// the vault under the oak stands open once it is cracked (The Heist 19: from its last step on; shut again by a start over)
+function sherVaultDoor() {
+  const root = scene?.transformNodes?.find(n => /^sher_vaultRoot/.test(n.name)); if (!root || !window.SamuraiKit) return;
+  const open = isQuestIdCompleted('sherwood-heist-19') || SideQuestState.active?.['sherwood-heist-19']?.step === 'look'; if (!!root._vaultOpen === open) return;
+  root._vaultOpen = open; const old = root.getChildren(undefined, false); SamuraiKit.build(root, open ? 'sher_vault_open' : 'sher_vault', scene, null, true); old.forEach(n => { try { n.dispose(); } catch (e) {} });
+}
 // the mill's wheel stands still while the miller waits for its paddles (The Heist 10)
-setInterval(() => { const m = window.SamuraiKit?.mill; if (m && CURRENT_VILLAGE_ID === 'sherwood') { const s = SideQuestState.active?.['sherwood-heist-10']?.step; m.on = !(s === 'paddles' || s === 'mend'); } }, 700);
-const SHER_HIGH_NPCS = [[3.6, -20.4, 13]]; // Sherwood's people who stand on a deck: [x, z, its height] (decks you can walk under are no ground)
+setInterval(() => { const m = window.SamuraiKit?.mill; if (m && CURRENT_VILLAGE_ID === 'sherwood') { const s = SideQuestState.active?.['sherwood-heist-10']?.step; m.on = !(s === 'paddles' || s === 'mend'); sherVaultDoor(); } }, 700);
+const SHER_HIGH_NPCS = [[3.6, -20.4, 13], [-31.9, -68.1, 6.5], [-28.1, -68.1, 6.5], [-33.6, -72.4, 6.5], [-26.4, -72.4, 6.5]]; // Sherwood's people who stand on a deck: [x, z, its height] (decks you can walk under are no ground)
 function getNPCGroundHeightAt(x, z) {
   if (CURRENT_VILLAGE_ID === 'sherwood') { const q = SHER_HIGH_NPCS.find(q => Math.hypot(x - q[0], z - q[1]) < .8); if (q) return q[2]; }
   const g = getVillageGroundHeightAt(x, z);

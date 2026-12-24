@@ -3010,6 +3010,34 @@
               "y": 0.4,
               "z": 1
             }
+          },
+          {
+            "interiorId": "sher_castle",
+            "hotspotId": "hotspot_sher_castle_belt",
+            "linkName": "The Sheriff's Belt",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "One belt, one buckle, one key about as long as your thumb.\n\nThe candle wax is still warm. You press the key in, count to five, and lift it out without a sound. Somewhere below, a spoon is dropped, and picked up again.",
+            "prompt": "Press O to Press the Key into the Wax",
+            "kicker": "The Sheriff's Hall",
+            "enabled": true,
+            "questId": "sherwood-heist-16",
+            "sound": "polish",
+            "position": {
+              "x": 3.7,
+              "y": 1.5,
+              "z": -11.2
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.05,
+              "y": 0.05,
+              "z": 0.05
+            }
           }
         ],
         "updatedAt": "2026-12-24T00:00:00.000Z"
@@ -8333,6 +8361,302 @@
           }
         ]
       }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-bell-run",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -139.6,
+      "y": 18,
+      "z": -78.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-bell-run",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "course",
+        "id": "sher-bell-run",
+        "title": "Before the Bell",
+        "style": "brazier",
+        "points": 80,
+        "radius": 3.4,
+        "questOn": "pass",
+        "text": "Out of the gate, down the road, over the bridge",
+        "start": [
+          -144,
+          -80.5,
+          0
+        ],
+        "gates": [
+          [
+            -144,
+            -70
+          ],
+          [
+            -144.4,
+            -58.5
+          ],
+          [
+            -151,
+            -47.5
+          ],
+          [
+            -152,
+            -35
+          ],
+          [
+            -143,
+            -23.2
+          ],
+          [
+            -136.4,
+            -11.8
+          ],
+          [
+            -127.5,
+            -16.5
+          ],
+          [
+            -118.6,
+            -28.4
+          ],
+          [
+            -107,
+            -35
+          ],
+          [
+            -93,
+            -36
+          ],
+          [
+            -79,
+            -36,
+            2.4
+          ],
+          [
+            -62,
+            -36
+          ]
+        ],
+        "medals": [
+          22,
+          28,
+          45
+        ],
+        "limit": 70
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-crack-vault",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 12.7,
+      "y": 0,
+      "z": -37.1
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.74,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-crack-vault",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "questId": "sherwood-heist-19",
+      "game": {
+        "type": "vault",
+        "id": "sher-crack-vault",
+        "title": "Crack the Vault",
+        "pass": 300,
+        "points": 100,
+        "questOn": "pass",
+        "cam": [
+          0.2,
+          2.9,
+          -1.6
+        ],
+        "at": [
+          -0.1,
+          2.4,
+          4.2
+        ]
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-inside",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 11.9,
+      "y": 0,
+      "z": -37.3
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-inside",
+      "glint": "quest",
+      "radius": 3,
+      "action": "inspect",
+      "label": "Look inside the vault",
+      "questId": "sherwood-heist-19",
+      "sound": "chime",
+      "text": "Gold, right up to the hinges. Coins, spoons, a cradle, a fiddle with one string, four hundred years of other people’s things.\n\nAnd at the very back, where the roots come through, one old acorn on a little stand. The oak has been holding the door shut to keep it safe.\n\nBehind you, somebody starts to clap."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-feast-dance",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -30,
+      "y": 6.5,
+      "z": -65
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-feast-dance",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "absY": true,
+      "game": {
+        "type": "dance",
+        "id": "sher-feast-dance",
+        "title": "The Feast Dance",
+        "points": 70,
+        "pass": 0,
+        "questOn": "pass",
+        "song": "sherwood",
+        "moves": [
+          "cartwheel",
+          "jump",
+          "front_flip",
+          "backflip"
+        ],
+        "floor": [
+          1,
+          0.72,
+          0.3
+        ],
+        "packMoves": [
+          "dance_wave",
+          "dance_tut",
+          "dance_house",
+          "dance_gangnam"
+        ],
+        "camR": 6.4,
+        "camY": 2.7
+      }
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-cup",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -30,
+      "y": 6.5,
+      "z": -67.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-cup",
+      "glint": "quest",
+      "radius": 3,
+      "action": "hold",
+      "absY": true,
+      "holdSeconds": 18,
+      "label": "Raise a cup",
+      "questId": "sherwood-heist-20",
+      "sound": "chime",
+      "holdFace": 3.141592653589793,
+      "holdMoves": [
+        {
+          "clip": "game_cheer",
+          "at": 0
+        },
+        {
+          "clip": "idle",
+          "at": 0.3,
+          "loop": true
+        },
+        {
+          "clip": "game_cheer",
+          "at": 0.72
+        }
+      ],
+      "holdLines": [
+        "\"To the oak,\" says the Keeper.",
+        "\"To the soup,\" says Bramble.",
+        "\"To all six doors,\" says Barley.",
+        "\"To the one who came out of the tree,\" says the captain, and everybody looks at you.",
+        "Nobody says anything for a while. The fire does the talking."
+      ],
+      "text": "The cups go up. The lanterns answer, all the way down the bridges, one after the other.\n\nAcross the river the castle has one light on. Then it goes out."
     }
   }
 ]

@@ -2150,3 +2150,12 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Sheriff's Patrol = silent.js with its own ten levels in the spot's def and theme 'castle' (fewest 6 to 36 turns; made by a hill climb with a BFS on the game's own rules, each way replayed in the page). Grass under the board steps aside.
 - The Owl's Riddles = riddle.js, twelve riddles, six asked, each worked out by brute force.
 - sher_river_log (-72.4, -13): walkable, a second way over the river. sher_rune_stone x 3: by the vault, by the toll bridge, in the crow's nest (reached only by the jump course).
+
+## Dec 24: the Sherwood village, step 6, part 4: the finale (dev, its door closed)
+- Heist quests 16-20: the key pressed into wax (a hotspot in the castle hall), the run from the bell (course.js, spot sher-bell-run), everyone asked, the vault, the feast. All 20 Heist quests are playable.
+- assets/games/vault.js (Crack the Vault): three wheels, always acorn, antler, feather; clicks rise in pitch near the notch; five bolts, false notches from the third; pass 300.
+- The vault stands open from quest 19's last step on: sherVaultDoor() in village.html swaps sher_vault for sher_vault_open, and back after a start over.
+- The Feast Dance: ten Sherwood songs in dance.js (PAL.sherwood, SONGS.sherwood). The sun sets as the feast starts (QUEST_CLOCKS).
+- QUEST_NPC_PLACES `linger: true`: people stay where the quest put them for the rest of the visit, after it is done too. People on a deck also need their spot in SHER_HIGH_NPCS.
+- Out of doors, talking to someone beside a bench now wins over sitting down (seatWins).
+- Still to come in step 6: secrets, chests, collectibles, badges, the first-visit film, Sherwood's own music (sherwood-theme.mp3 is a 404), the forged villagers. Then the horse archery game Miguel asked for, and the valley race.
