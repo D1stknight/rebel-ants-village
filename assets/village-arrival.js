@@ -44,6 +44,22 @@
   // at over its shoulder. grade: the village's look (only what is given is laid over the hour's light). fx: what drifts
   // through the shots (leaves, petals, mist, embers, fireflies, snow, spray, sparkles) round `at`. --
   const FILMS = {
+    sherwood: {
+      kick:'THE OUTLAWS OF', name:'SHERWOOD', motto:'Take it from the rich. Give it all back.',
+      host:'sher-captain', who:'Captain Redfeather',
+      lines:{
+        first:'A new face. Good. The Sheriff already knows all of ours.',
+        called:'There you are. Sit by the fire. There is work for quick hands.',
+        after:'The colony is awake, they say. We never really went to bed.'
+      },
+      A:{ abs:true, from:[27, 43, 66], to:[13, 36, 50], look:[-44, 6, -60], look2:[-36, 8, -58], fov:.64 },
+      B:{ abs:true, from:[31, 5.5, -1], to:[26.5, 11.5, -8], look:[0, 9, -36], look2:[0, 13.5, -36], fov:.7 },
+      C:{ az:-.42, d:4.6, fov:.5, kitDy:-1.12 },
+      D:{ look:[2, 9, -34] },
+      grade:{ contrast:1.13, vignette:2.3, exposure:1.2, lanterns:.8, nightLift:.1 },
+      fx:{ kind:'leaves', at:[4, 0, -20], r:28, col:[.62, .66, .2] },
+      score:'/assets/audio/music/arrive-sherwood.mp3'
+    },
     ronin: {
       kick:'THE RONIN', name:'RONIN VILLAGE', motto:'Power in silence',
       host:'ronin-guard-01', who:'Ronin Watcher',
@@ -642,7 +658,7 @@ void main(void) {
     const F = S.film, n = npc();
     if (!n) return null;
     if (!S.head) S.head = headOf(n);
-    const hd = S.head, C = F.C || {}, a = C.az ?? Math.PI, d0 = C.d || 4, d = d0 - .35 * ease(u), dy = C.dy || 0;   // (dy: a hat or a candle above the face)
+    const hd = S.head, C = F.C || {}, a = C.az ?? Math.PI, d0 = C.d || 4, d = d0 - .35 * ease(u), dy = C.dy ?? (C.kitDy && !n.getChildMeshes(false).some(m => m.skeleton) ? C.kitDy : 0);   // (dy: a hat or a candle above the face; kitDy: only while the host is a kit figure, not a forged model)
     return { pos:vec(hd.x + Math.sin(a) * d, hd.y - .02 + dy, hd.z + Math.cos(a) * d), target:vec(hd.x, hd.y - .16 + dy, hd.z), fov:C.fov || .5 };
   }
   // where the player looks at the end (the film's D.look), turned up to 45 degrees either way when someone stands between

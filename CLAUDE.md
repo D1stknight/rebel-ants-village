@@ -2171,3 +2171,8 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Secrets (8), chests (7: treasure, silver, 2 gold, 2 iron, wood) and badges (10): only where VILLAGE_REGISTRY.sherwood exists. SECRET_TOTAL is 108 there, 100 elsewhere. The badges sit under the "crest" comment, so tools/gen-badge-art.mjs and gen-universe-badges.mjs leave them out.
 - Sherwood's chests (ids sher-chest-...) pay practice points, also signed in (isPracticeChest). BEFORE THE DOOR OPENS: run tools/gen-econ-catalog.mjs, take isPracticeChest away, move the badges above the crest comment, run the badge tools, give the economy chat the new ids.
 - Heights in the castle: a saved y is over the old ground, so on the castle rock live y = saved y + about 18 (16.4 at the back corner). Spots with absY and chests there need that taken off.
+
+## Dec 24: Sherwood's first-visit film (dev, its door closed)
+- assets/village-arrival.js FILMS.sherwood: the valley with the great oak and the castle, the oak and its houses, Captain Redfeather by the fire, over the shoulder. Lines for a first visit, a quest called you, the book done. Checked by day, night and at phone size; plays once a device (?arrival=1 every time).
+- C.kitDy lowers the close-up only while the host is a kit figure (its tall hat); a forged captain gets the usual framing (check it once he is forged).
+- Its music: tools/arrival/sherwood_score.py writes the sound from nothing with numpy (this Mac has no fluidsynth: run it with Blender's Python, /Applications/Blender.app/Contents/Resources/5.1/python/bin/python3.13), then node tools/arrival/wav2mp3.mjs. Same cuts and about the same loudness as the others. The village's own theme (sherwood-theme.mp3) is still missing.
