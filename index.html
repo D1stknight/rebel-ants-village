@@ -1287,7 +1287,7 @@ const UNIVERSE_PLAYABLES = [
   { id: 'book_cast_108', rebelId: 'book_cast_108', tokenId: '108', name: 'Buke', image: 'assets/forge/sources/book_buke_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
   { id: 'book_cast_109', rebelId: 'book_cast_109', tokenId: '109', name: 'Bushi', image: 'assets/forge/sources/book_bushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
   { id: 'book_cast_110', rebelId: 'book_cast_110', tokenId: '110', name: 'Warrior', image: 'assets/forge/sources/book_warrior_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
-  { id: 'book_cast_111', rebelId: 'book_cast_111', tokenId: '111', name: 'Yamayamabushi', image: 'assets/forge/sources/book_yamabushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' }
+  { id: 'book_cast_111', rebelId: 'book_cast_111', tokenId: '111', name: 'Yamabushi', image: 'assets/forge/sources/book_yamabushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' }
 ];
 const loadFriendPlayables = async () => [...(await Promise.all(FRIEND_PLAYABLES.map((r) => attachActiveForgeCharacter({ ...r })))),
   ...(await Promise.all(UNIVERSE_PLAYABLES.map((r) => attachActiveForgeCharacter({ ...r })))).filter((r) => getRebelForgeStatus(r) === 'ready')];
