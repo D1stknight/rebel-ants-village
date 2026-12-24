@@ -38,7 +38,8 @@
     warrior:     { field: ['#3a1408', '#a8481e'], ink: '#f6cda0', pattern: 'kikko' },
     'cute-creepy': { field: ['#12061f', '#4b1f78'], ink: '#ff9a3c', pattern: 'stars', icon: 'pumpkin' },
     chumpz:      { field: ['#03343a', '#13a0a4'], ink: '#ffe14a', pattern: 'seigaiha', icon: 'banana' },
-    'saints-la': { field: ['#2a0a3e', '#e2507e'], ink: '#ffd76a', pattern: 'rays', icon: 'halo' }
+    'saints-la': { field: ['#2a0a3e', '#e2507e'], ink: '#ffd76a', pattern: 'rays', icon: 'halo' },
+    sherwood:    { field: ['#07200c', '#2f7a35'], ink: '#ffdf8a', pattern: 'asanoha' }
   };
   const CATEGORY_LOOK = {
     explorer:  { field: ['#06281c', '#1f7a56'], ink: '#c9f5dc', pattern: 'asanoha', shape: 'star8' },
@@ -181,6 +182,7 @@
   function cut(g, f) { g.save(); g.globalCompositeOperation = 'destination-out'; f(); g.restore(); }
   function star5(g, x, y, R, r = R * .45) { const p = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, rr = i % 2 ? r : R; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } fillPoly(g, p); }
   const ICONS = {
+    bow: g => { g.lineCap = 'round'; g.lineWidth = .17; g.beginPath(); g.moveTo(-.28, -.88); g.quadraticCurveTo(.72, 0, -.28, .88); g.stroke(); g.lineWidth = .06; g.beginPath(); g.moveTo(-.28, -.88); g.lineTo(-.52, 0); g.lineTo(-.28, .88); g.stroke(); g.lineWidth = .1; g.beginPath(); g.moveTo(-.52, 0); g.lineTo(.72, 0); g.stroke(); g.beginPath(); g.moveTo(.98, 0); g.lineTo(.62, -.2); g.lineTo(.62, .2); g.closePath(); g.fill(); },
     star: g => star5(g, 0, .05, .9),
     question: g => { g.lineWidth = .24; g.lineCap = 'round'; g.beginPath(); g.arc(0, -.32, .4, Math.PI * 1.05, Math.PI * 2.35); g.quadraticCurveTo(0, .02, 0, .3); g.stroke(); ell(g, 0, .72, .15, .15); },
     sprout: g => {

@@ -3038,6 +3038,33 @@
               "y": 0.05,
               "z": 0.05
             }
+          },
+          {
+            "interiorId": "sher_castle",
+            "hotspotId": "hotspot_sher_castle_boot",
+            "linkName": "The Other Boot",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "One left boot, on a nail, polished every day.\n\nThe Sheriff has never found the right one. He is fairly sure it was taken. He has written it down as the first crime in the ledger.",
+            "prompt": "Press O to Look at the Boot",
+            "kicker": "The Sheriff's Hall",
+            "enabled": true,
+            "secretId": "sher-other-boot",
+            "position": {
+              "x": 9.6,
+              "y": 1.5,
+              "z": 13.6
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.05,
+              "y": 0.05,
+              "z": 0.05
+            }
           }
         ],
         "updatedAt": "2026-12-24T00:00:00.000Z"
@@ -8657,6 +8684,593 @@
         "Nobody says anything for a while. The fire does the talking."
       ],
       "text": "The cups go up. The lanterns answer, all the way down the bridges, one after the other.\n\nAcross the river the castle has one light on. Then it goes out."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-horse-archery",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -96.5,
+      "y": 0,
+      "z": -3
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5707963267948966,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-horse-archery",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "horsebow",
+        "id": "sher-horse-archery",
+        "title": "Horse Archery",
+        "pass": 160,
+        "points": 100,
+        "trail": [
+          [
+            -101,
+            -4
+          ],
+          [
+            -101,
+            14
+          ],
+          [
+            -105,
+            31
+          ],
+          [
+            -111,
+            47
+          ],
+          [
+            -124,
+            58
+          ],
+          [
+            -141,
+            62
+          ],
+          [
+            -157,
+            57
+          ],
+          [
+            -166,
+            43
+          ],
+          [
+            -167,
+            26
+          ],
+          [
+            -167,
+            8
+          ],
+          [
+            -164,
+            -7
+          ],
+          [
+            -151,
+            -13.5
+          ],
+          [
+            -136,
+            -13.5
+          ],
+          [
+            -128,
+            -16.5
+          ],
+          [
+            -122,
+            -22.5
+          ],
+          [
+            -112,
+            -24
+          ],
+          [
+            -104,
+            -17
+          ]
+        ],
+        "solid": [
+          [
+            -95,
+            37,
+            4.5
+          ]
+        ],
+        "laps": 3,
+        "marks": 12
+      }
+    }
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_treasure-1_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -166.3,
+      "y": 8.07,
+      "z": -105.8
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.8,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-treasure-1",
+    "chestTier": "treasure",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_silver-1_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -53.8,
+      "y": 14,
+      "z": -50.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.8,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-silver-1",
+    "chestTier": "silver",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_gold-1_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -35.2,
+      "y": 6.5,
+      "z": -75.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.8,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-gold-1",
+    "chestTier": "gold",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_gold-2_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -159.2,
+      "y": -0.5,
+      "z": -90.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.6,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-gold-2",
+    "chestTier": "gold",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_iron-1_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 61,
+      "y": 0,
+      "z": 24.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.57,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-iron-1",
+    "chestTier": "iron",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_iron-2_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": -97.5,
+      "y": 0,
+      "z": -43
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-iron-2",
+    "chestTier": "iron",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "treasure_chest",
+    "name": "chest_wood-1_s6a_treasure_chest",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 31.5,
+      "y": 0,
+      "z": -30.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.2,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "chestId": "sher-chest-wood-1",
+    "chestTier": "wood",
+    "rewardType": "rebel_points",
+    "proxyAutoEnabled": true
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heartbeat",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -6.9,
+      "y": 0,
+      "z": -40.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heartbeat",
+      "glint": "none",
+      "radius": 3,
+      "secretId": "sher-heartbeat",
+      "secretName": "The Heartbeat",
+      "action": "hold",
+      "holdSeconds": 10,
+      "label": "Lean on the oak",
+      "sound": "heartbeat",
+      "requires": {
+        "time": "night",
+        "hint": "Warm bark. Too many voices about, though. Come back after dark."
+      },
+      "text": "There it is. Slow. One beat, and a long time later, another. It is older than the castle and the bridge and the toll, and it has been counting everybody home."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-under-bridge",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -80,
+      "y": -3.6,
+      "z": -36
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-under-bridge",
+      "glint": "none",
+      "radius": 3.6,
+      "secretId": "sher-under-bridge",
+      "secretName": "Nobody Pays Down Here",
+      "action": "reach",
+      "absY": true,
+      "text": "Cold water, green light, and wheels rolling over your head. Somebody has scratched a line on the stone for every trip made without paying. There are a great many lines."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-first-light",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -52.6,
+      "y": 14,
+      "z": -49
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-first-light",
+      "glint": "none",
+      "radius": 2.6,
+      "secretId": "sher-first-light",
+      "secretName": "First Light",
+      "action": "reach",
+      "absY": true,
+      "requires": {
+        "time": "dawn",
+        "minY": 13,
+        "hint": "What a view. It must be something at dawn."
+      },
+      "text": "The sun comes up over the far trees and finds the crow’s nest first, then the oak, then the mill. It reaches the castle last. You feel that is fair."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-wall-walk",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -122.6,
+      "y": 6.6,
+      "z": -93
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-wall-walk",
+      "glint": "none",
+      "radius": 2.8,
+      "secretId": "sher-wall-walk",
+      "secretName": "The Whole Wall",
+      "action": "race",
+      "absY": true,
+      "seconds": 0,
+      "pathRadius": 2.6,
+      "label": "Walk the wall",
+      "requires": {
+        "minY": 23
+      },
+      "path": [
+        [
+          -122.8,
+          -104.4
+        ],
+        [
+          -144,
+          -105.2
+        ],
+        [
+          -165.2,
+          -104.6
+        ],
+        [
+          -165.7,
+          -86
+        ],
+        [
+          -165.2,
+          -68.6
+        ],
+        [
+          -150,
+          -68
+        ],
+        [
+          -132,
+          -68
+        ],
+        [
+          -122.8,
+          -68.6
+        ],
+        [
+          -122.4,
+          -84
+        ]
+      ],
+      "startText": "All the way round, then. Try to look as if you do it every night.",
+      "failText": "You left the wall. Start again at the top of the steps.",
+      "text": "All the way round, and not one guard asked who you were. Two of them said good evening."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-toadstool-ring",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 6.7,
+      "y": 0,
+      "z": 4.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-toadstool-ring",
+      "glint": "none",
+      "radius": 2.4,
+      "secretId": "sher-toadstool-ring",
+      "secretName": "Mind the Toadstools",
+      "action": "hold",
+      "holdSeconds": 8,
+      "label": "Stand among the toadstools",
+      "sound": "chime",
+      "text": "Nothing happens for a while, and then you notice that nothing is happening all round you, very carefully. Something small says \"shh, they are looking\". You have been noticed back."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-mill-song",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -78.4,
+      "y": 0,
+      "z": 34.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-mill-song",
+      "glint": "none",
+      "radius": 3,
+      "secretId": "sher-mill-song",
+      "secretName": "The Mill’s Song",
+      "action": "listen",
+      "label": "Listen to the mill",
+      "sound": "hum",
+      "requires": {
+        "time": "day",
+        "hint": "The stones are quiet. Barley only mills by daylight."
+      },
+      "text": "Rumble, rumble, thump. Rumble, rumble, thump. After a minute you realise it is the tune Bramble hums over the soup, and you wonder which of them had it first."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-hay-sleeper",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -157.2,
+      "y": 18,
+      "z": -82.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-hay-sleeper",
+      "glint": "none",
+      "radius": 2.3,
+      "secretId": "sher-hay-sleeper",
+      "secretName": "Hay Sleeper",
+      "action": "inspect",
+      "label": "Look in the hay",
+      "miniAnt": true,
+      "miniAntYaw": 1.6,
+      "text": "Under the hay, right behind the castle guard, a tiny ant is fast asleep with a stolen carrot. It opens one eye and whispers something."
     }
   }
 ]

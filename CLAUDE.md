@@ -234,6 +234,10 @@ Read this first. It is the hand-off from the Cowork sessions (Sept–Oct 2026) s
 - Universe is open to players (Miguel, Dec 20, after PR #56: "From now on it should be bugs and little updates and upgrades"): no big new systems; fix bugs and make small updates and upgrades, each verified before it goes live.
 
 ## Next up (one at a time)
+00. AFTER SHERWOOD IS DONE (Miguel, Dec 24: "Keep this in the plans for after we are done with Sherwood"): refresh the Hub Village. Its plan and picks are approved (don't ask them again).
+   - First fetch the latest colony-site (private), branch sherwood-rigging, folder notes/hub_refresh: BRIEF.md and plan/index.html (the page with the map).
+   - Step 1 only: make what's already in the Hub lighter without changing how it looks, on dev. Send before and after pictures, the speed numbers and an iPhone link without a Vercel sign-in. Then wait for his answer before the next step.
+   - Dev only; the Sherwood rigs chat also pushes to dev: fetch and merge before each push. Short answers, with pictures.
 0. (Dec 16, from the ChatGPT review, Miguel: "keep all the good ideas in the plans and let's start doing them")
    a. (Done on dev Dec 16: the opening film, the short Hub Journey with optional finds.) The first five minutes: open with the mystery (the ground shakes, birds scatter from the cherry tree, red dust between its roots, an Ashigaru scout runs in, the Hub Guide: "The tunnels have started breathing again."), teach walking, picking up, talking and travel inside that story; the other Hub Journey steps become optional finds. Players partway through the Hub Journey keep their place (never re-run, never lose a step).
    b. No new villages or games for now (158 games: past the 150 for launch; 200 the most, after launch).
@@ -2159,3 +2163,11 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - QUEST_NPC_PLACES `linger: true`: people stay where the quest put them for the rest of the visit, after it is done too. People on a deck also need their spot in SHER_HIGH_NPCS.
 - Out of doors, talking to someone beside a bench now wins over sitting down (seatWins).
 - Still to come in step 6: secrets, chests, collectibles, badges, the first-visit film, Sherwood's own music (sherwood-theme.mp3 is a 404), the forged villagers. Then the horse archery game Miguel asked for, and the valley race.
+
+## Dec 24: petting hands, horse archery, Sherwood's secrets, chests and badges (dev, its door closed)
+- Petting (Miguel: "a glitch in the hands"): the palms flipped up to 177 degrees in one frame. petHand() (village.html): the wrist bends PET_WRIST.bend at most, forearm and hand share the turn, each limited and eased; the last pats flow from the stroke.
+- assets/games/horsebow.js (Horse Archery, spot sher-horse-archery by the mill): the horse follows def.trail by itself, three laps; aim, hold to draw, let go; a gallop pays half as much again, hits in a row add up, gold counts double on lap 3. Pass 160 (a perfect test player: 789).
+- A game can put the player on a horse of its own: ctx.player.mount(h, bow) / ride() / dismount(). ridePose() with own.bow { aim, pull, w } bends any Mixamo rig to a bow and hands back grip, nock and dir (the game draws the bow there). Rebel #609 and Sherwood #17 checked.
+- Secrets (8), chests (7: treasure, silver, 2 gold, 2 iron, wood) and badges (10): only where VILLAGE_REGISTRY.sherwood exists. SECRET_TOTAL is 108 there, 100 elsewhere. The badges sit under the "crest" comment, so tools/gen-badge-art.mjs and gen-universe-badges.mjs leave them out.
+- Sherwood's chests (ids sher-chest-...) pay practice points, also signed in (isPracticeChest). BEFORE THE DOOR OPENS: run tools/gen-econ-catalog.mjs, take isPracticeChest away, move the badges above the crest comment, run the badge tools, give the economy chat the new ids.
+- Heights in the castle: a saved y is over the old ground, so on the castle rock live y = saved y + about 18 (16.4 at the back corner). Spots with absY and chests there need that taken off.

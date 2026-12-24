@@ -5382,6 +5382,21 @@ const BADGE_WORLD = {"points":32795,"rooms":64,"sealed":["hub_ancient_tunnels","
   add('master-all', 'The Whole Colony', 'villages', 'Mythic', 'colonyAll', 'all', 'Master all 15 villages', 'Every village, mastered. The colony is yours.', { icon:'ant' });
 })();
 
+// Sherwood's own badges, only where Sherwood exists (below the line above, so the badge tools leave them out until its door opens)
+if (VILLAGE_REGISTRY.sherwood) {
+  BADGE_WORLD.sherwoodChests = ['treasure-1', 'silver-1', 'gold-1', 'gold-2', 'iron-1', 'iron-2', 'wood-1'].map(k => 'sher-chest-' + k);
+  const add = (badgeId, name, category, rarity, requirementType, requirementValue, requirementText, description, extra = {}) => DEFAULT_BADGE_DEFINITIONS.push({ badgeId, name, category, rarity, imageUrl:'', requirementType, requirementValue, requirementText, description, ...extra });
+  add('sher-outlaw', 'Outlaw of Sherwood', 'story', 'Uncommon', 'quest', 'sherwood-heist-05', 'Join the outlaws of Sherwood', 'Nobody joins on an empty stomach. You had the soup.', { icon:'bow', look:'sherwood' });
+  add('sher-light-fingers', 'Light Fingers', 'story', 'Rare', 'quest', 'sherwood-heist-10', 'Rob the cart, give it all back and mend the mill', 'You took from the rich, and you knew all six doors by the end of it.', { icon:'coin', look:'sherwood' });
+  add('sher-unseen', 'A Very Small Wall', 'story', 'Rare', 'quest', 'sherwood-heist-16', 'Guard the Sheriff\u2019s belt, badly', 'He gave you the job himself.', { icon:'key', look:'sherwood' });
+  add('sher-vault', 'Everybody Pushed', 'story', 'Epic', 'quest', 'sherwood-heist-19', 'Open the vault under the oak', 'Acorn, antler, feather. It was never going to open for just one of you.', { icon:'lock', look:'sherwood' });
+  add('sher-feast', 'A Cup With Your Name On', 'story', 'Legendary', 'quest', 'sherwood-heist-20', 'Finish The Heist', 'Every coin went home, and so did you.', { icon:'cup', look:'sherwood' });
+  add('sher-horse-archer', 'Horse Archer', 'arcade', 'Rare', 'gameBest', { id:'sher-horse-archery', min:160 }, 'Score 160 in Horse Archery', 'The horse knew the way. You knew the rest.', { icon:'bow', look:'sherwood' });
+  add('sher-full-gallop', 'Full Gallop', 'arcade', 'Legendary', 'gameBest', { id:'sher-horse-archery', min:450 }, 'Score 450 in Horse Archery', 'Three laps, never slower than flat out, and hardly an arrow wasted.', { icon:'bolt', look:'sherwood' });
+  add('sher-treetop-gold', 'Feet Off the Ground', 'arcade', 'Epic', 'gameMedal', { id:'sher-treetop-run', medal:'gold' }, 'Win gold in the Treetop Run', 'Four bridges, ten hoops, and not one look down.', { icon:'pine', look:'sherwood' });
+  add('sher-secrets', 'The Forest Told You', 'secrets', 'Epic', 'villageSecrets', 'sherwood', 'Find all 8 secrets of Sherwood', 'It only tells people who stand still.', { icon:'keyhole', look:'sherwood' });
+  add('sher-coffers', 'Seven Good Hiding Places', 'collector', 'Epic', 'chestSet', 'sherwoodChests', 'Open all 7 chests in Sherwood', 'Up a mast, under a bridge and right behind the Sheriff\u2019s back.', { icon:'chest', look:'sherwood' });
+}
 // Quests that count toward a village crest: wired Book One quests set in that village; the friend villages (none of
 // Book One's quests are set there) count their own series: the Chumpz Cove quests, Saints of LA's, the Moon Tales
 function getVillageQuestIds(villageId) {
@@ -10927,7 +10942,9 @@ function getChestTier(meta = {}) { return CHEST_TIERS[meta.chestTier] ? meta.che
 function getChestPoints(meta = {}) {
   return meta.rewardType === 'rebel_points' && Number(meta.rewardAmount) > 0 ? Number(meta.rewardAmount) : CHEST_TIERS[getChestTier(meta)].points;
 }
-function isChestLooted(chestId) { return !!chestId && (Econ.on ? econClaimed('chest', chestId) : (ProgressionState.chestsOpened || []).includes(chestId)); }
+// (Sherwood's chests pay practice points until its door opens: the account's list doesn't have them yet)
+function isPracticeChest(chestId) { return /^sher-chest-/.test(String(chestId || '')); }
+function isChestLooted(chestId) { return !!chestId && (Econ.on && !isPracticeChest(chestId) ? econClaimed('chest', chestId) : (ProgressionState.chestsOpened || []).includes(chestId)); }
 
 function getDefaultTreasureChestMetadata(source = {}) {
   return {
@@ -12006,7 +12023,7 @@ function openTreasureChest(chest) {
     targetObjectId:chestKey
   });
   const points = getChestPoints(chest.metadata), tier = getChestTier(chest.metadata);
-  if (Econ.on) {
+  if (Econ.on && !isPracticeChest(chestKey)) {
     // signed in: the account's own record decides, and the server says what it paid (its pop)
     if (econClaimed('chest', chestKey)) showToast('This chest is empty.');
     else { Econ.claimed.add(`chest:${chestKey}`); spawnRebelCoinBurst(chest, CHEST_TIERS[tier].coins, points, false); econAward('chest', chestKey).then(d => { if (!d) Econ.claimed.delete(`chest:${chestKey}`); }); }
@@ -12110,8 +12127,8 @@ function tryOpenNearbyTreasureChest() {
 // A quest spot with a secretId finds one; nothing marks them on the HUD. The journal counts them per village
 // and names only those found. Entries are added here as each village is built.
 // ═══════════════════════════════════════
-const SECRET_TOTAL = 100;
-const SECRET_PER_VILLAGE = { hub:10, 'cute-creepy':8, chumpz:8, 'saints-la':8 };
+const SECRET_TOTAL = 100 + (VILLAGE_REGISTRY.sherwood ? 8 : 0); // (Sherwood's count only where it exists)
+const SECRET_PER_VILLAGE = { hub:10, 'cute-creepy':8, chumpz:8, 'saints-la':8, sherwood:8 };
 const SECRET_DEFINITIONS = [
   { secretId:'unseen-hand', villageId:'hub', name:'Unseen Hand', hint:'The cherry tree remembers a hand, but only by moonlight.' },
   { secretId:'beneath-roots', villageId:'hub', name:'Beneath the Roots', hint:'In a storm, the square answers when you stand still.' },
@@ -12214,7 +12231,17 @@ const SECRET_DEFINITIONS = [
   { secretId:'sl-apartment-roof', villageId:'saints-la', name:'Apartment Roof', hint:'Climb the apartments by their fire escape, all the way to the roof.' },
   { secretId:'sl-wings-photo', villageId:'saints-la', name:'Wings Photo', hint:'Stand in front of the arena wings at sunset.' },
   { secretId:'sl-streetlight-row', villageId:'saints-la', name:'Streetlight Row', hint:'Walk the whole south street when the streetlights are on.' },
-  { secretId:'sl-planter-napper', villageId:'saints-la', name:'Planter Napper', miniAnt:true, hint:'Something tiny naps in a planter by the HQ.' }
+  { secretId:'sl-planter-napper', villageId:'saints-la', name:'Planter Napper', miniAnt:true, hint:'Something tiny naps in a planter by the HQ.' },
+  ...(VILLAGE_REGISTRY.sherwood ? [
+    { secretId:'sher-heartbeat', villageId:'sherwood', name:'The Heartbeat', hint:'Round the far side of the great oak, after dark, stand very still.' },
+    { secretId:'sher-under-bridge', villageId:'sherwood', name:'Nobody Pays Down Here', hint:'There is one way past the toll that costs nothing, and it is wet.' },
+    { secretId:'sher-first-light', villageId:'sherwood', name:'First Light', hint:'The crow\u2019s nest sees the sun before anybody else does.' },
+    { secretId:'sher-wall-walk', villageId:'sherwood', name:'The Whole Wall', hint:'Walk the Sheriff\u2019s wall all the way round, from the top of the steps.' },
+    { secretId:'sher-toadstool-ring', villageId:'sherwood', name:'Mind the Toadstools', hint:'Red caps grow by the path in from the south. They like company, if it is quiet.' },
+    { secretId:'sher-other-boot', villageId:'sherwood', name:'The Other Boot', hint:'Something hangs in a corner of the Sheriff\u2019s hall that does not match.' },
+    { secretId:'sher-mill-song', villageId:'sherwood', name:'The Mill\u2019s Song', hint:'Behind the mill, by day, the stones are saying something.' },
+    { secretId:'sher-hay-sleeper', villageId:'sherwood', name:'Hay Sleeper', miniAnt:true, hint:'Something tiny is asleep in the castle stable.' }
+  ] : [])
 ];
 function getSecretTotalCount() { return SECRET_TOTAL; }
 // badges earned before these definitions existed are awarded quietly; emblems load for the badge art
@@ -13940,6 +13967,12 @@ function buildMiniGameCtx(def, src, frame) {
       // walk again; false when the Rebel has no such move
       walkAs(name, speed = 1) { const slot = name && ctx.player.has(name) ? miniGameClipSlot(name) : null; MiniGames.walkSlot = slot; if (slot != null) { const g = animGroups[slot]; if (g._gameSpeed0 == null) g._gameSpeed0 = g.speedRatio; g.speedRatio = speed; } if (animState === slot || animState === 1) { const g = animGroups[animState]; if (g?.isPlaying) g.stop(); animState = -1; switchAnim(0, true); } return slot != null; },
       // stand at this height (world y) instead of on the ground, e.g. a board on the sea; null = the ground again
+      // a horse of the game's own under the player (horse archery): h { n (the kit horse, saddled), x, z, h (heading), v }, moved
+      // by the game, then ride(). bow { aim (world), pull 0..1, w 0..1 } bends the arms to a bow; it is handed grip, nock, dir
+      // and after() is called once the arms are placed. mount() false: this character can't sit (a kit ape: it stands)
+      mount(h, bow) { const rig = riderRig(charMesh.getChildMeshes(false)); MiniGames.mount = { h, rig, a: h.h, v: 0, bow: rig ? bow : null }; if (rig && !Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); charMesh._vel = 0; if (animState !== 0) switchAnim(0, true); return !!rig; },
+      ride() { const m = MiniGames.mount; if (!m) return; const h = m.h; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); m.a = h.h; rideFrame(); },
+      dismount() { const m = MiniGames.mount; if (!m) return; rideRopes(m, false); MiniGames.mount = null; },
       float(y) { MiniGames.floatY = Number.isFinite(y) ? +y : null; if (MiniGames.floatY != null) groundPlayableVisualToTerrain(MiniGames.floatY); },
       running() { return !!runKey; },
       speed() { return Math.abs(charMesh._vel || 0) / Math.max(1e-3, engine.getDeltaTime() / 1000); }
@@ -14705,6 +14738,7 @@ function endMiniGame() {
   if (MiniGames.pointerObs) { scene.onPointerObservable.remove(MiniGames.pointerObs); MiniGames.pointerObs = null; }
   RebelGames.hideResult(); RebelGames.HUD.show(false);
   const s = MiniGames.saved, roam = MiniGames.roam;
+  if (MiniGames.mount) { rideRopes(MiniGames.mount, false); MiniGames.mount = null; }
   MiniGames.on = false; MiniGames.ctx = null; MiniGames.roam = false; MiniGames.holdWalk = false; MiniGames.floatY = null; MiniGames.walkSlot = null;
   animGroups.forEach(g => { if (g && g._gameSpeed0 != null) { g.speedRatio = g._gameSpeed0; g._gameSpeed0 = null; } });
   document.body.classList.remove('game-roam');
@@ -29824,12 +29858,29 @@ function petHeart(x, y, z) {
 }
 // the pose, on the drawn skeleton after the animations and before the cloth: t runs from the end of the walk up
 function petStroke(t) { // where along the neck (0 top, 1 the shoulder) and how far off the coat
-  if (t > PET.secs - 2.3) { const u = t - (PET.secs - 2.3); return [.3, .1 * Math.abs(Math.sin(Math.PI * Math.min(3, u / .3))) * (u < .9 ? 1 : 0)]; } // three pats
+  const T1 = PET.secs - 2.3; if (t > T1) { const u = t - T1; if (u < .35) { const a = petStroke(T1), e = rideEase(u, 0, .35); return [a[0] + (.3 - a[0]) * e, a[1] + (.012 - a[1]) * e]; } const v = u - .35; return [.3, .012 + .1 * Math.abs(Math.sin(Math.PI * Math.min(3, v / .3))) * (v < .9 ? 1 : 0)]; } // (over to) three pats
   const n = Math.floor(t / 1.5), u = t / 1.5 - n, top = [.02, -.06, .08, 0][n % 4], end = [.56, .66, .5, .62][n % 4], d = u < .64 ? rideEase(u, .02, .64) : 1 - rideEase(u, .66, 1), nx = [.02, -.06, .08, 0][(n + 1) % 4];
   return [u < .64 ? top + (end - top) * d : nx + (end - nx) * d, u < .64 ? .012 : .012 + .15 * Math.sin(Math.PI * (u - .64) / .36)];
 }
+// one hand flat on the coat. A wrist only goes so far: it bends PET_WRIST.bend at most, the forearm takes half of the turn of
+// the palm and the hand the rest, each up to its limit and eased, so a palm that would have to face the other way never
+// snaps round (Dec 24, Miguel: "a glitch in the hands": it flipped by up to 170 degrees in one frame)
+const PET_WRIST = { bend: .85, arm: .95, hand: .8, speed: 5 };
+function petHand(c, i, m, h, { at, turn, along, nrm, wi, dt }) {
+  const V = BABYLON.Vector3, W = PET_WRIST, R = (c.roll ||= [[0, 0, null], [0, 0, null]])[i], fore = () => at(m.c).subtract(at(m.b)).normalize();
+  const palm = () => { const E = at(m.c), D = at(h.mid).subtract(E).normalize(), n = V.Cross(D, at(h.a).subtract(at(h.b))).scaleInPlace(h.sign); n.subtractInPlace(D.scale(V.Dot(n, D))); return { E, D, n: n.normalize() }; };
+  const off = () => { const { E, D, n } = palm(), q = nrm.scale(-1); q.subtractInPlace(D.scale(V.Dot(q, D))); if (q.length() < .12) return { E, D, n, a: null }; q.normalize(); return { E, D, n, a: Math.atan2(V.Dot(V.Cross(n, q), D), V.Dot(n, q)) }; };
+  const spin = (j, P, axis, n, a) => { if (Math.abs(a) < 1e-4) return; turn(j, P.add(n), P.add(n.scale(Math.cos(a))).addInPlace(V.Cross(axis, n).scaleInPlace(Math.sin(a)))); };
+  const ease = (was, to) => was + Math.max(-W.speed * dt, Math.min(W.speed * dt, (to - was) * Math.min(1, dt * 9)));
+  const swing = () => { const E = at(m.c), fo = fore(), F0 = at(h.mid).subtract(E).normalize(), want = along.scale(.75).addInPlace(fo.scale(.75)); want.subtractInPlace(nrm.scale(V.Dot(want, nrm) * .85)); want.normalize();
+    if (V.Dot(want, fo) < Math.cos(W.bend)) { const t = want.subtract(fo.scale(V.Dot(want, fo))).normalize(); want.copyFrom(fo.scale(Math.cos(W.bend)).addInPlace(t.scale(Math.sin(W.bend)))); } turn(m.c, E.add(F0), E.add(V.Lerp(F0, want, wi))); };
+  swing(); const q = off(); if (q.a !== null) { let a = q.a; if (R[2] !== null) { while (a - R[2] > Math.PI) a -= 2 * Math.PI; while (a - R[2] < -Math.PI) a += 2 * Math.PI; if (Math.abs(a) > 4.4) a = q.a; } R[2] = a; }
+  const want = R[2] || 0; R[0] = ease(R[0], Math.max(-W.arm, Math.min(W.arm, want * .55)));
+  { const fo = fore(), B = at(m.b), n = palm().n; n.subtractInPlace(fo.scale(V.Dot(n, fo))); if (n.length() > .1) spin(m.b, B, fo, n.normalize(), R[0] * wi); }
+  swing(); const r = off(), left = Math.max(-W.hand, Math.min(W.hand, want - R[0])); R[1] = ease(R[1], left); spin(m.c, r.E, r.D, r.n, R[1] * wi);
+}
 function petPose() {
-  let c = Pet.on; const now = performance.now(); if (!c && Pet.fade) { c = Pet.fade; c.out -= Math.min(.05, (now - (Pet.was || now)) / 1000); if (c.out <= 0) { Pet.fade = null; return; } } Pet.was = now; const r = c?.rig; if (!r || r.sm.isDisposed() || c.n.isDisposed()) return;
+  let c = Pet.on; const now = performance.now(); if (!c && Pet.fade) { c = Pet.fade; c.out -= Math.min(.05, (now - (Pet.was || now)) / 1000); if (c.out <= 0) { Pet.fade = null; return; } } const dt = Math.min(.05, Math.max(.001, (now - (Pet.was || now)) / 1000)); Pet.was = now; const r = c?.rig; if (!r || r.sm.isDisposed() || c.n.isDisposed()) return;
   const T0 = c.walk * .8, t = c.t - T0, w = rideEase(t, 0, .65) * (Pet.on ? rideEase(PET.secs - .05 - c.t, 0, .6) : rideEase(c.out, 0, .35) * (c.w ?? 1)); if (Pet.on) c.w = w; if (w <= .001) return;
   const V = BABYLON.Vector3; for (const n of rideChain(r.sm)) n.computeWorldMatrix(true); r.sk.prepare(true); const wm = r.sm.getWorldMatrix(), at = q => V.TransformCoordinates(V.Zero(), q.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), Q = new BABYLON.Quaternion(), up = V.Up();
   const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), Q); j.node.rotationQuaternion = Q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
@@ -29846,8 +29897,7 @@ function petPose() {
     const rest = i === 1, kk = rest ? .97 : k, wi = rest ? w * rideEase(t, .5, 1.3) : w; if (wi <= .001) return; const S0 = coat(kk, 0), nrm = coat(kk, .3).subtract(S0).normalize(), along = coat(kk - .2, 0).subtract(coat(kk + .2, 0)).normalize();
     const A = at(m.a), B = at(m.b), C = at(m.c), la = V.Distance(A, B), lb = V.Distance(B, C), G = V.Lerp(C, S0.add(nrm.scale((rest ? .02 : off) + (la + lb) * .11)).addInPlace(along.scale(-.12 * (la + lb))), wi), out = V.Dot(A.subtract(H), side) >= 0 ? 1 : -1, d0 = V.Distance(A, G), v = (rest || !Pet.on || w < .9 || (c.gap = V.Distance(A, coat(.3, .03)) - .7 * (la + lb)), G.subtract(A).scaleInPlace(1 / (d0 || 1))), d = Math.min((la + lb) * .95, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x)), p = up.scale(-1).addInPlace(side.scale(out * .75)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
     turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d)));
-    if (!h) return; const E = at(m.c), fo = E.subtract(at(m.b)).normalize(), F0 = at(h.mid).subtract(E), fl = F0.length(); F0.scaleInPlace(1 / (fl || 1)); const want = along.scale(.75).addInPlace(fo.scale(.75)); want.subtractInPlace(nrm.scale(V.Dot(want, nrm) * .85)); want.normalize(); // the hand flat on the coat, fingers up along it
-    turn(m.c, E.add(F0), E.add(V.Lerp(F0, want, wi))); const D = at(h.mid).subtract(E).normalize(), pn = V.Cross(D, at(h.a).subtract(at(h.b))).scaleInPlace(h.sign), pw = nrm.scale(-1); pn.subtractInPlace(D.scale(V.Dot(pn, D))); pw.subtractInPlace(D.scale(V.Dot(pw, D))); if (pn.length() > 1e-4 && pw.length() > .1) { pn.normalize(); pw.normalize(); turn(m.c, E.add(pn), E.add(V.Lerp(pn, pw, .8 * wi))); }
+    if (!h) return; petHand(c, i, m, h, { at, turn, along, nrm, wi, dt });
   });
 }
 window._pet = { get on() { return Pet.on; }, near: nearHorse, use: petHorse };
@@ -29982,11 +30032,11 @@ function rideRoot(root, rig, wm, size) {
 }
 function riderSize(rig, root) { if (rig.size) return rig.size; const V = BABYLON.Vector3, at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(rig.sm.getWorldMatrix())); const u = rig.limbs[1], w = rig.limbs[3]; rig.short = Math.max(0, Math.min(1, (.6 - V.Distance(at(u.a), at(w.a)) / 2 - V.Distance(at(u.a), at(u.b)) * .93) / .25)); return rig.size = Math.max(1.5, (at(rig.head).y - at(rig.limbs[1].c).y) * 1.28); } // short: legs too short to reach round the horse (Sherwood Rebels): they sit up on the saddle, the feet out over its sides
 function rideFrame() { // after the walk has put the feet on the ground
-  const c = Ride.on; if (!c) return; if (c.step) rideStepPlace(charMesh, c.rig, c.h, c.step); else { charMesh.position.copyFrom(rideRoot(charMesh, c.rig, rideSeat(c.h), riderSize(c.rig, charMesh))); charMesh.rotation.y = c.a; }
+  const c = Ride.on || MiniGames.mount; if (!c) return; if (!c.rig) { charMesh.position.copyFrom(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(0, RIDE.seat - .9, .1), rideSeat(c.h))); charMesh.rotation.y = c.a; return; } /* (a kit ape stands in the saddle) */ if (c.step) rideStepPlace(charMesh, c.rig, c.h, c.step); else { charMesh.position.copyFrom(rideRoot(charMesh, c.rig, rideSeat(c.h), riderSize(c.rig, charMesh))); charMesh.rotation.y = c.a; }
 }
 // legs down the horse's sides, hands on the reins: bent after the animations, before the cloth springs, on the drawn skeleton
 function ridePoses() {
-  const pose = (c, root) => c.step ? rideStepPose(c.rig, c.h, c, root) : ridePose(c.rig, c.h, 1, c, root); if (Ride.on) pose(Ride.on, charMesh);
+  const pose = (c, root) => c.step ? rideStepPose(c.rig, c.h, c, root) : ridePose(c.rig, c.h, 1, c, root); if (Ride.on) pose(Ride.on, charMesh); else if (MiniGames.mount?.rig) pose(MiniGames.mount, charMesh);
   const now = performance.now(); for (const [id, q] of Ride.copies) { if (now - q.at > 400 || q.rig.sm.isDisposed() || !q.h.n.isEnabled()) { rideRopes(q, false); if (now - q.at > 400) Ride.copies.delete(id); continue; } pose(q, q.root); }
 }
 function ridePose(r, h, w, own, root) {
@@ -29994,18 +30044,27 @@ function ridePose(r, h, w, own, root) {
   const wm = r.sm.getWorldMatrix(), at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), q = new BABYLON.Quaternion(), size = riderSize(r, root), f = L(0, 0, -1).subtract(L(0, 0, 0)).normalize(), up = L(0, 1, 0).subtract(L(0, 0, 0)).normalize(), side = V.Cross(up, f).normalize(), H = at(r.hips), hands = [];
   const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), q); j.node.rotationQuaternion = q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
   const lean = Math.min(1, (h.v || 0) / RIDE.gallop); if (r.spine && lean > .02) { const s = at(r.spine); turn(r.spine, s.add(up), s.add(up.scale(1)).addInPlace(f.scale(.34 * lean * w))); }
-  for (const m of r.limbs) {
+  // horse archery (a game's own.bow { aim, pull, w }): the left hand holds the bow out, the right draws the string to the cheek,
+  // the chest turns side on to the mark, the head looks at it
+  const bow = own.bow, bw = bow ? bow.w : 0; let bd = null, grip = null; if (bow) {
+    const S = at(r.spine || r.hips); bd = bow.aim.subtract(S.add(up.scale(.3 * size))).normalize(); const a = Math.atan2(V.Dot(bd, side), V.Dot(bd, f)), yaw = (j, from, d) => { const P = at(j), f0 = f.scale(Math.cos(from)).addInPlace(side.scale(Math.sin(from))), f1 = f.scale(Math.cos(from + d)).addInPlace(side.scale(Math.sin(from + d))); if (Math.abs(d) > .005) turn(j, P.add(f0), P.add(f1)); };
+    own.twist = (own.twist || 0) + (Math.max(-1, Math.min(1.1, a + .8)) * bw - (own.twist || 0)) * .22; if (r.spine) yaw(r.spine, 0, own.twist); yaw(r.head, own.twist, Math.max(-1.15, Math.min(1.15, a - own.twist)) * bw);
+  }
+  const limbs = bow ? [...r.limbs].sort((p, q) => (p === r.limbs[2]) - (q === r.limbs[2])) : r.limbs; // (the string hand last: it goes by where the bow is)
+  for (const m of limbs) {
     const A = at(m.a), Bq = at(m.b), C = at(m.c), la = V.Distance(A, Bq), lb = V.Distance(Bq, C), out = V.Dot(A.subtract(H), side) >= 0 ? 1 : -1, k = size / 3.4;
     if (!m.arm) { // the thigh out over the saddle to a knee clear of the horse's side, the shin down it, the heel a little back
       const hx = Math.abs(V.Dot(A.subtract(H), side)), ox = Math.min(la * .93, .6 + .05 * k - hx), fw = Math.min(la * .5, Math.sqrt(Math.max(0, la * la - ox * ox)) * .8), dn = Math.sqrt(Math.max(0, la * la - ox * ox - fw * fw)), K0 = side.scale(out * ox).addInPlace(f.scale(fw)).addInPlace(up.scale(-dn));
       const sh = r.short || 0; if (sh) K0.scaleInPlace(1 - sh).addInPlace(side.scale(out * .8).addInPlace(f.scale(.55)).addInPlace(up.scale(-.22)).normalize().scaleInPlace(la * sh)); const Kn = V.Lerp(Bq.subtract(A), K0, w).normalize().scaleInPlace(la).addInPlace(A); turn(m.a, Bq, Kn); const C1 = at(m.c), F0 = up.scale(-.95).addInPlace(f.scale(-.26)).addInPlace(side.scale(out * (.03 + .75 * sh))).addInPlace(f.scale(.5 * sh)).normalize(); turn(m.b, C1, V.Lerp(C1.subtract(Kn).normalize(), F0, w).normalize().scaleInPlace(lb).addInPlace(Kn)); own.feet = sh > .5 ? null : { ...(own.feet || {}), [out]: at(m.c) }; continue;
     }
     const T = H.add(up.scale(.17 * size)).addInPlace(f.scale((.215 + .07 * (r.short || 0)) * size)).addInPlace(side.scale(out * .05 * size));
+    const lead = m === r.limbs[0]; if (bow && lead) V.LerpToRef(A.add(side.scale(-.16 * size)).addInPlace(up.scale(-.2 * size)).addInPlace(f.scale(.17 * size)), A.add(bd.scale((la + lb) * .94)), bw, T);
+    else if (bow && grip) V.LerpToRef(T, grip.subtract(bd.scale((.16 + .84 * bow.pull) * (la + lb) * 1.02)).addInPlace(up.scale(.02 * size)), Math.min(1, bw * 1.4), T);
     const G = V.Lerp(C, T, w), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min(la + lb - .003, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x));
-    const p = up.scale(-.8).addInPlace(side.scale(out * .6)).addInPlace(f.scale(-.35)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
-    turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); hands.push([at(m.c), out]);
+    const p = up.scale(-.8).addInPlace(side.scale(out * .6)).addInPlace(f.scale(-.35)); if (bow && !lead) V.LerpToRef(p, bd.scale(-1).addInPlace(up.scale(.25)).addInPlace(V.Cross(up, bd).scale(.5)), bw, p); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
+    turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); if (bow && lead) { const E = at(m.c); grip = E.add(E.subtract(at(m.b)).normalize().scale(.045 * size)); Object.assign(bow, { grip, dir: bd, up, f, side }); } else { if (bow) bow.nock = at(m.c).add(bd.scale(.035 * size)); hands.push([at(m.c), out]); }
   }
-  own.hands = hands; own.L = L; rideRopes(own, true, hands, h, L);
+  own.hands = hands; own.L = L; if (bow && bw > .3) hands.length = 0; rideRopes(own, true, hands, h, L); bow?.after?.(size);
 }
 // reins from the bit to the hands and stirrup leathers to the feet: one thin rod, stretched
 function rideRopes(own, on, hands, h, L) {
@@ -30014,7 +30073,7 @@ function rideRopes(own, on, hands, h, L) {
   if (!own.ropes) own.ropes = Array.from({ length: 4 }, () => { const m = Ride.rope.createInstance('horseRein_rope_i'); m.isPickable = false; m.metadata = { camSkip: true }; m.rotationQuaternion = new BABYLON.Quaternion(); return m; });
   const hd = h.head ||= h.n.getChildTransformNodes(false).find(n => n.name.endsWith('_head')); hd.computeWorldMatrix(true); const M = hd.getWorldMatrix();
   const rod = (m, a, b, w) => { const v = b.subtract(a), l = v.length() || .01; m.position.copyFrom(a.add(b).scale(.5)); m.scaling.set(w, l, w); BABYLON.Quaternion.FromUnitVectorsToRef(V.Up(), v.scale(1 / l), m.rotationQuaternion); };
-  const mid = L(0, 0, 0), sx = L(1, 0, 0).subtract(mid).normalize(); hands.forEach(([E, out], i) => { const F = own.feet?.[out], s = V.Dot(E.subtract(mid), sx) >= 0 ? 1 : -1; rod(own.ropes[i * 2], V.TransformCoordinates(new V(s * .13, -.6, -.72), M), E, .035); own.ropes[i * 2 + 1].setEnabled(!!F); if (F) { const q = V.Dot(F.subtract(mid), sx) >= 0 ? 1 : -1; rod(own.ropes[i * 2 + 1], L(q * .5, 2.2, -.05), F, .05); } });
+  const mid = L(0, 0, 0), sx = L(1, 0, 0).subtract(mid).normalize(); own.ropes.forEach((m, i) => { if (i % 2 === 0) m.setEnabled(!!hands[i / 2]); }); hands.forEach(([E, out], i) => { const F = own.feet?.[out], s = V.Dot(E.subtract(mid), sx) >= 0 ? 1 : -1; rod(own.ropes[i * 2], V.TransformCoordinates(new V(s * .13, -.6, -.72), M), E, .035); own.ropes[i * 2 + 1].setEnabled(!!F); if (F) { const q = V.Dot(F.subtract(mid), sx) >= 0 ? 1 : -1; rod(own.ropes[i * 2 + 1], L(q * .5, 2.2, -.05), F, .05); } });
 }
 // another player riding (assets/village-multiplayer.js, each frame): their horse under them, theirs until they stop
 function rideCopy(p, meshes) {
