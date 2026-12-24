@@ -29646,15 +29646,16 @@ function petPose() {
   });
 }
 window._pet = { get on() { return Pet.on; }, near: nearHorse, use: petHorse };
-// the horses' sounds (assets/audio/horse, tools/horse/make-horse-sounds.mjs), each from where its horse is: a hoofbeat as each hoof
+// the horses' sounds (assets/audio/horse: real recordings, CC0, cut by tools/horse/cut-horse-sounds.mjs), each from where its horse is: a hoofbeat as each hoof
 // lands (animateHorse calls metadata.hoof), snorts, nickers, a neigh. Loaded the first time a horse is within earshot
-const HorseSound = { buf: {}, asked: false, last: 0, idle: 8 };
+const HORSE_TAKES = { neigh: 3, nicker: 1, snort: 4, 'hoof-hard': 6, 'hoof-soft': 5 }; // how many takes of each
+const HorseSound = { buf: {}, took: {}, asked: false, last: 0, idle: 8 };
 function horseSoundLoad() {
   if (HorseSound.asked) return; const ctx = footstepCtx(); if (!ctx) return; HorseSound.asked = true;
-  for (const n of ['neigh', 'nicker', 'snort-1', 'snort-2', ...[1, 2, 3, 4].flatMap(i => ['hoof-hard-' + i, 'hoof-soft-' + i])]) fetch('/assets/audio/horse/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ctx.decodeAudioData(b)).then(b => { HorseSound.buf[n] = b; }).catch(() => {});
+  for (const n of Object.entries(HORSE_TAKES).flatMap(([k, c]) => c < 2 ? [k] : Array.from({ length: c }, (_, i) => k + '-' + (i + 1)))) fetch('/assets/audio/horse/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => ctx.decodeAudioData(b)).then(b => { HorseSound.buf[n] = b; }).catch(() => {});
 }
 function horseSound(name, x, z, level = 1, rate = 1) {
-  const ctx = footstepCtx(), p = charMesh?.position; if (!ctx || !p || ActiveInterior) return false; const d = Math.hypot(x - p.x, z - p.z); if (d > 34) return false; horseSoundLoad(); const b = HorseSound.buf[name]; if (!b || ctx.state !== 'running') return false;
+  const ctx = footstepCtx(), p = charMesh?.position; if (!ctx || !p || ActiveInterior) return false; const d = Math.hypot(x - p.x, z - p.z); if (d > 34) return false; horseSoundLoad(); let i = 0; const c = HORSE_TAKES[name] || 1; if (c > 1) { i = 1 + Math.floor(Math.random() * c); if (i === HorseSound.took[name]) i = i % c + 1; HorseSound.took[name] = i; } const b = HorseSound.buf[i ? name + '-' + i : name]; if (!b || ctx.state !== 'running') return false;
   const src = ctx.createBufferSource(), g = ctx.createGain(), pan = ctx.createStereoPanner?.(), cam = scene.activeCamera, near = 1 / (1 + (d / 7) ** 2) * (1 - d / 34); src.buffer = b; src.playbackRate.value = rate * (.95 + Math.random() * .1);
   g.gain.value = WeatherManager.masterVolume * WeatherManager.footstepVolume * playerSound('effects') * near * level; src.connect(g);
   if (pan && cam) { const r = cam.getDirection(BABYLON.Axis.X); pan.pan.value = Math.max(-.7, Math.min(.7, d < .5 ? 0 : ((x - p.x) * r.x + (z - p.z) * r.z) / d * Math.min(1, d / 6) * .7)); g.connect(pan).connect(FootstepAudio.out); } else g.connect(FootstepAudio.out);
@@ -29662,11 +29663,11 @@ function horseSound(name, x, z, level = 1, rate = 1) {
 }
 function horseHoof(n, v) { // hard ground clops, earth and grass thump
   const p = n.position, s = CURRENT_VILLAGE_ID === 'sherwood' && window.SamuraiKit.sherwood.bridgeTop(p.x, p.z) !== null ? 'stone' : window._newTerrain?.surfaceAt?.(p.x, p.z) || 'stone', hard = /stone|wood|metal/.test(s) && !(WeatherManager.snowCover > .45);
-  horseSound((hard ? 'hoof-hard-' : 'hoof-soft-') + (1 + Math.floor(Math.random() * 4)), p.x, p.z, (hard ? .3 : .42) * Math.min(1.25, .55 + v * .07));
+  horseSound(hard ? 'hoof-hard' : 'hoof-soft', p.x, p.z, (hard ? .3 : .42) * Math.min(1.25, .55 + v * .07));
 }
 function horseCalls(dt) { // now and then the nearest horse says something
   if ((HorseSound.idle -= dt) > 0) return; HorseSound.idle = 11 + Math.random() * 16; const p = charMesh?.position; if (!p) return; let best = null, bd = 16; for (const h of SherLife.horses) { const d = Math.hypot(h.x - p.x, h.z - p.z); if (d < bd && h.n.isEnabled()) { bd = d; best = h; } }
-  if (best) horseSound(best.v > 5 || Math.random() < .55 ? 'snort-' + (Math.random() < .5 ? 1 : 2) : 'nicker', best.x, best.z, .5); if (best?.v > 5) HorseSound.idle *= .6;
+  if (best) horseSound(best.v > 5 || Math.random() < .55 ? 'snort' : 'nicker', best.x, best.z, .5); if (best?.v > 5) HorseSound.idle *= .6;
 }
 // riding (Dec 24, Miguel): O at a horse's side gets on, O again gets off (at its head O still pets it). The usual controls: it
 // walks off, trots, and gallops with R (the phone stick past its rim). It turns in a curve, never enters a building, a room,
@@ -29721,7 +29722,7 @@ function rideMount() {
   if (Ride.on) { if (!Ride.on.step) Ride.on.getOff = true; return true; } const h = nearRide(); if (!h) return false; const rig = riderRig(charMesh.getChildMeshes(false)); if (!rig) { showToast('This character can’t ride yet.', 4000); return true; }
   petEnd(); stopEmote(); closeEmoteBar(); charMesh._vel = 0; const p = charMesh.position; h.go = null; h.away = 0; h.home = false; h.n.metadata.graze = 0; h.n.metadata.pet = 0;
   Ride.on = { h, rig, t: 0, x: h.x, z: h.z, a: h.h, v: 0, fx: p.x, fy: p.y, fz: p.z, refuse: 0, beat: 0, i: SherLife.horses.indexOf(h) }; rideStep(Ride.on, -1, (p.x - h.x) * Math.cos(h.h) - (p.z - h.z) * Math.sin(h.h) < 0 ? 1 : -1, [p.x, p.y, p.z], charMesh.rotation.y); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true);
-  if (animState !== 0) switchAnim(0, true); setTimeout(() => horseSound('snort-1', h.x, h.z, .6), 900); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
+  if (animState !== 0) switchAnim(0, true); setTimeout(() => horseSound('snort', h.x, h.z, .6), 900); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
   return true;
 }
 // a free place beside the horse to stand on
