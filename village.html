@@ -2120,6 +2120,11 @@ const VILLAGE_REGISTRY = {
   'saints-la': { villageId:'saints-la', displayName:'Saints of LA Village', route:'village.html?village=saints-la', themeColor:'#8fd4ff', layoutPath:'assets/world-layouts/saints-la.json' },
   chumpz: { villageId:'chumpz', displayName:'Chumpz Village', route:'village.html?village=chumpz', themeColor:'#f2c84b', layoutPath:'assets/world-layouts/chumpz.json' }
 };
+// Sherwood is being built (Dec 2026) and its door stays closed until Miguel opens it: the village exists only when its own
+// address asks for it (?village=sherwood) on the dev preview or on this computer, never on the live site, and it is in no
+// list, gate, map, badge or quest. To open it: a normal line above + FACTION_VILLAGES.
+if (/[?&]village=sherwood(&|$)/.test(location.search) && /(-git-|^localhost$|^127\.0\.0\.1$)/.test(location.hostname))
+  VILLAGE_REGISTRY.sherwood = { villageId:'sherwood', displayName:'Sherwood', route:'village.html?village=sherwood', themeColor:'#5f9a3c', layoutPath:'assets/world-layouts/sherwood.json' };
 const FACTION_VILLAGES = ['ronin','samurai','bushi','warrior','shogun','buke','kenshi','wokou','ashigaru','sohei','yamabushi','cute-creepy','saints-la','chumpz'];
 const urlVillageId = new URLSearchParams(window.location.search).get('village') || 'hub';
 const CURRENT_VILLAGE_ID = VILLAGE_REGISTRY[urlVillageId] ? urlVillageId : 'hub';
@@ -7311,6 +7316,18 @@ ashi_watchtower: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 }
 ashi_palisade: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_palisade_banner: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+// Sherwood (the treehouse village): absolute heights, the floors carry each other
+sher_oak: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_stairs: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_house_a: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_house_b: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_house_c: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_rope_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_lookout: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_post_lamp: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_pennon: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_fern: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_blooms: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 ashi_workshop: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_banner_pole: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_barricade: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -30052,7 +30069,7 @@ function toggleWalk() {
   const wb = document.getElementById('wb'), xh = document.getElementById('xhair');
   if (walkMode) {
     if (charMesh) {
-      _orbitAngleH = charMesh.rotation.y + Math.PI; _orbitAngleV = 0.35;
+      _orbitAngleH = charMesh.rotation.y + Math.PI; _startPitch = villageRecipe()?.startPitch ?? null; _orbitAngleV = _startPitch ?? 0.35; // (Sherwood looks up into its oak)
       walk.position = new BABYLON.Vector3(
         charMesh.position.x + Math.sin(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV),
         charMesh.position.y + _orbitDist*Math.sin(_orbitAngleV) + 2,
@@ -30326,6 +30343,7 @@ function setPlayerCameraFade(v) {
   _playerFade = v;
   scene.getTransformNodeByName('playerRoot')?.getChildMeshes(false).forEach(m => { m.visibility = v; });
 }
+let _startPitch = null;
 function getCameraOccluders() {
   const now = performance.now();
   if (now - _camOcc.at < 600) return _camOcc.list;
@@ -30654,10 +30672,17 @@ function villageSurfacesAt(x, z, fn) {
   }
 }
 
+// Sherwood's decks, stairs and bridges are open underneath (samurai-kit.js decks `open`): one more than a Rebel's height above
+// the walker is overhead, not a wall and not its floor. Where nobody's height is known (things set down on the ground, NPCs)
+// every open floor counts as overhead. The other villages have no open floors.
+const VILLAGE_HEADROOM = 3.9;
+function villageFloorOverhead(surface, y, walkerY = _villageWalkerY) { return !!surface.open && !(y <= walkerY + VILLAGE_HEADROOM); }
+
 function getVillageWalkableSurfaceHeightAt(x, z) {
   let height = -Infinity;
 
   villageSurfacesAt(x, z, (surface, local) => {
+    if (surface.open) return;
     if (surface.kind === 'terrain_stamp') {
       const localHeight = getTerrainStampLocalHeight(surface.terrainStampType, surface.shape, local.x, local.z);
       if (Number.isFinite(localHeight)) height = Math.max(height, surface.centerY + localHeight);
@@ -31355,6 +31380,8 @@ function addKitDeckSurfaces(node, surfaces) {
       centerX: node.position.x + (d.x * sx * c + d.z * sz * sn), centerZ: node.position.z + (-d.x * sx * sn + d.z * sz * c),
       axisX: { x: c, z: -sn }, axisZ: { x: sn, z: c }, yaw, halfX: d.halfX * sx, halfZ: d.halfZ * sz, y: node.position.y + (d.y ?? 0) * sy
     };
+    if (d.open) sf.open = true;
+    if (d.ry) { const w = yaw + d.ry, cw = Math.cos(w), sw = Math.sin(w); Object.assign(sf, { yaw: w, axisX: { x: cw, z: -sw }, axisZ: { x: sw, z: cw } }); }
     if (Number.isFinite(d.y1)) Object.assign(sf, { kind: 'ramp', rampAxis: 'z', rampSign: -1, steps: d.steps ? (stepCounts?.[flight++] ?? d.steps) : 0, startY: node.position.y + d.y0 * sy, endY: node.position.y + d.y1 * sy });
     surfaces.push(sf);
   });
@@ -31388,11 +31415,28 @@ function addKitStairRails(node, blockers) {
   const r = Math.max(...items.map(b => Math.hypot(b.centerX - node.position.x, b.centerZ - node.position.z))) + 1;
   blockers.push({ kind: 'group', x: node.position.x, z: node.position.z, r, items, name: node.name + '_rails', auto: true, stairRails: true });
 }
+// a piece's own walls and rails (samurai-kit.js solids): each holds only a walker standing between its y0 and y1, so the
+// house on a deck is no wall for someone walking under it
+function addKitSolids(node, blockers) {
+  const yaw = node.rotation?.y || 0, c = Math.cos(yaw), sn = Math.sin(yaw), k = Math.abs(node.scaling?.x || 1), P = node.position;
+  const at = (x, z) => [P.x + (x * c + z * sn) * k, P.z + (-x * sn + z * c) * k];
+  const items = (window.SamuraiKit.solids?.[node.metadata.type] || []).map((d, i) => {
+    const w = yaw + (d.ry || 0), cw = Math.cos(w), sw = Math.sin(w), [centerX, centerZ] = at(d.x, d.z);
+    const b = { kind: 'obb', type: 'kit_solid', name: `${node.name}_solid_${i}`, centerX, centerZ, axisX: { x: cw, z: -sw }, axisZ: { x: sw, z: cw }, yaw: w, halfX: d.halfX * k, halfZ: d.halfZ * k, minY: P.y + d.y0 * k, maxY: P.y + d.y1 * k, high: d.y0 > 1 || P.y > 3 };
+    if (d.floor !== undefined) { const [outX, outZ] = at(d.ox, d.oz); Object.assign(b, { floorY: P.y + d.floor * k, outX, outZ, high: true }); }
+    return b;
+  });
+  if (!items.length) return;
+  const r = Math.max(...items.map(b => Math.hypot(b.centerX - P.x, b.centerZ - P.z) + Math.hypot(b.halfX, b.halfZ))) + 1;
+  blockers.push({ kind: 'group', x: P.x, z: P.z, r, items, name: node.name + '_solids', auto: true, stairRails: true });
+}
+// a wall up on a deck (high) when nobody's height is known, or the walker is above or below it: it does not hold
+function villageHighWallPassed(b) { return !!b.high && !(_villageWalkerY >= b.minY && _villageWalkerY <= b.maxY); }
 // once every floor is known: a rail gives way where a floor meets the stair at the rail's own level (a step up or down),
 // so the roof beside a fire escape's top landing is stepped onto (Miguel, Oct 17: at the top he could not get onto the
 // roof, "a step he can't get over": the landing's rail stood between them)
 function openKitStairRails(blockers) {
-  blockers.forEach(g => { if (g.stairRails) g.items = g.items.filter(b => !getVillageWalkableSurfaceHeightsAt(b.outX, b.outZ).some(y => Math.abs(y - b.floorY) <= .5)); });
+  blockers.forEach(g => { if (g.stairRails) g.items = g.items.filter(b => b.outX === undefined || !getVillageWalkableSurfaceHeightsAt(b.outX, b.outZ).some(y => Math.abs(y - b.floorY) <= .5)); });
 }
 
 // The Hub's model buildings (GLBs, not kit pieces) get floors and walls from tables measured in the models (floors set
@@ -31495,6 +31539,7 @@ function rebuildVillageCollisionBlockers() {
     } else if (node.metadata?.isClone === true && window.SamuraiKit?.decks?.[node.metadata.type]) {
       addKitDeckSurfaces(node, walkableSurfaces);
       if (KIT_STAIR_RAILS.has(node.metadata.type)) addKitStairRails(node, blockers);
+      if (window.SamuraiKit.solids?.[node.metadata.type]) addKitSolids(node, blockers);
     } else if (node.metadata?.isClone === true && ASSETS[node.metadata.type]?.kit === 'samurai' && getKitWalkTable(node.metadata.type)) {
       addGlbBuildingWalk(node, getKitWalkTable(node.metadata.type), blockers, walkableSurfaces);
     } else if ((HUB_GLB_WALK?.[node.metadata?.type] || getGlbWalkTable(node.metadata?.type)) && (node.metadata.isClone === true || node.name?.includes('RootClone_'))) {
@@ -31558,7 +31603,7 @@ function liveManualCollisionProxyBlocksSegment(startX, startZ, endX, endZ, paddi
 
 function villageOnKitDeck(x, z) {
   let on = false;
-  villageSurfacesAt(x, z, sf => { if (sf.type === 'kit_deck') on = true; });
+  villageSurfacesAt(x, z, (sf, l) => { if (sf.type === 'kit_deck' && !(sf.open && villageFloorOverhead(sf, sf.kind === 'ramp' ? villageRampHeightAt(sf, l) : sf.y))) on = true; });
   return on;
 }
 function villageSeaBlocks(x, z) {
@@ -31650,7 +31695,7 @@ function villagePointBlocked(x, z, padding = VILLAGE_MANUAL_BLOCKER_COLLISION_PA
   const cachedBlockerHit = villageCollisionBlockers.some(blocker => {
     if (blocker.kind === 'group') {
       const dx = x - blocker.x, dz = z - blocker.z, rr = blocker.r + padding;
-      return dx * dx + dz * dz <= rr * rr && blocker.items.some(b => villageObbContainsPoint(b, x, z, padding));
+      return dx * dx + dz * dz <= rr * rr && blocker.items.some(b => !villageHighWallPassed(b) && villageObbContainsPoint(b, x, z, padding));
     }
     if (blocker.kind === 'circle') {
       const dx = x - blocker.x;
@@ -31706,7 +31751,7 @@ function villageSegmentBlocked(startX, startZ, endX, endZ, padding = VILLAGE_MAN
     if (blocker.kind === 'group') {
       const dx = endX - blocker.x, dz = endZ - blocker.z, rr = blocker.r + padding + 1;
       // a generated wall the player already stands inside (spawned or set down there) does not hold it: it walks out
-      return dx * dx + dz * dz <= rr * rr && blocker.items.some(b => !(blocker.auto && villageObbContainsPoint(b, startX, startZ, 0)) && !(Number.isFinite(_villageWalkerY) && (_villageWalkerY > b.maxY || _villageWalkerY < b.minY)) && villageSegmentIntersectsObb(b, startX, startZ, endX, endZ, padding));
+      return dx * dx + dz * dz <= rr * rr && blocker.items.some(b => !villageHighWallPassed(b) && !(blocker.auto && villageObbContainsPoint(b, startX, startZ, 0)) && !(Number.isFinite(_villageWalkerY) && (_villageWalkerY > b.maxY || _villageWalkerY < b.minY)) && villageSegmentIntersectsObb(b, startX, startZ, endX, endZ, padding));
     }
     if (blocker.kind === 'circle' || blocker.kind === 'circles') return endHit ??= villagePointBlocked(endX, endZ, padding);
     // a box the walker already stands inside (fell or was set down into it) does not hold it: it walks out
@@ -31948,6 +31993,7 @@ function villageKitDeckTopAt(x, z) {
   villageSurfacesAt(x, z, (sf, l) => {
     if (sf.type !== 'kit_deck') return;
     const y = sf.kind === 'ramp' ? villageRampHeightAt(sf, l) : sf.y;
+    if (sf.open && villageFloorOverhead(sf, y, charMesh?._terrainY)) return;
     if (y > h) h = y;
   });
   return h;
@@ -32323,6 +32369,11 @@ engine.runRenderLoop(()=>{
       const _d = charMesh.rotation.y + Math.PI - _orbitAngleH, da = Math.atan2(Math.sin(_d), Math.cos(_d));
       const _sk = _ax ? (runKey ? 0.7 : 0.45) * Math.max(0, Math.cos(_ax.a)) ** 2 : (runKey ? 2.4 : 1.5);
       _orbitAngleH += da * (1 - Math.exp(-_sk * dt));
+    }
+    // a village that starts looking up (startPitch): the first steps bring the camera back to its usual height, unless a hand turned it
+    if (_startPitch != null) {
+      if (performance.now() < _camManualUntil) _startPitch = null;
+      else if (Math.abs(charMesh._vel) > .01) { _orbitAngleV += (.35 - _orbitAngleV) * (1 - Math.exp(-.8 * dt)); if (Math.abs(.35 - _orbitAngleV) < .01) _startPitch = null; }
     }
     // the camera keeps its distance when running (it used to back out to 13.5 m, so the character looked a third smaller)
     _orbitDist+=(9-_orbitDist)*0.06;
