@@ -4088,13 +4088,13 @@
   const sherYaw = th => Math.atan2(-Math.cos(th * RAD), -Math.sin(th * RAD)); // a house's turn: its back to the trunk
   const SHER_GAP_A = SHER.BR.th + sherYaw(SHER.A.th) / RAD; // where the bridge leaves deck A, in the deck's own frame
   const sherOnDeck = (x, y, z, pad = 0) => [SHER.A, SHER.B, SHER.C].some(p => { const c = spol(SHER.DC, p.th); return Math.abs(z - p.h) < 1.2 && Math.hypot(x - c[0], y - c[1]) < SHER.DR + pad; });
-  Object.assign(TILE, { sher_shingle: [2.6, 2.6], sher_wood: [1.6, 1.6], sher_timber: [1.6, 1.6], sher_beam: [1.6, 1.6] });
+  Object.assign(TILE, { sher_shingle: [2.6, 2.6], sher_crag: [5, 5], sher_turf: [3, 3], sher_wood: [1.6, 1.6], sher_timber: [1.6, 1.6], sher_beam: [1.6, 1.6] });
   Object.assign(MAT, {
     // (names matter to the walk camera: it passes through what is called beam, leaves, rope, banner or glow, CAM_OCC_SKIP: posts and rails are beam, house walls timber)
     sher_bark: { tex: 'sher_bark' }, sher_shingle: { tex: 'sher_shingle' }, sher_wood: { tex: 'wood', tint: [1.5, 1.62, 1.75] }, sher_timber: { tex: 'wood', tint: [.92, .98, 1.02] }, sher_beam: { tex: 'wood', tint: [.92, .98, 1.02] }, sher_stone: { tex: 'stone', tint: [1.02, .94, .82] },
     sher_plaster: { tex: 'plaster', tint: [1, .93, .76] }, sher_rope: { col: [.7, .56, .35] }, sher_moss: { tex: 'moss', tint: [1.7, 1.9, 1.1] },
     sher_leaves: { col: [.31, .41, .16] }, sher_leaves_lt: { col: [.41, .5, .2] }, sher_leaves_dk: { col: [.2, .3, .11] }, sher_acorn: { col: [.4, .24, .12], spec: [.2, .15, .1], power: 24 },
-    sher_glow: { glow: [.95, .5, .16], pure: true }, sher_leaves_crown: { tex: 'sher_leaves_crown' }, sher_white: { col: [.95, .95, .9] }, sher_drape: { tex: 'sher_drape' }, sher_amber: { col: [1, .72, .28], em: [.95, .56, .16] }
+    sher_glow: { glow: [.95, .5, .16], pure: true }, sher_leaves_crown: { tex: 'sher_leaves_crown' }, sher_white: { col: [.95, .95, .9] }, sher_crag: { tex: 'sher_crag' }, sher_turf: { tex: 'moss', tint: [1.1, 1.35, .75] }, sher_frond: { col: [.13, .23, .06] }, sher_frond_lt: { col: [.19, .3, .08] }, sher_leaf_wood: { col: [.11, .17, .05] }, sher_bell: { col: [.27, .19, .6] }, sher_drape: { tex: 'sher_drape' }, sher_amber: { col: [1, .72, .28], em: [.95, .56, .16] }
   });
   const tiled = t => { t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE; return t; };
   Object.assign(ROOM_TEX, { // drawn on first use: the other villages never make them
@@ -4120,6 +4120,12 @@
       const r = rng(47); c.fillStyle = '#27380f'; c.fillRect(0, 0, W, H);
       for (let i = 0; i < 560; i++) { const x = r() * W, y = r() * H, s = 44 + r() * 26, a = Math.PI + (r() - .5) * 1.5, q = i / 560 * .7 + r() * .3; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { if (x + ox < -80 || x + ox > W + 80 || y + oy < -80 || y + oy > H + 80) continue;
         c.save(); c.translate(x + ox, y + oy); c.rotate(a); c.fillStyle = `rgb(${46 + q * 62},${66 + q * 74},${22 + q * 28})`; c.beginPath(); OAK_RIM.forEach(([p, t], n) => (n ? c.lineTo(p * s, -t * s) : c.moveTo(p * s, -t * s))); c.fill(); c.strokeStyle = 'rgba(20,30,6,.45)'; c.lineWidth = 2; c.stroke(); c.restore(); } }
+    })),
+    sher_crag: cv => tiled(cv('sher_crag', 512, 512, (c, W, H) => { // pale weathered rock: slanting beds, cracks, lichen
+      const r = rng(59), wrap = f => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.save(); c.translate(ox, oy); f(); c.restore(); } }; c.fillStyle = '#8c8574'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * H, q = 14 + r() * 60, d = r(); c.fillStyle = d < .5 ? `rgba(70,64,54,${.05 + r() * .12})` : `rgba(190,180,156,${.05 + r() * .13})`; const a = -.25 + r() * .2, k = .25 + r() * .3; wrap(() => { c.beginPath(); c.ellipse(x, y, q, q * k, a, 0, 7); c.fill(); }); }
+      for (let i = 0; i < 34; i++) { const x = r() * W, y = r() * H, L = 50 + r() * 130, up = r() < .4, P = [[x, y]]; for (let k = 1; k < 5; k++) P.push([x + (up ? (r() - .5) * 26 : L * k / 4), y + (up ? L * k / 4 : -L * k / 18 + (r() - .5) * 14)]); c.lineWidth = 1.5 + r() * 3; c.strokeStyle = `rgba(48,42,34,${.3 + r() * .35})`; wrap(() => { c.beginPath(); P.forEach((p, n) => (n ? c.lineTo(...p) : c.moveTo(...p))); c.stroke(); }); }
+      for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, q = 4 + r() * 15; c.fillStyle = `rgba(${96 + r() * 30},${112 + r() * 26},${58 + r() * 20},${.12 + r() * .22})`; wrap(() => { c.beginPath(); c.ellipse(x, y, q, q * .6, r(), 0, 7); c.fill(); }); }
     })),
     sher_drape: cv => cv('sher_drape', 256, 512, (c, W, H) => { // a gold arrow and an oak leaf on forest green
       c.fillStyle = '#2f6f3a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#d6b04c'; c.fillStyle = '#d6b04c'; c.lineWidth = 9; c.strokeRect(16, 16, W - 32, H + 40);
@@ -4244,6 +4250,15 @@
   function sherFrameSide(M, s, w, cy, d, h) { const c = s * w / 2; M.box('sher_timber', [c + s * .08, cy, .16], [.22, d + .3, .34]); M.box('sher_timber', [c + s * .08, cy, h - .16], [.22, d + .3, .34]); for (const y of [-d / 2, 0, d / 2]) M.box('sher_timber', [c + s * .08, cy + y, h / 2], [.22, .4, h]); for (const q of [-1, 1]) M.box('sher_timber', [c + s * .08, cy + q * d / 4, .95], [.18, .2, 2.2], 0, q * .8, 0); }
   const sherTrunkSide = (x, y) => Math.hypot(x, y - SHER.DC) < SHER.OUT + .35; // where the stair and its landing meet a deck
   // the gnarled oak: trunk, roots that grip the ground, limbs that fork out over the houses, the crown
+  // broken rock: rings of corners pushed in and out, every face flat; hs / rs = the rings' heights and widths
+  function sherRock(M, c, r, hs, rs, n, seed) {
+    const q = rng(seed * 131 + 7), a0 = q() * 6.28, sid = Array.from({ length: n }, () => [.78 + q() * .4, (q() - .5) * .5]);
+    const ring = hs.map((h, i) => sid.map(([k, da], j) => { const a = a0 + (j + da) / n * Math.PI * 2, w = r * rs[i] * k * (.93 + q() * .14); return [c[0] + Math.cos(a) * w, c[1] + Math.sin(a) * w, h + (i ? (q() - .5) * .12 * r : 0)]; }));
+    const mid = [c[0], c[1]], face = p => { const u = p[1].map((v, k) => v - p[0][k]), w = p[2].map((v, k) => v - p[0][k]); let N = norm([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]);
+      const g = [(p[0][0] + p[1][0] + p[2][0]) / 3 - mid[0], (p[0][1] + p[1][1] + p[2][1]) / 3 - mid[1]]; if (N[2] < -.3 || (Math.abs(N[2]) < .97 && N[0] * g[0] + N[1] * g[1] < 0)) { p = [p[0], p[2], p[1]]; N = N.map(v => -v); } M.poly(N[2] > .8 ? 'sher_turf' : 'sher_crag', p, null, N); };
+    for (let i = 0; i < hs.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n; face([ring[i][j], ring[i][k], ring[i + 1][k]]); face([ring[i][j], ring[i + 1][k], ring[i + 1][j]]); }
+    const T = ring[hs.length - 1], top = [c[0], c[1], hs[hs.length - 1] + r * .12]; for (let j = 0; j < n; j++) face([T[j], T[(j + 1) % n], top]);
+  }
   const SHER_ROOTS = [[18, 1.15, 10], [46, .8, 8.2], [128, 1.1, 10.5], [160, .95, 9], [196, 1.2, 11], [232, 1, 9.5], [266, 1.15, 10.5], [300, .95, 9], [335, 1.1, 10.4]];
   Object.assign(B, {
     sher_oak(M) {
@@ -4336,7 +4351,21 @@
       curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 2.5], [-.1, .1, 6], [.1, 0, 9.5]], [1.25, .72, .6, .3], { segs: 8, n: 3, ridge: .08, bump: .12, seed: 4, cap: false });
       [[20, 4.6, 8.4], [150, 4.2, 9], [265, 4.4, 8]].forEach(([a, r, z], k) => curveTube(M, 'sher_bark', [spol(.1, a, 5), spol(r * .5, a, 6.8), spol(r, a, z)], [.36, .25, .1], { segs: 5, n: 2, seed: k, cap: false }));
       [[0, 0, 13.2, 3.4], [3.1, 20, 11, 3.2], [3.3, 145, 11.4, 3], [3.2, 265, 10.6, 3.3], [5.2, 75, 9.4, 2.3], [5.1, 205, 9.6, 2.4], [5.4, 325, 9.2, 2.3]].forEach(([r, a, z, s], k) => { blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .74, { segs: 9, rings: 6, amp: .3, freq: 1.8, seed: k + 2, uvs: 3 }); });
-      const r = rng(91); for (let k = 0; k < 44; k++) { const a = r() * 360, q = 2 + r() * 5, z = 14.6 - q * .62 + r() * .8 - (q > 5 ? .6 : 0); oakLeaf(M, 'sher_leaves', spol(q, a, z), norm([Math.cos(a * RAD), Math.sin(a * RAD), -.55]), norm([Math.cos(a * RAD) * .5, Math.sin(a * RAD) * .5, .9]), 1.5); }
+      const r = rng(91); for (let k = 0; k < 44; k++) { const a = r() * 360, q = 2 + r() * 5, z = 14.6 - q * .62 + r() * .8 - (q > 5 ? .6 : 0); oakLeaf(M, 'sher_leaf_wood', spol(q, a, z), norm([Math.cos(a * RAD), Math.sin(a * RAD), -.55]), norm([Math.cos(a * RAD) * .5, Math.sin(a * RAD) * .5, .9]), 1.5); }
+    },
+    // a boulder, 2 m across: flat broken faces, moss on what faces up
+    sher_rock(M) { sherRock(M, [0, 0], 1, [-.5, .12, .55, .92], [1.02, 1.08, .86, .4], 8, 5); },
+    // a stretch of cliff, 16 m tall and about 12 wide, its face to -y: broken columns side by side, ledges, grass on their tops
+    sher_cliff(M) { [[-4.8, .6, 4, 11.5, 3], [.6, 0, 4.7, 16, 11], [5.4, .5, 3.9, 13.4, 19], [2.6, -3.1, 3, 7.4, 35], [-3.2, -2.6, 2.8, 5, 43], [6.4, -2.6, 2.2, 3.2, 51]].forEach(([x, y, r, h, sd]) => sherRock(M, [x, y], r, [0, .22, .27, .55, .6, .88, 1].map((t, k) => t * h + (k % 6 ? Math.sin(sd + k * 2.1) * .5 : 0)), [1.3, 1.14, 1, 1.05, .84, .8, .42], 6, sd)); },
+    // the same oak from afar: the hills and the Sheriff's side (about a fifth of the shapes)
+    sher_tree_far(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 3], [0, 0, 9]], [1.1, .66, .35], { segs: 6, n: 2, ridge: .06, seed: 4, cap: false });
+      [[0, 0, 12.6, 3.9], [3.5, 40, 10.4, 3.4], [3.6, 160, 10.8, 3.3], [3.5, 280, 10, 3.5]].forEach(([r, a, z, s], k) => blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .76, { segs: 7, rings: 5, amp: .3, freq: 1.8, seed: k + 5, uvs: 3 }));
+    },
+    sher_bells(M) { // a clump of bluebells: bent stalks, hanging violet bells, a few long leaves
+      const r = rng(37); for (let k = 0; k < 11; k++) { const a = r() * 360, d = r() * .9, h = .55 + r() * .4, g = spol(d, a), t = spol(d + .22, a, h), q = [t[0], t[1], 0]; M.poly('sher_leaves', [[g[0] - .03, g[1], 0], [g[0] + .03, g[1], 0], t], null, [0, 0, 1]);
+        for (let i = 0; i < 3; i++) { const p = spol(d + .1 + i * .09, a + i * 6, h - .02 - (2 - i) * .13), w = .085; for (const u of [0, 90]) { const e = spol(w, a + u); M.poly('sher_bell', [[p[0] - e[0], p[1] - e[1], p[2] - .17], [p[0] + e[0], p[1] + e[1], p[2] - .17], p], null, [0, 0, 1]); } }
+        const e = spol(.05, a + 90), o = spol(d + .5, a + 40, .32); M.poly('sher_leaves_lt', [[q[0] - e[0], q[1] - e[1], 0], [q[0] + e[0], q[1] + e[1], 0], o], null, [0, 0, 1]); }
     },
     sher_post_lamp(M) { // an acorn lantern on a crooked post
       curveTube(M, 'sher_beam', [[0, 0, -.3], [.05, 0, 2.4], [-.05, 0, 4.2], [.45, 0, 4.95], [1.1, 0, 4.85], [1.2, 0, 4.5]], [.24, .2, .18, .15, .11, .06], { segs: 8, n: 4, ridge: .03 }); for (const z of [2.6, 3.9]) M.cyl('sher_rope', [0, 0, z], .27, .26, 8);
@@ -4344,7 +4373,7 @@
     },
     sher_pennon(M) { M.cyl('sher_beam', [0, 0, -.3], .16, 6.4, 8, .11); M.sphere('gold', [0, 0, 6.2], .2, 1, 8, 5); M.rod('sher_beam', [0, 0, 5.7], [1.9, 0, 5.7], .07, 6); sherFlag(M, 1.05, 0, 5.62, 1.5, 3.2); for (const z of [1.4, 5.6]) M.cyl('sher_rope', [0, 0, z], .2, .22, 8); },
     sher_fern(M) {
-      const r = rng(17); for (let k = 0; k < 10; k++) { const a = k * 36 + r() * 16, L = 1.5 + r() * .7, h = .75 + r() * .5, m = k % 3 ? 'sher_leaves' : 'sher_leaves_lt', P = t => spol(L * t, a, h * Math.sin(t * 2.5) * 1.15 + .04), sd = spol(1, a + 90);
+      const r = rng(17); for (let k = 0; k < 10; k++) { const a = k * 36 + r() * 16, L = 1.5 + r() * .7, h = .75 + r() * .5, m = k % 3 ? 'sher_frond' : 'sher_frond_lt', P = t => spol(L * t, a, h * Math.sin(t * 2.5) * 1.15 + .04), sd = spol(1, a + 90);
         for (let i = 1; i < 11; i++) { const t = i / 11, p = P(t), q = P(t + .1), w = .4 * Math.sin((1 - t) * 2.4 + .35); for (const s of [-1, 1]) M.poly(m, s > 0 ? [p, [p[0] + sd[0] * w * s + (q[0] - p[0]) * 1.3, p[1] + sd[1] * w * s + (q[1] - p[1]) * 1.3, p[2] - .07], q].reverse() : [p, [p[0] + sd[0] * w * s + (q[0] - p[0]) * 1.3, p[1] + sd[1] * w * s + (q[1] - p[1]) * 1.3, p[2] - .07], q], null, norm([Math.cos(a * RAD) * .3, Math.sin(a * RAD) * .3, 1])); } }
     },
     sher_blooms(M) { // small white woodland flowers
