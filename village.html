@@ -7974,6 +7974,14 @@ function forEachRootRenderNode(root, callback) {
   root.getChildTransformNodes?.(false).forEach(callback);
 }
 
+// a mesh stops taking shadows: a frozen material keeps the shader it was frozen with, which still asks for the shadow picture
+// nobody hands it any more (the browser then refuses those draws), so it looks at its shader once more
+function dropReceivedShadow(mesh) {
+  if (mesh.receiveShadows === false) return;
+  mesh.receiveShadows = false; const m = mesh.material; if (!m) return; if (m.isFrozen) m.markDirty();
+  // (while the new shader is made the engine would go on drawing with the old one: for a moment it waits instead)
+  if (m.allowShaderHotSwapping) { m.allowShaderHotSwapping = false; setTimeout(() => { m.allowShaderHotSwapping = true; }, 5000); }
+}
 function freezeStaticRoot(root) {
   if (!isPerformanceStaticRoot(root)) return false;
   let frozeAny = false;
@@ -7986,7 +7994,7 @@ function freezeStaticRoot(root) {
       node.metadata = { ...(node.metadata || {}), _perfFrozen: true };
       frozeAny = true;
     }
-    if (node.receiveShadows === true && shouldDisableDecorativeShadow(node)) node.receiveShadows = false;
+    if (node.receiveShadows === true && shouldDisableDecorativeShadow(node)) dropReceivedShadow(node);
   });
   if (frozeAny) VillagePerformanceRuntime.frozenRoots.add(root);
   return frozeAny;
@@ -8027,7 +8035,7 @@ function optimizeStaticRenderRoot(root, options = {}) {
     if (mesh.metadata?.isPickProxy === true) return;
     if (typeof mesh.getTotalVertices !== 'function' || mesh.getTotalVertices() <= 0) return;
     meshes += 1;
-    mesh.receiveShadows = false;
+    dropReceivedShadow(mesh);
     mesh.doNotSyncBoundingInfo = true;
     if (mesh.isPickable && !adminMode) {
       mesh.isPickable = false;

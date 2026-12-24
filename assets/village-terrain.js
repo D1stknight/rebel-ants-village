@@ -1588,8 +1588,12 @@ function makeTerrainMaterial(scene, maskTex, P, V, SEA, MESA, CITY) {
   const m = new BABYLON.CustomMaterial('terrainMat', scene);
   m.metadata = { perfKeepLive: true }; // backdrop meshes share it; village.html's static optimizer must not freeze it to 2 lights
   m.specularColor = new BABYLON.Color3(.03, .03, .03);
-  m.AddUniform('uGrassTex', 'sampler2D', new BABYLON.Texture('assets/ground_diffuse.jpg', scene));
-  m.AddUniform('uRockTex', 'sampler2D', new BABYLON.Texture('assets/stone_diffuse.jpg', scene));
+  // (until a picture has arrived its average colour stands in: with nothing bound the browser refuses to draw the ground at all)
+  for (const [n, file, rgb] of [['uGrassTex', 'assets/ground_diffuse.jpg', [114, 97, 36]], ['uRockTex', 'assets/stone_diffuse.jpg', [121, 102, 81]]]) {
+    const soon = BABYLON.RawTexture.CreateRGBTexture(new Uint8Array(rgb), 1, 1, scene, false), t = new BABYLON.Texture(file, scene);
+    m.AddUniform(n, 'sampler2D', soon); const swap = () => { m._newSamplerInstances['sampler2D-' + n] = t; soon.dispose(); };
+    if (t.isReady()) swap(); else t.onLoadObservable.addOnce(swap);
+  }
   m.AddUniform('uMaskTex', 'sampler2D', maskTex);
   // weather on the ground (Oct 25): x wetness, y snow cover, z time, w rain (0..1); the sky the puddles mirror, the sun's
   // colour and the way to it (village.html sets them every frame through T.setWeather)
