@@ -65,7 +65,7 @@
       H.title(def.title || 'The Warning'); H.score(''); H.info(''); H.hint('');
 
       // the room's own book: hidden while ours plays, its box gives ours its place and size
-      const glb = scene.transformNodes.find(n => n.metadata?.type === 'interior_uploaded_glb' && n.metadata.assetKey === 'book' && n.isEnabled());
+      const glb = def.prop ? scene.transformNodes.find(n => n.metadata?.type === def.prop && n.isEnabled()) : scene.transformNodes.find(n => n.metadata?.type === 'interior_uploaded_glb' && n.metadata.assetKey === 'book' && n.isEnabled());
       let c0 = new V3(0, 1.85, 0), size = [1.05, 1.25, .3];
       if (glb) {
         const { min, max } = glb.getHierarchyBoundingVectors(true);

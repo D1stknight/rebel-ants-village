@@ -21,10 +21,11 @@ const SHER_TRAILS = [
   ...trail([[-91, -36], [-108, -35], [-122, -26], [-132, -10], [-140, -4]], 2.3),                             // the bridge to the hamlet
   ...trail([[-132, -10], [-142, -23], [-153, -34], [-152, -46], [-144, -57], [-144, -68]], 2.6),              // up the castle's rock
   ...trail([[-32, -20.5], [-40, -11], [-46, -4]], 1.7), ...trail([[2, -14], [16, -10], [30, 4], [39, 17]], 1.6), // to the paddock, to the archery range
+  ...trail([[3, -27], [8, -22], [15, -19]], 1.7), ...trail([[17, -20], [17.5, -29], [15, -36], [11.5, -38]], 1.6),           // the oak's door to the fire, the fire to the vault
   ...trail([[-.5, 10], [-6, 20], [-14, 30]], 1.5), ...trail([[-140, -4], [-130, 13], [-112, 22], [-84, 26]], 1.9) // to the hollow, the hamlet to the mill
 ];
 // places kept free for the next steps: [x, z, radius]; and the view from the oak's decks over the river to the castle
-const SHER_KEEP = [[0, -36, 30], [36, -71, 13], [9, -91, 12], [-30, -71, 12], [22, -8, 9], [44, 24, 17], [-14, 36, 9], [0, 40, 15], [-50, 5, 20], [-80, -36, 17], [-75, 26, 13], [-143, -6, 27], [-144, -84, 42]];
+const SHER_KEEP = [[0, -36, 30], [36, -71, 13], [9, -91, 12], [-30, -71, 12], [20, -21, 15], [44, 24, 17], [-14, 36, 9], [0, 40, 15], [-50, 5, 20], [-80, -36, 17], [-75, 26, 13], [-143, -6, 27], [-144, -84, 42]];
 const segDist = (x, z, a, b, c, d) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - t * vx, z - b - t * vz); };
 const sherValley = (x, z) => x > -192 && x < -60 && z > -128 && z < 82;
 const sherFree = (x, z, m) => !SHER_KEEP.some(k => Math.hypot(x - k[0], z - k[1]) < k[2] + (m ? 0 : -k[2] * .45)) && !SHER_TRAILS.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < t[4] + m * .6 + .6)
@@ -571,6 +572,7 @@ export const TERRAIN_RECIPES = {
       { kit: 'sher_bells', count: 260, scale: [.9, 1.5], body: .5, settle: .3, sink: .02, minSq: 0, road: 0, water: 1.5, maxSlope: .5, cull: 110, soft: true, shadow: false, clump: { freq: .035, ox: 31, above: .06 }, only: (x, z) => z > -125 && z < 80 && x > -180 && x < 80 }
     ],
     fog: { density: .0019, day: [.76, .84, .78], night: [.03, .06, .08] },
+    fireflies: [[14, -22, 17, 60], [-6, 2, 16, 26], [-62, -44, 16, 26]], // [x, z, radius, how many]: the clearing, the path, the river
     golden: { sun: 2.3, color: [1, .68, .35], hemi: 1.1, hemiColor: [1, .84, .66], fog: [.93, .74, .52] }, // long golden evenings (Miguel's pick); the sun sets behind the castle
     moon: { sun: 1.1, hemi: 3.6, color: [.5, .62, .95] },
     startPitch: .1, // the walk starts looking up into the oak
@@ -578,7 +580,7 @@ export const TERRAIN_RECIPES = {
     sky: { turbidity: 4, luminance: 1, rayleigh: 2.4, mieCoefficient: .004 },
     village: {
       rect: [-186, -128, 72, 70], res: 1.15, wall: .6, terraces: [], digs: [], ramps: [], pave: [],
-      dirt: [[0, 50, -.5, 6, 2.6], [-.5, 6, 1.5, -26, 2.4], ['c', 1, -27.5, 4], ...SHER_TRAILS],
+      dirt: [[0, 50, -.5, 6, 2.6], [-.5, 6, 1.5, -26, 2.4], ['c', 1, -27.5, 4], ['c', 15, -19, 5.4], ...SHER_TRAILS],
       grass: 11000, flowers: 700
     }
   },
@@ -1507,6 +1509,7 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
     }
   };
   if (recipe.falls) T.falls = buildFalls(scene, T, recipe.falls);
+  if (recipe.fireflies) T.fireflies = buildFireflies(scene, T, recipe.fireflies);
   if (recipe.birds !== false) T.birds = buildBirds(scene, T, recipe.birds || {});
   return T;
 }
@@ -2146,6 +2149,19 @@ function buildPools(scene, pools) {
     g.metadata = { type: 'terrain_water', visualOnly: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
     nt.uScale = 1; return g;
   });
+}
+
+// ── Fireflies ────────────────────────────────────────────
+// Small lights drifting over the grass after dark (recipe.fireflies), one particle system; setNight(true / false) from
+// village.html's lights.
+function buildFireflies(scene, T, spots) {
+  const total = spots.reduce((n, s) => n + s[3], 0), ps = new BABYLON.ParticleSystem('terrainFireflies', total, scene); let on = false;
+  ps.particleTexture = softDotTex(scene); ps.emitter = BABYLON.Vector3.Zero(); ps.blendMode = BABYLON.ParticleSystem.BLENDMODE_ADD;
+  ps.startPositionFunction = (world, p) => { let k = Math.random() * total, s = spots[0]; for (const q of spots) { if (k < q[3]) { s = q; break; } k -= q[3]; } const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * s[2], x = s[0] + Math.cos(a) * d, z = s[1] + Math.sin(a) * d; p.set(x, T.heightAt(x, z) + .4 + Math.random() * 3.2, z); };
+  ps.startDirectionFunction = (world, d) => d.set(Math.random() - .5, (Math.random() - .5) * .5, Math.random() - .5);
+  ps.minEmitPower = .3; ps.maxEmitPower = .9; ps.minLifeTime = 3; ps.maxLifeTime = 6; ps.emitRate = total / 4.5; ps.gravity = BABYLON.Vector3.Zero(); ps.minSize = .16; ps.maxSize = .3; ps.updateSpeed = .012;
+  for (const [t, a] of [[0, 0], [.18, .95], [.34, .15], [.52, .9], [.7, .2], [.86, .85], [1, 0]]) ps.addColorGradient(t, new BABYLON.Color4(.85, 1, .38, a));
+  return { ps, setNight(v) { if (v === on) return; on = v; if (v) ps.start(); else ps.stop(); } };
 }
 
 // ── Birds ────────────────────────────────────────────────
