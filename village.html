@@ -29582,42 +29582,68 @@ function sherLifeBlocks(x, z, pad = 0) { // a horse or the cart at the walker's 
 }
 // petting a horse (Dec 24, Miguel): walk up to one and press O. It stands still, turns its neck to you, and your hand strokes it
 // for a few seconds; walking off or O ends it. Works on every horse: the paddock's, the cart's, the ones in the clan villages.
-const Pet = { on: null, obs: null, hearts: [], mat: null }, PET = { reach: 2.7, secs: 4.6 };
+const Pet = { on: null, obs: null, hearts: [], mat: null }, PET = { reach: 2.7, secs: 8 };
 function petFree() { return SherLife.on && walkMode && !adminMode && !!charMesh && !ActiveInterior && !Climb.on && !Seat.on && !SWIM.on && !MiniGames.on; }
 function nearHorse() {
   if (Pet.on || !petFree()) return null; const p = charMesh.position; let best = null, bd = PET.reach;
   for (const h of SherLife.boxes) { if (!h.horse || Math.abs(p.y - h[6]) > 2) continue; const rx = p.x - h[0], rz = p.z - h[1], a = Math.max(-1.2, Math.min(1.9, rx * h[2] + rz * h[3])), d = Math.hypot(rx - h[2] * a, rz - h[3] * a); if (d < bd) { bd = d; best = h; } }
   return best;
 }
+// petting (made natural Dec 24: "it looks too stiff", then Miguel's three photos): the horse lowers its head and turns it to
+// the character, who walks up to its face, elbows bent, one hand stroking the cheek, the other at the muzzle, leans the
+// forehead in for a moment, pats it and lets go. PET.spot = where to stand and where to look [ahead, to the side]
 function petHorse() {
-  if (Pet.on) { petEnd(); return true; } const h = nearHorse(); if (!h) return false; stopEmote(); closeEmoteBar(); charMesh._vel = 0; climbRigSetup();
-  const p = charMesh.position, right = (p.x - h[0]) * h[3] - (p.z - h[1]) * h[2] >= 0 ? 1 : -1, tx = h[0] + h[2] * 1.3 + h[3] * right * 1.5, tz = h[1] + h[3] * 1.3 - h[2] * right * 1.5, go = !villageSegmentBlocked(p.x, p.z, tx, tz);
-  Pet.on = { n: h.horse, right, t: 0, fx: p.x, fz: p.z, tx: go ? tx : p.x, tz: go ? tz : p.z, beat: .9 }; h.horse.metadata.pet = right; if (!Pet.obs) Pet.obs = scene.onAfterAnimationsObservable.add(petPose);
-  setTimeout(() => { if (Pet.on) horseSound('nicker', h[0], h[1], .75); }, 700); badgeStat('pets', 1); return true;
+  if (Pet.on) { petEnd(); return true; } const h = nearHorse(); if (!h) return false; stopEmote(); closeEmoteBar(); charMesh._vel = 0;
+  const rig = riderRig(charMesh.getChildMeshes(false)), p = charMesh.position; let small = false; if (rig) { for (const n of rideChain(rig.sm)) n.computeWorldMatrix(true); rig.sk.prepare(true); const wm = rig.sm.getWorldMatrix(), at = q => BABYLON.Vector3.TransformCoordinates(BABYLON.Vector3.Zero(), q.bone.getFinalMatrix().multiply(wm)); small = at(rig.limbs[0].a).y - p.y < 1.85; petHands(rig, at); }
+  const right = (p.x - h[0]) * h[3] - (p.z - h[1]) * h[2] >= 0 ? 1 : -1, [al, sd] = small ? [1.92, 1.82] : [1.86, 1.72], tx = h[0] + h[2] * al + h[3] * right * sd, tz = h[1] + h[3] * al - h[2] * right * sd, go = !villageSegmentBlocked(p.x, p.z, tx, tz), far = go ? Math.hypot(tx - p.x, tz - p.z) : 0;
+  Pet.on = { n: h.horse, rig, small, right, t: 0, walk: far > .25 ? Math.min(1.3, .25 + far / 2.1) : .25, fx: p.x, fz: p.z, tx: go ? tx : p.x, tz: go ? tz : p.z, far, beat: 1.1 }; Object.assign(h.horse.metadata, { pet: right, petLow: small ? 1.12 : .42 }); Pet.fade = null; if (!Pet.obs) Pet.obs = scene.onAfterAnimationsObservable.add(petPose, undefined, true);
+  setTimeout(() => { if (Pet.on) horseSound('nicker', h[0], h[1], .75); }, 1500); badgeStat('pets', 1); return true;
 }
-function petEnd() { const c = Pet.on; if (!c) return; Pet.on = null; if (c.n.metadata) c.n.metadata.pet = 0; }
+// each hand's fingers and which way its palm looks (toward the thigh as it hangs)
+function petHands(rig, at) {
+  if (rig.hands) return; const V = BABYLON.Vector3, by = n => { const b = rig.sk.bones.find(x => new RegExp('mixamorig[:_]?' + n + '$').test(x.name)), t = b?.getTransformNode?.(); return b && t ? { bone: b, node: t } : null; };
+  rig.hands = ['Left', 'Right'].map((q, i) => { const mid = by(q + 'HandMiddle1'), a = by(q + 'HandIndex1'), b = by(q + 'HandPinky1') || by(q + 'HandRing1'), c = rig.limbs[i * 2].c; if (!mid || !a || !b) return null; const n = V.Cross(at(mid).subtract(at(c)), at(a).subtract(at(b))); return { mid, a, b, sign: V.Dot(n, at(rig.hips).subtract(at(c))) >= 0 ? 1 : -1 }; });
+}
+function petEnd() { const c = Pet.on; if (!c) return; Pet.on = null; Pet.fade = c; c.out = .35; if (c.n.metadata) c.n.metadata.pet = 0; }
 function petSpot(c) { const y = c.n.rotation.y, dx = -Math.sin(y), dz = -Math.cos(y), P = c.n.position; return { P, dx, dz, sx: dz * c.right, sz: -dx * c.right }; }
 function petFrame(dt) {
   for (let i = Pet.hearts.length - 1; i >= 0; i--) { const q = Pet.hearts[i]; q.t += dt; q.m.position.y += dt * .75; q.m.position.x += Math.sin(q.t * 4 + i) * dt * .2; q.m.visibility = Math.min(1, q.t * 5) * Math.max(0, 1 - q.t / 1.5); if (q.t > 1.5) { q.m.dispose(); Pet.hearts.splice(i, 1); } }
   const c = Pet.on; if (!c) return; if (!petFree() || c.n.isDisposed()) { petEnd(); return; }
-  c.t += dt; const e = Math.min(1, c.t / .45), k = e * e * (3 - 2 * e), s = petSpot(c), p = charMesh.position; p.x = c.fx + (c.tx - c.fx) * k; p.z = c.fz + (c.tz - c.fz) * k;
-  const want = Math.atan2(s.P.x + s.dx * 1.35 - p.x, s.P.z + s.dz * 1.35 - p.z), d = Math.atan2(Math.sin(want - charMesh.rotation.y), Math.cos(want - charMesh.rotation.y)); charMesh.rotation.y += d * Math.min(1, dt * 9);
+  c.t += dt; const e = Math.min(1, c.t / c.walk), k = c.far > .25 ? e : e * e * (3 - 2 * e), s = petSpot(c), p = charMesh.position; p.x = c.fx + (c.tx - c.fx) * k; p.z = c.fz + (c.tz - c.fz) * k;
+  const g = Math.max(-.4, Math.min(.4, (c.shift || 0) + (c.gap || 0) * dt * 1.6)); c.shift = g; p.x += Math.sin(charMesh.rotation.y) * g; p.z += Math.cos(charMesh.rotation.y) * g; /* (as near as bent elbows want) */ const want = c.far > .5 && c.t < c.walk * .7 ? Math.atan2(c.tx - c.fx, c.tz - c.fz) : Math.atan2(s.P.x + s.dx * 2.42 + s.sx * .95 - p.x, s.P.z + s.dz * 2.42 + s.sz * .95 - p.z), d = Math.atan2(Math.sin(want - charMesh.rotation.y), Math.cos(want - charMesh.rotation.y)); charMesh.rotation.y += d * Math.min(1, dt * 7);
   if (c.t > c.beat && c.t < PET.secs - .8) { c.beat += 1; petHeart(s.P.x + s.dx * 1.5, s.P.y + 3.5, s.P.z + s.dz * 1.5); } if (c.t > PET.secs) petEnd();
 }
 function petHeart(x, y, z) {
   if (!Pet.mat) { const t = new BABYLON.DynamicTexture('petHeart', 64, scene, false), g = t.getContext(); g.clearRect(0, 0, 64, 64); g.fillStyle = '#ff5a6e'; g.beginPath(); g.moveTo(32, 56); g.bezierCurveTo(-6, 30, 8, 4, 32, 20); g.bezierCurveTo(56, 4, 70, 30, 32, 56); g.fill(); t.hasAlpha = true; t.update(); const m = Pet.mat = new BABYLON.StandardMaterial('petHeart', scene); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.emissiveColor = new BABYLON.Color3(1, .8, .8); m.disableLighting = true; m.backFaceCulling = false; }
   const m = BABYLON.MeshBuilder.CreatePlane('petHeart_glow', { size: .42 }, scene); m.material = Pet.mat; m.billboardMode = 7; m.isPickable = false; m.visibility = 0; m.metadata = { camSkip: true }; m.position.set(x + (Math.random() - .5) * .7, y, z + (Math.random() - .5) * .7); Pet.hearts.push({ m, t: 0 });
 }
-// the near hand laid on the horse's neck, stroking up and down it (two-bone reach on the drawn skeleton, as climbPose)
+// the pose, on the drawn skeleton after the animations and before the cloth: t runs from the end of the walk up
+function petStroke(t) { // where along the neck (0 top, 1 the shoulder) and how far off the coat
+  if (t > PET.secs - 2.3) { const u = t - (PET.secs - 2.3); return [.3, .1 * Math.abs(Math.sin(Math.PI * Math.min(3, u / .3))) * (u < .9 ? 1 : 0)]; } // three pats
+  const n = Math.floor(t / 1.5), u = t / 1.5 - n, top = [.02, -.06, .08, 0][n % 4], end = [.56, .66, .5, .62][n % 4], d = u < .64 ? rideEase(u, .02, .64) : 1 - rideEase(u, .66, 1), nx = [.02, -.06, .08, 0][(n + 1) % 4];
+  return [u < .64 ? top + (end - top) * d : nx + (end - nx) * d, u < .64 ? .012 : .012 + .15 * Math.sin(Math.PI * (u - .64) / .36)];
+}
 function petPose() {
-  const c = Pet.on, r = Climb.rig; if (!c || !r || r.sm.isDisposed()) return; const V = BABYLON.Vector3, w0 = Math.min(1, Math.max(0, (c.t - .3) / .4), Math.max(0, (PET.secs - c.t) / .4)), w = w0 * w0 * (3 - 2 * w0); if (!w) return;
-  const ch = []; for (let p = r.sm; p; p = p.parent) ch.push(p); for (let i = ch.length - 1; i >= 0; i--) ch[i].computeWorldMatrix(true); r.sk.prepare(true);
-  const wm = r.sm.getWorldMatrix(), at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), q = new BABYLON.Quaternion();
-  const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), q); j.node.rotationQuaternion = q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
-  const s = petSpot(c), st = Math.sin(c.t * 3.4) * .24, T = new V(s.P.x + s.dx * (1.42 + st * .6) + s.sx * .34, s.P.y + 2.42 + st, s.P.z + s.dz * (1.42 + st * .6) + s.sz * .34), arms = r.limbs.filter(m => m.arm), f = new V(Math.sin(charMesh.rotation.y), 0, Math.cos(charMesh.rotation.y)), side = new V(f.z, 0, -f.x);
-  const m = arms.map(m => [V.Distance(at(m.a), T), m]).sort((a, b) => a[0] - b[0])[0][1], A = at(m.a), B = at(m.b), C = at(m.c), la = V.Distance(A, B), lb = V.Distance(B, C), out = V.Dot(A.subtract(charMesh.position), side) >= 0 ? 1 : -1;
-  T.y = Math.min(T.y, A.y + la * .5); const G = V.Lerp(C, T, w), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min(la + lb - .003, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
-  const p = new V(0, -1, 0).addInPlace(side.scale(out * .6)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize(); turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(h))); turn(m.b, at(m.c), A.add(v.scale(d)));
+  let c = Pet.on; const now = performance.now(); if (!c && Pet.fade) { c = Pet.fade; c.out -= Math.min(.05, (now - (Pet.was || now)) / 1000); if (c.out <= 0) { Pet.fade = null; return; } } Pet.was = now; const r = c?.rig; if (!r || r.sm.isDisposed() || c.n.isDisposed()) return;
+  const T0 = c.walk * .8, t = c.t - T0, w = rideEase(t, 0, .65) * (Pet.on ? rideEase(PET.secs - .05 - c.t, 0, .6) : rideEase(c.out, 0, .35) * (c.w ?? 1)); if (Pet.on) c.w = w; if (w <= .001) return;
+  const V = BABYLON.Vector3; for (const n of rideChain(r.sm)) n.computeWorldMatrix(true); r.sk.prepare(true); const wm = r.sm.getWorldMatrix(), at = q => V.TransformCoordinates(V.Zero(), q.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), Q = new BABYLON.Quaternion(), up = V.Up();
+  const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), Q); j.node.rotationQuaternion = Q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
+  const nodes = c.parts ||= c.n.getChildTransformNodes(false), neck = nodes.find(n => n.name.endsWith('_neck')), head = nodes.find(n => n.name.endsWith('_head')); neck.computeWorldMatrix(true); head.computeWorldMatrix(true); const N = neck.getWorldMatrix(), M = head.getWorldMatrix(), H = at(r.hips);
+  // the cheek, in the head's own space (it moves with the horse): k 0 under the ear, 1 the muzzle
+  const me = charMesh.position, sg = c.sg ??= V.DistanceSquared(V.TransformCoordinates(new V(1, 0, -.3), N), me) < V.DistanceSquared(V.TransformCoordinates(new V(-1, 0, -.3), N), me) ? 1 : -1;
+  const coat = (k, off) => V.TransformCoordinates(new V(sg * (.245 - .1 * k + off), .06 - .62 * k, -.04 - .72 * k), M);
+  const f = new V(Math.sin(charMesh.rotation.y), 0, Math.cos(charMesh.rotation.y)), side = V.Cross(up, f), [k, off] = petStroke(Math.max(0, t - .2)), look = V.TransformCoordinates(new V(sg * .2, -.1, -.25), M), lean = rideEase(c.t, 4.4, 5.1) * (1 - rideEase(c.t, 6, 6.7)); // the forehead leaned in
+  // the body: weight toward the horse, swaying a little with the stroke, the head turned to the horse's face
+  if (r.spine) { const q = at(r.spine), sway = (k - .5) * .07; turn(r.spine, q.add(up), q.add(up).addInPlace(f.scale((.17 + sway + .15 * lean) * w)).addInPlace(side.scale((.05 + sway) * w * -c.right))); }
+  { const q = at(r.head), to = look.subtract(q); to.normalize(); to.addInPlace(f.scale(.9)); to.normalize(); turn(r.head, q.add(f), q.add(V.Lerp(f, to, .75 * w))); }
+  const arms = [0, 1].map(i => ({ m: r.limbs[i * 2], h: r.hands?.[i], d: V.Distance(at(r.limbs[i * 2].a), coat(-1, 0)) })).sort((a, b) => a.d - b.d); /* the hand on the neck's side strokes, the other holds the muzzle */ if (c.first == null) c.first = arms[0].m === r.limbs[0] ? 0 : 1; if (arms[0].m !== r.limbs[c.first * 2]) arms.reverse();
+  arms.forEach(({ m, h }, i) => {
+    const rest = i === 1, kk = rest ? .97 : k, wi = rest ? w * rideEase(t, .5, 1.3) : w; if (wi <= .001) return; const S0 = coat(kk, 0), nrm = coat(kk, .3).subtract(S0).normalize(), along = coat(kk - .2, 0).subtract(coat(kk + .2, 0)).normalize();
+    const A = at(m.a), B = at(m.b), C = at(m.c), la = V.Distance(A, B), lb = V.Distance(B, C), G = V.Lerp(C, S0.add(nrm.scale((rest ? .02 : off) + (la + lb) * .11)).addInPlace(along.scale(-.12 * (la + lb))), wi), out = V.Dot(A.subtract(H), side) >= 0 ? 1 : -1, d0 = V.Distance(A, G), v = (rest || !Pet.on || w < .9 || (c.gap = V.Distance(A, coat(.3, .03)) - .7 * (la + lb)), G.subtract(A).scaleInPlace(1 / (d0 || 1))), d = Math.min((la + lb) * .95, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x)), p = up.scale(-1).addInPlace(side.scale(out * .75)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
+    turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d)));
+    if (!h) return; const E = at(m.c), fo = E.subtract(at(m.b)).normalize(), F0 = at(h.mid).subtract(E), fl = F0.length(); F0.scaleInPlace(1 / (fl || 1)); const want = along.scale(.75).addInPlace(fo.scale(.75)); want.subtractInPlace(nrm.scale(V.Dot(want, nrm) * .85)); want.normalize(); // the hand flat on the coat, fingers up along it
+    turn(m.c, E.add(F0), E.add(V.Lerp(F0, want, wi))); const D = at(h.mid).subtract(E).normalize(), pn = V.Cross(D, at(h.a).subtract(at(h.b))).scaleInPlace(h.sign), pw = nrm.scale(-1); pn.subtractInPlace(D.scale(V.Dot(pn, D))); pw.subtractInPlace(D.scale(V.Dot(pw, D))); if (pn.length() > 1e-4 && pw.length() > .1) { pn.normalize(); pw.normalize(); turn(m.c, E.add(pn), E.add(V.Lerp(pn, pw, .8 * wi))); }
+  });
 }
 window._pet = { get on() { return Pet.on; }, near: nearHorse, use: petHorse };
 // the horses' sounds (assets/audio/horse, tools/horse/make-horse-sounds.mjs), each from where its horse is: a hoofbeat as each hoof
@@ -32885,6 +32911,7 @@ engine.runRenderLoop(()=>{
     // a roam game's own walk (ctx.player.walkAs: the sneak walk) takes the walk's place; running stays the run
     const _ws = MiniGames.on ? MiniGames.walkSlot : null;
     if (Ride.on) { if (animState !== 0) switchAnim(0, true); }
+    else if (Pet.on && Pet.on.far > .25 && Pet.on.t < Pet.on.walk * .92) { if (animState !== 1) switchAnim(1, true); } // (walking up to the horse)
     else if (SWIM.on && SWIM.slot != null && !MiniGames.on) playPlayerSwimClip(moveForward||moveBackward||turnLeft||turnRight||runKey);
     else if (_ws != null && animGroups[_ws]) { if (animState === _ws || animState < 3) { const mv = moveForward||moveBackward||turnLeft||turnRight; if (mv && runKey) { if (animState !== 2) switchAnim(2, true); } else if (mv) { if (animState !== _ws) switchAnim(_ws, true); } else if (animState !== 0) switchAnim(0, true); } }
     else if(animState!==2&&animState<3){const mv=moveForward||moveBackward||turnLeft||turnRight;if(mv&&animState!==1)switchAnim(1,true);else if(!mv&&animState!==0)switchAnim(0,true);}
