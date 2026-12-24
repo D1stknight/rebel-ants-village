@@ -2072,3 +2072,11 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - New recipe parts, used by Sherwood only: `valley` (flat floor), `crag` (castle rock + its road), `river` (makeRiver: level, bed, distance; buildRiver: the water; T.riverLevelAt: wading and swimming), `rockShade` (natural granite inside a village), `golden` (long golden evenings, 4-8 p.m., easing into `moon`), scatter options `only(x, z, riverDistance)`, `soft` (walked through), `at` as a function.
 - Kit: sher_tree_far, sher_rock, sher_cliff, sher_bells. No bridge yet: the river is waded and swum (step 5 builds the bridge).
 - Phone size in desktop Chrome at the spawn: 150 draw calls, 128 MB pictures, 0.93 M triangles; computer 176, 156 MB, 1.05 M. The other villages' ground is the same to the bit.
+
+## Dec 24: the Sherwood village, step 3: the clearing, the tavern, the vault door (dev, its door closed)
+- Miguel on step 2, on the iPhone: "Smooth, looks good". The clearing follows the NFT's little forest (Colony-site lib/world3d, shapes made again): the glowing door and round window in the great oak (sher_oak_door), the owl on its branch (sher_owl), campfire (sher_campfire) with two sitting logs (sher_log), leaf tent, red book on its stump, toadstools, glowing mushrooms, fireflies after dark (recipe.fireflies), the vault in the roots (sher_vault: fixed crack).
+- Keep clear: the stair's foot at 76 degrees round the oak. The door stands at 53, the vault at 350 (sherYaw); a wider door frame once blocked the stairs (walk test f1).
+- Seats out of doors: outSeats() in village.html (two a log, three low stools for Sherwood Rebels round the fire); the room seats' code otherwise. The book: spotConfig.book on a quest spot (book.js takes def.prop, the kit piece it hides).
+- Tavern: room_sher_tavern (TV in samurai-kit.js), door on house C's deck 13 m up; interiorDefinition.level = its prompt only from its own height.
+- Not yet: stepping out of the glowing door (with the Sherwood door's opening), the Sheriff's lantern at night, villagers.
+- Phone size in desktop Chrome: 98-105 draw calls in the clearing, 130 MB pictures, 0.83 M triangles; computer 249, 158 MB, 1.07 M at the spawn.
