@@ -1227,7 +1227,7 @@
     if (d.glow) {
       const m = new BABYLON.StandardMaterial('samKit_' + name, scene), tx = glowTex(scene);
       m.diffuseColor = BABYLON.Color3.Black(); m.specularColor = BABYLON.Color3.Black(); m.disableLighting = true;
-      m.emissiveColor = new BABYLON.Color3(...d.glow); m.emissiveTexture = tx; m.opacityTexture = tx;
+      m.emissiveColor = new BABYLON.Color3(...d.glow); if (!d.pure) m.emissiveTexture = tx; m.opacityTexture = tx; // (the picture is added to the colour: a glow turns white in the middle; pure keeps its colour)
       m.alphaMode = BABYLON.Engine.ALPHA_ADD; m.alpha = 0; m.backFaceCulling = false; m.zOffset = -2; m.disableDepthWrite = true;
       if (room) { m.alpha = .5; MATS[name] = m; return m; }
       m.metadata = { kitGlow: true };
@@ -4072,6 +4072,285 @@
     buildStairsFor(root, type, scene || root.getScene(), root._kitStairsShadows, root._kitStairsSkip);
     return true;
   }
+
+  // ── Sherwood: the treehouse village (Dec 2026; brief and pictures: Colony-site notes/sherwood_village) ──────────
+  // One giant oak (its trunk's middle at the piece's origin) with a stair winding up it past three round decks, a house on
+  // each, and a rope bridge to a lookout on an old stump. SHER holds the sizes every piece shares (angles in degrees, from
+  // Babylon +x toward +z; kit y = Babylon z): IN..OUT the stair's inner and outer radius, DC how far a deck's middle stands
+  // from the trunk's, DR its radius, LAND half of the landing's arc, houses { angle, height }, BR the bridge out of house A
+  // (world angle, length, half width, sag), RH the rails' height (a Rebel stands 3.4 m).
+  // The leaves are solid cut-out shapes, never see-through pictures: overlapping see-through leaves are what slows a phone.
+  const SHER = { IN: 4.3, OUT: 7.6, DC: 11, DR: 7, LAND: 27, START: 76, RH: 1.5,
+    A: { th: 228, h: 7 }, B: { th: 338, h: 10 }, C: { th: 448, h: 13 }, BR: { th: 150, L: 15, hw: 1.15, sag: 1.1 }, LR: 3.7 };
+  const RAD = Math.PI / 180, spol = (r, a, z = 0) => [r * Math.cos(a * RAD), r * Math.sin(a * RAD), z];
+  const SHER_FLIGHTS = [[SHER.START, SHER.A.th - SHER.LAND, 0, SHER.A.h], [SHER.A.th + SHER.LAND, SHER.B.th - SHER.LAND, SHER.A.h, SHER.B.h], [SHER.B.th + SHER.LAND, SHER.C.th - SHER.LAND, SHER.B.h, SHER.C.h]];
+  const SHER_LANDS = [SHER.A, SHER.B, SHER.C].map(p => [p.th - SHER.LAND, p.th + SHER.LAND, p.h]);
+  const sherYaw = th => Math.atan2(-Math.cos(th * RAD), -Math.sin(th * RAD)); // a house's turn: its back to the trunk
+  const SHER_GAP_A = SHER.BR.th + sherYaw(SHER.A.th) / RAD; // where the bridge leaves deck A, in the deck's own frame
+  const sherOnDeck = (x, y, z, pad = 0) => [SHER.A, SHER.B, SHER.C].some(p => { const c = spol(SHER.DC, p.th); return Math.abs(z - p.h) < 1.2 && Math.hypot(x - c[0], y - c[1]) < SHER.DR + pad; });
+  Object.assign(TILE, { sher_shingle: [2.6, 2.6], sher_wood: [1.6, 1.6], sher_timber: [1.6, 1.6], sher_beam: [1.6, 1.6] });
+  Object.assign(MAT, {
+    // (names matter to the walk camera: it passes through what is called beam, leaves, rope, banner or glow, CAM_OCC_SKIP: posts and rails are beam, house walls timber)
+    sher_bark: { tex: 'sher_bark' }, sher_shingle: { tex: 'sher_shingle' }, sher_wood: { tex: 'wood', tint: [1.5, 1.62, 1.75] }, sher_timber: { tex: 'wood', tint: [.92, .98, 1.02] }, sher_beam: { tex: 'wood', tint: [.92, .98, 1.02] }, sher_stone: { tex: 'stone', tint: [1.02, .94, .82] },
+    sher_plaster: { tex: 'plaster', tint: [1, .93, .76] }, sher_rope: { col: [.7, .56, .35] }, sher_moss: { tex: 'moss', tint: [1.7, 1.9, 1.1] },
+    sher_leaves: { col: [.31, .41, .16] }, sher_leaves_lt: { col: [.41, .5, .2] }, sher_leaves_dk: { col: [.2, .3, .11] }, sher_acorn: { col: [.4, .24, .12], spec: [.2, .15, .1], power: 24 },
+    sher_glow: { glow: [.95, .5, .16], pure: true }, sher_leaves_crown: { tex: 'sher_leaves_crown' }, sher_white: { col: [.95, .95, .9] }, sher_drape: { tex: 'sher_drape' }, sher_amber: { col: [1, .72, .28], em: [.95, .56, .16] }
+  });
+  const tiled = t => { t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE; return t; };
+  Object.assign(ROOM_TEX, { // drawn on first use: the other villages never make them
+    sher_bark: cv => tiled(cv('sher_bark', 512, 512, (c, W, H) => {
+      const r = rng(71); c.fillStyle = '#5d452f'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 420; i++) { // long furrows that wrap round both edges
+        const x = r() * W, y = r() * H, L = 60 + r() * 190, w = 2 + r() * 7, d = r(); c.strokeStyle = d < .5 ? `rgba(38,26,17,${.35 + r() * .4})` : `rgba(142,110,76,${.2 + r() * .35})`; c.lineWidth = w; c.lineCap = 'round';
+        for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.beginPath(); c.moveTo(x + ox, y + oy); c.bezierCurveTo(x + ox + 14, y + oy + L * .3, x + ox - 14, y + oy + L * .7, x + ox + 4, y + oy + L); c.stroke(); }
+      }
+      for (let i = 0; i < 150; i++) { const x = r() * W, y = r() * H, q = 4 + r() * 18; c.fillStyle = `rgba(${74 + r() * 40},${104 + r() * 36},${34 + r() * 20},${.14 + r() * .24})`; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.beginPath(); c.ellipse(x + ox, y + oy, q * .7, q * 1.3, 0, 0, 7); c.fill(); } }
+    })),
+    sher_shingle: cv => tiled(cv('sher_shingle', 512, 512, (c, W, H) => {
+      const r = rng(83), rows = 8, cols = 9, h = H / rows, w = W / cols; c.fillStyle = '#2b2a17'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < rows; i++) for (let j = -1; j <= cols; j++) {
+        const k = (j + cols) % cols, s = Math.sin(i * 37.7 + k * 91.3) * .5 + .5, m = Math.sin(i * 13.1 + k * 47.9) * .5 + .5, x = (j + (i % 2) * .5) * w, y = i * h;
+        c.fillStyle = m > .3 ? `rgb(${72 + s * 38},${90 + s * 40},${36 + s * 16})` : `rgb(${100 + s * 34},${80 + s * 24},${52 + s * 14})`;
+        c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + w - 2, y); c.lineTo(x + w - 2, y + h - 12); c.quadraticCurveTo(x + w / 2, y + h + 4, x + 2, y + h - 12); c.fill();
+        c.fillStyle = 'rgba(12,14,6,.35)'; c.fillRect(x + 2, y, w - 4, 9);
+      }
+      for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${96 + r() * 50},${126 + r() * 50},${42 + r() * 20},${.2 + r() * .3})`; c.beginPath(); c.arc(r() * W, r() * H, 2 + r() * 8, 0, 7); c.fill(); }
+    })),
+    sher_leaves_crown: cv => tiled(cv('sher_leaves_crown', 512, 512, (c, W, H) => { // leaves over leaves, for the parts of a crown nobody touches
+      const r = rng(47); c.fillStyle = '#27380f'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 560; i++) { const x = r() * W, y = r() * H, s = 44 + r() * 26, a = Math.PI + (r() - .5) * 1.5, q = i / 560 * .7 + r() * .3; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { if (x + ox < -80 || x + ox > W + 80 || y + oy < -80 || y + oy > H + 80) continue;
+        c.save(); c.translate(x + ox, y + oy); c.rotate(a); c.fillStyle = `rgb(${46 + q * 62},${66 + q * 74},${22 + q * 28})`; c.beginPath(); OAK_RIM.forEach(([p, t], n) => (n ? c.lineTo(p * s, -t * s) : c.moveTo(p * s, -t * s))); c.fill(); c.strokeStyle = 'rgba(20,30,6,.45)'; c.lineWidth = 2; c.stroke(); c.restore(); } }
+    })),
+    sher_drape: cv => cv('sher_drape', 256, 512, (c, W, H) => { // a gold arrow and an oak leaf on forest green
+      c.fillStyle = '#2f6f3a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#d6b04c'; c.fillStyle = '#d6b04c'; c.lineWidth = 9; c.strokeRect(16, 16, W - 32, H + 40);
+      c.save(); c.translate(W / 2, 210); c.rotate(.6); c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 100); c.lineTo(0, -92); c.stroke(); c.beginPath(); c.moveTo(0, -132); c.lineTo(27, -78); c.lineTo(-27, -78); c.fill();
+      for (const y of [64, 84, 104]) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, y); c.lineTo(s * 25, y + 23); c.stroke(); } c.restore();
+    })
+  });
+  // an oak leaf: flat, lobed, from its stem at c along u (width along v), facing n; shaded with N (a clump's outward side)
+  const OAK_LEAF = [[0, .05], [.17, .16], [.12, .27], [.31, .4], [.2, .5], [.36, .67], [.2, .74], [.2, .9], [0, 1]];
+  const OAK_RIM = [...OAK_LEAF, ...OAK_LEAF.slice(1, -1).reverse().map(([a, b]) => [-a, b])];
+  function oakLeaf(M, m, c, u, n, s, N = n) {
+    const v = cross(u, n), P = M.part(m), base = P.p.length / 3, put = (a, b, up) => { P.p.push(c[0] + (v[0] * a + u[0] * b + n[0] * up) * s, c[2] + (v[2] * a + u[2] * b + n[2] * up) * s, c[1] + (v[1] * a + u[1] * b + n[1] * up) * s); P.n.push(N[0], N[2], N[1]); P.uv.push(a, b); };
+    put(0, .5, .08); for (const [a, b] of OAK_RIM) put(a, b, 0);
+    const k = OAK_RIM.length; for (let i = 0; i < k; i++) P.i.push(base, base + 1 + i, base + 1 + (i + 1) % k);
+  }
+  // a clump of foliage: a dark lumpy core with leaves lying over it like tiles
+  function oakClump(M, c, rx, ry, rz, count, size, seed) {
+    const r = rng(seed * 131 + 7); blob(M, 'sher_leaves_crown', c, rx * .93, ry * .93, rz * .93, { segs: 12, rings: 8, amp: .16, freq: 1.5, seed, uvs: Math.max(1, Math.round(rx * .9)) });
+    for (let i = 0; i < count; i++) {
+      const z = 1 - 2 * (i + .5) / count, a = i * 2.39996 + r() * .5, q = Math.sqrt(1 - z * z), d = [q * Math.cos(a), q * Math.sin(a), z]; if (z < -.75 && r() < .5) continue;
+      const k = .94 + r() * .16, p = [c[0] + d[0] * rx * k, c[1] + d[1] * ry * k, c[2] + d[2] * rz * k], N = norm([d[0] / rx, d[1] / ry, d[2] / rz + .02]);
+      const down = norm(sub([(r() - .5) * 1.3, (r() - .5) * 1.3, -1], N.map(v => v * (N[0] * (r() - .5) * 1.3 - N[2])))), n = norm([N[0] + (r() - .5) * .7, N[1] + (r() - .5) * .7, N[2] + (r() - .5) * .7 + .25]);
+      const dt = down[0] * n[0] + down[1] * n[1] + down[2] * n[2], u = norm(sub(down, n.map(v => v * dt)));
+      const lift = r() * .5 + .12, uu = norm([u[0] + N[0] * lift, u[1] + N[1] * lift, u[2] + N[2] * lift]), dn = uu[0] * n[0] + uu[1] * n[1] + uu[2] * n[2], nn = norm(sub(n, uu.map(v => v * dn)));
+      oakLeaf(M, (z > 0 ? r() < .55 : r() < .2) ? 'sher_leaves_lt' : 'sher_leaves', p, uu, nn, size * (.75 + r() * .5), N);
+    }
+  }
+  // ivy: small leaves over a patch; at(a, b) gives a point and its outward side for a, b in 0..1
+  function ivy(M, at, count, size, seed) {
+    const r = rng(seed * 77 + 3);
+    for (let i = 0; i < count; i++) { const b = r(), [p, n] = at((r() - .5) * (1 - b * .55) + .5, b), a = Math.PI + (r() - .5) * 2, t = norm(cross([0, 0, 1], n)), w = cross(n, t); oakLeaf(M, r() < .3 ? 'sher_leaves_lt' : 'sher_leaves', p, norm(t.map((v, k) => v * Math.sin(a) + w[k] * Math.cos(a) + n[k] * .3)), n, size * (.6 + r() * .7)); }
+  }
+  // part of a ring: angles a0..a1, radii r0..r1, the top from z0 (at a0) to z1 (at a1), th thick
+  function arcSlab(M, m, a0, a1, r0, r1, z0, z1, th) {
+    const p = (r, a, z) => spol(r, a, z), A = p(r0, a0, z0), Bq = p(r1, a0, z0), C = p(r1, a1, z1), D = p(r0, a1, z1), dn = q => [q[0], q[1], q[2] - th], uv = (r, k) => [k, r / 1.6], w = (a1 - a0) * RAD * (r0 + r1) / 3.2;
+    M.poly(m, [A, Bq, C, D], [uv(r0, 0), uv(r1, 0), uv(r1, w), uv(r0, w)]); M.poly(m, [dn(D), dn(C), dn(Bq), dn(A)], [uv(r0, w), uv(r1, w), uv(r1, 0), uv(r0, 0)]);
+    M.poly(m, [Bq, dn(Bq), dn(C), C].reverse()); M.poly(m, [dn(A), A, D, dn(D)].reverse()); M.poly(m, [A, dn(A), dn(Bq), Bq].reverse()); M.poly(m, [D, C, dn(C), dn(D)].reverse());
+  }
+  // a rope from a to b that sags in the middle
+  function sagRope(M, a, b, sag, r = .06, n = 4) { let q = a; for (let i = 1; i <= n; i++) { const t = i / n, p = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t); p[2] -= sag * 4 * t * (1 - t); M.tube('sher_rope', q, p, r, r, 5, false); q = p; } }
+  function railPost(M, p, h = SHER.RH) { M.cyl('sher_beam', [p[0], p[1], p[2] - .3], .19, h + .45, 7, .17); M.sphere('sher_beam', [p[0], p[1], p[2] + h + .15], .17, .4, 7, 3); for (const z of [h - .1, h * .5]) M.cyl('sher_rope', [p[0], p[1], p[2] + z - .1], .235, .2, 7); }
+  function railRun(M, pts) { pts.forEach((p, i) => { railPost(M, p); if (i) for (const z of [SHER.RH - .02, SHER.RH * .5]) { const q = pts[i - 1]; sagRope(M, [q[0], q[1], q[2] + z], [p[0], p[1], p[2] + z], .14, z > 1 ? .075 : .055, 3); } }); }
+  // an acorn lantern hanging from p: a scaled cap, amber glass between iron ribs, the acorn's point
+  function acornLamp(M, p, s = 1) {
+    const [x, y, z] = p; M.rod('iron', p, [x, y, z - .3 * s], .025 * s, 4);
+    lathe(M, 'sher_acorn', [[.02, z - .26 * s], [.2 * s, z - .32 * s], [.34 * s, z - .46 * s], [.38 * s, z - .62 * s], [.3 * s, z - .66 * s]], 10);
+    lathe(M, 'sher_amber', [[.27 * s, z - .64 * s], [.29 * s, z - .82 * s], [.24 * s, z - 1.06 * s]], 8);
+    for (let k = 0; k < 4; k++) { const c = Math.cos(k * Math.PI / 2 + .4) * s, n = Math.sin(k * Math.PI / 2 + .4) * s; M.rod('sher_acorn', [x + c * .3, y + n * .3, z - .64 * s], [x + c * .26, y + n * .26, z - 1.08 * s], .025 * s, 4); }
+    lathe(M, 'sher_acorn', [[.28 * s, z - 1.05 * s], [.2 * s, z - 1.17 * s], [.02, z - 1.34 * s]], 8);
+  }
+  const at0 = (M, x, y, f) => { const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length; f(); for (const k in M.parts) { const P = M.parts[k].p; for (let i = n[k] || 0; i < P.length; i += 3) { P[i] += x; P[i + 2] += y; } } }; // draws f round (x, y): lathe turns round the origin only
+  const lamp = (M, x, y, z, s) => at0(M, x, y, () => acornLamp(M, [0, 0, z], s));
+  // a round deck of boards, its middle at the origin and its top at z 0; gaps: [angle, half width] with no rail
+  function sherDeck(M, R, gaps, skip) {
+    const n = Math.round(R * 2 / .5), w = R * 2 / n;
+    for (let i = 0; i < n; i++) { const y = -R + (i + .5) * w, L = Math.sqrt(Math.max(.5, R * R - (Math.abs(y) + w / 2) ** 2)); M.box('sher_wood', [0, y, -.08], [L * 2, w - .05, .16]); }
+    for (let k = 0; k < 28; k++) arcSlab(M, 'sher_beam', k * 360 / 28, (k + 1) * 360 / 28, R - .45, R + .1, -.004, -.004, .46);
+    const N = Math.round(R * 2.6), runs = [[]];
+    for (let k = 0; k <= N; k++) { const a = gaps[0][0] + gaps[0][1] + k * (360 - 2 * gaps[0][1]) / N, p = spol(R - .2, a); const cut = skip?.(p[0], p[1]) || gaps.slice(1).some(([g, h]) => Math.abs(((a - g + 540) % 360) - 180) < h); if (cut) runs.push([]); else runs[runs.length - 1].push(p); }
+    runs.forEach(run => railRun(M, run));
+    return n;
+  }
+  // timber braces from the trunk (its middle at local (0, DC)) out to the deck's underside, and the beams they carry
+  function sherBraces(M) {
+    for (const x of [-3.6, 0, 3.6]) M.box('sher_beam', [x, .3, -.4], [.42, 12, .45]);
+    for (const y of [-3.6, .6]) M.box('sher_beam', [0, y, -.72], [9.4, .42, .4]);
+    for (const [x0, x1, y1, z0] of [[-2, -3.6, -3.4, -6], [2, 3.6, -3.4, -6], [-.7, 0, -1.2, -4.6], [-2.8, -4.4, .8, -4], [2.8, 4.4, .8, -4]]) curveTube(M, 'sher_beam', [[x0, 7.7, z0], [(x0 + x1) / 2, (7.7 + y1) / 2 + .8, z0 * .55 - .6], [x1, y1, -.75]], [.36, .3, .26], { segs: 7, n: 3, ridge: .04, bump: .08, seed: x0 + 9 });
+  }
+  // a swooping mossy gable roof: ridge along y from y0 to y1 at height zr, hw half width, H the drop; eaves flare out
+  function sherRoof(M, x0, y0, y1, zr, hw, H, o = {}) {
+    const nu = 8, nv = 8, prof = u => zr - H * (1 - (1 - u) ** 1.75), lift = v => (o.lift ?? .55) * Math.abs(v * 2 - 1) ** 2.2, L = y1 - y0;
+    for (const s of [-1, 1]) for (const [m, d] of [['sher_shingle', 0], ['sher_timber', -.24]]) {
+      const G = [], U = []; for (let i = 0; i <= nu; i++) { const u = i / nu, row = [], ur = []; for (let j = 0; j <= nv; j++) { const v = j / nv; row.push([x0 + s * u * hw, y0 + v * L + (v * 2 - 1) * .35 * (1 - u), prof(u) + lift(v) + d]); ur.push([v * L / 2.6 * s, -u * Math.hypot(hw, H) / 2.6]); } G.push(row); U.push(ur); }
+      smoothGrid(M, m, G, U, false);
+    }
+    for (const [v, y] of [[0, y0], [1, y1]]) for (const s of [-1, 1]) for (let i = 0; i < nu; i++) { // the curved barge boards
+      const a = i / nu, b = (i + 1) / nu, yy = u => y + (v * 2 - 1) * (.35 * (1 - u) + .04), f = v ? .1 : -.1, q = [[x0 + s * a * hw, yy(a), prof(a) + lift(v) + .1], [x0 + s * b * hw, yy(b), prof(b) + lift(v) + .1]], e = q.map(p => [p[0], p[1], p[2] - .5]);
+      M.quad('sher_timber', [q[0], q[1], e[1], e[0]]); M.quad('sher_timber', [q[0], q[1], [q[1][0], q[1][1] - f * 1.6, q[1][2]], [q[0][0], q[0][1] - f * 1.6, q[0][2]]]);
+    }
+    for (let j = 0; j < nv; j++) { const p = v => [x0, y0 + v * L + (v * 2 - 1) * .35, zr + lift(v) + .03]; M.tube('sher_moss', p(j / nv), p((j + 1) / nv), .24, .24, 6, j === 0 || j === nv - 1); }
+  }
+  // a wall piece's half timbering: posts, rails and slanting braces on the face at y (outward -y) or x
+  function sherFrame(M, ax, c, f, L, z0, h, door = 0) {
+    const put = (u, z, w, hh, tilt = 0) => (ax === 'x' ? M.box('sher_timber', [u, c + f * .08, z], [w, .22, hh], 0, 0, tilt) : M.box('sher_timber', [c + f * .08, u, z], [.22, w, hh], 0, tilt, 0));
+    for (const z of [z0 + .16, z0 + h - .16]) if (z > z0 + 1 || !door) put(0, z, L + .3, .34); else for (const s of [-1, 1]) put(s * (L / 4 + door / 4), z, L / 2 - door / 2, .34);
+    for (const s of [-1, 1]) { put(s * L / 2, z0 + h / 2, .42, h); if (door) put(s * (door / 2 + .2), z0 + h / 2, .3, h); const w = L / 2 - door / 2 - .5; if (w > .9) put(s * (L / 2 - w / 2 - .2), z0 + h * .24, .2, Math.min(w, h * .45) * 1.25, s * .8 * (ax === 'x' ? 1 : -1)); }
+  }
+  // a round amber window with a lattice, on a face pointing along f of axis ax
+  function sherWindow(M, ax, u, c, f, z, r) {
+    const P = (a, q, d) => ax === 'x' ? [u + Math.cos(a) * q, c + f * d, z + Math.sin(a) * q] : [c + f * d, u + Math.cos(a) * q, z + Math.sin(a) * q], n = 14, ring = [];
+    for (let k = 0; k < n; k++) ring.push(P(k / n * 6.2832, r, .2)); M.poly('window_glow', ring);
+    for (let k = 0; k < n; k++) M.tube('sher_timber', P(k / n * 6.2832, r, .2), P((k + 1) / n * 6.2832, r, .2), .15, .15, 5, false);
+    for (const o of [-.38, .38]) for (const t of [.785, 2.356]) { const l = Math.sqrt(1 - o * o) * r, cx = Math.cos(t + 1.571) * o * r, cz = Math.sin(t + 1.571) * o * r, e = s => ax === 'x' ? [u + cx + s * Math.cos(t) * l, c + f * .24, z + cz + s * Math.sin(t) * l] : [c + f * .24, u + cx + s * Math.cos(t) * l, z + cz + s * Math.sin(t) * l]; M.rod('sher_timber', e(-1), e(1), .035, 4); }
+  }
+  // an arched plank door on the front (-y), w wide, h high to the arch's top, with a stone step and iron hinges
+  function sherDoor(M, x, y, w, h) {
+    const r = w / 2, zc = h - r, pts = [[x - r, y - .16, 0], [x + r, y - .16, 0]]; for (let k = 0; k <= 10; k++) pts.push([x + Math.cos(k / 10 * Math.PI) * r, y - .16, zc + Math.sin(k / 10 * Math.PI) * r]);
+    M.poly('sher_wood', pts, pts.map(p => [p[2] / 1.6, p[0] / 1.6]));
+    const arch = [[x - r - .1, 0], ...Array.from({ length: 11 }, (_, k) => [x - Math.cos(k / 10 * Math.PI) * (r + .1), zc + Math.sin(k / 10 * Math.PI) * (r + .1)]), [x + r + .1, 0]];
+    for (let k = 1; k < arch.length; k++) M.tube('sher_timber', [arch[k - 1][0], y - .2, arch[k - 1][1]], [arch[k][0], y - .2, arch[k][1]], .22, .22, 6);
+    for (const z of [.9, zc]) M.box('iron', [x - r * .35, y - .2, z], [w * .6, .06, .14]); M.sphere('gold', [x + r * .62, y - .26, h * .42], .11, 1, 7, 4);
+    M.box('sher_stone', [x, y - .55, .06], [w + .7, .9, .14]);
+  }
+  function sherChimney(M, x, y, z0, z1) {
+    const n = 5; for (let k = 0; k < n; k++) { const s = 1.5 - k * .1; M.block('sher_stone', x + .05 * Math.sin(k * 2), y, z0 + k * (z1 - z0) / n, s, s, (z1 - z0) / n + .02); }
+    M.block('sher_stone', x, y, z1, 1.45, 1.45, .28); M.cyl('sher_acorn', [x, y, z1 + .28], .32, .55, 8, .26);
+  }
+  function sherFlag(M, x, y, zt, w, h) { // a swallow-tailed banner facing -y
+    M.poly('sher_drape', [[x - w / 2, y, zt - h], [x, y, zt - h * .8], [x, y, zt], [x - w / 2, y, zt]], [[0, 0], [.5, .2], [.5, 1], [0, 1]]); M.poly('sher_drape', [[x, y, zt - h * .8], [x + w / 2, y, zt - h], [x + w / 2, y, zt], [x, y, zt]], [[.5, .2], [1, 0], [1, 1], [.5, 1]]);
+    M.rod('sher_timber', [x - w / 2 - .18, y, zt], [x + w / 2 + .18, y, zt], .07, 6);
+  }
+  // one gabled house body: w wide, y0..y1 deep, walls h, the gable filled with plaster up under the roof
+  function sherBody(M, w, y0, y1, h, zr, hw, H, door) {
+    const d = y1 - y0, cy = (y0 + y1) / 2; M.block('sher_plaster', 0, cy, 0, w, d, h);
+    for (const [y, f] of [[y0, -1], [y1, 1]]) { // the gable follows the roof's own curve
+      const top = u => zr - .3 - H * (1 - (1 - Math.abs(u)) ** 1.75), um = w / 2 / hw, pts = [[-w / 2, y, h]]; for (let k = -6; k <= 6; k++) { const u = k / 6; pts.push([u * w / 2, y, Math.max(h, top(u * um))]); } pts.push([w / 2, y, h]); for (let k = 1; k < pts.length - 2; k++) M.poly('sher_plaster', f < 0 ? [[0, y, h], pts[k + 1], pts[k]] : [[0, y, h], pts[k], pts[k + 1]]);
+      sherFrame(M, 'x', y, f, w, 0, h, f < 0 ? door : 0); M.box('sher_timber', [0, y + f * .08, (h + zr) / 2 - .3], [.26, .2, zr - h - .8]);
+    }
+    for (const s of [-1, 1]) sherFrameSide(M, s, w, cy, d, h);
+    for (const s of [-1, 1]) curveTube(M, 'sher_timber', [[s * (w / 2 - .1), y0 - .1, h - 1.6], [s * (w / 2 - .2), y0 - .9, h - .5], [s * (w / 2 - .5), y0 - 1.3, h + .3]], [.17, .15, .13], { segs: 6, n: 3, ridge: 0, bump: .05 });
+  }
+  function sherFrameSide(M, s, w, cy, d, h) { const c = s * w / 2; M.box('sher_timber', [c + s * .08, cy, .16], [.22, d + .3, .34]); M.box('sher_timber', [c + s * .08, cy, h - .16], [.22, d + .3, .34]); for (const y of [-d / 2, 0, d / 2]) M.box('sher_timber', [c + s * .08, cy + y, h / 2], [.22, .4, h]); for (const q of [-1, 1]) M.box('sher_timber', [c + s * .08, cy + q * d / 4, .95], [.18, .2, 2.2], 0, q * .8, 0); }
+  const sherTrunkSide = (x, y) => Math.hypot(x, y - SHER.DC) < SHER.OUT + .35; // where the stair and its landing meet a deck
+  // the gnarled oak: trunk, roots that grip the ground, limbs that fork out over the houses, the crown
+  const SHER_ROOTS = [[18, 1.15, 10], [46, .8, 8.2], [128, 1.1, 10.5], [160, .95, 9], [196, 1.2, 11], [232, 1, 9.5], [266, 1.15, 10.5], [300, .95, 9], [335, 1.1, 10.4]];
+  Object.assign(B, {
+    sher_oak(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [0, 0, 3], [.1, .1, 8], [0, 0, 14], [-.2, .1, 19], [.1, 0, 23.5], [.2, .2, 28]], [5.5, 4.55, 4.05, 3.85, 3.7, 3, 1.4], { segs: 30, n: 5, ridge: .055, bump: .11, seed: 5, k: 9, twist: .05 });
+      SHER_ROOTS.forEach(([a, r, L], k) => { const w = (k % 2 ? 1 : -1) * 9; curveTube(M, 'sher_bark', [spol(3.5, a, 3.6), spol(5.2, a + w * .2, 1.9), spol(L * .72, a + w * .6, .6), spol(L, a + w, .05), spol(L + 2.4, a + w * 1.5, -.55)], [r * 1.25, r, r * .72, r * .5, .16], { segs: 10, n: 4, ridge: .08, bump: .14, seed: k * 3, k: 4 }); });
+      const limb = (a, z0, L, z1, r, bend, k) => curveTube(M, 'sher_bark', [spol(1.6, a, z0), spol(L * .34, a + bend * .3, z0 + (z1 - z0) * .3), spol(L * .7, a + bend, z0 + (z1 - z0) * .62), spol(L, a + bend * .6, z1)], [r * 1.35, r, r * .62, r * .26], { segs: 11, n: 5, ridge: .07, bump: .16, seed: 20 + k, k: 5 });
+      [[32, 16.5, 17.5, 24.5, 1.5, 10], [160, 15.8, 18, 23.5, 1.5, -10], [284, 16, 17, 24, 1.45, 9], [88, 20.5, 14.5, 30, 1.25, 12], [215, 20, 15, 29.5, 1.25, -12], [340, 20.5, 15, 30, 1.2, 10], [128, 23, 10, 33, .95, 10], [255, 23, 10, 34, .95, -9], [15, 23, 9, 34, .9, 9]].forEach((q, k) => limb(...q, k));
+      const cl = [[0, 38, 0, 7.2, 5]]; // [radius, height, angle, size, flatness]: crown top, upper ring, wide ring, low limbs' ends
+      for (let k = 0; k < 6; k++) cl.push([8.6, 34 + (k % 2) * 1.4, k * 60 + 20, 6.3, 4.6]);
+      for (let k = 0; k < 9; k++) cl.push([15, 29.2 + ((k * 2) % 3) * .9, k * 40 + 8, 5.9, 4.1]);
+      for (const [a, z] of [[36, 25], [14, 26.6], [156, 24], [178, 26.4], [288, 24.5], [306, 26.6], [128, 26.8], [62, 27.4], [262, 26.8]]) cl.push([18.2, z, a, 4.7, 3.2]);
+      cl.forEach(([r, z, a, s, f], k) => oakClump(M, spol(r, a, z), s, s * .95, f, Math.round(s * s * (window._liteGraphics ? 6.5 : 12)), window._liteGraphics ? 1.85 : 1.5, k + 1));
+      for (const [a0, w, z0, z1, n, sd] of [[110, 34, 1, 13, 170, 3], [20, 40, 2, 17, 190, 8], [290, 30, .5, 9, 120, 5]]) ivy(M, (p, q) => { const a = a0 + (p - .5) * w * 2 + Math.sin(q * 7) * 6, z = z0 + (z1 - z0) * q, rr = 5.35 - Math.min(1, z / 8) * 1.05 + .16; return [spol(rr, a, z), spol(1, a, 0)]; }, n, .6, sd);
+    },
+    // the stair: treads round the trunk with an outer beam, rope rails, struts into the bark, and the three landings
+    sher_stairs(M) {
+      SHER_FLIGHTS.forEach(([a0, a1, z0, z1], f) => {
+        const n = Math.round((z1 - z0) / .3), da = (a1 - a0) / n, dz = (z1 - z0) / n, pts = [];
+        for (let i = 0; i < n; i++) {
+          const z = z0 + (i + 1) * dz, a = a0 + i * da; arcSlab(M, 'sher_wood', a - .35, a + da + .2, SHER.IN - .5, SHER.OUT, z, z, .14);
+          arcSlab(M, 'sher_beam', a, a + da, SHER.OUT - .5, SHER.OUT - .22, z - .13 - dz, z - .13, .42); arcSlab(M, 'sher_beam', a, a + da, SHER.IN + .35, SHER.IN + .6, z - .13 - dz, z - .13, .36);
+          if (z > 1.6 && i % 3 === 1) { const am = a + da / 2; M.tube('sher_beam', spol(4.1, am, z - 2.5), spol(SHER.OUT - .4, am, z - .5), .2, .16, 6); }
+          if (i % 2 === 0 || i === n - 1) { const p = spol(SHER.OUT - .16, a + da / 2, z); if (!sherOnDeck(p[0], p[1], z, -.1)) pts.push(p); }
+        }
+        if (f === 0) M.block('sher_stone', ...spol(6, a0 - 5).slice(0, 2), -.1, 3.6, 1.6, .22, a0 * RAD);
+        railRun(M, pts);
+      });
+      for (const [a0, a1, z] of SHER_LANDS) for (let k = 0; k < 14; k++) { const d = (a1 - a0) / 14; arcSlab(M, 'sher_wood', a0 + k * d + .2, a0 + (k + 1) * d - .2, SHER.IN - .5, SHER.OUT, z + .012, z + .012, .15); }
+    },
+    // house A, the cottage: a steep gable, a stone chimney, the bridge leaves from its side
+    sher_house_a(M) {
+      sherDeck(M, SHER.DR, [[SHER_GAP_A, 10.5]], sherTrunkSide); sherBraces(M);
+      sherBody(M, 6.8, -3.4, 2.4, 3.9, 8.35, 4.65, 4.7, 2.2); sherRoof(M, 0, -4.7, 3.1, 8.35, 4.65, 4.7, { seed: 3 }); sherDoor(M, 0, -3.4, 2.1, 3.5);
+      sherWindow(M, 'x', -2.35, -3.4, -1, 2.35, .62); sherWindow(M, 'x', 2.35, -3.4, -1, 2.35, .62); sherWindow(M, 'x', 0, -3.4, -1, 5.25, .75);
+      for (const s of [-1, 1]) { sherWindow(M, 'y', -.5, s * 3.4, s, 2.2, .85); }
+      sherChimney(M, 2.6, 1.2, 3.6, 9); lamp(M, -1.75, -4.35, 4, .95); lamp(M, 1.75, -4.35, 4, .95);
+      ivy(M, (p, q) => [[3.6, -3 + p * 4.4, q * 3.6], [1, 0, 0]], 90, .45, 4); M.quad('sher_glow', [[-3, -6.6, .03], [3, -6.6, .03], [3, -3.6, .03], [-3, -3.6, .03]]);
+      for (const x of [-3.1, 3.1]) { M.cyl('sher_acorn', [x, -4.2, 0], .42, .6, 9, .5); oakClump(M, [x, -4.2, .9], .6, .6, .5, 26, .42, x + 9); }
+    },
+    // house B, the round tower: plaster drum, tall cone of shingles with a bent tip
+    sher_house_b(M) {
+      sherDeck(M, SHER.DR, [[90, 1]], sherTrunkSide); sherBraces(M); const R = 3.3, cy = -.5, h = 4.7;
+      at0(M, 0, cy, () => {
+        lathe(M, 'sher_plaster', [[R, 0], [R, h]], 20); for (let k = 0; k < 10; k++) { const a = k * 36 + 18; M.box('sher_timber', spol(R + .06, a, h / 2), [.24, .36, h], a * RAD); }
+        for (const z of [.18, 1.5, h - .15]) for (let k = 0; k < 20; k++) if (z !== 1.5 && !(z < 1 && k * 18 > 250 && k * 18 < 285)) arcSlab(M, 'sher_timber', k * 18, k * 18 + 18, R - .05, R + .2, z + .16, z + .16, .32);
+        const G = [], U = [], prof = [[5, 3.7], [4.35, 4.3], [3.3, 5.35], [2.25, 6.9], [1.35, 8.7], [.62, 10.5], [.12, 12]]; prof.forEach(([r, z], i) => { const row = [], ur = [], bx = i > 3 ? (i - 3) ** 2 * .1 : 0; for (let j = 0; j <= 20; j++) { const a = (j % 20) * 18; row.push([r * Math.cos(a * RAD) + bx, r * Math.sin(a * RAD), z + (i === 0 ? .16 * Math.sin(a * RAD * 5) : 0)]); ur.push([j / 20 * 11 * (i > 3 ? .5 : 1), -i * .62]); } G.push(row); U.push(ur); });
+        smoothGrid(M, 'sher_shingle', G, U, true); lathe(M, 'sher_timber', [[4.95, 3.62], [3.2, 4.6]], 20); for (let k = 0; k < 20; k++) arcSlab(M, 'sher_timber', k * 18, k * 18 + 18, 4.8, 5.02, 3.76, 3.76, .22);
+        M.sphere('gold', [.95, 0, 12.1], .2, 1, 8, 5);
+      });
+      sherDoor(M, 0, cy - R - .02, 1.9, 3.35); for (const s of [-1, 1]) { sherWindow(M, 'y', cy, s * R, s, 2.7, .8); lamp(M, s * 1.6, cy - R - 1, 3.7, .85); }
+      ivy(M, (p, q) => { const a = 25 + p * 65; const v = spol(R + .22, a, q * 4); return [[v[0], v[1] + cy, v[2]], spol(1, a)]; }, 80, .45, 7); M.quad('sher_glow', [[-3, -6.6, .03], [3, -6.6, .03], [3, -3.6, .03], [-3, -3.6, .03]]);
+      M.cyl('sher_acorn', [-3.9, -3.1, 0], .5, 1.1, 10, .46); for (const z of [.2, .8]) M.cyl('iron', [-3.9, -3.1, z], .52, .1, 10);
+    },
+    // house C, the tall one: two floors, the upper one jutting out over the door, banners each side
+    sher_house_c(M) {
+      sherDeck(M, SHER.DR, [[90, 1]], sherTrunkSide); sherBraces(M);
+      M.block('sher_plaster', 0, -.4, 0, 6, 5.4, 4); sherFrame(M, 'x', -3.1, -1, 6, 0, 4, 2.2); sherFrame(M, 'x', 2.3, 1, 6, 0, 4); for (const s of [-1, 1]) sherFrameSide(M, s, 6, -.4, 5.4, 4);
+      for (const x of [-2.9, -1.45, 0, 1.45, 2.9]) M.box('sher_timber', [x, -.5, 3.95], [.3, 6.9, .34]);
+      const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length;
+      sherBody(M, 6.9, -3.8, 2.6, 2.9, 7.2, 4.75, 4.5, 0); sherRoof(M, 0, -5.1, 3.3, 7.2, 4.75, 4.5, { seed: 8, lift: .7 }); sherWindow(M, 'x', 0, -3.8, -1, 2.3, 1.05); for (const s of [-1, 1]) { sherWindow(M, 'x', s * 2.35, -3.8, -1, 1.5, .55); sherWindow(M, 'y', -.7, s * 3.45, s, 1.5, .7); }
+      sherChimney(M, -2.5, 1.3, 2.6, 7.6);
+      for (const k in M.parts) { const P = M.parts[k].p; for (let i = n[k] || 0; i < P.length; i += 3) P[i + 1] += 4.1; }
+      sherDoor(M, 0, -3.1, 2.1, 3.45); for (const s of [-1, 1]) { sherWindow(M, 'y', -.4, s * 3, s, 2.2, .75); lamp(M, s * 1.65, -3.55, 3.75, .85); sherFlag(M, s * 2.4, -4.02, 4.1, 1, 2.3); }
+      ivy(M, (p, q) => [[-3.2, -2.8 + p * 4.6, q * 3.8], [-1, 0, 0]], 100, .45, 11); M.quad('sher_glow', [[-3, -6.6, .03], [3, -6.6, .03], [3, -3.3, .03], [-3, -3.3, .03]]);
+    },
+    // the rope bridge, along +y from (0, 0): planks on two ropes, hand ropes with ties, stout posts at both ends
+    sher_rope_bridge(M) {
+      const { L, hw, sag } = SHER.BR, n = 34, z = t => -sag * 4 * t * (1 - t);
+      for (let i = 0; i < n; i++) { const t = (i + .5) / n, r = Math.sin(i * 12.9) * .5; M.box('sher_wood', [r * .08, t * L, z(t) - .07], [hw * 2 + .1 + r * .16, L / n - .06, .13], r * .03, Math.atan(-sag * 4 * (1 - 2 * t) / L)); }
+      for (const s of [-1, 1]) {
+        const at = (t, h) => [s * (hw + (h ? .12 : -.1)), t * L, z(t) + (h ? h + .35 * (2 * t - 1) ** 2 : -.18)];
+        for (const [h, r] of [[0, .09], [.75, .055], [1.4, .085]]) for (let i = 0; i < 12; i++) M.tube('sher_rope', at(i / 12, h), at((i + 1) / 12, h), r, r, 5, false);
+        for (let i = 1; i < 16; i++) M.tube('sher_rope', at(i / 16, 0), at(i / 16, 1.4), .04, .04, 4, false);
+        for (const y of [-.05, L + .05]) { M.cyl('sher_beam', [s * (hw + .16), y, -.6], .27, 2.75, 9, .24); M.sphere('sher_beam', [s * (hw + .16), y, 2.15], .24, .4, 9, 3); for (const q of [.72, 1.72]) M.cyl('sher_rope', [s * (hw + .16), y, q - .14], .33, .28, 9); }
+      }
+    },
+    // the lookout at the bridge's far end: a round deck on an old broken oak, a lantern and a bench
+    sher_lookout(M) {
+      const H = SHER.A.h; const n = {}; sherDeck(M, SHER.LR, [[-90, 20]]);
+      for (const s of [-1, 1]) for (const y of [-1.6, 1.6]) curveTube(M, 'sher_beam', [[s * 1.7, y, -3.4], [s * 2.3, y * 1.25, -1.6], [s * 2.7, y * 1.3, -.3]], [.26, .22, .2], { segs: 7, n: 3, ridge: .03 });
+      for (const k in M.parts) { const P = M.parts[k].p; for (let i = 0; i < P.length; i += 3) P[i + 1] += H; }
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 1.4], [0, .1, 4], [0, 0, H - .2]], [3, 2.25, 1.95, 2.1], { segs: 20, n: 5, ridge: .08, bump: .14, seed: 61, k: 7 });
+      for (let k = 0; k < 6; k++) curveTube(M, 'sher_bark', [spol(1.7, k * 60 + 10, 1.8), spol(3, k * 60 + 14, .7), spol(4.8, k * 60 + 22, -.4)], [.7, .5, .14], { segs: 8, n: 4, seed: 70 + k });
+      ivy(M, (p, q) => [spol(2.4 - q * .15, 20 + p * 130, q * 6), spol(1, 20 + p * 130)], 90, .5, 12);
+      curveTube(M, 'sher_beam', [[2.2, 2, H], [2.25, 2.05, H + 2.6], [2, 1.9, H + 4], [1.3, 1.3, H + 4.4], [.9, .95, H + 4.1]], [.2, .17, .14, .11, .07], { segs: 7, n: 4, ridge: .03 }); lamp(M, .9, .95, H + 4.1, 1.15);
+      M.box('sher_wood', [-1.3, 2.1, H + .82], [2.3, .7, .14], .5); for (const s of [-1, 1]) M.box('sher_beam', [-1.3 + s * .8, 2.1 + s * .44, H + .4], [.2, .55, .8], .5); M.quad('sher_glow', [[-1.6, -1.4, H + .03], [3, -1.4, H + .03], [3, 3, H + .03], [-1.6, 3, H + .03]]);
+    },
+    // the wood all round: a simple oak, the same few shapes for every one of them (thin instances, village-terrain.js)
+    sher_tree(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 2.5], [-.1, .1, 6], [.1, 0, 9.5]], [1.25, .72, .6, .3], { segs: 8, n: 3, ridge: .08, bump: .12, seed: 4, cap: false });
+      [[20, 4.6, 8.4], [150, 4.2, 9], [265, 4.4, 8]].forEach(([a, r, z], k) => curveTube(M, 'sher_bark', [spol(.1, a, 5), spol(r * .5, a, 6.8), spol(r, a, z)], [.36, .25, .1], { segs: 5, n: 2, seed: k, cap: false }));
+      [[0, 0, 13.2, 3.4], [3.1, 20, 11, 3.2], [3.3, 145, 11.4, 3], [3.2, 265, 10.6, 3.3], [5.2, 75, 9.4, 2.3], [5.1, 205, 9.6, 2.4], [5.4, 325, 9.2, 2.3]].forEach(([r, a, z, s], k) => { blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .74, { segs: 9, rings: 6, amp: .3, freq: 1.8, seed: k + 2, uvs: 3 }); });
+      const r = rng(91); for (let k = 0; k < 44; k++) { const a = r() * 360, q = 2 + r() * 5, z = 14.6 - q * .62 + r() * .8 - (q > 5 ? .6 : 0); oakLeaf(M, 'sher_leaves', spol(q, a, z), norm([Math.cos(a * RAD), Math.sin(a * RAD), -.55]), norm([Math.cos(a * RAD) * .5, Math.sin(a * RAD) * .5, .9]), 1.5); }
+    },
+    sher_post_lamp(M) { // an acorn lantern on a crooked post
+      curveTube(M, 'sher_beam', [[0, 0, -.3], [.05, 0, 2.4], [-.05, 0, 4.2], [.45, 0, 4.95], [1.1, 0, 4.85], [1.2, 0, 4.5]], [.24, .2, .18, .15, .11, .06], { segs: 8, n: 4, ridge: .03 }); for (const z of [2.6, 3.9]) M.cyl('sher_rope', [0, 0, z], .27, .26, 8);
+      lamp(M, 1.2, 0, 4.55, 1.35); blob(M, 'sher_moss', [0, 0, 0], .7, .6, .22, { segs: 9, rings: 4, seed: 3 }); M.quad('sher_glow', [[-2, -3.2, .05], [4.4, -3.2, .05], [4.4, 3.2, .05], [-2, 3.2, .05]]);
+    },
+    sher_pennon(M) { M.cyl('sher_beam', [0, 0, -.3], .16, 6.4, 8, .11); M.sphere('gold', [0, 0, 6.2], .2, 1, 8, 5); M.rod('sher_beam', [0, 0, 5.7], [1.9, 0, 5.7], .07, 6); sherFlag(M, 1.05, 0, 5.62, 1.5, 3.2); for (const z of [1.4, 5.6]) M.cyl('sher_rope', [0, 0, z], .2, .22, 8); },
+    sher_fern(M) {
+      const r = rng(17); for (let k = 0; k < 10; k++) { const a = k * 36 + r() * 16, L = 1.5 + r() * .7, h = .75 + r() * .5, m = k % 3 ? 'sher_leaves' : 'sher_leaves_lt', P = t => spol(L * t, a, h * Math.sin(t * 2.5) * 1.15 + .04), sd = spol(1, a + 90);
+        for (let i = 1; i < 11; i++) { const t = i / 11, p = P(t), q = P(t + .1), w = .4 * Math.sin((1 - t) * 2.4 + .35); for (const s of [-1, 1]) M.poly(m, s > 0 ? [p, [p[0] + sd[0] * w * s + (q[0] - p[0]) * 1.3, p[1] + sd[1] * w * s + (q[1] - p[1]) * 1.3, p[2] - .07], q].reverse() : [p, [p[0] + sd[0] * w * s + (q[0] - p[0]) * 1.3, p[1] + sd[1] * w * s + (q[1] - p[1]) * 1.3, p[2] - .07], q], null, norm([Math.cos(a * RAD) * .3, Math.sin(a * RAD) * .3, 1])); } }
+    },
+    sher_blooms(M) { // small white woodland flowers
+      const r = rng(29); for (let k = 0; k < 13; k++) { const a = r() * 360, d = r() * 1.3, p = spol(d, a, .32 + r() * .4), g = [p[0] * .85, p[1] * .85, 0]; M.tube('sher_leaves', g, p, .018, .014, 3, false); for (let q = 0; q < 5; q++) { const u = spol(.13, q * 72 + a), v = spol(.05, q * 72 + a + 90); M.poly('sher_white', [p, [p[0] + u[0] * .6 - v[0], p[1] + u[1] * .6 - v[1], p[2] + .03], [p[0] + u[0], p[1] + u[1], p[2] + .02], [p[0] + u[0] * .6 + v[0], p[1] + u[1] * .6 + v[1], p[2] + .03]], null, [0, 0, 1]); } M.sphere('gold', [p[0], p[1], p[2] + .03], .035, 1, 5, 3); oakLeaf(M, 'sher_leaves', g, norm([Math.cos(a), Math.sin(a), .5]), norm([-Math.cos(a) * .5, -Math.sin(a) * .5, 1]), .4); }
+    }
+  });
 
   // ── templates + placement ───────────────────────────────────────────────
   const templates = {};
@@ -8162,6 +8441,30 @@
     ashi_lookout_logs: [{ x: 0, z: -.6, halfX: 2.45, halfZ: 2, y0: 0, y1: 3.2, steps: 8, surface: 'wood' }, { x: 0, z: 2, halfX: 2.45, halfZ: .6, y: 3.2, surface: 'wood' }] };
   // the dojos built on the Samurai dojo share its base and steps
   for (const t of ['wok_great_dojo', 'yam_great_dojo', 'kenshi_great_dojo', 'sohei_great_dojo', 'buke_great_hall']) decks[t] = samDojoDeck;
+  // Sherwood floors and walls. Its floors are open underneath (`open`: a walker well below one passes under it; see
+  // villageFloorOverhead in village.html), so they are not a wall from below like a raised dojo floor. ry turns one floor in
+  // its piece. solids: walls and rails that hold only a walker between y0 and y1 (rails give way where a floor meets them).
+  const solids = {};
+  { const disc = (R, n, y) => Array.from({ length: n }, (_, k) => ({ x: 0, z: 0, halfX: R, halfZ: R * Math.tan(Math.PI / n / 2), ry: k * Math.PI / n, y, open: true, surface: 'wood' }));
+    const wall = (x, z, halfX, halfZ, y0, y1, ry = 0) => ({ x, z, halfX, halfZ, ry, y0, y1 });
+    const arc = (r0, r1, a0, a1, y0, y1, o) => { const a = (a0 + a1) / 2, r = (r0 + r1) / 2, p = spol(r, a); return { x: p[0], z: p[1], halfX: (r1 - r0) / 2, halfZ: r1 * Math.tan((a1 - a0) / 2 * RAD), ry: -a * RAD, ...(y0 === y1 ? { y: y0 } : { y0, y1 }), ...o }; };
+    const rail = (r, a0, a1, y, out = 1) => { const a = (a0 + a1) / 2, o = spol(r + out * .7, a); return { ...arc(r - .1, r + .1, a0, a1, y - .7, y + 1.4), floor: y, ox: o[0], oz: o[1] }; };
+    const ringRail = (R, y) => Array.from({ length: 28 }, (_, k) => rail(R - .1, k * 360 / 28, (k + 1) * 360 / 28, y));
+    const W = { open: true, surface: 'wood' };
+    decks.sher_stairs = []; solids.sher_stairs = [];
+    for (const [a0, a1, z0, z1] of SHER_FLIGHTS) { const n = Math.round((z1 - z0) / .3), da = (a1 - a0) / n, dz = (z1 - z0) / n; for (let i = 0; i < n; i++) { const b = a0 + i * da, z = z0 + i * dz; decks.sher_stairs.push(arc(SHER.IN - .4, SHER.OUT, b, b + da, z + dz * .5, z + dz * 1.5 - (i === n - 1 ? dz * .5 : 0), W)); const q = spol(SHER.OUT - .1, b + da / 2); if (!sherOnDeck(q[0], q[1], z + dz)) solids.sher_stairs.push(rail(SHER.OUT - .1, b, b + da, z + dz)); } }
+    for (const [a0, a1, z] of SHER_LANDS) for (let k = 0; k < 6; k++) { const d = (a1 - a0) / 6; decks.sher_stairs.push(arc(SHER.IN - .4, SHER.OUT, a0 + k * d, a0 + (k + 1) * d, z, z, W)); }
+    for (const t of ['a', 'b', 'c']) { decks['sher_house_' + t] = disc(SHER.DR, 7, 0); solids['sher_house_' + t] = ringRail(SHER.DR, 0).filter(q => !sherTrunkSide(q.x, q.z)); }
+    solids.sher_house_a.push(wall(0, -.5, 3.6, 3.1, -1, 9));
+    solids.sher_house_b.push(...[0, 1, 2].map(k => wall(0, -.5, 3.5, 3.5 * Math.tan(Math.PI / 6), -1, 12, k * Math.PI / 3)), wall(-3.9, -3.1, .5, .5, -1, 1.5));
+    solids.sher_house_c.push(wall(0, -.4, 3.2, 2.9, -1, 11));
+    { const { L, hw, sag } = SHER.BR, n = 12, h = t => -sag * 4 * t * (1 - t); decks.sher_rope_bridge = []; solids.sher_rope_bridge = [];
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, z = (a + b) / 2 * L; decks.sher_rope_bridge.push({ x: 0, z, halfX: hw, halfZ: L / n / 2 + (i === 0 || i === n - 1 ? .02 : 0), y0: h(a), y1: h(b), ...W }); for (const s of [-1, 1]) solids.sher_rope_bridge.push({ ...wall(s * (hw + .1), z, .1, L / n / 2 + .02, h((a + b) / 2) - .7, h((a + b) / 2) + 1.4), floor: h((a + b) / 2), ox: s * (hw + .8), oz: z }); }
+      decks.sher_rope_bridge.push({ x: 0, z: -.3, halfX: hw, halfZ: .4, y: 0, ...W }, { x: 0, z: L + .3, halfX: hw, halfZ: .4, y: 0, ...W }); }
+    decks.sher_lookout = disc(SHER.LR, 6, SHER.A.h); solids.sher_lookout = [...ringRail(SHER.LR, SHER.A.h), ...[0, 1, 2].map(k => wall(0, 0, 2.35, 1.35, -2, SHER.A.h - 1, k * Math.PI / 3)), wall(-1.3, 2.1, 1.1, .35, SHER.A.h - .5, SHER.A.h + 1, -.5)];
+    decks.sher_oak = []; solids.sher_oak = [...[0, 1, 2, 3].map(k => wall(0, 0, 4.2, 4.2 * Math.tan(Math.PI / 8), 2.6, 40, k * Math.PI / 4)), ...[0, 1, 2, 3].map(k => wall(0, 0, 4.75, 4.75 * Math.tan(Math.PI / 8), -3, 2.6, k * Math.PI / 4)),
+      ...SHER_ROOTS.map(([a, r, L], k) => { const w = (k % 2 ? 1 : -1) * 9, p = spol((4 + L * .85) / 2, a + w * .4); return wall(p[0], p[1], (L * .85 - 4) / 2, r * .75, -3, 2, -(a + w * .5) * RAD); })];
+    decks.sher_post_lamp = []; solids.sher_post_lamp = [wall(0, 0, .25, .25, -1, 5)]; decks.sher_pennon = []; solids.sher_pennon = [wall(0, 0, .2, .2, -1, 6)]; decks.sher_fern = []; decks.sher_blooms = []; decks.sher_tree = []; }
   // walk floors and walls made from the geometry (assets/walk-gen.js, tools/gen-kit-walk.mjs -> assets/kit-walk.json): every
   // placed piece without hand-made decks; cloth, rope, glow, fire, water, smoke, leaves and bottles are not solid (stems and trunks are)
   const WALK_SOFT = /^(rm_)?(leaf|leaves|petal|palm_leaf|banana_leaf|bottle_|banner|noren|sail|rope|cloth|net$|curtain|glow|window_glow|win_lit|fire|water|smoke|ghost|spirit|neon|emblem|mark_|teal_glow|candle$|mist|shaft)/;
@@ -8203,7 +8506,7 @@
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
+  window.SamuraiKit = { owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, sherwood: { ...SHER, yaw: sherYaw }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },
     templateMeshes: (scene, type) => (B[type] ? template(scene, type) : []), _Kit: Kit, _B: B, _org: { blob, curveTube } };
 })();
