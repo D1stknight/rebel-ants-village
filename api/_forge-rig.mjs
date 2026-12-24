@@ -144,6 +144,9 @@ export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' && NECK_C
 // Every job of his builds (rig, re-rigs, moves / games packs) takes it off the source first, so they all measure the same body.
 const DROP_LOOSE_FOR = new Set(['110']);
 export const dropLooseEnv = (rec) => (rec?.collectionKey === 'book_cast' && DROP_LOOSE_FOR.has(String(rec.tokenId)) ? { FORGE_DROP_LOOSE: '1' } : {});
+// v2.53 the book's Yamabushi (111): his cape swings on its own spring chains instead of riding his shoulders.
+const CAPE_FOR = new Set(['111']);
+export const capeEnv = (rec) => (rec?.collectionKey === 'book_cast' && CAPE_FOR.has(String(rec.tokenId)) ? { FORGE_CAPE: '1' } : {});
 
 // v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
 // #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had

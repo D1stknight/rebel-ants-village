@@ -205,6 +205,11 @@ fi
 if [ -n "${FORGE_NECK_CUT:-}" ]; then
 step neckcut;    if run "$R/neckcut.py" "$JOB/rig.glb" "$JOB/rig_neck.glb" --report "$JOB/neckcut.json"; then mv "$JOB/rig_neck.glb" "$JOB/rig.glb"; else echo "neckcut failed (non-fatal)" >> "$JOB/log"; fi
 fi
+# v2.53 a cape that hangs free of the back gets spring chains (cloth_flap_* under Spine2; FORGE_CAPE, set by the API for the
+# builds that need it only: the book's Yamabushi). The cloth solver that swings bandana tails swings it. Optional.
+if [ -n "${FORGE_CAPE:-}" ]; then
+step capecloth;  if run "$R/capecloth.py" "$JOB/rig.glb" "$JOB/rig_cape.glb" --report "$JOB/capecloth.json"; then mv "$JOB/rig_cape.glb" "$JOB/rig.glb"; else echo "capecloth failed (non-fatal)" >> "$JOB/log"; fi
+fi
 if [ -z "$NPC" ]; then
 step movespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_WEAPON_CLIPS" "$JOB/moves.glb"
 fi
