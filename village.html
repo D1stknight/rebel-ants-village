@@ -16364,6 +16364,7 @@ function updateSandFootprints(groundY) {
 // it from window._newTerrain alone left Ronin in daylight until the next 30 s sky update).
 function villageRecipe() { return window._newTerrain?.recipe || NEW_TERRAIN_MODULE?.TERRAIN_RECIPES?.[CURRENT_VILLAGE_ID] || null; }
 function villageClockHour(now = new Date()) {
+  const _fh = window.VillageArrival?.hour?.(); if (Number.isFinite(_fh)) return _fh; // (a first-visit film set at night)
   const fixed = villageRecipe()?.hour;
   const h = Number.isFinite(fixed) ? fixed : now.getHours() + now.getMinutes() / 60;
   return taleDawnHour(h);
@@ -33577,6 +33578,7 @@ window.VillageArrival?.init({
   jump: () => !!(GameJump || PlaytestNote),
   relay: () => GrandRelay.on(),
   freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
+  sky: () => updateSky(), // (the film's hour begins or ends)
   holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
   busy: () => (buildVillageHudMap.building ? 1 : 0) + (window.VillageAnthony?.loading ? 1 : 0),
   prepWork: () => mapOnBlack(), // (the minimap's picture taken now, on black, if it has not been: not after the film)

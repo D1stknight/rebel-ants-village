@@ -4826,6 +4826,35 @@
 /*S5Ae*/
   const FOLK_PARTS = {};
   /*S6A*/
+  // two who can run (the first-visit film): an outlaw with a sack and a castle guard with a torch. Built on the apes' joints
+  // (buildApe, animateApe: they walk and run by how fast the root moves); each part is drawn from its own joint.
+  // root.metadata: crouch 0..1 (down behind something), sack (a hand holds it on the shoulder), yaw / nod (the head)
+  const runLimb = (M, a, b, r0, r1, len, x) => { M.tube(a, [0, 0, .04], [x, -.02, -len], r0, r1, 9); M.sphere(b, [x, -.02, -len], r1 * 1.08, 1, 8, 6); };
+  const RUN_PARTS = {
+    thief: {
+      pelvis(M) { lathe(M, 'sher_cloth', [[.56, -.34], [.44, .02], [.36, .24], [.45, .72], [.42, 1.02], [.24, 1.26], [.02, 1.32]], 14); lathe(M, 'sher_bark_flat', [[.41, .14], [.41, .27]], 14); M.box('sher_gilt', [0, -.4, .2], [.17, .06, .17]);
+        blob(M, 'sher_cloth_lt', [0, .06, 1.2], .56, .46, .2, { segs: 14, rings: 6, amp: .05, seed: 21 }); // the hood's collar
+        M.quad('sher_cloth_lt', [[-.42, .34, 1.16], [.42, .34, 1.16], [.56, .72, -.3], [-.56, .72, -.3]]); M.quad('sher_cloth_lt', [[.42, .345, 1.16], [-.42, .345, 1.16], [-.56, .725, -.3], [.56, .725, -.3]]);
+        blob(M, 'sher_hay', [.3, .74, .74], .5, .46, .56, { segs: 14, rings: 9, amp: .09, freq: 3, seed: 22 }); M.tube('sher_hay', [.4, .5, 1.18], [.48, .22, 1.4], .17, .13, 9); M.tube('sher_bark_flat', [.41, .47, 1.2], [.42, .44, 1.24], .185, .185, 9); for (let i = 0; i < 7; i++) M.sphere('gold', [.48 + Math.cos(i * 2.4) * .08, .18 + Math.sin(i * 2.4) * .07, 1.43 + (i % 2) * .03], .055, .8, 6, 4); },
+      neck(M) { const c = .42; folkFace(M, 'tavernkeep', c); blob(M, 'sher_cloth_lt', [0, -.12, c - .2], .47, .5, .23, { segs: 18, rings: 8, seed: 24 }); // (a scarf over mouth and nose)
+        blob(M, 'sher_cloth', [0, .13, c + .1], .53, .5, .56, { segs: 18, rings: 10, seed: 23 }); M.tube('sher_cloth', [0, .4, c + .32], [0, .78, c + .12], .27, .05, 9); lathe(M, 'sher_cloth', [[.5, c - .56], [.44, c - .34]], 14); curveTube(M, 'sher_cloth_lt', [-1, -.6, 0, .6, 1].map(u => [u * .47, -.3 - .1 * (1 - u * u), c + .12 + .42 * (1 - u * u) - .3 * Math.abs(u)]), [.06, .07, .08, .07, .06], { segs: 7, n: 4, ridge: 0, bump: 0 }); },
+      sh_l(M) { runLimb(M, 'sher_cloth', 'sher_cloth', .16, .125, .62, -.06); }, sh_r(M) { runLimb(M, 'sher_cloth', 'sher_cloth', .16, .125, .62, .06); },
+      el_l(M) { runLimb(M, 'sher_cloth', 'sher_bark_flat', .125, .1, .42, 0); M.sphere('sher_ant_tan', [0, -.03, -.55], .14, 1.05, 9, 6); }, el_r(M) { runLimb(M, 'sher_cloth', 'sher_bark_flat', .125, .1, .42, 0); M.sphere('sher_ant_tan', [0, -.03, -.55], .14, 1.05, 9, 6); },
+      hip_l(M) { runLimb(M, 'sher_bark_flat', 'sher_bark_flat', .19, .145, .55, 0); }, hip_r(M) { runLimb(M, 'sher_bark_flat', 'sher_bark_flat', .19, .145, .55, 0); },
+      kn_l(M) { M.tube('sher_bark_flat', [0, 0, .02], [0, 0, -.42], .145, .12, 9); M.box('sher_dk', [0, -.1, -.46], [.24, .5, .18]); }, kn_r(M) { M.tube('sher_bark_flat', [0, 0, .02], [0, 0, -.42], .145, .12, 9); M.box('sher_dk', [0, -.1, -.46], [.24, .5, .18]); }
+    },
+    guard: {
+      pelvis(M) { lathe(M, 'sher_crimson', [[.6, -.42], [.47, .02], [.42, .24], [.52, .74], [.46, 1.04], [.26, 1.28], [.02, 1.34]], 14); lathe(M, 'sher_dk', [[.47, .14], [.47, .28]], 14); M.box('sher_gilt', [0, -.46, .21], [.19, .06, .19]); for (const s of [-1, 1]) { M.sphere('sher_steel', [s * .56, 0, 1.1], .24, .8, 9, 6); for (const [a, b, c, d] of [[0, .45, .13, .65], [.13, .65, .1, .85], [.07, .56, .21, .73]]) M.rod('sher_gilt', [s * a, -.52, b], [s * c, -.5, d], .03, 5); } },
+      neck(M) { const c = .42; M.sphere('sher_ant', [0, -.02, c], .43, .95, 14, 9); for (const s of [-1, 1]) { M.sphere('sher_white', [s * .17, -.34, c + .02], .13, 1.15, 9, 6); M.sphere('sher_eye', [s * .175, -.415, c + .01], .1, 1.1, 9, 6); M.sphere('sher_ant', [s * .175, -.488, c + .01], .042, 1, 6, 4); curveTube(M, 'sher_ant', [[s * .16, 0, c + .5], [s * .32, -.08, c + .95], [s * .62, -.3, c + 1], [s * .7, -.42, c + .82]], [.045, .04, .035, .05], { segs: 6, n: 4, ridge: 0, bump: 0 }); }
+        lathe(M, 'sher_steel', [[.68, c + .13], [.5, c + .2], [.45, c + .3], [.36, c + .52], [.18, c + .64], [.02, c + .68]], 16); lathe(M, 'sher_steel', [[.44, c + .16], [.68, c + .125]], 16); },
+      sh_l(M) { runLimb(M, 'sher_crimson', 'sher_dk', .17, .13, .62, -.06); }, sh_r(M) { runLimb(M, 'sher_crimson', 'sher_dk', .17, .13, .62, .06); },
+      el_l(M) { runLimb(M, 'sher_dk', 'sher_dk', .13, .1, .42, 0); M.sphere('sher_ant', [0, -.03, -.55], .15, 1, 9, 6); },
+      el_r(M) { runLimb(M, 'sher_dk', 'sher_dk', .13, .1, .42, 0); M.sphere('sher_ant', [0, -.03, -.55], .15, 1, 9, 6); M.rod('sher_timber', [0, .1, -.6], [0, -1.05, -.5], .055, 6); M.tube('sher_dk', [0, -.98, -.51], [0, -1.18, -.49], .1, .14, 8); for (const [r, l, m] of [[.17, .62, 'sher_glow_lamp'], [.1, .42, 'sher_amber']]) M.tube(MAT[m] ? m : 'sher_amber', [0, -1.12, -.5], [0, -1.12 - l, -.42], r, .01, 7); }, // the torch, flame first
+      hip_l(M) { runLimb(M, 'sher_dk', 'sher_dk', .2, .15, .55, 0); }, hip_r(M) { runLimb(M, 'sher_dk', 'sher_dk', .2, .15, .55, 0); },
+      kn_l(M) { M.tube('sher_dk', [0, 0, .02], [0, 0, -.42], .15, .125, 9); M.box('sher_ant', [0, -.1, -.46], [.26, .54, .18]); }, kn_r(M) { M.tube('sher_dk', [0, 0, .02], [0, 0, -.42], .15, .125, 9); M.box('sher_ant', [0, -.1, -.46], [.26, .54, .18]); }
+    }
+  };
+  for (const [k, P] of Object.entries(RUN_PARTS)) { for (const [j, f] of Object.entries(P)) B[`sher_run_${k}__${j}`] = f; B['sher_run_' + k] = M => { M.block('sher_dk', 0, 0, 0, .1, .1, .1); }; }
   // the people of Sherwood (step 6): placeholders until Miguel forges them. Each is a body that breathes, a head that looks
   // about and two arms that gesture (SUBPARTS), so nobody stands like a post. h = the hips' height
   const FOLK = {
@@ -4896,7 +4925,7 @@
     if (k < 2) return parts; out.sher_rope_flat = F; return out;
   }
   // people and animals are shaded round: corners that meet at less than about 55 degrees share one normal (a box keeps its edges)
-  const ROUND = /^sher_(captain|tavernkeep|keeper|miller|sheriff|guard|horse)/;
+  const ROUND = /^sher_(run|captain|tavernkeep|keeper|miller|sheriff|guard|horse)/;
   function smoothShade(P) {
     const at = new Map(), n = P.p.length / 3, N = P.n, out = new Array(P.n.length); for (let i = 0; i < n; i++) { const k = Math.round(P.p[i * 3] * 400) + ',' + Math.round(P.p[i * 3 + 1] * 400) + ',' + Math.round(P.p[i * 3 + 2] * 400), l = at.get(k); l ? l.push(i) : at.set(k, [i]); }
     for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; const a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2]; for (const j of l) { const d = N[j * 3], e = N[j * 3 + 1], f = N[j * 3 + 2]; if (a * d + b * e + c * f > .57) { x += d; y += e; z += f; } } const m = Math.hypot(x, y, z) || 1; out[i * 3] = x / m; out[i * 3 + 1] = y / m; out[i * 3 + 2] = z / m; }
@@ -5197,10 +5226,15 @@
         else { const ext = Math.min(1, Math.max(0, (u - .25) / .2)); thR = L(thR, 1.7); knR = L(knR, -1.6 + 1.55 * ext); thL = L(thL, -.12); knL = L(knL, -.25); lean = L(lean, .28); shL = L(shL, .9); shR = L(shR, -.6); splay += .3 * w; }
       }
     }
+    let yaw = 0, nod = 0; if (a.runner) { // (Sherwood's runners: down behind something, a sack held on the shoulder, a torch held up, where the head looks)
+      const m = a.root.metadata || {}, k = Math.min(1, dt * 7), c = a.cr = (a.cr || 0) + ((m.crouch || 0) - (a.cr || 0)) * k, L = (x, y) => x + (y - x) * c; thL = L(thL, 1.35); knL = L(knL, -2.05); thR = L(thR, .55); knR = L(knR, -1.95); lean = L(lean, -.42); shL = L(shL, .75); elL = L(elL, .9);
+      if (m.sack) { shR = .62 + .08 * s * A; elR = 2.15; splay = .2; } if (m.torch) { shR = 1.05 + .16 * s * A; elR = .75; } yaw = a.hy = (a.hy || 0) + ((m.yaw || 0) - (a.hy || 0)) * k; nod = m.nod || 0;
+    }
     N.hip_l.rotation.x = thL; N.hip_r.rotation.x = thR; N.kn_l.rotation.x = knL; N.kn_r.rotation.x = knR;
     N.sh_l.rotation.set(shL, 0, -splay); N.sh_r.rotation.set(shR, 0, splay); N.el_l.rotation.x = elL; N.el_r.rotation.x = elR;
     N.pelvis.rotation.set(lean, twist, roll); N.pelvis.scaling.set(1 + .012 * br * idle, 1 + .008 * br * idle, 1 + .012 * br * idle);
     N.neck.rotation.set(-lean * .6 + .04 * idle * Math.sin(t * .7 + a.ph), idle * .35 * Math.sin(t * .31 + a.ph) * (Math.sin(t * .13 + a.ph) > 0 ? 1 : .3), 0);
+    if (a.runner) { N.neck.rotation.y += yaw; N.neck.rotation.x += nod; }
     // keep the lower foot on the ground: drop the body by what the bent legs lose in reach
     const reach = (th, k) => APE_L1 * Math.cos(th) + APE_L2 * Math.cos(th + k);
     a.body.position.y = Math.max(reach(thL, knL), reach(thR, knR)) - APE_L1 - APE_L2 + lift;
@@ -5274,6 +5308,7 @@
   function build(root, type, scene, shadows, skipShadows) {
     if (!B[type]) return false;
     if (APE_LOOK[type.slice(8)] && type.startsWith('chz_ape_')) { buildApe(root, type, scene, shadows, skipShadows); return true; }
+    if (type.startsWith('sher_run_') && RUN_PARTS[type.slice(9)]) { buildApe(root, type, scene, shadows, skipShadows); const a = actors[actors.length - 1]; a.runner = true; a.N.neck.scaling.setAll(1.12); return true; }
     if (type.startsWith('sher_horse_') && HORSE_COL[type.slice(11)]) { buildHorse(root, type, scene, shadows, skipShadows); return true; }
     if (type === 'cc_owl_avelor') { buildOwl(root, type, scene, shadows, skipShadows); return true; }
     if (CHAR[type]) { // a body node to rock, subparts on pivots inside it

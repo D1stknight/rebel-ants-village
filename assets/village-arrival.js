@@ -44,19 +44,50 @@
   // at over its shoulder. grade: the village's look (only what is given is laid over the hour's light). fx: what drifts
   // through the shots (leaves, petals, mist, embers, fireflies, snow, spray, sparkles) round `at`. --
   const FILMS = {
+    // Sherwood (Dec 24, Miguel: "suspenseful ... a Sherwood rebel hiding and running after stealing the coins ... very
+    // cinematic"): last night's heist, then the captain in the present. Its own clock (T), shots, cast and night
     sherwood: {
       kick:'THE OUTLAWS OF', name:'SHERWOOD', motto:'Take it from the rich. Give it all back.',
       host:'sher-captain', who:'Captain Redfeather',
       lines:{
-        first:'A new face. Good. The Sheriff already knows all of ours.',
-        called:'There you are. Sit by the fire. There is work for quick hands.',
-        after:'The colony is awake, they say. We never really went to bed.'
+        first:'That was last night. The Sheriff is still counting what is left.',
+        called:'You missed a good night. Sit down. There is more to do.',
+        after:'The colony is awake, they say. So is the Sheriff, since last night.'
       },
-      A:{ abs:true, from:[27, 43, 66], to:[13, 36, 50], look:[-44, 6, -60], look2:[-36, 8, -58], fov:.64 },
-      B:{ abs:true, from:[31, 5.5, -1], to:[26.5, 11.5, -8], look:[0, 9, -36], look2:[0, 13.5, -36], fov:.7 },
+      T:{ fadeIn:1.6, title:18.3, titleOut:21.7, B:4, C:22, say:22.35, sayEnd:26.95, D:27.1, settle:27.6, card:27.3, cardOut:29.1, end:29.3 },
+      night:22,               // until this second the village is in the middle of the night, then at its real hour
+      when:[.9, 3.3, 'LAST NIGHT'],
+      cuts:[[4, .12], [7.6, .1], [10, .06], [12.8, .06], [15.6, .1], [22, .5]], // [second, how long the black lasts]
+      shots:[
+        { to:4, abs:true, a:[-73, 7, -57], b:[-82, 9.5, -59], look:[-141, 25, -80], look2:[-141, 27, -81], fov:.62 },     // the castle over the river, one window lit
+        { to:7.6, abs:true, a:[-123.7, 26.5, -93.4], b:[-123.8, 26.6, -91.9], look:[-122.4, 26.2, -82], look2:[-122.5, 26.2, -80], fov:.62 }, // on the wall: he hides, a torch comes
+        { to:8.75, abs:true, a:[-125.3, 26.7, -82.6], b:[-124.8, 26.75, -83], look:[-121.8, 26.75, -85.6], look2:[-121.8, 26.75, -85.6], fov:.52 }, // his face; a coin slips
+        { to:10, abs:true, a:[-123.6, 24.72, -86.9], b:[-123.4, 24.74, -86.7], look:[-122.6, 24.75, -84.6], look2:[-122.6, 24.85, -84], fov:.62 }, // the coin on the stones, the guard turning behind it
+        { to:12.8, abs:true, a:[-62.5, 1.6, -34], b:[-60.5, 1.9, -34.2], look:[-84, 4.2, -36.2], look2:[-74, 3.6, -36.2], fov:.62 }, // over the bridge, torches behind
+        { to:15.6, track:{ who:'thief', side:-9.4, ahead:3, up:2.7, look:1.8, back:2.6, tall:{ side:-4.2, ahead:7.4, up:2.7, look:2, back:1.6 } }, fov:.64 },                                 // beside him through the trees
+        { to:18.2, abs:true, a:[-55.2, 2.5, -46.4], b:[-54.8, 2.4, -45.8], look:[-51.4, 2.35, -39], look2:[-51.1, 2.3, -38.6], tall:{ look:[-51.5, 2.6, -40.6], look2:[-51.3, 2.5, -40.4] }, fov:.62 }, // down in the ferns, the torches go by
+        { to:22, abs:true, a:[27, 43, 66], b:[10, 34, 46], look:[-44, 6, -60], look2:[-34, 8, -58], fov:.64 }                        // the valley, the title
+      ],
+      cast:{ thief:'sher_run_thief', g1:'sher_run_guard', g2:'sher_run_guard', g3:'sher_run_guard' },
+      // who is where at second t: [x, y or null (the ground), z, facing x, facing z, extras]; nobody listed = out of sight
+      play(t) {
+        const L = (a, b, u) => a + (b - a) * Math.max(0, Math.min(1, u)), W = 24.53, run = (pts, d) => { let i = 0; while (i < pts.length - 2 && d > Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])) { d -= Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); i++; } const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = d / l; return [a[0] + (b[0] - a[0]) * u, null, a[1] + (b[1] - a[1]) * u, (b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+        const sack = { sack:true }, torch = { torch:true };
+        if (t >= 4 && t < 10) { // the wall: he crouches against the battlements; the guard comes, stops, turns to go, hears the coin and turns back
+          const z = t < 6.6 ? L(-71.4, -77.6, (t - 4) / 2.6) : -77.6, turnBack = t > 9.05, away = t > 6.9 && !turnBack;
+          return { thief:[-121.75, W, -85.6, t < 7.6 ? -.25 : -.9, t < 7.6 ? 1 : .55, { sack:true, crouch:1, yaw:t < 7.6 ? .25 * Math.sin(t * 1.3) : t < 8.45 ? -.1 : .5, nod:t > 8.5 ? .5 : 0 }], g1:[-123.2, W, z, away ? .25 : .05, away ? 1 : -1, torch] };
+        }
+        if (t >= 10 && t < 12.8) { const u = t - 10, x = -88 + u * 8.6, g = -99.5 + u * 8.4; return { thief:[x, 'b', -36.3, 1, 0, sack], g1:[g, 'b', -35.1, 1, .02, torch], g2:[g - 3.4, 'b', -37.4, 1, 0, torch], g3:[g - 6.4, 'b', -35.8, 1, 0, torch] }; }
+        if (t >= 12.8 && t < 15.6) { const R = [[-51, -29], [-42, -24.6], [-34, -19.6], [-24, -18], [-10, -17.4]], d = (t - 12.8) * 8.6; return { thief:[...run(R, 2 + d), sack], g1:[...run(R, d - 4.6), torch], g2:[...run(R, d - 7.4), torch] }; }
+        if (t >= 15.6 && t < 18.2) { const u = t - 15.6, q = k => { const x = -64 + (u * 9.4) - k; return [x, 'b', -33.6 + .5 * Math.sin(k), 1, .12, torch]; }; return { thief:[-51.3, null, -41.1, -.75, -1, { sack:true, crouch:1, yaw:L(.9, -.5, (u - .7) / 1.1) }], g1:q(0), g2:q(3.6), g3:q(6.6) }; }
+        if (t >= 22) return { thief:[21.1, null, -24.4, -.62, 1, sack] }; // (in the present he stands by his captain)
+        return {};
+      },
+      coin:[8.5, [-122.35, 26.35, -85.2], [-122.72, 24.6, -84.75]], // the second it slips, from where, to where
       C:{ az:-.42, d:4.6, fov:.5, kitDy:-1.12 },
       D:{ look:[2, 9, -34] },
-      grade:{ contrast:1.13, vignette:2.3, exposure:1.2, lanterns:.8, nightLift:.1 },
+      grade:{ contrast:1.24, vignette:3.6, exposure:.84, lanterns:1, nightLift:0 },
+      day:{ contrast:1.13, vignette:2.3, exposure:1.2 }, // (the captain, this morning)
       fx:{ kind:'leaves', at:[4, 0, -20], r:28, col:[.62, .66, .2] },
       score:'/assets/audio/music/arrive-sherwood.mp3'
     },
@@ -317,6 +348,7 @@
   function init(host) {
     S.H = host; S.v = host?.village; S.film = FILMS[S.v] || null;
     if (!S.film) return;
+    if (S.film.T) Object.assign(T, S.film.T); // (a film with its own clock; one village a page)
     injectCss();
     if (due(S.v)) loadScore();
   }
@@ -429,6 +461,8 @@
     const p = H.player?.();
     if (p) { S.pyaw = p.rotation.y; }
     try { makeFx(); } catch (e) { warnOnce('fx', e); }
+    try { makeCast(); } catch (e) { warnOnce('cast', e); }
+    if (F.night) { S.dark = true; try { H.sky?.(); } catch (e) {} }
     try { if (F.sky) makeSky(); } catch (e) { warnOnce('sky', e); }
     S.prep = { at:performance.now(), last:0, best:Infinity, bestAt:performance.now(), pending:null };
     buildUi();
@@ -517,6 +551,33 @@
     setTimeout(() => { try { ps.particleTexture?.dispose(); ps.dispose(); } catch (e) {} }, later ? 4000 : 0);
   }
 
+  // -- a film's own cast (Sherwood's heist): kit figures that walk and run by how they are moved, torches that glow, a coin --
+  function makeCast() {
+    const F = S.film, K = window.SamuraiKit, sc = S.H.scene, BB = B(); if (!F.cast || !K) return; S.cast = {};
+    const glow = (n, size, c, a) => { const m = BB.MeshBuilder.CreatePlane('arrivalGlow', { size }, sc), k = new BB.StandardMaterial('arrivalGlow', sc), t = new BB.DynamicTexture('arrivalGlow', 64, sc, false), g = t.getContext(), r = g.createRadialGradient(32, 32, 0, 32, 32, 31); r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.3, `rgba(${c},.45)`); r.addColorStop(1, `rgba(${c},0)`); g.fillStyle = '#000'; g.fillRect(0, 0, 64, 64); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t.update(); k.emissiveTexture = t; k.diffuseColor = k.specularColor = BB.Color3.Black(); k.disableLighting = true; k.alphaMode = BB.Engine.ALPHA_ADD; k.alpha = a; k.backFaceCulling = false; k.fogEnabled = false; m.material = k; m.parent = n; m.isPickable = false; m.metadata = { camSkip:true }; return m; };
+    for (const [id, type] of Object.entries(F.cast)) {
+      const n = new BB.TransformNode('arrivalCast_' + id, sc); n.metadata = {}; K.build(n, type, sc, null, true); n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip:true }; });
+      const c = S.cast[id] = { n, on:null, glows:[] }; if (/guard/.test(type)) { const h = n.getChildTransformNodes(false).find(q => q.name.endsWith('_el_r')); if (h) { const a = glow(null, 3.2, '255,150,50', .9); a.billboardMode = 7; c.hand = h; const f = glow(n, 9, '255,140,45', .5); f.rotation.x = Math.PI / 2; f.position.set(0, .07, -1); c.glows.push(a, f); } }
+      n.position.set(0, -60, 0);
+    }
+    if (F.coin) { const m = S.coin = BB.MeshBuilder.CreateCylinder('arrivalCoin', { height:.03, diameter:.21, tessellation:18 }, sc), k = m.material = new BB.StandardMaterial('arrivalCoin', sc); k.diffuseColor = new BB.Color3(1, .72, .2); k.emissiveColor = new BB.Color3(.55, .36, .06); k.specularColor = new BB.Color3(1, .9, .6); m.isPickable = false; m.position.y = -60; }
+    // the names over things and people stay out of the picture
+  }
+  function playCast(t) {
+    const F = S.film, H = S.H; if (!S.cast) return; const now = F.play(t) || {};
+    for (const [id, c] of Object.entries(S.cast)) {
+      const q = now[id]; if (!q) { if (c.on !== false) { c.on = false; c.n.setEnabled(false); c.glows.forEach(m => m.setEnabled(false)); } continue; } if (c.on !== true) { c.on = true; c.n.setEnabled(true); c.glows.forEach(m => m.setEnabled(true)); }
+      const br = q[1] === 'b' ? window.SamuraiKit.sherwood?.bridgeTop?.(q[0], q[2]) : null, g = Number.isFinite(q[1]) ? q[1] : Math.max(H.baseGround?.(q[0], q[2]) ?? 0, br ?? -99); c.n.position.set(q[0], g, q[2]);
+      const want = Math.atan2(-q[3], -q[4]), far = c.yaw == null || Math.hypot(q[0] - c.x, q[2] - c.z) > 3; c.yaw = far ? want : c.yaw + wrap(want - c.yaw) * .14; c.x = q[0]; c.z = q[2]; c.n.rotation.y = c.yaw;
+      const m = c.n.metadata; for (const k of ['crouch', 'yaw', 'nod']) m[k] = q[5]?.[k] || 0; m.sack = !!q[5]?.sack; m.torch = !!q[5]?.torch;
+      if (c.glows.length) { const f = .82 + .12 * Math.sin(t * 23 + c.x) + .1 * Math.sin(t * 37); c.glows[0].scaling.setAll(f); c.hand.computeWorldMatrix(true); c.glows[0].position.copyFrom(B().Vector3.TransformCoordinates(vec(0, -.46, -1.42), c.hand.getWorldMatrix())); c.glows[1].scaling.setAll(.9 + .1 * f); }
+    }
+    if (S.coin) { const [t0, a, b] = F.coin, u = t - t0, fall = .36; let x = -60, y = -60, z = 0, r = 0, spin = 0; if (u >= 0 && t < 10) { const k = Math.min(1, u / fall); x = a[0] + (b[0] - a[0]) * k; z = a[2] + (b[2] - a[2]) * k; y = a[1] + (b[1] - a[1]) * k * k; const v = u - fall; if (v > 0) { y = b[1] + .3 * Math.abs(Math.sin(v * 7.5)) * Math.exp(-v * 3.2); x -= Math.min(.35, v * .4); } r = Math.PI / 2 * Math.exp(-Math.max(0, v - .5) * 2.2); spin = u * 13; } S.coin.position.set(x, y, z); S.coin.rotation.set(r, spin, 0); }
+  }
+  function dropCast() { for (const c of Object.values(S.cast || {})) { try { c.glows.forEach(m => { m.material.emissiveTexture?.dispose(); m.material.dispose(); m.dispose(); }); c.n.dispose(); } catch (e) {} } S.cast = null; try { S.coin?.material.dispose(); S.coin?.dispose(); } catch (e) {} S.coin = null; }
+  // the hour the village keeps while the film plays (null: its own)
+  function hour() { const F = S.film; return S.on && F?.night && S.t < F.night ? 22.6 : null; }
+
   // -- an optional sky dome for the village's look (its colours from the film), laid over the real sky while the film
   // plays; the moon and stars fade under it --
   const SKY_VS = `precision highp float;
@@ -584,6 +645,7 @@ void main(void) {
     const st = document.createElement('style'); st.id = 'vaCss';
     st.textContent = `
 #voOverlay .vo-motto{margin-top:.55em;font:600 clamp(10px,1.2vw,15px)/1.4 'Cinzel Decorative',Georgia,serif;letter-spacing:.32em;padding-left:.32em;color:#efe2c4;text-transform:uppercase}
+#voOverlay .vo-when{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);opacity:0;font:600 clamp(13px,1.7vw,22px)/1.2 'Cinzel Decorative',Georgia,serif;letter-spacing:.5em;padding-left:.5em;color:#efe2c4;text-shadow:0 1px 4px #000,0 0 16px rgba(0,0,0,.9);white-space:nowrap}
 #voOverlay[data-film="arrival"] .vo-title::before{content:"";position:absolute;inset:-34% -16%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(10,8,6,.52),rgba(10,8,6,.3) 58%,rgba(10,8,6,0))}
 #voOverlay[data-film="arrival"] .vo-kick,#voOverlay[data-film="arrival"] .vo-motto{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.75)}`;
     document.head.appendChild(st);
@@ -595,12 +657,13 @@ void main(void) {
     const d = document.createElement('div'); d.id = 'voOverlay'; d.dataset.film = 'arrival';
     d.innerHTML = '<div class="vo-black"></div><div class="vo-wait" aria-hidden="true"></div>'
       + `<div class="vo-title" aria-hidden="true"><div class="vo-kick">${esc(F.kick)}</div><div class="vo-name">${esc(F.name)}</div><div class="vo-orn"><i></i><span>\u25C6</span><i></i></div><div class="vo-motto">${esc(F.motto)}</div></div>`
+      + (F.when ? `<div class="vo-when" aria-hidden="true">${esc(F.when[2])}</div>` : '')
       + '<div class="vo-cap" role="status" aria-live="polite"><div class="vo-who"><i></i><b></b><i></i></div><div class="vo-line"></div></div>'
       + (q ? `<div class="vo-quest"><div class="vo-q-ic"><b></b></div><div><div class="vo-q-k">CURRENT QUEST</div><div class="vo-q-t">${esc(q.title)}</div><div class="vo-q-x">${esc(q.text)}</div></div></div>` : '')
       + '<button type="button" class="vo-skip">Skip \u203a</button>';
     d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S.on && S.t >= T.skipAfter) skip(); });
     document.body.appendChild(d);
-    S.ui = d; S.uiEl = { black:d.querySelector('.vo-black'), wait:d.querySelector('.vo-wait'), title:d.querySelector('.vo-title'), cap:d.querySelector('.vo-cap'), quest:d.querySelector('.vo-quest') };
+    S.ui = d; S.uiEl = { black:d.querySelector('.vo-black'), wait:d.querySelector('.vo-wait'), title:d.querySelector('.vo-title'), when:d.querySelector('.vo-when'), cap:d.querySelector('.vo-cap'), quest:d.querySelector('.vo-quest') };
     paintUi(0);
   }
   function hostName() { const n = npc(); return (n?.metadata?.displayName || S.film.who || '').toUpperCase(); }
@@ -611,7 +674,8 @@ void main(void) {
   }
   function paintUi(t) {
     const E = S.uiEl; if (!E) return;
-    E.black.style.opacity = (1 - ease(t / T.fadeIn)).toFixed(3);
+    let dark = 1 - ease(t / T.fadeIn); for (const [c, d] of S.film.cuts || []) dark = Math.max(dark, 1 - ease(Math.abs(t - c) / d)); // (a cut dips to black)
+    E.black.style.opacity = dark.toFixed(3); if (E.when) E.when.style.opacity = fadeWin(t, S.film.when[0], S.film.when[1], .7, .6).toFixed(3);
     E.title.style.opacity = fadeWin(t, T.title, T.titleOut, .8, .6).toFixed(3);
     E.title.style.transform = `translate(-50%,-50%) scale(${(1.04 - .04 * ease(span(t, T.title, T.titleOut))).toFixed(4)})`;
     const said = t >= T.say - .2 && t < T.sayEnd + .3;
@@ -695,7 +759,13 @@ void main(void) {
   function shot(t) {
     const F = S.film;
     let c;
-    if (t < T.B) c = move(F.A, t / T.B);
+    if (F.shots && t < T.C) { // (a film of its own shots: a -> b looking from look to look2, or beside someone of the cast)
+      let i = 0; while (i < F.shots.length - 1 && t >= F.shots[i].to) i++; const up = (S.H.aspect?.() || 1.78) < 1, h = up && F.shots[i].tall ? { ...F.shots[i], ...F.shots[i].tall } : F.shots[i], t0 = i ? F.shots[i - 1].to : 0, u = span(t, t0, h.to), k = h.track && (up && h.track.tall ? { ...h.track, ...h.track.tall } : h.track), w = k && S.cast?.[k.who];
+      if (k && w) { const y = w.yaw || 0, dx = -Math.sin(y), dz = -Math.cos(y), P = w.n.position, a = S.trk && S.trk.i === i ? S.trk : (S.trk = { i, dx, dz }); a.dx += (dx - a.dx) * .05; a.dz += (dz - a.dz) * .05; c = { pos:vec(P.x + a.dz * k.side + a.dx * k.ahead, P.y + k.up, P.z - a.dx * k.side + a.dz * k.ahead), target:vec(P.x - a.dx * (k.back || 0), P.y + k.look, P.z - a.dz * (k.back || 0)), fov:h.fov }; }
+      else c = move({ abs:h.abs, from:h.a, to:h.b, look:h.look, look2:h.look2, fov:h.fov }, u);
+      if (h.a && F.cast && t > 9.9 && t < 18.2) { const q = .02; c.pos.x += q * Math.sin(t * 9.1); c.pos.y += q * Math.sin(t * 11.7); } // (a hand on the camera while he runs)
+    }
+    else if (t < T.B) c = move(F.A, t / T.B);
     else if (t < T.C) c = move(F.B, span(t, T.B, T.C));
     else if (t < T.D) c = closeUp(span(t, T.C, T.D)) || move(F.B, 1);
     else return overShoulder(t);
@@ -779,6 +849,8 @@ void main(void) {
     paintUi(t);
     S.gw = ease(t / .8);
     try { updateSky(); } catch (e) { warnOnce('sky', e); }
+    if (S.cast) try { playCast(t); } catch (e) { warnOnce('cast', e); }
+    if (S.dark && t >= S.film.night) { S.dark = false; try { H.sky?.(); } catch (e) {} } // (the morning after, under the cut)
     const hide = t < T.D; if (hide !== S.hid) { S.hid = hide; H.hidePlayer?.(hide); }
     S.cam = shot(t);
     // the host faces the camera for its close-up and talks through its line
@@ -795,7 +867,7 @@ void main(void) {
   }
   function camera() { return S.on ? S.cam : null; }
   // (close: the quest-giver's close-up, lit a little more at night so the face reads)
-  function grade() { return S.gw > 0 && S.film?.grade ? { w:S.gw, g:S.film.grade, close:S.on && S.t >= T.C && S.t < T.D } : null; }
+  function grade() { return S.gw > 0 && S.film?.grade ? { w:S.gw, g:S.film.night && S.t >= S.film.night ? { ...S.film.grade, ...S.film.day } : S.film.grade, close:S.on && S.t >= T.C && S.t < T.D } : null; }
   // storms, heavy rain and fog would hide the village: the film shows it in calmer weather (the weather fades back after)
   function holdWeather(mode) { if (!S.on) return null; return ['storm', 'heavy-rain', 'fog'].includes(mode) ? (S.film.calm || 'clear') : null; }
   function duck() { return S.on || A.playing; }
@@ -805,7 +877,7 @@ void main(void) {
     S.on = false; S.prep = null; S.endedAt = performance.now();
     const H = S.H, n = npc(), p = H.player?.();
     if (S.hid) { S.hid = false; H.hidePlayer?.(false); }
-    dropFx(!skipped);
+    dropFx(!skipped); dropCast(); if (S.dark) { S.dark = false; try { H.sky?.(); } catch (e) {} }
     if (skipped) scoreStop(.6);
     if (n) { try { n.metadata.baseRotationY = n.metadata.baseRotationY ?? n.rotation.y; } catch (e) {} }
     freeHost();
@@ -833,7 +905,7 @@ void main(void) {
   }
 
   window.VillageArrival = {
-    init, walkStarted, prime, update, key, camera, grade, holdWeather, duck, skip, again,
+    init, walkStarted, prime, update, key, camera, grade, hour, holdWeather, duck, skip, again,
     get on() { return S.on; },
     get prepping() { return !!(S.on && S.prep); },
     prepLeft: () => S.on && S.prep ? Math.max(0, PREP.max - (performance.now() - S.prep.at)) : 0,
