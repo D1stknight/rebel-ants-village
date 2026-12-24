@@ -3797,11 +3797,64 @@ const SAINTS_LA_WIRING = {
     ] }
 };
 
+// SHERWOOD: The Heist, side quests of the village being built (step 6), ids sherwood-heist-NN. The series exists only where
+// the village does (VILLAGE_REGISTRY.sherwood: its own address on dev), so no journal, count or badge elsewhere knows of it.
+// Part one, Join the outlaws (01-05). The captain's name is a working one until Miguel picks it.
+function makeHeistQuest(index, title, giver, description, objectives, rewards, journalEntry, prerequisites = null, type = 'side') {
+  return { questId:`sherwood-heist-${String(index).padStart(2, '0')}`, title, chapter:'The Heist', village:'Sherwood', primaryNpc:giver, description, objectives, rewards, journalEntry, prerequisites:prerequisites || (index > 1 ? [`sherwood-heist-${String(index - 1).padStart(2, '0')}`] : []), type };
+}
+const SHERWOOD_HEIST_QUESTS = [
+  makeHeistQuest(1, 'Out of the Oak', 'Captain Redfeather', 'Somebody just stepped out of the great oak. The whole clearing went quiet, and then one of them laughed.', ['Put your hand on the glowing door.', 'Look at the vault in the roots.', 'Talk to Captain Redfeather.'], ['+40 progress'], 'The door in the oak let me through, and there is a vault in its roots that is not ours. Sheriff Lucius Grimthorpe put it there, full of everything he ever took. The captain means to have it back.'),
+  makeHeistQuest(2, 'First One Is Free', 'Captain Redfeather', 'Nobody joins on an empty stomach. The tavern is at the top of the stairs. All the stairs.', ['Climb to the tavern in the top house.', 'Lean on the bar.', 'Talk to Bramble on the porch.'], ['+40 progress'], 'Thirteen metres up and the oak grows straight through the middle of the room. The acorn ale tastes like a dare. Bramble says I climb well for a beginner.'),
+  makeHeistQuest(3, 'Acorn Lanterns', 'Bramble', 'When the lanterns are lit, the outlaws are home. Tonight they are all dark.', ['Light the five acorn lanterns along the walkways.', 'Tell Bramble.'], ['+50 progress'], 'Five lanterns, four bridges and one long look down. From the castle they must look like stars that refuse to pay tax.'),
+  makeHeistQuest(4, 'The Red Feather', 'Captain Redfeather', 'A red feather is not given. It is shot for, out on the range past the sandy path.', ['Score forty at the archery range.', 'Show Captain Redfeather.'], ['+55 progress'], 'I split the arrow, or near enough. There is a red feather in my hood now, and nobody asked where I came from.'),
+  makeHeistQuest(5, "The Keeper's Legend", 'The Keeper', 'The oldest ant in the forest sits by the fire and says the same thing every night. Tonight the Keeper says all of it.', ['Sit down by the fire and hear the Keeper out.', 'Talk to Captain Redfeather.'], ['+55 progress'], 'The vault was never his. The oak grew round it before there was a Sheriff, and it opens for the whole colony or not at all. So that is how we will do it.')
+];
+const SHERWOOD_HEIST_WIRING = {
+  1: { giver:'sher-captain',
+    offer:['Well, look at that. The door has not opened from the inside in a hundred years, and here you are, brushing off the bark.', 'Easy, everyone, bows down. That is a Rebel. Welcome to Sherwood, friend. They call me Captain Redfeather, on account of the feather.', 'Do me two favours before we talk. Put your hand on that door again, so I know it was not luck. Then go and look at what the Sheriff did to the roots of our tree.'],
+    steps:[
+      { id:'door', objective:'Put your hand on the glowing door in the oak.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-door', villageId:'sherwood' },
+      { id:'vault', objective:'Look at the vault in the roots.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-vault', villageId:'sherwood' },
+      { id:'captain', objective:'Talk to Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['Ugly, is it not? That is Sheriff Lucius Grimthorpe for you. He takes a coin for the bridge, a coin for the mill and a coin for looking at him sideways, and it all goes behind that door.', 'He thinks the safest place to hide our loot is under our own feet. He is nearly right. But the door has a crack in it, and it is getting longer.', 'We are going to open it. All of us. You could be one of us.'] }
+    ] },
+  2: { giver:'sher-captain',
+    offer:['First rule of the outlaws: nobody joins on an empty stomach.', 'The tavern is in the top house. Take the stairs round the oak and keep going until you run out of tree. Tell Bramble I sent you, and lean on the bar like you mean it.'],
+    steps:[
+      { id:'bar', objective:'Climb to the tavern in the top house and lean on the bar.', objectiveType:'interactInteriorLink', targetInteriorId:'sher_tavern', targetObjectId:'hotspot_sher_tavern_bar', villageId:'sherwood' },
+      { id:'bramble', objective:'Talk to Bramble on the tavern porch.', objectiveType:'talkToNpc', targetNpcId:'sher-tavernkeep', villageId:'sherwood',
+        say:['You drank it? All of it? And you are still standing on a porch with no railing on that side. Good legs.', 'I am Bramble. I feed this forest. First one is free, the second one you pay for by helping.'] }
+    ] },
+  3: { giver:'sher-tavernkeep',
+    offer:['See the walkways? There is an acorn lantern at every turn. When they are lit, it means the outlaws are home and there is soup.', 'The wind took the lot last night. Light all five for me: two on the house decks, one here by the door, one on the lookout and one at the Feast deck.', 'Do not look down. Or do. It is lovely.'],
+    steps:[
+      { id:'lanterns', objective:'Light the five acorn lanterns along the walkways.', objectiveType:'useQuestSpot', targetObjectId:'sher-lantern', count:5, villageId:'sherwood' },
+      { id:'lit', objective:'Tell Bramble the lanterns are lit.', objectiveType:'talkToNpc', targetNpcId:'sher-tavernkeep', villageId:'sherwood',
+        say:['Five lights. I counted them from the window. The whole forest did.', 'The Sheriff can see them from his wall, you know. Every night he counts them too. That is my favourite part.', 'Go and see the captain. Tell them the soup is on, and that you have earned a try at the feather.'] }
+    ] },
+  4: { giver:'sher-captain',
+    offer:['Lanterns lit, legs still attached. You are nearly one of us.', 'There is one thing left. We each wear a red feather, and nobody was ever handed one. You shoot for it.', 'The range is past the sandy path, on the sunny side of the wood. Score forty and come back.'],
+    steps:[
+      { id:'range', objective:'Score forty at the archery range.', objectiveType:'useQuestSpot', targetObjectId:'sher-split-arrow', villageId:'sherwood' },
+      { id:'feather', objective:'Show Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['Forty! My first try I hit a bucket, a tree and the bucket again.', 'Hold still. There. One red feather. It looks better on you than on the bird.', 'Now go and sit by the fire. The Keeper has been waiting to tell you something, and the Keeper does not like to wait.'] }
+    ] },
+  5: { giver:'sher-keeper',
+    offer:['Ah. The one who came out of the door. Sit, sit. The fire is warm and I am old, so we shall both be here a while.', 'You have seen the vault. You have heard it is the Sheriff\u2019s. Now hear the part he does not know.'],
+    steps:[
+      { id:'legend', objective:'Sit down by the fire and hear the Keeper out.', objectiveType:'useQuestSpot', targetObjectId:'sher-heist-legend', villageId:'sherwood' },
+      { id:'one-of-us', objective:'Talk to Captain Redfeather.', objectiveType:'talkToNpc', targetNpcId:'sher-captain', villageId:'sherwood',
+        say:['So. The oak was here first, the vault is older than the Sheriff, and it opens for the whole colony or not at all.', 'I have heard it every night for six years. Tonight is the first time it sounded like a plan.', 'Welcome to the outlaws. Get some rest. Tomorrow we start taking things back.'] }
+    ] }
+};
+
 // Friend-village quest series: side quests with a chapter of their own, ids <prefix>-NN, wired like BOOK1_WIRING.side.
 const QUEST_SERIES = [
   { prefix:'moon-tales', kind:'Moon Tale', done:'Moon Tale Complete', quests:MOON_TALES_QUESTS, wiring:MOON_TALES_WIRING },
   { prefix:'chumpz-cove', kind:'Cove quest', done:'Cove Quest Complete', quests:CHUMPZ_COVE_QUESTS, wiring:CHUMPZ_COVE_WIRING },
-  { prefix:'saints-la', kind:'City quest', done:'City Quest Complete', quests:SAINTS_LA_QUESTS, wiring:SAINTS_LA_WIRING }
+  { prefix:'saints-la', kind:'City quest', done:'City Quest Complete', quests:SAINTS_LA_QUESTS, wiring:SAINTS_LA_WIRING },
+  ...(VILLAGE_REGISTRY.sherwood ? [{ prefix:'sherwood-heist', kind:'Heist quest', done:'Heist Quest Complete', quests:SHERWOOD_HEIST_QUESTS, wiring:SHERWOOD_HEIST_WIRING }] : [])
 ];
 function questSeriesOf(questId) {
   const m = /^([a-z-]+)-(\d+)$/.exec(String(questId || '')), series = m && QUEST_SERIES.find(x => x.prefix === m[1]);
@@ -7374,6 +7427,13 @@ sher_cottage_long: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0
 sher_well: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_washing: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_paddock: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_captain: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_tavernkeep: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_keeper: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_miller: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_sheriff: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_acorn_dark: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_acorn_lit: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_guard: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 ashi_workshop: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_banner_pole: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -7924,7 +7984,7 @@ const PERF_DYNAMIC_TYPES = new Set([
   'cc_witch_ophira', 'cc_witch_elyndra', 'cc_witch_lunara', 'cc_witch_seer', 'cc_owl_avelor', // the Owl tale's witches rock, the Owl breathes and flies
   'chz_ape_racer', 'chz_ape_band', 'chz_ape_chain', 'chz_ape_peel', 'chz_ape_peng', // the apes breathe and look round
   'cc_ghost', // floats (SamuraiKit.animate): a frozen world matrix only caught up on each optimizer pass, so ghosts jumped
-  'sher_owl', 'sher_campfire', 'sher_guard', 'sher_mill_wheel', // (the owl looks about, the flames flicker)
+  'sher_owl', 'sher_campfire', 'sher_guard', 'sher_captain', 'sher_tavernkeep', 'sher_keeper', 'sher_miller', 'sher_sheriff', 'sher_mill_wheel', // (the owl looks about, the flames flicker)
   'cc_trickster', 'cc_chime_light', 'cc_shadow', // hover (SamuraiKit.animate, CHAR 'hover')
   'small_village_ant',
   'collectible',
@@ -12087,6 +12147,8 @@ function normalizeQuestSpotConfig(cfg = {}) {
     absY: cfg.absY === true,
     countBy: cfg.countBy === 'weather' ? 'weather' : null,
     miniAnt: cfg.miniAnt === true,
+    // a hold that starts by sitting down near it, not by a prompt of its own (the Keeper's legend by the fire)
+    sit: cfg.sit === true,
     miniAntYaw: Number(cfg.miniAntYaw) || 0,
     // a quest's own spot: usable only while that quest's current step asks for it (no prompt before or after)
     questId: cfg.questId ? String(cfg.questId) : null,
@@ -12348,7 +12410,7 @@ function getNearestQuestSpotInRange() {
   let best = null, bestD = Infinity;
   for (const root of getQuestSpotRoots()) {
     const cfg = root.metadata.spotConfig;
-    if (!cfg || cfg.action === 'reach' || !isQuestSpotOpen(cfg)) continue;
+    if (!cfg || cfg.action === 'reach' || cfg.sit || !isQuestSpotOpen(cfg)) continue;
     const dx = root.position.x - charMesh.position.x, dz = root.position.z - charMesh.position.z;
     const dy = Math.abs(root.position.y - charMesh.position.y);
     const d = dx * dx + dz * dz;
@@ -14283,6 +14345,9 @@ function seatFrame() {
   if (!Seat.on) return;
   if (!walkMode || !!Seat.on.out === !!ActiveInterior || adminMode || MiniGames.on) { clearTimeout(Seat.timer); if (Seat.on.stool) roomStools()?.leave('me'); Seat.on = null; Seat.anim = ''; return; }
   if (Seat.anim !== 'sit_up') { charMesh.position.x = Seat.on.x; charMesh.position.z = Seat.on.z; charMesh.rotation.y = Seat.on.yaw; charMesh._vel = 0; }
+  if (Seat.anim === 'sit_up' || QuestSpotRuntime.hold || performance.now() < (Seat.looked || 0)) return; Seat.looked = performance.now() + 700;
+  const root = getQuestSpotRoots().find(r => { const c = r.metadata.spotConfig; return c?.sit && isQuestSpotOpen(c) && Math.hypot(r.position.x - Seat.on.x, r.position.z - Seat.on.z) < c.radius; }); if (!root) return;
+  QuestSpotRuntime.hold = { root, startedAt: performance.now(), x: charMesh.position.x, z: charMesh.position.z, line: 0 }; if (root.metadata.spotConfig.sound) MoonTaleSounds.play(root.metadata.spotConfig.sound);
 }
 // another player's Sherwood Rebel sitting (village-multiplayer.js, each frame): on the stool under it, which takes its size, or
 // where a room has only chairs, up to the chair's top (the lift: its top over the copy's root); not sitting / gone: id leaves
@@ -22727,6 +22792,7 @@ function getNearestNPCInRange(range = 4.8) {
     if (!root || root.isDisposed?.() || !root.isEnabled() || root.metadata?.villageId !== CURRENT_VILLAGE_ID || root.metadata?.noTalk) return;
     const dx = root.position.x - charMesh.position.x;
     const dz = root.position.z - charMesh.position.z;
+    if (CURRENT_VILLAGE_ID === 'sherwood' && Math.abs(root.position.y - charMesh.position.y) > 4) return; // (on another floor of the trees)
     const distSq = dx * dx + dz * dz;
     if (root.metadata?._questPlace?.follow && distSq > Math.min(rangeSq, NPC_FOLLOW.talk * NPC_FOLLOW.talk)) return;
     if (distSq <= rangeSq && root.metadata?.talkYield) { if (distSq < quietDistSq) { quiet = root; quietDistSq = distSq; } return; }
@@ -31280,7 +31346,9 @@ function getVillageWalkSurfaceInfoAt(x, z) {
   return bestSurface ? { surface: bestSurface, height: bestHeight, surfaceType: bestSurface.surfaceType || 'dirt' } : null;
 }
 
+const SHER_HIGH_NPCS = [[3.6, -20.4, 13]]; // Sherwood's people who stand on a deck: [x, z, its height] (decks you can walk under are no ground)
 function getNPCGroundHeightAt(x, z) {
+  if (CURRENT_VILLAGE_ID === 'sherwood') { const q = SHER_HIGH_NPCS.find(q => Math.hypot(x - q[0], z - q[1]) < .8); if (q) return q[2]; }
   const g = getVillageGroundHeightAt(x, z);
   if (!villageOnKitDeck(x, z)) return g;
   const d = getVillageWalkableSurfaceHeightAt(x, z);

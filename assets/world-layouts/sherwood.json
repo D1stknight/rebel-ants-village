@@ -5836,5 +5836,565 @@
     "enabled": true,
     "questObjectiveId": "sher_castle",
     "editorLocked": false
+  },
+  {
+    "type": "npc",
+    "name": "sher-captain_s6a_npc",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 18.2,
+      "y": 0,
+      "z": -21.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": -0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "npcId": "sher-captain",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Captain Redfeather",
+    "modelUrl": null,
+    "modelScale": 1,
+    "fallbackType": "kit:sher_captain",
+    "behavior": "idle",
+    "dialogueId": "default",
+    "customDialogue": "Captain Redfeather leans on a bow almost as tall as you are.\nThe Sheriff has a castle, forty guards and a very large hat. We have trees.\nNobody steals from the poor here. It would take far too long and there is nothing in it.",
+    "baseRotationY": -0.5,
+    "moveSpeed": 0.6,
+    "wanderRadius": 0,
+    "animationMap": {},
+    "animationSpeed": {}
+  },
+  {
+    "type": "npc",
+    "name": "sher-tavernkeep_s6a_npc",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 3.6,
+      "y": 13,
+      "z": -20.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.35,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "npcId": "sher-tavernkeep",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Bramble",
+    "modelUrl": null,
+    "modelScale": 1,
+    "fallbackType": "kit:sher_tavernkeep",
+    "behavior": "idle",
+    "dialogueId": "default",
+    "customDialogue": "Bramble wipes a mug with a cloth that is dirtier than the mug.\nMind the oak. It was here before the tavern and it does not move for anyone.\nSoup is on. It is always on. Do not ask when I started it.",
+    "baseRotationY": 0.35,
+    "moveSpeed": 0.6,
+    "wanderRadius": 0,
+    "animationMap": {},
+    "animationSpeed": {}
+  },
+  {
+    "type": "npc",
+    "name": "sher-keeper_s6a_npc",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 12.4,
+      "y": 0,
+      "z": -22.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.55,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "npcId": "sher-keeper",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "The Keeper",
+    "modelUrl": null,
+    "modelScale": 1,
+    "fallbackType": "kit:sher_keeper",
+    "behavior": "idle",
+    "dialogueId": "default",
+    "customDialogue": "The Keeper watches the fire as if it were about to say something.\nI keep the book dry, the fire fed and the story straight. Somebody has to.\nEvery ring in that oak is a year. I have met about half of them.",
+    "baseRotationY": 0.55,
+    "moveSpeed": 0.6,
+    "wanderRadius": 0,
+    "animationMap": {},
+    "animationSpeed": {}
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-door",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 4.9,
+      "y": 0,
+      "z": -29.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-door",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "Put your hand on the door",
+      "questId": "sherwood-heist-01",
+      "sound": "chime",
+      "text": "Warm, like bread. The light under your palm moves, slow and steady. The oak has a heartbeat, and it knows you."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-vault",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 9.9,
+      "y": 0,
+      "z": -37.7
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-vault",
+      "glint": "quest",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "Look at the vault",
+      "questId": "sherwood-heist-01",
+      "sound": "stonewake",
+      "text": "Cold iron, four hinges, a wheel of teeth and no keyhole. The roots have grown round it, not under it, as if the tree were holding on.\n\nA crack runs down the door. Behind it, something clinks."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-lantern-1",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -8.1,
+      "y": 7,
+      "z": -49.8
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-lantern-1",
+      "glint": "quest",
+      "radius": 2.4,
+      "action": "light",
+      "label": "Light the acorn lantern",
+      "questId": "sherwood-heist-03",
+      "piece": "sher_acorn_dark",
+      "donePiece": "sher_acorn_lit",
+      "absY": true,
+      "text": "The first house glows. Somebody inside says \"finally\"."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-lantern-2",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 15.7,
+      "y": 10,
+      "z": -38.8
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-lantern-2",
+      "glint": "quest",
+      "radius": 2.4,
+      "action": "light",
+      "label": "Light the acorn lantern",
+      "questId": "sherwood-heist-03",
+      "piece": "sher_acorn_dark",
+      "donePiece": "sher_acorn_lit",
+      "absY": true,
+      "text": "Second one lit. A long way below, the river turns gold."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-lantern-3",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -3.4,
+      "y": 13,
+      "z": -20.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-lantern-3",
+      "glint": "quest",
+      "radius": 2.4,
+      "action": "light",
+      "label": "Light the acorn lantern",
+      "questId": "sherwood-heist-03",
+      "piece": "sher_acorn_dark",
+      "donePiece": "sher_acorn_lit",
+      "absY": true,
+      "text": "The tavern has its light back. You can smell the soup from here."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-lantern-4",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -32.2,
+      "y": 7,
+      "z": -32.3
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-lantern-4",
+      "glint": "quest",
+      "radius": 2.4,
+      "action": "light",
+      "label": "Light the acorn lantern",
+      "questId": "sherwood-heist-03",
+      "piece": "sher_acorn_dark",
+      "donePiece": "sher_acorn_lit",
+      "absY": true,
+      "text": "The lookout is lit. Across the river, a small dark shape stops walking along the castle wall."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-lantern-5",
+    "disableGroundSnap": true,
+    "position": {
+      "x": -21.4,
+      "y": 6.5,
+      "z": -72.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-lantern-5",
+      "glint": "quest",
+      "radius": 2.4,
+      "action": "light",
+      "label": "Light the acorn lantern",
+      "questId": "sherwood-heist-03",
+      "piece": "sher_acorn_dark",
+      "donePiece": "sher_acorn_lit",
+      "absY": true,
+      "text": "The Feast deck wakes up. That is all of them."
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-heist-legend",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 15,
+      "y": 0,
+      "z": -19
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-heist-legend",
+      "glint": "quest",
+      "radius": 6,
+      "action": "hold",
+      "sit": true,
+      "holdSeconds": 26,
+      "label": "The Keeper’s fire",
+      "questId": "sherwood-heist-05",
+      "sound": "hum",
+      "holdLook": "npc:sher-keeper",
+      "holdLines": [
+        "Before the castle there was the forest, and before the forest there was one acorn.",
+        "It fell on something hard. A door, lying in the mud, with nothing behind it yet.",
+        "So the acorn did the sensible thing. It grew round it.",
+        "Ants came, and hid what mattered in the roots, for a bad winter. Everyone knew the way in, because everyone had to push.",
+        "Then a Lucius Grimthorpe came along, found a door with no keyhole and said: mine.",
+        "He has filled it ever since. He has never once managed to open it again.",
+        "It does not want a key, child. It wants all of us."
+      ],
+      "text": "The fire settles. The Keeper closes both eyes, which seems to mean the story is over.\n\n\"It wants all of us,\" the Keeper says again, much quieter. \"He never thought of that.\""
+    }
+  },
+  {
+    "type": "quest_spot",
+    "name": "questSpotRoot_s6a_sher-split-arrow",
+    "disableGroundSnap": true,
+    "position": {
+      "x": 31,
+      "y": 0,
+      "z": 24
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5707963267948966,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true,
+    "spotConfig": {
+      "spotId": "sher-split-arrow",
+      "glint": "always",
+      "radius": 2.6,
+      "action": "inspect",
+      "label": "",
+      "game": {
+        "type": "archery",
+        "id": "sher-split-arrow",
+        "title": "Split the Arrow",
+        "pass": 40,
+        "points": 50,
+        "onGround": true,
+        "targets": [
+          [
+            -3.2,
+            12
+          ],
+          [
+            2.6,
+            18
+          ],
+          [
+            -1,
+            24
+          ]
+        ],
+        "mover": {
+          "z": 15,
+          "amp": 4.4,
+          "speed": 2.4
+        },
+        "gold": {
+          "x": 3.4,
+          "z": 23,
+          "h": 4.2
+        }
+      }
+    }
+  },
+  {
+    "type": "sher_hay_bales",
+    "name": "range1_s6a_sher_hay_bales",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 59,
+      "y": 0,
+      "z": 19
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.2,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_hay_bales",
+    "name": "range2_s6a_sher_hay_bales",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 59.4,
+      "y": 0,
+      "z": 28.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.1,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_pennon",
+    "name": "range3_s6a_sher_pennon",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 30,
+      "y": 0,
+      "z": 18.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_log",
+    "name": "range4_s6a_sher_log",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 28.6,
+      "y": 0,
+      "z": 29
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.9,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
+  },
+  {
+    "type": "sher_stores",
+    "name": "range5_s6a_sher_stores",
+    "disableGroundSnap": false,
+    "position": {
+      "x": 33.5,
+      "y": 0,
+      "z": 30.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.8,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "villageId": "sherwood",
+    "enabled": true
   }
 ]

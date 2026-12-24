@@ -4789,7 +4789,66 @@
   });
   // draws f with its x and y axes swapped by a quarter turn (a house with its ridge across)
   function at0Turn(M, f) { const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length; f(); for (const k in M.parts) { const P = M.parts[k]; for (let i = n[k] || 0; i < P.p.length; i += 3) for (const v of [P.p, P.n]) { const x = v[i], y = v[i + 2]; v[i] = -y; v[i + 2] = x; } } }
-/*S5Ae*/  // ── templates + placement ───────────────────────────────────────────────
+/*S5Ae*/
+  const FOLK_PARTS = {};
+  /*S6A*/
+  // the people of Sherwood (step 6): placeholders until Miguel forges them. Each is a body that breathes, a head that looks
+  // about and two arms that gesture (SUBPARTS), so nobody stands like a post. h = the hips' height
+  const FOLK = {
+    captain: { skin: 'sher_ant_red', tunic: 'sher_cloth', trim: 'sher_cloth_gold', legs: 'sher_bark_flat', wide: 1, h: 1.24 },
+    tavernkeep: { skin: 'sher_ant_tan', tunic: 'sher_white', trim: 'sher_bark_flat', legs: 'sher_dk', wide: 1.34, h: 1.02 },
+    keeper: { skin: 'sher_ant_moss', tunic: 'sher_robe', trim: 'sher_cloth_gold', legs: 'sher_robe', wide: 1.05, h: 1.06, robe: true },
+    miller: { skin: 'sher_ant_tan', tunic: 'sher_flour', trim: 'sher_bark_flat', legs: 'sher_cloth_lt', wide: 1.16, h: 1.08 },
+    sheriff: { skin: 'sher_ant', tunic: 'sher_crimson', trim: 'sher_gilt', legs: 'sher_dk', wide: 1.08, h: 1.42 }
+  };
+  const folkFace = (M, k, c) => { // round the pivot at the neck; c = the head's middle over it
+    const o = FOLK[k], s0 = o.skin; M.sphere(s0, [0, -.02, c], .45, .97, 16, 11); M.sphere(s0, [0, -.3, c - .2], .24, .7, 10, 7);
+    for (const s of [-1, 1]) {
+      M.sphere('sher_white', [s * .175, -.36, c + .04], .135, 1.2, 10, 7); M.sphere(k === 'sheriff' ? 'sher_eye_gold' : k === 'keeper' ? 'sher_eye_moss' : 'sher_eye', [s * .172, -.443, c + .03], .088, 1.15, 9, 6); M.sphere('sher_ant', [s * .17, -.5, c + .03], .042, 1.1, 7, 5); M.sphere('sher_white', [s * .17 - .02, -.525, c + .06], .014, 1, 5, 4);
+      const up = k === 'sheriff' ? -.07 : k === 'keeper' ? .05 : .02; M.tube('sher_dk', [s * .07, -.47, c + .19 + (k === 'sheriff' ? -.05 : 0)], [s * .3, -.4, c + .22 - up], .028, .018, 5);
+      curveTube(M, s0, k === 'keeper' ? [[s * .15, .02, c + .36], [s * .3, -.05, c + .85], [s * .62, -.16, c + 1.02], [s * .86, -.34, c + .78]] : [[s * .15, 0, c + .36], [s * .28, -.06, c + .82], [s * .5, -.26, c + 1.02], [s * .6, -.42, c + .92]], [.05, .042, .034, .06], { segs: 7, n: 5, ridge: 0, bump: 0 }); M.sphere(s0, k === 'keeper' ? [s * .86, -.34, c + .78] : [s * .6, -.42, c + .92], .075, 1, 7, 5);
+    }
+    const grin = k === 'sheriff' ? [[-.13, -.515, c - .2], [0, -.55, c - .19], [.15, -.51, c - .14]] : [[-.13, -.515, c - .15], [0, -.55, c - .2], [.13, -.515, c - .15]]; curveTube(M, 'sher_dk', grin, [.016, .022, .016], { segs: 5, n: 4, ridge: 0, bump: 0 });
+  };
+  const folkHead = {
+    captain(M) { const c = .5; folkFace(M, 'captain', c); blob(M, 'sher_cloth', [0, .15, c], .49, .44, .52, { segs: 16, rings: 9, seed: 7 }); lathe(M, 'sher_cloth', [[.5, c - .56], [.42, c - .36]], 14); // the hood, pushed back off the face
+      blob(M, 'sher_cloth_lt', [0, .1, c + .42], .56, .46, .1, { segs: 14, rings: 5, seed: 8 }); M.poly('sher_cloth_lt', [[-.5, -.2, c + .36], [.5, -.2, c + .36], [0, -.86, c + .3]]); M.poly('sher_cloth', [[0, -.86, c + .295], [.5, -.2, c + .355], [-.5, -.2, c + .355]]); blob(M, 'sher_cloth', [0, .08, c + .58], .36, .32, .22, { segs: 12, rings: 5, seed: 9 }); M.tube('sher_bark_flat', [-.36, .06, c + .49], [.36, .06, c + .49], .03, .03, 5);
+      curveTube(M, 'sher_red', [[.3, .05, c + .52], [.42, .3, c + .85], [.4, .62, c + 1.05], [.3, .92, c + 1.04]], [.03, .09, .1, .015], { segs: 8, n: 3, ridge: .1, k: 3, bump: 0 }); },
+    tavernkeep(M) { const c = .48; folkFace(M, 'tavernkeep', c); blob(M, 'sher_white', [0, .06, c + .46], .4, .4, .24, { segs: 12, rings: 6, seed: 4 }); lathe(M, 'sher_white', [[.4, c + .24], [.42, c + .42]], 14); for (const s of [-1, 1]) curveTube(M, 'sher_owl_lt', [[0, -.54, c - .1], [s * .14, -.55, c - .12], [s * .27, -.49, c - .04], [s * .31, -.46, c + .06]], [.05, .06, .045, .015], { segs: 6, n: 5, ridge: 0, bump: 0 }); },
+    keeper(M) { const c = .46; folkFace(M, 'keeper', c); for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283; M.tube('sher_gilt', [s * .175 + Math.cos(a) * .15, -.53, c + .04 + Math.sin(a) * .15], [s * .175 + Math.cos(b) * .15, -.53, c + .04 + Math.sin(b) * .15], .012, .012, 4); }
+      for (let i = 0; i < 5; i++) curveTube(M, 'sher_beard', [[(i - 2) * .09, -.42, c - .2], [(i - 2) * .11, -.56, c - .5], [(i - 2) * .06, -.5, c - .95 + Math.abs(i - 2) * .12]], [.07, .085, .012], { segs: 6, n: 5, ridge: .06, k: 3, bump: 0 });
+      lathe(M, 'sher_robe', [[.58, c - .42], [.56, c - .1], [.5, c + .22], [.34, c + .44], [.02, c + .54]].map(([r, z]) => [r, z]), 14); },
+    miller(M) { const c = .48; folkFace(M, 'miller', c); lathe(M, 'sher_hay', [[.78, c + .27], [.5, c + .34], [.42, c + .38], [.38, c + .6], [.02, c + .66]], 16); lathe(M, 'sher_hay', [[.5, c + .3], [.78, c + .262]], 16); lathe(M, 'sher_cloth_lt', [[.435, c + .37], [.42, c + .45]], 14); },
+    sheriff(M) { const c = .5; folkFace(M, 'sheriff', c); lathe(M, 'sher_gilt', [[.44, c + .26], [.46, c + .4]], 16); for (const s of [-1, 1]) { curveTube(M, 'sher_gilt', [[s * .2, -.36, c + .36], [s * .3, -.4, c + .62], [s * .26, -.36, c + .92]], [.04, .032, .01], { segs: 6, n: 5, ridge: 0, bump: 0 }); M.tube('sher_gilt', [s * .29, -.4, c + .58], [s * .46, -.42, c + .74], .026, .008, 5); M.tube('sher_gilt', [s * .29, -.39, c + .72], [s * .4, -.4, c + .9], .02, .007, 5); curveTube(M, 'sher_dk', [[0, -.56, c - .1], [s * .15, -.56, c - .1], [s * .3, -.5, c - .02], [s * .33, -.48, c + .07]], [.035, .038, .024, .008], { segs: 6, n: 5, ridge: 0, bump: 0 }); } M.sphere('sher_red', [0, -.46, c + .34], .06, 1.2, 7, 5); lathe(M, 'sher_crimson', [[.4, -.05], [.62, .3]], 14); }
+  };
+  const folkArm = (M, k, s, hand) => { const o = FOLK[k], w = o.wide; M.sphere(o.tunic, [0, 0, 0], .19, .95, 9, 6); M.tube(o.tunic, [0, 0, 0], [s * .13, -.06, -.42], .155, .12, 8); M.tube(o.tunic, [s * .13, -.06, -.42], [s * .06, -.4, -.62], .12, .1, 8); M.cyl(o.trim, [s * .07, -.36, -.665], .11, .07, 8); M.sphere(o.skin, [s * .04, -.5, -.68], .125, 1, 8, 6); hand?.(M, [s * .04, -.52, -.68]); };
+  const folkBow = (M, [x, y, z]) => { curveTube(M, 'sher_wood', [[x, y + .28, z + 1.02], [x, y - .06, z + .7], [x, y - .16, z], [x, y - .06, z - .7], [x, y + .28, z - 1.02]], [.02, .042, .055, .042, .02], { segs: 10, n: 5, ridge: 0, bump: 0 }); M.tube('sher_rope_flat', [x, y + .28, z + 1], [x, y + .28, z - 1], .01, .01, 3); };
+  const folkMug = (M, [x, y, z]) => { M.cyl('sher_wood', [x, y - .12, z - .02], .15, .32, 9, .14); M.cyl('sher_gilt', [x, y - .12, z + .22], .155, .04, 9); blob(M, 'sher_white', [x, y - .12, z + .3], .15, .15, .08, { segs: 8, rings: 4, seed: 2 }); };
+  const folkStaff = (M, [x, y, z]) => { curveTube(M, 'sher_beam', [[x, y - .06, z - .98], [x + .02, y - .08, z + .3], [x - .02, y - .08, z + 1.5], [x + .16, y - .1, z + 1.95], [x + .4, y - .14, z + 1.9], [x + .42, y - .14, z + 1.7]], [.055, .05, .05, .045, .035, .02], { segs: 12, n: 5, ridge: .04 }); lamp(M, x + .42, y - .14, z + 1.66, .55); };
+  const folkBook = (M, [x, y, z]) => { M.box('sher_red', [x, y - .12, z + .06], [.42, .1, .54], 0, -.35); M.box('sher_white', [x, y - .11, z + .06], [.38, .075, .5], 0, -.35); };
+  function folkBody(M, k) {
+    const o = FOLK[k], h = o.h, w = o.wide;
+    if (!o.robe) for (const s of [-1, 1]) { M.tube(o.legs, [s * .2, .02, h], [s * .23, -.03, h * .5], .19, .15, 8); M.tube(o.legs, [s * .23, -.03, h * .5], [s * .24, .02, .2], .15, .12, 8); M.cyl(k === 'sheriff' ? 'sher_dk' : 'sher_bark_flat', [s * .24, .02, .12], .15, h * .32, 9, .17); blob(M, k === 'sheriff' ? 'sher_dk' : 'sher_bark_flat', [s * .25, -.12, .1], .17, .3, .13, { segs: 9, rings: 5, seed: 5 }); }
+    const T = o.robe ? [[.62, .03], [.55, h * .5], [.46, h], [.45, h + .4], [.43, h + .72], [.3, h + 1], [.02, h + 1.03]] : [[.56 * w, h - .42], [.45 * w, h + .06], [.4 * w, h + .3], [.44 * w, h + .7], [.31, h + 1], [.02, h + 1.03]]; lathe(M, o.tunic, T, 16);
+    lathe(M, 'sher_bark_flat', [[.44 * w + .015, h + .12], [.42 * w + .02, h + .24]], 16); M.box('sher_gilt', [0, -.43 * w - .01, h + .18], [.17, .05, .16]);
+    if (k === 'captain') { M.tube('sher_bark_flat', [-.36, -.24, h + .9], [.34, -.38, h + .26], .035, .035, 5); M.cyl('sher_bark_flat', [.2, .42, h + .2], .15, .8, 9, .17); for (let i = 0; i < 5; i++) { const x = .2 + Math.cos(i * 1.26) * .08, y = .42 + Math.sin(i * 1.26) * .08; M.tube('sher_wood', [x, y, h + .9], [x, y, h + 1.22], .014, .014, 4); M.sphere(i % 2 ? 'sher_red' : 'sher_white', [x, y, h + 1.22], .04, 1.8, 5, 4); } M.poly('sher_cloth_lt', [[-.42, .16, h + .96], [.42, .16, h + .96], [.5, .5, h - .5], [-.5, .5, h - .5]]); M.poly('sher_cloth_lt', [[-.5, .5, h - .5], [.5, .5, h - .5], [.42, .16, h + .96], [-.42, .16, h + .96]]); }
+    if (k === 'tavernkeep') { M.poly('sher_cloth_lt', [[-.42, -.6, h + .5], [.42, -.6, h + .5], [.5, -.68, h - .5], [-.5, -.68, h - .5]]); M.poly('sher_cloth_lt', [[-.5, -.68, h - .5], [.5, -.68, h - .5], [.42, -.6, h + .5], [-.42, -.6, h + .5]]); M.poly('sher_white', [[.3, -.7, h - .02], [.52, -.68, h - .02], [.5, -.71, h - .5], [.34, -.72, h - .46]]); }
+    if (k === 'miller') { for (const s of [-1, 1]) M.tube('sher_bark_flat', [s * .22, -.44, h + .3], [s * .24, -.42, h + .72], .035, .035, 5); blob(M, 'sher_flour', [0, .62, h + .5], .4, .3, .5, { segs: 10, rings: 6, seed: 6 }); }
+    if (k === 'sheriff') { for (const s of [-1, 1]) { M.sphere('sher_gilt', [s * .5, 0, h + .92], .2, .55, 9, 5); for (const z of [.42, .62, .8]) M.sphere('sher_gilt', [s * .12, -.46, h + z], .035, 1, 5, 4); } const Q = [[-.5, .2, h + .98], [.5, .2, h + .98], [.68, .62, .16], [-.68, .62, .16]]; M.poly('sher_red', Q); M.poly('sher_dk', [...Q].reverse().map(([x, y, z]) => [x, y - .02, z])); M.tube('sher_gilt', [-.5, .16, h + .98], [.5, .16, h + .98], .05, .05, 6); M.tube('sher_steel', [.5, .1, h + .06], [.62, .5, h - .8], .035, .02, 6); M.tube('sher_gilt', [.42, .1, h + .1], [.6, .1, h + .1], .03, .03, 5); }
+    if (k === 'keeper') { for (const a of [40, 140]) M.tube('sher_cloth_gold', [Math.cos(a * RAD) * .33, -Math.sin(a * RAD) * .3, h + .95], [Math.cos(a * RAD) * .3, -.62, .1], .05, .06, 4); }
+  }
+  for (const [k, l, r] of [['captain', null, folkBow], ['tavernkeep', folkMug, null], ['keeper', null, folkStaff], ['miller', null, null], ['sheriff', null, folkBook]]) { const t = 'sher_' + k, o = FOLK[k], sx = .42 * o.wide; B[t] = M => folkBody(M, k); B[t + '__head'] = folkHead[k]; B[t + '__a'] = M => folkArm(M, k, -1, l); B[t + '__b'] = M => folkArm(M, k, 1, r); FOLK_PARTS[t] = [[t + '__head', [0, 0, o.h + .98], 'look'], [t + '__a', [-sx, -.02, o.h + .84], k === 'tavernkeep' ? 'hold' : 'talk'], [t + '__b', [sx, -.02, o.h + .84], l || r ? 'hold' : 'talk']]; }
+  Object.assign(MAT, {
+    sher_ant_red: { col: [.36, .11, .06], spec: [.3, .2, .16], power: 36 }, sher_ant_tan: { col: [.5, .31, .16], spec: [.25, .2, .15], power: 30 }, sher_ant_moss: { col: [.3, .33, .2], spec: [.2, .2, .15], power: 26 }, sher_robe: { col: [.2, .16, .28] }, sher_flour: { col: [.78, .72, .6] }, sher_beard: { col: [.82, .82, .76] }, sher_eye_gold: { col: [.85, .6, .12], em: [.4, .26, .04] }, sher_eye_moss: { col: [.25, .55, .22], em: [.08, .2, .06] }
+  });
+  // the acorn lanterns of the walkways, dark until someone lights them (quest 03)
+  const acornPost = M => { curveTube(M, 'sher_beam', [[0, 0, 0], [.04, 0, 1], [-.03, 0, 1.75], [.18, 0, 2.15], [.5, 0, 2.12], [.55, 0, 1.92]], [.1, .085, .075, .06, .045, .03], { segs: 8, n: 5, ridge: .03 }); for (const z of [.9, 1.5]) M.cyl('sher_rope', [0, 0, z], .12, .12, 7); };
+  Object.assign(B, {
+    sher_acorn_dark(M) { acornPost(M); M.sphere('sher_owl_dk', [.55, 0, 1.6], .2, 1.25, 10, 7); blob(M, 'sher_bark_flat', [.55, 0, 1.76], .25, .25, .13, { segs: 10, rings: 5, seed: 3 }); },
+    sher_acorn_lit(M) { acornPost(M); lamp(M, .55, 0, 1.94, .85); }
+  });
+  /*S6Ae*/
+  // ── templates + placement ───────────────────────────────────────────────
   const templates = {};
   const placed = []; // every placed piece: its node and type (the snow on roofs: village-weather.js snowCaps)
   let parkRoot = null, roomPark = null;
@@ -4801,6 +4860,13 @@
     for (const [mat, P] of Object.entries(parts)) { const d = MAT[mat]; if (!d || !d.col || d.tex || d.em || d.glow || d.alpha || d.img || d.faction) { out[mat] = P; continue; }
       const b = F.p.length / 3; k++; for (const v of P.p) F.p.push(v); for (const v of P.n) F.n.push(v); for (const v of P.uv) F.uv.push(v); for (const v of P.i) F.i.push(v + b); for (let j = P.p.length / 3; j > 0; j--) F.c.push(d.col[0], d.col[1], d.col[2], 1); }
     if (k < 2) return parts; out.sher_rope_flat = F; return out;
+  }
+  // people and animals are shaded round: corners that meet at less than about 55 degrees share one normal (a box keeps its edges)
+  const ROUND = /^sher_(captain|tavernkeep|keeper|miller|sheriff|guard|horse)/;
+  function smoothShade(P) {
+    const at = new Map(), n = P.p.length / 3, N = P.n, out = new Array(P.n.length); for (let i = 0; i < n; i++) { const k = Math.round(P.p[i * 3] * 400) + ',' + Math.round(P.p[i * 3 + 1] * 400) + ',' + Math.round(P.p[i * 3 + 2] * 400), l = at.get(k); l ? l.push(i) : at.set(k, [i]); }
+    for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; const a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2]; for (const j of l) { const d = N[j * 3], e = N[j * 3 + 1], f = N[j * 3 + 2]; if (a * d + b * e + c * f > .57) { x += d; y += e; z += f; } } const m = Math.hypot(x, y, z) || 1; out[i * 3] = x / m; out[i * 3 + 1] = y / m; out[i * 3 + 2] = z / m; }
+    P.n = out;
   }
   function template(scene, type) {
     const t = templates[type];
@@ -4815,7 +4881,7 @@
     const park = inRoom ? roomPark : parkRoot;
     const meshes = Object.entries(mergeFlat(type, M.parts)).map(([mat, P]) => {
       const m = new BABYLON.Mesh(`samKit_${type}_${mat}`, scene), vd = new BABYLON.VertexData();
-      vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
+      if (ROUND.test(type)) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
       m.material = material(scene, mat); m.parent = park; m.isPickable = false; m.receiveShadows = true; m.metadata = { isKitTemplate: true };
       m.freezeNormals();
       return m;
@@ -5022,8 +5088,8 @@
   // floating pieces (ghosts): their instances bob and sway under the placed root, so saved positions never move
   const FLOAT = new Set(['cc_ghost']), floaters = [];
   // characters: the body rocks (kokeshi) or breathes (cats); subparts under their own pivots wave, flicker, pulse
-  const CHAR = { cc_storm_stone_lit: 'still', cc_storm_orb: 'still', chz_torch_lit: 'still', chz_bonfire_lit: 'still', sher_campfire: 'still', sher_owl: 'rock', sher_guard: 'breathe', sher_mill_wheel: 'wheel', chz_crab: 'rock', chz_crab_shades: 'rock', cc_flower_moon: 'rock', cc_nariko: 'rock', cc_ostara: 'rock', cc_lunar_witch: 'rock', cc_witch_ophira: 'rock', cc_witch_elyndra: 'rock', cc_witch_lunara: 'rock', cc_witch_seer: 'rock', cc_petal_drift: 'hover', cc_rose_pendant: 'hover', cc_mamoru: 'bob', cc_mochi: 'bob', cc_trickster: 'hover', cc_chime_light: 'hover', cc_shadow: 'hover' };
-  const SUBPARTS = { cc_storm_stone_lit: [['cc_storm_spark', [.14, -.02, 3.12], 'pulse']], cc_storm_orb: [['cc_storm_orb_core', [0, 0, 3.7], 'pulse']], chz_torch_lit: [['chz_torch_flame', [0, 0, 2.5], 'flicker']], chz_bonfire_lit: [['chz_bonfire_flame', [0, 0, .05], 'flicker']], sher_campfire: [['sher_fire_flame', [0, 0, .1], 'flicker']], cc_mamoru: [['cc_paw_black', [.36, -.25, .92], 'wave'], ['cc_candle_flame', [0, 0, 2.17], 'flicker']], cc_mochi: [['cc_paw_white', [.36, -.25, .92], 'wave']], cc_nariko: [['cc_orb', [0, -.56, .74], 'pulse']], cc_witch_ophira: [['cc_ophira_star', [0, 0, 0], 'shimmer']], cc_witch_elyndra: [['cc_elyndra_bolts', [0, 0, 0], 'crackle']], cc_witch_seer: [['cc_seer_beams', [0, 0, 0], 'shimmer']] };
+  const CHAR = { sher_captain: 'folk', sher_tavernkeep: 'folk', sher_keeper: 'folk', sher_miller: 'folk', sher_sheriff: 'folk', cc_storm_stone_lit: 'still', cc_storm_orb: 'still', chz_torch_lit: 'still', chz_bonfire_lit: 'still', sher_campfire: 'still', sher_owl: 'rock', sher_guard: 'breathe', sher_mill_wheel: 'wheel', chz_crab: 'rock', chz_crab_shades: 'rock', cc_flower_moon: 'rock', cc_nariko: 'rock', cc_ostara: 'rock', cc_lunar_witch: 'rock', cc_witch_ophira: 'rock', cc_witch_elyndra: 'rock', cc_witch_lunara: 'rock', cc_witch_seer: 'rock', cc_petal_drift: 'hover', cc_rose_pendant: 'hover', cc_mamoru: 'bob', cc_mochi: 'bob', cc_trickster: 'hover', cc_chime_light: 'hover', cc_shadow: 'hover' };
+  const SUBPARTS = { ...FOLK_PARTS, cc_storm_stone_lit: [['cc_storm_spark', [.14, -.02, 3.12], 'pulse']], cc_storm_orb: [['cc_storm_orb_core', [0, 0, 3.7], 'pulse']], chz_torch_lit: [['chz_torch_flame', [0, 0, 2.5], 'flicker']], chz_bonfire_lit: [['chz_bonfire_flame', [0, 0, .05], 'flicker']], sher_campfire: [['sher_fire_flame', [0, 0, .1], 'flicker']], cc_mamoru: [['cc_paw_black', [.36, -.25, .92], 'wave'], ['cc_candle_flame', [0, 0, 2.17], 'flicker']], cc_mochi: [['cc_paw_white', [.36, -.25, .92], 'wave']], cc_nariko: [['cc_orb', [0, -.56, .74], 'pulse']], cc_witch_ophira: [['cc_ophira_star', [0, 0, 0], 'shimmer']], cc_witch_elyndra: [['cc_elyndra_bolts', [0, 0, 0], 'crackle']], cc_witch_seer: [['cc_seer_beams', [0, 0, 0], 'shimmer']] };
   const actors = [];
   function animateActors(t) {
     for (let i = actors.length - 1; i >= 0; i--) {
@@ -5037,7 +5103,11 @@
       else if (a.kind === 'hover') { a.body.position.y = .22 + .18 * Math.sin(t * 2.2 + a.ph); a.body.rotation.z = .12 * Math.sin(t * 1.4 + a.ph); a.body.rotation.y = .35 * Math.sin(t * .7 + a.ph); }
       else { const b = Math.sin(t * 1.8 + a.ph); a.body.scaling.set(1 + .015 * b, 1 - .012 * b, 1 + .015 * b); }
       for (const s of a.subs) {
-        if (s.kind === 'wave') s.node.rotation.x = .25 - .55 * Math.max(0, Math.sin(t * 3 + a.ph));
+        // Sherwood's people: the head looks about, the arms talk with now and then (a = the left, b = the right)
+        if (s.kind === 'look') { s.node.rotation.y = .3 * Math.sin(t * .43 + a.ph) * Math.max(0, Math.sin(t * .21 + a.ph * 2)) + .04 * Math.sin(t * 1.1); s.node.rotation.x = .05 * Math.sin(t * .9 + a.ph) + .03; s.node.rotation.z = .05 * Math.sin(t * .6 + a.ph); }
+        else if (s.kind === 'talk') { const g = Math.max(0, Math.sin(t * .5 + a.ph + (s.side ||= s.node.name.endsWith('a') ? 1 : 3.2)) - .35) * 1.5; s.node.rotation.x = .04 * Math.sin(t * 1.3 + a.ph) + g * (.75 + .16 * Math.sin(t * 5.2)); s.node.rotation.z = (s.side > 2 ? 1 : -1) * g * .3; }
+        else if (s.kind === 'hold') { s.node.rotation.x = .035 * Math.sin(t * 1.2 + a.ph); s.node.rotation.z = .02 * Math.sin(t * .8 + a.ph); }
+        else if (s.kind === 'wave') s.node.rotation.x = .25 - .55 * Math.max(0, Math.sin(t * 3 + a.ph));
         else if (s.kind === 'flicker') { const f = 1 + .22 * Math.sin(t * 13 + a.ph) + .12 * Math.sin(t * 31); s.node.scaling.set(1 - .1 * (f - 1), f, 1 - .1 * (f - 1)); }
         else if (s.kind === 'shimmer') s.node.scaling.setAll(1 + .02 * Math.sin(t * 2.1 + a.ph) + .008 * Math.sin(t * 7.3)); // breathing light that never turns
         else if (s.kind === 'crackle') { s.node.setEnabled(Math.sin(t * 23 + a.ph) + Math.sin(t * 37 + 2 * a.ph) > -1.25); s.node.scaling.set(1 + .03 * Math.sin(t * 41), 1, 1 + .025 * Math.sin(t * 53)); } // lightning: flickers out now and then
