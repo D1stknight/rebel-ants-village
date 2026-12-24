@@ -504,6 +504,31 @@ export const TERRAIN_RECIPES = {
       grass: 9000, flowers: 400
     }
   },
+  // Sherwood (being built, Dec 2026; its door is closed): a mossy clearing in deep oak woods, the giant oak in the middle.
+  // Step 1 of the approved plan: the ground round the first oak only; the river, the castle and the wood come later.
+  sherwood: {
+    seed: 7219, dropSeed: 53, drops: 50000, roads: false,
+    hills: .8, shape: { fbm: 30, ridge: 10, wall: 60 },
+    flatHalf: 78, hillStart: 84, hillFull: 200, wallStart: 290,
+    palette: {
+      grassA: [0.27, 0.31, 0.16], grassB: [0.38, 0.4, 0.2], wet: [0.2, 0.25, 0.13],
+      dirt: [0.46, 0.35, 0.22], rockTint: [0.86, 0.9, 0.82], highTint: [0.9, 0.95, .85], peak: [0.7, 0.74, 0.68]
+    },
+    grass: { count: 70000, base: [0.16, 0.21, 0.09], tip: [0.52, 0.58, 0.28] },
+    flowers: { count: 1200, stem: [0.12, 0.26, 0.08], petal: [0.94, 0.94, 0.88] },
+    pines: { kit: 'sher_tree', count: 420, scale: [1.1, 2], trunk: .8, settle: .8, sink: .2 },
+    rocks: { file: 'rock_1.glb', count: 160, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, minSq: 70 },
+    extras: [{ kit: 'sher_tree', count: 90, scale: [1.2, 1.7], body: .8, settle: .8, sink: .2, cull: 280, maxSlope: .5, minSq: 66, maxSq: 90, road: 0 }],
+    fog: { density: .0022, day: [.74, .82, .72], night: [.03, .06, .08] },
+    startPitch: .1, // the walk starts looking up into the oak
+    light: { sun: 1.25, hemi: 1.7, tint: [1.0, .95, .84] }, // (more sky light than elsewhere: most of the houses stand in the crown's shade)
+    sky: { turbidity: 4, luminance: 1, rayleigh: 2.4, mieCoefficient: .004 },
+    village: {
+      rect: [-70, -84, 70, 60], res: .9, wall: .6, terraces: [], digs: [], ramps: [], pave: [],
+      dirt: [[0, 50, -.5, 6, 2.6], [-.5, 6, 1.5, -26, 2.4], ['c', 1, -27.5, 4]], // the path to the foot of the stair
+      grass: 9000, flowers: 700
+    }
+  },
   // Warrior: battle-tested frontline veterans. A square fort of sharpened stakes in open golden grassland with oak
   // trees and rocks, a dry ditch all round, a gate tower over the cobbled road, corner watchtowers; inside on bare
   // dirt: rows of tiled houses with gardens, a covered well, the fenced sand training yard (chalk lines), the great
