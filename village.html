@@ -16364,9 +16364,9 @@ function updateSandFootprints(groundY) {
 // it from window._newTerrain alone left Ronin in daylight until the next 30 s sky update).
 function villageRecipe() { return window._newTerrain?.recipe || NEW_TERRAIN_MODULE?.TERRAIN_RECIPES?.[CURRENT_VILLAGE_ID] || null; }
 function villageClockHour(now = new Date()) {
-  const _fh = window.VillageArrival?.hour?.(); if (Number.isFinite(_fh)) return _fh; // (a first-visit film set at night)
   const fixed = villageRecipe()?.hour;
   const h = Number.isFinite(fixed) ? fixed : now.getHours() + now.getMinutes() / 60;
+  const _fh = window.VillageArrival?.hour?.(h); if (Number.isFinite(_fh)) return _fh; // (a first-visit film set at night, and its sunrise to the real hour)
   return taleDawnHour(h);
 }
 // Quest clocks: a quest step that turns a village's clock, from that step on and for the rest of that visit once seen:
@@ -33579,6 +33579,14 @@ window.VillageArrival?.init({
   relay: () => GrandRelay.on(),
   freeze: () => { moveForward = moveBackward = turnLeft = turnRight = runKey = false; if (charMesh) charMesh._vel = 0; try { stopEmote(); closeEmoteBar(); } catch (e) {} },
   sky: () => updateSky(), // (the film's hour begins or ends)
+  // a real character for a film's part: a Sherwood Rebel straight from the Colony's site (only an opened one with its rig
+  // ready; Miguel, Dec 24: "You can use the art now it's fine"), or an NPC approved in the NPC Forge; null = the kit's stand-in
+  castModel: async o => {
+    if (o.npc) { try { await npcForgedReady; } catch (e) {} const f = NPC_FORGED[o.npc]; if (f?.modelUrl) return { url:f.modelUrl, scale:f.modelScale || 1.9 }; }
+    if (!o.sherwood || !window.SherwoodRig) return null;
+    const ok = /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
+    try { const d = await (await fetch('https://colony.rebelants.io/api/unlock-status?ant=' + Number(o.sherwood), { signal:ctl.signal })).json(); if (!d?.ok || d.sealed || !d.unlocked || !ok.test(d.rigUrl || '')) return null; return { url:d.rigUrl, moves:ok.test(d.movesUrl || '') ? d.movesUrl : null, scale:1.9 * window.SherwoodRig.SCALE, sherwood:true }; } finally { clearTimeout(tm); }
+  },
   holdCards: () => { try { holdBadgeUnlockPopup(); } catch (e) {} },
   busy: () => (buildVillageHudMap.building ? 1 : 0) + (window.VillageAnthony?.loading ? 1 : 0),
   prepWork: () => mapOnBlack(), // (the minimap's picture taken now, on black, if it has not been: not after the film)

@@ -1,9 +1,10 @@
-# tools/arrival/sherwood_score.py: the score of Sherwood's first-visit film (assets/village-arrival.js FILMS.sherwood), 30.4 s
-# of suspense cut to the heist (Miguel, Dec 24: "it should be a suspenseful music ... very cinematic"):
-#   0 the castle at night (a far bell, a low drone) · 4 on the wall (ticking, a heartbeat, a cello creeping by half steps)
-#   7.6 his face · 8.5 everything stops · 8.86 THE COIN on the stones, its bounces · 9.2 the strings slide up
-#   10 the chase (drums, low strings in sixteenths, brass) · 15.6 down in the ferns: only the heart, a thread of strings, boots going by
-#   18.2 the title · 22 the morning after (a lute, a warm chord under the captain's line) · 27.1 into the walk
+# tools/arrival/sherwood_score.py: the score of Sherwood's first-visit film (assets/village-arrival.js FILMS.sherwood), 38.2 s
+# of suspense cut to the heist (Miguel, Dec 24: "it should be a suspenseful music", then "more suspenseful"): no tune, no
+# major chord; two notes a half step apart that keep coming closer.
+#   0 the castle (sub, a cluster that swells) · 4 on the wall (a clock, a heart, D-Eb closing in, strings sliding up without end)
+#   8.5 everything stops · 8.86 THE COIN · 9.05 he turns (stabs) · 10 the Sheriff (a wall of low brass)
+#   11.9 the chase (sixteenths climbing a half step at a time) · 17.1 the ferns: the heart, a held breath, boots going by
+#   20 home, still looking back · 23 the captain (low, unresolved) · 28.45 one long rise with the sun · 31.4 the title · 36.8 the walk
 # The deep drums are cut from the site's own Hub opening score (assets/audio/music/hub-opening.mp3, made with recorded
 # instruments); the rest is worked out here with numpy. Another film timing needs this again: keep the two together.
 # Usage: afconvert -f WAVE -d LEI16@44100 ../../assets/audio/music/hub-opening.mp3 hub.wav
@@ -11,7 +12,7 @@
 # (numpy: this Mac's is Blender's, /Applications/Blender.app/Contents/Resources/5.1/python/bin/python3.13)
 import sys, wave
 import numpy as np
-SR = 44100; DUR = 30.4; N = int(SR * DUR); rng = np.random.default_rng(1193); TAU = 2 * np.pi
+SR = 44100; DUR = 38.2; N = int(SR * DUR); rng = np.random.default_rng(1193); TAU = 2 * np.pi
 NN = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 def hz(s): b = NN[s[0]] + (1 if '#' in s else -1 if 'b' in s else 0); return 440 * 2 ** ((b + 12 * (int(s[-1]) + 1) - 69) / 12)
 dry = np.zeros((N + 3 * SR, 2)); wet = np.zeros((N + 3 * SR, 2))
@@ -62,71 +63,92 @@ def onset(at):  # the drum's exact start near a second of the Hub score
 def cut(at, d, speed=1.): i = onset(at); y = hub[i:i + int(d * speed * SR) + 2]; m = int(d * SR); q = np.arange(m) * speed; y = np.stack([np.interp(q, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1); y = y / np.abs(y).max(); y[:40] *= np.linspace(0, 1, 40)[:, None]; return y * np.exp(-T(d) / (d * .38))[:, None]
 BOOM, HIT = cut(4.0, 2.2, .8), cut(12.4, .7, 1.); LOW = lambda v=1.: v * np.sin(TAU * (34 * T(2.2) + 3.2 * (1 - np.exp(-T(2.2) / .06)))) * np.exp(-T(2.2) / .7)
 def boom(t, v): put(t, BOOM, v, 0, .5); put(t, LOW(), v * .55, 0, .15)
+def fade(d, a, r): t = T(d); return np.minimum(1, t / a) * np.minimum(1, np.maximum(0, d - t) / r)
+def low(t, f, d, v, trem=0): put(t, section(hz(f), d, fade(d, .05, .1) * v, 8, .002, trem=trem, noise=.05), 1, 0, .3)
+def stab(t, v, hi=0): # the whole section, bows down hard, half steps on top of each other
+    for f in ('Eb5', 'E5', 'Bb5', 'B5', 'F6')[hi:]: d = .34; put(t, section(hz(f), d, np.minimum(1, T(d) / .004) * np.exp(-T(d) / .13) * v, 14, .001, players=5, noise=.22), 1, float(rng.uniform(-.5, .5)), .8)
+def braam(t, d, v):
+    for f, a in (('D1', .9), ('D2', 1), ('A2', .6), ('Eb3', .55), ('D3', .6)): put(t, brass(hz(f), d, v * a, .02, d * .55, 13), 1, float(rng.uniform(-.4, .4)), .7)
+    boom(t, v * 1.1)
+def climb(t0, d, f, octs, v, trem=14): # strings that slide up and up: three octaves at once, the top fading as the bottom comes in
+    t = T(d); u = t / d
+    for k in range(3): g = np.clip((k + u) / 3, 0, 1); put(t0, section(hz(f) * 2 ** k, d, np.sin(np.pi * g) ** 1.5 * v * (.25 + .75 * u) * np.minimum(1, (d - t) / .015), 5, .003, slide=hz(f) * 2 ** (k + octs * u), trem=trem, noise=.08), 1, 0, .5)
 # ── 0: the castle ──
-put(0, air(8.6, [(0, 0), (2, .035), (6, .025), (8.35, .05), (8.5, 0), (8.6, 0)], 180, 900), 1, 0, .4)
-put(0, section(hz('D2') / 2, 8.5, curve(8.5, [(0, 0), (1.4, .5), (7.4, .42), (8.2, .62), (8.42, .5), (8.5, 0)]), 7, .002, noise=.02), .62, 0, .25)
-put(.6, section(hz('D3'), 7.9, curve(7.9, [(0, 0), (2.2, .16), (3.4, .1), (6.6, .16), (7.7, .34), (7.9, 0)]), 3.2, noise=.02), .6, 0, .5)
-put(.95, bell(hz('D4') * .98, 4.2), .13, -.25, 1.1); put(2.75, bell(hz('D4') * .98, 3.6), .085, -.25, 1.2); boom(.05, .34)
-for f, v in (('A5', .06), ('A#5', .05)): put(2.2, section(hz(f), 6.3, curve(6.3, [(0, 0), (1.7, v), (3.8, v * .8), (5.3, v * 1.7), (6.2, v * 3), (6.3, 0)]), 2.6, .003, trem=13, noise=.08), .8, 0, .7)
+put(0, section(hz('D1') * 1.0, 8.5, curve(8.5, [(0, 0), (1.6, .5), (4, .42), (8.2, .75), (8.44, .6), (8.5, 0)]), 11, .002, noise=.03), .7, 0, .2)
+put(0, air(8.5, [(0, 0), (2.4, .05), (4, .02), (8.3, .06), (8.5, 0)], 120, 700), 1, 0, .4)
+for f, a in (('D3', .15), ('Eb3', .13), ('A3', .07), ('Bb3', .07)): put(.4, section(hz(f), 3.6, curve(3.6, [(0, 0), (1.5, a * .5), (3.35, a * 2.3), (3.6, 0)]), 4, .002, trem=9, noise=.05), 1, 0, .7)
+put(1.05, bell(hz('D2') * 1.02, 5), .16, -.2, 1.2); put(1.05, bell(hz('Ab3'), 3), .05, .3, 1.3)
+put(3.1, rise(.88, .22), 1, 0, .4)
 # ── 4: on the wall ──
-boom(4.0, .3)
-for i in range(18): put(4 + i * .25, tick(), .10 + .008 * i + (.07 if i % 4 == 0 else 0), .35 * (-1) ** i, .35)
-for t in (4.0, 5.0, 6.0, 6.85, 7.6, 8.2): put(t, heart(), .5 + .05 * (t - 4), 0, .06)
-for t, f, d, v in ((4.45, 'D3', .8, .3), (5.2, 'Eb3', .85, .36), (6.0, 'D3', .5, .3), (6.45, 'C#3', .95, .4), (7.35, 'D3', .4, .36), (7.7, 'Eb3', .78, .5)): put(t, section(hz(f), d, np.minimum(1, T(d) / .12) * np.minimum(1, (d - T(d)) / .14) * v, 5, players=4, noise=.05), 1, 0, .45)
-put(6.9, brass(hz('Ab2'), .7, .16, .3, .3, 4), 1, .1, .5) # (the guard turns his back)
-# ── 8.5: nothing. Then the coin: it lands at 8.86, bounces at 9.28, 9.70, rattles down ──
-put(8.86, coin(.36), 1, .1, .55); put(9.279, coin(.2), 1, .02, .5); put(9.698, coin(.11, .8), 1, -.03, .5)
+boom(4.0, .5)
+t = 4.0; gap = .5
+while t < 8.4: put(t, tick(), .16 + .05 * (t - 4), .4 * (-1) ** int(t * 7), .3); t += gap; gap = max(.125, gap * .925) # (a clock that runs faster and faster)
+t = 4.05; gap = .92
+while t < 8.35: put(t, heart(), .55 + .09 * (t - 4), 0, .05); t += gap; gap *= .9
+t = 4.5; gap = .95; k = 0
+while t < 8.2: f = 'Eb2' if k % 2 else 'D2'; low(t, f, min(.42, gap * .8), .5 + .08 * (t - 4)); put(t, HIT, .10 + .04 * (t - 4), 0, .5); t += gap; gap *= .84; k += 1
+climb(4.3, 4.16, 'D3', .75, .34, 12)
+for f, a in (('A5', .05), ('Bb5', .05), ('Eb6', .03)): put(4.2, section(hz(f), 4.3, curve(4.3, [(0, 0), (2, a), (4.2, a * 3.2), (4.3, 0)]), 2.2, .002, trem=15, noise=.1), .8, 0, .7)
+stab(6.9, .1, 2)
+# ── 8.5: nothing. The coin lands at 8.86, bounces at 9.28 and 9.70, rattles down ──
+put(8.86, coin(.42), 1, .1, .7); put(9.279, coin(.22), 1, .02, .6); put(9.698, coin(.12, .8), 1, -.03, .5)
 for i in range(7): put(9.86 + .055 * i * (1 - .05 * i), coin(.05 * .8 ** i, .3), 1, -.05, .4)
-put(8.9, section(hz('D6'), 1.1, curve(1.1, [(0, 0), (.3, .05), (1.02, .16), (1.1, 0)]), 2.2, .002, trem=15, noise=.1), .7, 0, .6)
-for f, g in (('D3', 'D4'), ('Ab3', 'Ab4'), ('Eb4', 'Eb5')): d = .82; u = T(d) / d; put(9.18, section(hz(f), d, u ** 1.8 * .42 * np.minimum(1, (d - T(d)) / .02), 7, .004, slide=hz(f) * (hz(g) / hz(f)) ** (u ** 1.5), trem=16, noise=.08), 1, 0, .4) # (he has heard it)
-put(9.1, rise(.9, .3), 1, 0, .3)
-# ── 10: the chase, 150 beats a minute ──
-s16 = .1; boom(10, 1.)
-line = [('D2', 'D2', 'D3', 'D2', 'F2', 'D2', 'Ab2', 'D2'), ('D2', 'D2', 'D3', 'D2', 'G2', 'D2', 'Ab2', 'A2'), ('D2', 'D2', 'D3', 'D2', 'F2', 'D2', 'Ab2', 'D2'), ('Bb1', 'Bb1', 'Bb2', 'Bb1', 'D2', 'Bb1', 'F2', 'E2')]
-for i in range(55):
-    t = 10 + i * s16; f = line[(i // 8) % 4][i % 8]; up = .75 + .25 * min(1, i / 40); acc = 1. if i % 4 == 0 else .62
-    put(t, spic(hz(f), .11, acc), .62 * acc * up, -.1, .22); put(t, spic(hz(f) * 2, .09, acc), .26 * acc * up, .25, .25)
-    if i % 2 == 0: put(t, tick(), .11, .5 * (-1) ** (i // 2), .2)
-for bar in range(7):
-    t = 10 + bar * .8
-    for o, v, sp in ((0, .85, 0), (.3, .4, 1), (.4, .62, 0), (.6, .36, 1), (.7, .5, 1)):
-        if t + o < 15.5 and not (bar == 0 and o == 0): put(t + o, HIT if sp == 0 else HIT[::1][:int(.4 * SR)], v * .62, -.2 if sp else .1, .3)
-boom(12.8, .8); boom(14.4, .55)
-for t, f, d, v in ((10.8, 'D3', .35, .4), (11.2, 'F3', .35, .42), (11.6, 'Ab3', 1.1, .55), (12.8, 'D3', .3, .5), (13.2, 'F3', .3, .5), (13.6, 'A3', .3, .55), (14.0, 'Bb3', .7, .62), (14.8, 'A3', .72, .66)): put(t, brass(hz(f), d, v, .03, .12, 10), 1, -.15, .4); put(t, brass(hz(f) / 2, d, v * .7, .03, .12, 7), 1, .15, .3)
-for f in ('D5', 'Eb5'): put(12.8, section(hz(f), 2.75, curve(2.75, [(0, .04), (2.6, .2), (2.75, 0)]), 4, .004, trem=14, noise=.08), .8, 0, .5)
-put(14.6, rise(.95, .28), 1, 0, .3)
-# ── 15.6: down in the ferns. The heart; a thread of strings; boots from the left to the right ──
-put(15.56, HIT, .5, 0, .8)
-for t in (15.75, 16.4, 17.0, 17.55): put(t, heart(), .82, 0, .05)
-for f, v in (('A5', .05), ('Bb5', .045), ('E6', .02)): put(15.7, section(hz(f), 2.5, curve(2.5, [(0, 0), (.5, v), (1.7, v * 1.2), (2.42, v * 3.2), (2.5, 0)]), 2.2, .002, trem=12, noise=.1), .9, 0, .7)
-put(15.7, section(hz('D2') / 2, 2.5, curve(2.5, [(0, 0), (.5, .3), (2.4, .5), (2.5, 0)]), 6, .002, noise=.02), .5, 0, .2)
+for i, v in ((0, .5), (1, .36), (2, .42), (3, .5)): stab(9.06 + i * .22, v) # (he has heard it)
+d = .92; u = T(d) / d; put(9.07, section(hz('D2'), d, u ** 2 * .7 * np.minimum(1, (d - T(d)) / .02), 9, .002, slide=hz('D2') * 2 ** (u * 7 / 12), trem=17), 1, 0, .3); put(9.1, rise(.9, .4), 1, 0, .3)
+# ── 10: the Sheriff ──
+braam(10.0, 1.7, .8); stab(10.0, .4); put(10.0, HIT, .8, 0, .5)
+for i in range(6): put(10.75 + i * (.2 - .008 * i), HIT, .2 + .09 * i, 0, .3)
+put(10.9, rise(1., .5), 1, 0, .3); climb(10.6, 1.3, 'D3', .6, .5, 17)
+# ── 11.9: the chase, 160 beats a minute; it climbs a half step at a time ──
+s16 = 60 / 160 / 4; n = int(round((17.1 - 11.9) / s16)); boom(11.9, 1.1); step = n / 4
+cell = (0, 0, 1, 0, 12, 0, 1, 0, 0, 0, 1, 0, 6, 0, 13, 12)
+for i in range(n):
+    t = 11.9 + i * s16; k = int(i // step); f = hz('D2') * 2 ** ((cell[i % 16] + k) / 12); acc = 1. if i % 4 == 0 or cell[i % 16] > 5 else .6; up = .7 + .3 * i / n
+    put(t, spic(f, .09, acc), .66 * acc * up, -.15, .18); put(t, spic(f * 2, .08, acc), .34 * acc * up, .3, .22)
+    if i % 2 == 0: put(t, tick(), .13 + .1 * i / n, .5 * (-1) ** (i // 2), .2)
+    if i % 16 in (0, 3, 6, 10, 12, 14) and i: put(t, HIT, (.62 if i % 16 in (0, 6, 12) else .4) * up, .15 * (-1) ** i, .25)
+    if i % 16 == 0 and i: boom(t, .5)
+for k in range(4): t = 11.9 + k * step * s16; braam(t, 1.1, .3 + .07 * k) if k else None; stab(t + s16 * 6, .2 + .07 * k, 1); stab(t + s16 * 9, .16 + .07 * k, 1)
+climb(12.2, 4.85, 'D4', 1.2, .5, 16); put(16.1, rise(.98, .5), 1, 0, .3)
+# ── 17.1: down in the ferns. The heart, a held breath, boots from the left to the right ──
+put(17.1, HIT, .55, 0, 1.)
+t = 17.3; gap = .5
+while t < 19.9: put(t, heart(), .95, 0, .04); t += gap; gap *= 1.1
+for f, a in (('B5', .045), ('C6', .045), ('F6', .02)): put(17.15, section(hz(f), 2.8, curve(2.8, [(0, 0), (.4, a), (1.3, a * 2.6), (2.0, a * 1.4), (2.8, 0)]), 2, .0015, trem=13, noise=.12), 1, 0, .8)
+put(17.2, section(hz('D1'), 2.8, curve(2.8, [(0, 0), (.4, .5), (1.4, .8), (2.8, .2)]), 10, .002, noise=.02), .6, 0, .2)
+put(17.5, section(hz('Eb2'), 2.0, curve(2., [(0, 0), (.9, .3), (2., 0)]), 5, .002, slide=hz('Eb2') * 2 ** (-T(2.) / 2 / 12), noise=.04), 1, 0, .4)
 def boot(): t = T(.16); return np.sin(TAU * (72 * t + .9 * (1 - np.exp(-t / .012)))) * np.exp(-t / .035) + .35 * band(rng.normal(0, 1, len(t)), 500, 2600) * np.exp(-t / .014)
 for k in range(3):
-    for i in range(12): t = 15.85 + k * .13 + i * .19; near = np.exp(-((t - 16.75 - k * .28) / .55) ** 2); put(t, boot(), .3 * near + .02, float(np.clip((t - 16.8 - k * .28) * 1.1, -.9, .9)), .35)
-put(17.2, rise(1., .42), 1, 0, .35); d = 1.; u = T(d); put(17.2, section(hz('D3'), d, u ** 2 * .4 * np.minimum(1, (d - u) / .015), 6, slide=hz('A2') * 2 ** (u * 5 / 12), trem=15), 1, 0, .4)
-# ── 18.2: Sherwood ──
-boom(18.2, 1.25); put(18.2, HIT, .7, 0, .5)
-for f, v in (('D2', .62), ('A2', .5), ('D3', .55), ('F3', .4), ('A3', .36)): put(18.2, brass(hz(f), 1.75, v, .03, .35, 9), 1, rng.uniform(-.4, .4), .55)
-for f, v in (('Bb1', .55), ('F2', .42), ('Bb2', .45), ('D3', .42), ('F3', .36)): put(19.85, brass(hz(f), 1.0, v, .05, .2, 7), 1, rng.uniform(-.4, .4), .55)
-for f, v in (('C2', .55), ('G2', .42), ('C3', .45), ('E3', .4), ('G3', .34)): put(20.75, brass(hz(f), 1.05, v, .05, .5, 7), 1, rng.uniform(-.4, .4), .6)
-for t, f, d, v in ((18.2, 'D4', .84, .42), (19.0, 'A4', .85, .5), (19.8, 'Bb4', .5, .5), (20.25, 'A4', .52, .46), (20.72, 'G4', .5, .44), (21.18, 'E4', .95, .4)): put(t, section(hz(f), d, np.minimum(1, T(d) / .06) * np.minimum(1, (d - T(d)) / .1) * v, 7, players=8), 1, 0, .6); put(t, section(hz(f) * 2, d, np.minimum(1, T(d) / .08) * np.minimum(1, (d - T(d)) / .1) * v * .5, 4.5), 1, 0, .6)
-boom(19.85, .62); boom(20.75, .55)
-for i in range(16): put(18.2 + i * .2, spic(hz('D2') if i < 8 else hz('Bb1') if i < 12 else hz('C2'), .12, .7), .34, -.1, .3)
-# ── 22: the morning after. A lute, a warm low chord, room for the words ──
-for t, ch in ((22.1, ('D2', 'A2', 'F#3')), (24.6, ('G2', 'D3', 'B3'))):
-    for f in ch: put(t, section(hz(f), 2.9, curve(2.9, [(0, 0), (.7, .13), (2.1, .12), (2.9, 0)]), 3, players=6, noise=.02), 1.35, 0, .5)
-for i, f in enumerate(('D3', 'A3', 'D4', 'F#4', 'E4', 'A3', 'G2', 'D3', 'B3', 'D4', 'A3', 'D4')): put(22.2 + i * .4, pluck(hz(f), 2.2), .3, -.25 + .05 * (i % 6), .5)
-put(26.2, rise(.9, .12), 1, 0, .4); put(26.2, section(hz('A3'), .9, curve(.9, [(0, 0), (.85, .3), (.9, 0)]), 5, trem=14), .8, 0, .5)
-# ── 27.1: over his shoulder ──
-boom(27.1, .7)
-for i in range(10): put(27.1 + i * .13, spic(hz(('D2', 'D2', 'A2', 'D2', 'D3', 'D2', 'A2', 'D2', 'C3', 'D2')[i]), .11, 1. if i % 4 == 0 else .6), .42, -.1, .25)
-for t, f, d, v in ((27.1, 'D4', .4, .36), (27.5, 'A4', .4, .42), (27.9, 'C5', .5, .44), (28.4, 'D5', 1.7, .46)): e = np.minimum(1, T(d) / .05) * np.minimum(1, (d - T(d)) / (.9 if d > 1 else .1)); put(t, section(hz(f), d, e * v, 6), 1, 0, .6); put(t, section(hz(f) / 2, d, e * v * .7, 6), 1, 0, .5)
-boom(28.4, .8)
-for f, v in (('D2', .42), ('A2', .32), ('D3', .34), ('A3', .2)): put(28.4, brass(hz(f), 1.6, v, .05, 1.1, 6), 1, rng.uniform(-.4, .4), .6)
+    for i in range(14): t = 17.25 + k * .13 + i * .19; near = np.exp(-((t - 18.35 - k * .35) / .6) ** 2); put(t, boot(), .34 * near + .02, float(np.clip((t - 18.4 - k * .35) * 1.1, -.9, .9)), .35)
+# ── 20: home, still looking back ──
+for i in range(30): t = 20.0 + i * .1; q = 1 - i / 34; put(t, spic(hz('D2') if i % 8 not in (3, 6) else hz('Eb2'), .1, .8), .42 * q, -.1, .3); put(t, tick(), .1 * q, .4 * (-1) ** i, .3) if i % 2 == 0 else None
+for t, v in ((20.0, .45), (20.8, .32), (21.6, .24), (22.4, .16)): put(t, HIT, v, 0, .5)
+# ── 23: the captain. Low and unresolved, room for the words ──
+put(22.8, section(hz('D2'), 6.0, curve(6., [(0, 0), (.8, .26), (4.6, .24), (6., .36)]), 4.5, .002, noise=.02), 1, 0, .4)
+for t, f, d, v in ((23.1, 'A2', 1.7, .2), (24.7, 'Bb2', 1.8, .22), (26.4, 'A2', 1.3, .22), (27.6, 'G#2', 1.1, .26)): put(t, section(hz(f), d, fade(d, .25, .35) * v, 4.5, .005, players=5, noise=.03), 1, -.1, .6)
+for t in (23.3, 24.7, 26.1, 27.5): put(t, heart(), .36, 0, .1)
+for t in (24.0, 26.9): put(t, bell(hz('D3') * 1.01, 3), .045, .3, 1.3)
+# ── 28.45: one long rise with the sun ──
+R0, R1 = 28.4, 31.3; d = R1 - R0
+for f, a in (('D2', .5), ('A2', .34), ('D3', .3), ('F3', .22), ('E4', .16), ('A4', .14)): put(R0, section(hz(f), d, (T(d) / d) ** 1.7 * a * np.minimum(1, (d - T(d)) / .03), 6, trem=10), 1, 0, .6)
+climb(R0 + .4, d - .42, 'D3', 1., .4, 15); put(R1 - 1.3, rise(1.28, .5), 1, 0, .4)
+t = R0 + .3; gap = .42
+while t < R1 - .05: u = (t - R0) / d; put(t, HIT, .1 + .55 * u ** 1.5, .2 * (-1) ** int(t * 11), .4); t += gap; gap = max(.09, gap * .87)
+# ── 31.35: the title. Dark and wide ──
+braam(31.35, 2.6, .85); boom(31.35, 1.); put(31.35, HIT, .8, 0, .6)
+for f, a in (('D3', .3), ('A3', .3), ('F4', .28), ('A4', .22), ('E5', .16)): put(31.35, section(hz(f), 2.7, fade(2.7, .04, .5) * a, 7, trem=0), 1, 0, .7)
+for f, a in (('Bb1', .6), ('Bb2', .4), ('F3', .32), ('A3', .3), ('D4', .28), ('E4', .2)): put(33.9, section(hz(f), 2.5, fade(2.5, .1, .5) * a, 6), 1, 0, .7)
+boom(33.9, .6)
+for i in range(24): put(31.35 + i * .1875, spic(hz('D2') if i < 14 else hz('Bb1'), .12, 1. if i % 4 == 0 else .6), .4 * (1 - i / 40), -.1, .3)
+put(35.1, rise(1.1, .2), 1, 0, .4)
+# ── 36.2: over his shoulder ──
+boom(36.2, .95)
+for f, a in (('D2', .5), ('A2', .36), ('D3', .3), ('G3', .22), ('A3', .22)): put(36.2, section(hz(f), 2.0, fade(2., .03, 1.4) * a, 5), 1, 0, .7)
+put(36.2, bell(hz('D3') * 1.01, 3), .08, .1, 1.2)
 # ── the hall, then the level ──
 L = int(2.4 * SR); ir = np.stack([band(rng.normal(0, 1, L), 90, 5200) * np.exp(-T(2.4)[:L] / .55) for _ in range(2)], 1); ir[:int(.018 * SR)] = 0; ir /= np.sqrt((ir ** 2).sum(0)); M = 1 << int(np.ceil(np.log2(len(wet) + L)))
 rev = np.stack([np.fft.irfft(np.fft.rfft(wet[:, c], M) * np.fft.rfft(ir[:, c], M), M)[:len(wet)] for c in (0, 1)], 1)
 a, b = int(8.42 * SR), int(8.86 * SR); gate = np.ones(len(rev)); gate[a:b] = np.linspace(1, .12, b - a); gate[b:int(9.2 * SR)] = np.linspace(.12, 1, int(9.2 * SR) - b); y = ((dry + .5 * rev * gate[:, None])[:N]); y = band(y, 28, 15000)
 y[-int(.7 * SR):] *= np.linspace(1, 0, int(.7 * SR))[:, None] ** 1.4; y *= float(sys.argv[3] if len(sys.argv) > 3 else .74); y = np.where(np.abs(y) > .55, np.sign(y) * (.55 + .27 * np.tanh((np.abs(y) - .55) / .27)), y)
 w = wave.open(sys.argv[1], 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype('<i2').tobytes()); w.close()
-for p, q in ((0, 4), (4, 7.6), (7.6, 8.45), (8.55, 8.84), (8.86, 9.2), (9.2, 10), (10, 12.8), (12.8, 15.5), (15.7, 17.2), (17.2, 18.2), (18.2, 20), (20, 21.8), (22.2, 27), (27.1, 29.3)): z = y[int(p * SR):int(q * SR)]; print(p, 'dB', round(float(20 * np.log10(np.sqrt((z ** 2).mean()) + 1e-9)), 1), 'peak', round(float(np.abs(z).max()), 2))
+for p, q in ((0, 4), (4, 6.5), (6.5, 8.45), (8.55, 8.84), (8.86, 9.05), (9.05, 10), (10, 11.9), (11.9, 14.5), (14.5, 17), (17.2, 20), (20, 22.8), (23, 28.3), (28.4, 31.3), (31.35, 33.8), (33.9, 36), (36.2, 38)): z = y[int(p * SR):int(q * SR)]; print(p, 'dB', round(float(20 * np.log10(np.sqrt((z ** 2).mean()) + 1e-9)), 1), 'peak', round(float(np.abs(z).max()), 2))
