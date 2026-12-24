@@ -10120,6 +10120,8 @@ function buildToro(root, glowColor) {
       if (mat && typeof mat.alpha === 'number') {
         const baseAlpha = mesh.metadata?._toroBaseAlpha ?? mat.alpha;
         mat.alpha = Math.max(0.02, baseAlpha * Math.max(.06, fakeFactor) * (0.96 + (pulse - 1) * 0.8)) * (mesh.metadata._toroFogFade ? fogFade : 1);
+        // by day (and far off) the five light discs on the ground add less than one step in 255: not drawn at all then
+        if (isFloor) mesh.isVisible = fakeFactor > .061;
       }
 
       if (mat && mat.emissiveColor && mesh.metadata?._toroBaseEmissive) {
@@ -15655,6 +15657,20 @@ void main() {
   return { vortexMat, sparkTexture, runeTexture };
 })();
 
+// The fixed parts of a built piece, joined: one mesh per material (each part's own place baked in), so a gate of many boxes
+// draws in as many goes as it has colours. prep(mesh) gives the joined mesh its parent and marks; the parts are gone after.
+function joinByMaterial(parts, name, prep) {
+  const groups = new Map(), out = [];
+  parts.forEach(m => { if (!groups.has(m.material)) groups.set(m.material, []); groups.get(m.material).push(m); });
+  groups.forEach((list, material) => {
+    const data = list.map(m => { const d = BABYLON.VertexData.ExtractFromMesh(m, true, true); d.transform(BABYLON.Matrix.Compose(m.scaling, m.rotationQuaternion || BABYLON.Quaternion.FromEulerVector(m.rotation), m.position)); return d; });
+    if (data.length > 1) data[0].merge(data.slice(1), true);
+    const joined = new BABYLON.Mesh(`${name}_${out.length}`, scene); data[0].applyToMesh(joined); joined.material = material; prep(joined); out.push(joined);
+  });
+  parts.forEach(m => m.dispose());
+  return out;
+}
+
 function buildVillageGate(root) {
   if (!root) return;
   root.metadata = {
@@ -15673,7 +15689,7 @@ function buildVillageGate(root) {
   glowMat.backFaceCulling = false;
   glowMat.alphaMode = BABYLON.Engine.ALPHA_ADD;
 
-  function attach(mesh) {
+  let attach = mesh => {
     mesh.parent = root;
     mesh.isPickable = true;
     mesh.checkCollisions = false;
@@ -15681,7 +15697,7 @@ function buildVillageGate(root) {
     mesh.metadata = { type:'village_gate', isPickProxy:true };
     mesh._editRoot = root;
     return mesh;
-  }
+  };
   function attachEffect(mesh) {
     mesh.parent = root;
     mesh.isPickable = false;
@@ -15693,6 +15709,7 @@ function buildVillageGate(root) {
 
   // the torii: pillars on stone bases with black feet, the nuki through them, the gold plaque on its strut, the kasagi
   // (curving up at the ends) under its black cap
+  const frame = [], paper = [], keep = attach; attach = mesh => { frame.push(mesh); return mesh; };
   [-1,1].forEach(side => {
     attach(box(1.0,.34,1.0,stoneMat,[side*2.45,.17,0]));
     attach(cyl(.56,.66,6.0,24,redMat,[side*2.45,3.3,0]));
@@ -15705,14 +15722,16 @@ function buildVillageGate(root) {
   attach(box(5.5,.17,.84,darkMat,[0,6.56,0]));
   attach(box(.36,.85,.32,redMat,[0,5.66,0]));
   [-1,1].forEach(side => { attach(box(1.05,.74,.1,darkMat,[0,5.68,side*.2])); attach(box(.92,.62,.06,goldMat,[0,5.68,side*.26])); }); // the plaque, seen from both sides
+  attach = keep; joinByMaterial(frame, `${root.name}_portalFrame`, attach);
   // the shimenawa (a straw rope sagging between the pillars) and four paper shide
   const ropePath = []; for (let i = 0; i <= 16; i++) { const f = i / 16; ropePath.push(new BABYLON.Vector3(-2.18 + 4.36 * f, 4.72 - Math.sin(Math.PI * f) * .32, -.05)); }
   const shimenawa = attachEffect(BABYLON.MeshBuilder.CreateTube(`${root.name}_portalRope`, { path: ropePath, radius: .1, tessellation: 10, cap: BABYLON.Mesh.CAP_ALL }, scene)); shimenawa.material = strawMat;
   [-1.4, -.47, .47, 1.4].forEach((x, i) => { // each a strip of paper folded in a zigzag, hanging from the rope
     const y = 4.72 - Math.sin(Math.PI * ((x + 2.18) / 4.36)) * .32 - .08, L = [], R = [];
     for (let k = 0; k <= 4; k++) { const px = x + (k % 2 ? .07 : -.03), py = y - k * .14; L.push(new BABYLON.Vector3(px - .045, py, -.08)); R.push(new BABYLON.Vector3(px + .045, py - .05, -.08)); }
-    const sh = attachEffect(BABYLON.MeshBuilder.CreateRibbon(`${root.name}_shide_${i}`, { pathArray: [L, R], sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene)); sh.material = paperMat;
+    const sh = BABYLON.MeshBuilder.CreateRibbon(`${root.name}_shide_${i}`, { pathArray: [L, R], sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene); sh.material = paperMat; paper.push(sh);
   });
+  joinByMaterial(paper, `${root.name}_shide`, attachEffect);
 
   // the vortex filling the opening: a solid disc behind (blended, so it reads by day) and two glow layers added in front,
   // each its own turn of the swirl
@@ -15735,10 +15754,13 @@ function buildVillageGate(root) {
   sparkMat.emissiveColor = new BABYLON.Color3(.75, 1, 1); sparkMat.disableLighting = true; sparkMat.alphaMode = BABYLON.Engine.ALPHA_ADD; sparkMat.backFaceCulling = false;
   const sparks = [];
   for (let i = 0; i < 26; i++) {
-    const sp = attachEffect(BABYLON.MeshBuilder.CreatePlane(`${root.name}_portalSpark_${i}`, { size: 1 }, scene));
-    sp.material = sparkMat; sp.billboardMode = BABYLON.Mesh.BILLBOARDMODE_ALL;
-    sparks.push({ mesh: sp, a0: i * 2.39996, u: (i * .618) % 1, rate: .3 + (i % 5) * .05, size: .1 + (i % 4) * .045, z: ((i * 7) % 5 - 2) * .06 });
+    sparks.push({ a0: i * 2.39996, u: (i * .618) % 1, rate: .3 + (i % 5) * .05, size: .1 + (i % 4) * .045, z: ((i * 7) % 5 - 2) * .06 });
   }
+  // (all 26 are one mesh: a place, a size and a strength each, turned to the camera below)
+  const sparkMesh = attachEffect(BABYLON.MeshBuilder.CreatePlane(`${root.name}_portalSparks`, { size: 1 }, scene)), sparkAt = new Float32Array(26 * 16), sparkOn = new Float32Array(26 * 4).fill(1);
+  sparkMesh.material = sparkMat; sparkMesh.hasVertexAlpha = true;
+  sparkMesh.thinInstanceSetBuffer('matrix', sparkAt, 16, false); sparkMesh.thinInstanceSetBuffer('color', sparkOn, 4, false);
+  const sk = { s: new BABYLON.Vector3(), r: new BABYLON.Quaternion(), t: new BABYLON.Vector3(), q: new BABYLON.Quaternion(), p: new BABYLON.Vector3(), c: new BABYLON.Vector3(), d: new BABYLON.Vector3(0, 2.42, .2), lo: new BABYLON.Vector3(-2.4, -.2, -1), hi: new BABYLON.Vector3(2.4, 5, 1), z: new BABYLON.Vector3(), m: new BABYLON.Matrix() };
   // the rune circle on the ground, turning slowly
   const runeMat = new BABYLON.StandardMaterial(`${root.name}_portalRuneMat`, scene);
   runeMat.diffuseTexture = VILLAGE_PORTAL.runeTexture(scene); runeMat.opacityTexture = runeMat.diffuseTexture;
@@ -15765,13 +15787,20 @@ function buildVillageGate(root) {
     layers.forEach(l => { l.mat.setFloat('time', now * l.speed); l.mat.setVector4('fogInfo', fog); });
     const pulse = 1 + Math.sin(now * 2.4) * .03;
     rim.scaling.x = pulse; rim.scaling.z = pulse * 4.56 / 4.12;
-    sparks.forEach(sp => {
+    const cam = scene.activeCamera; if (cam) { root.getWorldMatrix().decompose(sk.s, sk.r, sk.t); BABYLON.Quaternion.Inverse(sk.r).multiplyToRef(cam.absoluteRotation, sk.q);
+      // drawn after the swirl, whichever side you stand (its box leans toward you); a spark farther off than the disc's middle is behind it
+      BABYLON.Vector3.TransformCoordinatesToRef(cam.globalPosition, sparkMesh.getWorldMatrix().clone().invert(), sk.c); const side = sk.c.z < 0 ? -1 : 1;
+      sk.lo.z = -1 + side * .7; sk.hi.z = 1 + side * .7; sparkMesh.getBoundingInfo().reConstruct(sk.lo, sk.hi, sparkMesh.getWorldMatrix()); }
+    const past = BABYLON.Vector3.DistanceSquared(sk.c, sk.d);
+    sparks.forEach((sp, i) => {
       sp.u += dt * sp.rate; if (sp.u >= 1) { sp.u -= 1; sp.a0 += 1.3; }
       const u = sp.u, r = 1 - u * u * (3 - 2 * u) * .97, ang = sp.a0 + u * 5.2;
-      sp.mesh.position.set(Math.cos(ang) * 2.02 * r, 2.42 + Math.sin(ang) * 2.25 * r, sp.z * (1 - u));
-      const k = Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u * .55); sp.mesh.scaling.setAll(Math.max(.001, sp.size * (.45 + k)));
-      sp.mesh.visibility = Math.max(0, k);
+      sk.p.set(Math.cos(ang) * 2.02 * r, 2.42 + Math.sin(ang) * 2.25 * r, sp.z * (1 - u));
+      const k = Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u * .55); sk.z.setAll(Math.max(.001, sp.size * (.45 + k)));
+      BABYLON.Matrix.ComposeToRef(sk.z, sk.q, sk.p, sk.m); sk.m.copyToArray(sparkAt, i * 16);
+      sparkOn[i * 4 + 3] = BABYLON.Vector3.DistanceSquared(sk.c, sk.p) < past ? Math.max(0, k) : 0;
     });
+    sparkMesh.thinInstanceBufferUpdated('matrix'); sparkMesh.thinInstanceBufferUpdated('color');
     floorGlow.rotation.y = now * .12;
     runeMat.alpha = .55 + Math.sin(now * 1.7) * .15;
     light.intensity = .85 + Math.sin(now * 2.8) * .2;
@@ -24131,18 +24160,21 @@ setSt("Village: planting forest...");
 // ── TORII GATES ──────────────────────────────
 const trM=pbr(new BABYLON.Color3(.8,.1,.06),{r:.65,m:.1});
 const glM=pbr(new BABYLON.Color3(.9,.76,.28),{r:.4,m:.5,e:new BABYLON.Color3(.15,.1,0),ei:.3});
+var toriiParts = null; // built once, one mesh per colour, parked out of view; every torii is a copy that draws with it
+function toriiTemplate(){
+  if(toriiParts)return toriiParts;
+  const L=[],foot=mat(new BABYLON.Color3(.3,.3,.32));
+  for(let s of[-1,1]){ L.push(cyl(.3,.42,8,10,trM,[s*2.6,4,0])); L.push(box(.78,.5,.78,foot,[s*2.6,-.02,0])); }
+  L.push(box(6.8,.44,.44,trM,[0,4.8,0]));
+  for(let s of[-1,1]){const c=box(.46,.44,.62,trM,[s*3.6,5.02,0]);c.rotation.z=s*-.2;L.push(c);}
+  L.push(box(6.0,.36,.36,trM,[0,4.28,0]),box(2.2,.48,.12,glM,[0,4.66,0]));
+  return toriiParts=joinByMaterial(L,'toriiTemplate',m=>{ m.position.set(0,-10000,0); m.isPickable=false; m.receiveShadows=false; m.metadata={ isToroTemplate:true }; });
+}
 function torii(x,z,ry=0){
   const g=new BABYLON.TransformNode(makeCloneName("torii"),scene);
   g.position=new BABYLON.Vector3(x,0,z); g.rotation.y=ry;
   g.metadata={ type:"torii", isClone:true };
-  for(let s of[-1,1]){
-    const p=cyl(.3,.42,8,10,trM,[s*2.6,4,0]);p.parent=g;p.isPickable=false;
-    const b=box(.78,.5,.78,mat(new BABYLON.Color3(.3,.3,.32)),[s*2.6,-.02,0]);b.parent=g;b.isPickable=false;
-  }
-  const b1=box(6.8,.44,.44,trM,[0,4.8,0]);b1.parent=g;b1.isPickable=false;
-  for(let s of[-1,1]){const c=box(.46,.44,.62,trM,[s*3.6,5.02,0]);c.rotation.z=s*-.2;c.parent=g;c.isPickable=false;}
-  const b2=box(6.0,.36,.36,trM,[0,4.28,0]);b2.parent=g;b2.isPickable=false;
-  const pl=box(2.2,.48,.12,glM,[0,4.66,0]);pl.parent=g;pl.isPickable=false;
+  toriiTemplate().forEach((t,i)=>{ const c=t.createInstance('toriiPart_'+i); c.parent=g; c.position.set(0,0,0); c.isPickable=false; }); // (a copy starts at its template's own place)
   const proxy=BABYLON.MeshBuilder.CreateBox("toriiProxy",{width:8,height:9,depth:2},scene);
   proxy.parent=g; proxy.position=new BABYLON.Vector3(0,4,0);
   proxy.isPickable=true; proxy.visibility=0;
@@ -29523,7 +29555,7 @@ function registerUploadedAssetsFromLayout(data) {
 // Trees, pines, rocks, fences, bamboo, cherry blossoms and the big dojo repeat many times. A clone copies every mesh
 // and costs one draw call per mesh per copy; an instance shares the source mesh and all copies draw together.
 // Only plain GLBs with no per-object material edits are instanced. ?instancing=off falls back to clones.
-const INSTANCED_ASSET_TYPES = new Set(['pine_1', 'tree_1', 'rock_1', 'fence_1', 'bamboo', 'cherry_blossom', 'dojo_9']);
+const INSTANCED_ASSET_TYPES = new Set(['pine_1', 'tree_1', 'rock_1', 'fence_1', 'bamboo', 'cherry_blossom', 'dojo_9', 'dojo_6', 'dojo_5']);
 const INSTANCING_ENABLED = new URLSearchParams(window.location.search).get('instancing') !== 'off';
 // shadows, picking and light caps for a layout copy's meshes
 function prepareLayoutCopyMeshes(clone, type) {

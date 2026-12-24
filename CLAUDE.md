@@ -2197,3 +2197,11 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Ground outside the castle wall has no way off, but nobody can get there: a run and jump at the parapet all the way round is held.
 - Seen, not changed: snow in the shade looks turquoise on grass in every village (Samurai too).
 - Still to do before the door opens: the list under "horse archery, Sherwood's secrets, chests and badges", multiplayer lists, and the forged villagers (film, race).
+
+## Dec 24: Hub refresh step 1: lighter, the same look (dev)
+- Models (tools/hub-lite.py, tools/thin-glb.py; inputs = the files at d1b908e, never their own output): dojo_9 48 parts -> 2 (one atlas), fence_1 4 -> 1, shrine_2 / dojo_7 / tree_1 / pine_1 / cherry_blossom with the smooth pictures at half size (colours that lose detail kept), root-memory 420k -> 110k triangles, flame-shard 142k -> 50k (phones 60k / 30k).
+- village.html: joinByMaterial(parts, name, prep) = one mesh per material (the portal's frame and paper); the portal's 26 sparks are one thin-instanced mesh (a spark farther than the disc's middle is hidden, as the old sorting did); torii are copies of one hidden template (createInstance takes the template's position: set it to 0; no received shadows, as before); dojo_5 / dojo_6 copies are instances; a lantern's five ground discs aren't drawn by day.
+- Measured, computer: arriving view 353 -> 240 draws, the other way 227 -> 140, pictures 818 -> 556 MB, processor per frame 5.0 -> 4.0 ms on average. Phone size: 196 -> 132 draws, 306 -> 285 MB, 4.0 -> 3.5 ms.
+- Checked: 31 close-ups and wide shots day and night, snow on the roofs, the walking map on a 3 m grid (the same), picking up, the portal prompt, the opening film, all 15 villages start.
+- Compare pictures from the old files (a folder served over the repo) and look at them side by side: the first try had lost the torii and the sparks, which no number showed.
+
