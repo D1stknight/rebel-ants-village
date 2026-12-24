@@ -7355,6 +7355,25 @@ sher_span_1: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY
 sher_span_2: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_span_3: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 sher_span_4: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_castle_wall: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_castle_tower: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_gatehouse: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_castle_steps: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_castle_rail: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_keep: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_stable: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_hay_bales: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_straw_man: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_toll_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_toll_booth: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_mill: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_mill_wheel: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_cottage: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_cottage_long: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_well: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_washing: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_paddock: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+sher_guard: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 ashi_workshop: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_banner_pole: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 ashi_barricade: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -7904,7 +7923,7 @@ const PERF_DYNAMIC_TYPES = new Set([
   'cc_witch_ophira', 'cc_witch_elyndra', 'cc_witch_lunara', 'cc_witch_seer', 'cc_owl_avelor', // the Owl tale's witches rock, the Owl breathes and flies
   'chz_ape_racer', 'chz_ape_band', 'chz_ape_chain', 'chz_ape_peel', 'chz_ape_peng', // the apes breathe and look round
   'cc_ghost', // floats (SamuraiKit.animate): a frozen world matrix only caught up on each optimizer pass, so ghosts jumped
-  'sher_owl', 'sher_campfire', // (the owl looks about, the flames flicker)
+  'sher_owl', 'sher_campfire', 'sher_guard', 'sher_mill_wheel', // (the owl looks about, the flames flicker)
   'cc_trickster', 'cc_chime_light', 'cc_shadow', // hover (SamuraiKit.animate, CHAR 'hover')
   'small_village_ant',
   'collectible',
@@ -29391,6 +29410,7 @@ function newTerrainLayoutFromSaved(data) {
     if (NT.water || NT.falls?.length || NT.recipe.village?.pools) startNewTerrainWaterSound(NT); // streams, cliff waterfalls, canals
     if (NT.sea && NT.recipe.sea.surf !== false) startNewTerrainSurfSound(NT); // lakes: surf 'calm' (lapping)
     if (CURRENT_VILLAGE_ID === 'saints-la') setTimeout(() => startSaintsTraffic(NT), 1500); // cars on the city streets
+    if (CURRENT_VILLAGE_ID === 'sherwood') setTimeout(() => startSherwoodLife(NT), 1500); // horses and the treasure cart
   }
   return out;
 }
@@ -29474,7 +29494,55 @@ function saintsTrafficBlocks(x, z, pad = 0) {
   const P = charMesh?.position;
   return SaintsTraffic.cars.some(c => c.box && inside(c.box, x, z, pad) && !(P && inside(c.box, P.x, P.z, 0)));
 }
-// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
+/*S5L*/
+// Sherwood's horses (Dec 24, step 5): three graze in the paddock; two more pull the Sheriff's treasure cart from the castle
+// yard down the rock, through the hamlet, over the toll bridge and back. They walk on the ground and on the bridge, wait for
+// you when you stand in their way, and can't be walked through. Still and out of sight in rooms, in games and far away.
+const SherLife = { on: false, horses: [], cart: null, boxes: [] };
+function startSherwoodLife(NT) {
+  const K = window.SamuraiKit; if (SherLife.on || !K || CURRENT_VILLAGE_ID !== 'sherwood') return; SherLife.on = true;
+  const FAR = LITE_GRAPHICS ? 110 : 170, top = (x, z) => { const b = K.sherwood.bridgeTop(x, z), h = NT.heightAt(x, z); return b === null ? h : Math.max(b, h); };
+  const make = (type, name) => { const n = new BABYLON.TransformNode(name, scene); K.build(n, type, scene, shadows, false); n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); return n; };
+  const sit = (n, x, z, dx, dz, a = 1) => { const f = top(x + dx * a, z + dz * a), b = top(x - dx * a, z - dz * a); n.position.set(x, (f + b) / 2, z); n.rotation.set(Math.atan2(f - b, 2 * a), Math.atan2(-dx, -dz), 0); }; // (front = local -z)
+  // the paddock
+  const PC = K.sherwood.paddock; ['bay', 'grey', 'brown'].forEach((c, i) => { const n = make('sher_horse_' + c, 'sherHorse_' + c), a = i * 2.1 + .4; n.metadata = { ...(n.metadata || {}), graze: i ? 1 : 0 }; SherLife.horses.push({ n, x: PC.x + Math.cos(a) * 5, z: PC.z + Math.sin(a) * 5, h: a * 2, v: 0, t: 3 + i * 4, go: null }); });
+  // the cart's road: a closed line, a point every half metre
+  const R = K.sherwood.cartRoad, P = []; for (let i = 0; i < R.length; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(k => R[(i + k + R.length) % R.length]), n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / .5)); for (let k = 0; k < n; k++) { const t = k / n; P.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } }
+  const cum = [0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; cum.push(cum[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }); const LEN = cum[P.length];
+  const at = s => { s = ((s % LEN) + LEN) % LEN; let lo = 0, hi = P.length; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; } const a = P[lo], b = P[(lo + 1) % P.length], f = (s - cum[lo]) / Math.max(1e-6, cum[lo + 1] - cum[lo]); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  const near = (x, z, from = 0) => { let b = 0, bd = 1e9; P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (cum[i] >= from && d < bd) { bd = d; b = cum[i]; } }); return b; };
+  const C = SherLife.cart = { s: 0, v: 0, wait: 0, len: LEN, at, stops: K.sherwood.cartStops.map(([x, z, f, w]) => ({ s: near(x, z, f * LEN), w, done: false })), body: make('sher_cart', 'sherCart'), wheels: [], team: ['grey', 'bay'].map(c => { const n = make('sher_horse_' + c, 'sherCartHorse_' + c); K.horseTack(n, scene); return n; }) };
+  for (const [x, z, r] of [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]]) { const w = make('sher_cart_wheel', 'sherCartWheel'); w.parent = C.body; w.position.set(x, r, z); w.scaling.setAll(r); C.wheels.push([w, r]); }
+  { const g = make('sher_guard_seat', 'sherCartDriver'); g.parent = C.body; g.position.set(0, 1.78, -1.5); }
+  C.s = LEN * .3; let last = 0;
+  scene.onBeforeRenderObservable.add(() => {
+    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const me = charMesh?.position, show = !ActiveInterior && !MiniGames.on, boxes = SherLife.boxes; boxes.length = 0;
+    const seen = (n, x, z) => { const on = show && (!me || Math.hypot(me.x - x, me.z - z) < FAR || adminMode); if (n.isEnabled(false) !== on) n.setEnabled(on); return on; };
+    if (!show) { for (const h of SherLife.horses) seen(h.n, h.x, h.z); for (const n of [C.body, ...C.team]) seen(n, 0, 0); return; }
+    for (const h of SherLife.horses) {
+      h.t -= dt; const md = h.n.metadata;
+      if (h.t <= 0) { if (h.go || Math.random() < .45) { h.go = null; md.graze = Math.random() < .75 ? 1 : 0; h.t = 6 + Math.random() * 10; } else { const a = Math.random() * 6.283, r = Math.random() * 7.6; h.go = [PC.x + Math.cos(a) * r, PC.z + Math.sin(a) * r]; md.graze = 0; h.t = 14; } }
+      let want = 0; if (h.go) { const dx = h.go[0] - h.x, dz = h.go[1] - h.z, d = Math.hypot(dx, dz), da = Math.atan2(Math.sin(Math.atan2(dx, dz) - h.h), Math.cos(Math.atan2(dx, dz) - h.h)); if (d < 1) h.t = 0; else { h.h += Math.max(-.9 * dt, Math.min(.9 * dt, da)) * Math.min(1, h.v + .25); want = Math.abs(da) > 1.4 ? .6 : 1.5; } }
+      const fx = Math.sin(h.h), fz = Math.cos(h.h), ahead = (x, z, r) => { const rx = x - h.x, rz = z - h.z, f = rx * fx + rz * fz; return f > 0 && f < r && Math.abs(rx * fz - rz * fx) < 1.3; };
+      if (me && ahead(me.x, me.z, 3.4)) want = 0; for (const o of SherLife.horses) if (o !== h && ahead(o.x, o.z, 4.4)) want = 0;
+      h.v += Math.max(-2 * dt, Math.min(1.2 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; const q = Math.hypot(h.x - PC.x, h.z - PC.z); if (q > 9) { h.x = PC.x + (h.x - PC.x) * 9 / q; h.z = PC.z + (h.z - PC.z) * 9 / q; }
+      if (seen(h.n, h.x, h.z)) { sit(h.n, h.x, h.z, fx, fz); boxes.push([h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]); }
+    }
+    // the cart: the leading horse at s, the second 4.6 m behind it, the cart behind that, each on the road at its own place
+    let want = 2.3; const A = at(C.s), B = at(C.s + 1), dl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / dl, uz = (B[1] - A[1]) / dl;
+    if (me && Math.abs(me.y - top(A[0], A[1])) < 5) { const rx = me.x - A[0], rz = me.z - A[1], f = rx * ux + rz * uz; if (f > 0 && f < 7 && Math.abs(rx * uz - rz * ux) < 2.2) want = Math.max(0, (f - 3.6) * .7); }
+    for (const st of C.stops) { const g = ((st.s - C.s) % LEN + LEN) % LEN; if (g > LEN / 2 && LEN - g > 6) st.done = false; if (!st.done && g < 4) { want = Math.min(want, g * .8); if (g < .3) { want = 0; C.wait += dt; if (C.wait > st.w) { st.done = true; C.wait = 0; } } } }
+    C.v += Math.max(-2.4 * dt, Math.min(1 * dt, want - C.v)); if (want < .1 && C.v < .12) C.v = 0; C.s = (C.s + C.v * dt) % LEN;
+    const put = (n, s, a, hl, hw) => { const p = at(s), f = at(s + a), b = at(s - a), d = Math.hypot(f[0] - b[0], f[1] - b[1]) || 1, dx = (f[0] - b[0]) / d, dz = (f[1] - b[1]) / d; if (seen(n, p[0], p[1])) { sit(n, p[0], p[1], dx, dz, a); boxes.push([p[0], p[1], dx, dz, hl, hw, n.position.y]); } };
+    put(C.team[0], C.s, 1, 1.75, .6); put(C.team[1], C.s - 3.9, 1, 1.75, .6); put(C.body, C.s - 8.3, 1.6, 2.7, 1.75); for (const [w, r] of C.wheels) w.rotation.x -= C.v * dt / r;
+  });
+  window._sherLife = SherLife; // tests
+}
+function sherLifeBlocks(x, z, pad = 0) { // a horse or the cart at the walker's own height; one you stand inside already lets you out
+  if (!SherLife.on || !SherLife.boxes.length) return false; const inside = (b, px, pz, e) => { const rx = px - b[0], rz = pz - b[1]; return Math.abs(rx * b[2] + rz * b[3]) < b[4] + e && Math.abs(rx * b[3] - rz * b[2]) < b[5] + e; }, P = charMesh?.position;
+  return SherLife.boxes.some(b => (!P || Math.abs(P.y - b[6]) < 4) && inside(b, x, z, pad) && !(P && inside(b, P.x, P.z, 0)));
+}
+/*S5Le*/// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
 // Follows the Master and Ambience sliders; starts on the first click or key press (browsers block sound before that).
 function startNewTerrainWaterSound(NT) {
   let ctx = null, gain = null;
@@ -31883,6 +31951,7 @@ function villagePointBlocked(x, z, padding = VILLAGE_MANUAL_BLOCKER_COLLISION_PA
   if (!onDeck && !villageSwimmerUnderwater(x, z) && window._newTerrain?.decorBlocksPoint(x, z, padding)) return true; // scattered pines and rocks
   if (villageSeaBlocks(x, z)) return true; // no wading into the sea
   if (saintsTrafficBlocks(x, z, padding)) return true; // the Saints' moving cars
+  if (sherLifeBlocks(x, z, padding)) return true; // Sherwood's horses and cart
   const cachedBlockerHit = villageCollisionBlockers.some(blocker => {
     if (blocker.kind === 'group') {
       const dx = x - blocker.x, dz = z - blocker.z, rr = blocker.r + padding;

@@ -29,6 +29,8 @@ const SHER_TRAILS = [
 const SHER_KEEP = [[0, -36, 30], [36, -71, 18], [9, -91, 18], [-30, -71, 20], [-43, -38, 9], [-52, -48, 9], [20, -21, 15], [44, 24, 17], [-14, 36, 9], [0, 40, 15], [-50, 5, 20], [-80, -36, 17], [-75, 26, 13], [-143, -6, 27], [-144, -84, 42]];
 // under the rope bridges (step 4) no tree stands: [x0, z0, x1, z1]
 const SHER_AIR = [[10, -40, 36, -71], [36, -71, 9, -91], [9, -91, -30, -71], [-30, -71, -30, -31]];
+// step 5: kept clear of trees (the cart's turning place, the booth, the road's bend), and the castle yard of ferns and flowers
+const SHER_OPEN = [[-46, -28, 8], [-57, -29, 5], [-132, -13, 6], [-141, 8, 6]], SHER_YARD = [[-144, -86, 25], [-144, -62, 8]];
 const segDist = (x, z, a, b, c, d) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - t * vx, z - b - t * vz); };
 const sherValley = (x, z) => x > -192 && x < -60 && z > -128 && z < 82;
 const sherFree = (x, z, m) => !SHER_KEEP.some(k => Math.hypot(x - k[0], z - k[1]) < k[2] + (m ? 0 : -k[2] * .45)) && !SHER_TRAILS.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < t[4] + m * .6 + .6)
@@ -567,12 +569,12 @@ export const TERRAIN_RECIPES = {
     pines: { kit: 'sher_tree_far', count: 620, scale: [1, 1.9], trunk: .8, settle: .8, sink: .2, only: (x, z) => !sherValley(x, z) },
     rocks: { kit: 'sher_rock', count: 150, scale: [.8, 2.6], body: .85, settle: .9, sink: .1, minSq: 70 },
     extras: [
-      { kit: 'sher_tree', count: 78, scale: [.95, 1.5], body: .8, settle: .8, sink: .2, cull: 280, maxSlope: .5, minSq: 0, maxSq: 100, road: 0, water: 5, only: (x, z) => x > -58 && sherFree(x, z, 5) },   // the outlaws' wood
-      { kit: 'sher_tree', count: 30, scale: [.8, 1.3], body: .8, settle: .8, sink: .2, maxSlope: .4, minSq: 80, road: 0, water: 7, only: (x, z) => sherValley(x, z) && x < -88 && sherFree(x, z, 5) }, // a few on the Sheriff's meadow
+      { kit: 'sher_tree', count: 78, scale: [.95, 1.5], keepOut: SHER_OPEN, crown: 1, body: .8, settle: .8, sink: .2, cull: 280, maxSlope: .5, minSq: 0, maxSq: 100, road: 0, water: 5, only: (x, z) => x > -58 && sherFree(x, z, 5) },   // the outlaws' wood
+      { kit: 'sher_tree', count: 30, scale: [.8, 1.3], keepOut: SHER_OPEN, crown: 1, body: .8, settle: .8, sink: .2, maxSlope: .4, minSq: 80, road: 0, water: 7, only: (x, z) => sherValley(x, z) && x < -88 && sherFree(x, z, 5) }, // a few on the Sheriff's meadow
       { kit: 'sher_cliff', count: 60, at: h => sherCliffs(h), blockBox: [5.5, 2.4] },
       { kit: 'sher_rock', count: 80, scale: [.6, 2.1], body: .85, settle: .5, sink: .1, minSq: 40, road: 0, water: -3, maxSlope: 1.2, only: (x, z, d) => d < 2.5 }, // boulders in the river and along it
-      { kit: 'sher_fern', count: 420, scale: [.8, 1.7], body: .5, settle: .3, sink: .03, minSq: 0, road: 0, water: .6, maxSlope: .7, cull: 130, soft: true, shadow: false, clump: { freq: .045, ox: 19, above: -.02 }, only: (x, z, d) => (d < 7 && Math.abs(z) < 130) || (x > -58 && Math.max(Math.abs(x), Math.abs(z)) < 104 && sherFree(x, z, 0)) },
-      { kit: 'sher_bells', count: 260, scale: [.9, 1.5], body: .5, settle: .3, sink: .02, minSq: 0, road: 0, water: 1.5, maxSlope: .5, cull: 110, soft: true, shadow: false, clump: { freq: .035, ox: 31, above: .06 }, only: (x, z) => z > -125 && z < 80 && x > -180 && x < 80 }
+      { kit: 'sher_fern', count: 420, scale: [.8, 1.7], keepOut: SHER_YARD, body: .5, settle: .3, sink: .03, minSq: 0, road: 0, water: .6, maxSlope: .7, cull: 130, soft: true, shadow: false, clump: { freq: .045, ox: 19, above: -.02 }, only: (x, z, d) => (d < 7 && Math.abs(z) < 130) || (x > -58 && Math.max(Math.abs(x), Math.abs(z)) < 104 && sherFree(x, z, 0)) },
+      { kit: 'sher_bells', count: 260, scale: [.9, 1.5], keepOut: SHER_YARD, body: .5, settle: .3, sink: .02, minSq: 0, road: 0, water: 1.5, maxSlope: .5, cull: 110, soft: true, shadow: false, clump: { freq: .035, ox: 31, above: .06 }, only: (x, z) => z > -125 && z < 80 && x > -180 && x < 80 }
     ],
     fog: { density: .0019, day: [.76, .84, .78], night: [.03, .06, .08] },
     fireflies: [[14, -22, 17, 60], [-6, 2, 16, 26], [-62, -44, 16, 26]], // [x, z, radius, how many]: the clearing, the path, the river
@@ -582,7 +584,7 @@ export const TERRAIN_RECIPES = {
     light: { sun: 1.25, hemi: 1.7, tint: [1.0, .95, .84] }, // (more sky light than elsewhere: most of the houses stand in the crown's shade)
     sky: { turbidity: 4, luminance: 1, rayleigh: 2.4, mieCoefficient: .004 },
     village: {
-      rect: [-186, -128, 72, 70], res: 1.15, wall: .6, terraces: [], digs: [], ramps: [], pave: [],
+      rect: [-186, -128, 72, 70], res: 1.15, wall: .6, terraces: [], digs: [], ramps: [], pave: [['r', -164, -103, -124, -69], ['r', -146.8, -70, -141.2, -57]],
       dirt: [[0, 50, -.5, 6, 2.6], [-.5, 6, 1.5, -26, 2.4], ['c', 1, -27.5, 4], ['c', 15, -19, 5.4], ...SHER_TRAILS],
       grass: 11000, flowers: 700
     }

@@ -2902,6 +2902,117 @@
           }
         ],
         "updatedAt": "2026-12-24T00:00:00.000Z"
+      },
+      "sher_castle": {
+        "playerFloorOffset": 0,
+        "nftFrames": [],
+        "hotspots": [
+          {
+            "interiorId": "sher_castle",
+            "hotspotId": "hotspot_sher_castle_throne",
+            "linkName": "The Throne",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "The gold stag has two antlers, eleven points and one tooth mark. Nobody has asked the Sheriff about the tooth mark.",
+            "prompt": "Press O to Look at the Throne",
+            "kicker": "The Sheriff's Hall",
+            "enabled": true,
+            "position": {
+              "x": 0,
+              "y": 1.6,
+              "z": -14.4
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          },
+          {
+            "interiorId": "sher_castle",
+            "hotspotId": "hotspot_sher_castle_ledger",
+            "linkName": "The Tax Ledger",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "Mill: 40 coins. Hamlet: 65 coins. Walking on the bridge: 5 coins. Walking under the bridge: 5 coins.\n\nThe last page is about the oak across the river. It says only: UNPAID, UNPAID, UNPAID.",
+            "prompt": "Press O to Read the Ledger",
+            "kicker": "The Sheriff's Hall",
+            "enabled": true,
+            "position": {
+              "x": 8.6,
+              "y": 1,
+              "z": -12.2
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          },
+          {
+            "interiorId": "sher_castle",
+            "hotspotId": "hotspot_sher_castle_boxes",
+            "linkName": "The Strongboxes",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "Three iron locks, and scratches round every one of them. Two of these boxes sound empty. The full loads leave for the vault by cart, over the bridge, all day long.",
+            "prompt": "Press O to Try a Lock",
+            "kicker": "The Sheriff's Hall",
+            "enabled": true,
+            "position": {
+              "x": -8.8,
+              "y": 0.6,
+              "z": -12.6
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          },
+          {
+            "interiorId": "sher_castle",
+            "hotspotId": "hotspot_sher_castle_poster",
+            "linkName": "The Wanted Poster",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "WANTED: a small ant in a green hood.\n\nSomebody has added a feather to the picture, and a very nice smile.",
+            "prompt": "Press O to Read the Poster",
+            "kicker": "The Sheriff's Hall",
+            "enabled": true,
+            "position": {
+              "x": 11.8,
+              "y": 2.6,
+              "z": 11.6
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          }
+        ],
+        "updatedAt": "2026-12-24T00:00:00.000Z"
       }
     }
   },
@@ -3804,5 +3915,1926 @@
       "z": 1
     },
     "enabled": true
+  },
+  {
+    "type": "sher_gatehouse",
+    "name": "sher_gatehouseRootClone_1798400000000_1",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -144,
+      "y": 18,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_2",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -156.4,
+      "y": 18,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_3",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -162.6,
+      "y": 18,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_4",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 18,
+      "z": -71.1
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_5",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 18,
+      "z": -77.3
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_6",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 18,
+      "z": -83.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_7",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 18,
+      "z": -89.7
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_8",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 18,
+      "z": -95.9
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_9",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 18,
+      "z": -102.1
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_tower",
+    "name": "sher_castle_towerRootClone_1798400000000_10",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -168.3,
+      "y": 18,
+      "z": -65.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.35619,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_tower",
+    "name": "sher_castle_towerRootClone_1798400000000_11",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -168.3,
+      "y": 18,
+      "z": -107.8
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.7854,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_12",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -131.6,
+      "y": 18,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_13",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -125.4,
+      "y": 18,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_14",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 18,
+      "z": -71.1
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_15",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 18,
+      "z": -77.3
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_16",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 18,
+      "z": -83.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_17",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 18,
+      "z": -89.7
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_18",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 18,
+      "z": -95.9
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_19",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 18,
+      "z": -102.1
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_tower",
+    "name": "sher_castle_towerRootClone_1798400000000_20",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -119.7,
+      "y": 18,
+      "z": -65.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": -2.35619,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_tower",
+    "name": "sher_castle_towerRootClone_1798400000000_21",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -119.7,
+      "y": 18,
+      "z": -107.8
+    },
+    "rotation": {
+      "x": 0,
+      "y": -0.7854,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_22",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -162.6,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_23",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -156.4,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_24",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -150.2,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_25",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -144.0,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_26",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -137.8,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_27",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -131.6,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_wall",
+    "name": "sher_castle_wallRootClone_1798400000000_28",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -125.4,
+      "y": 18,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_29",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -158.35,
+      "y": 24.5,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_30",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -129.65,
+      "y": 24.5,
+      "z": -68
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_31",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 24.5,
+      "z": -75.35
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_32",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 24.5,
+      "z": -87.75
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_33",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.3,
+      "y": 24.5,
+      "z": -97.85
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_34",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 24.5,
+      "z": -75.733
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1.0759,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_35",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 24.5,
+      "z": -86.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1.0759,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_36",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -165.7,
+      "y": 24.5,
+      "z": -97.468
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1.0759,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_37",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -158.55,
+      "y": 24.5,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 0.9604,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_38",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -148.85,
+      "y": 24.5,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 0.9604,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_39",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -139.15,
+      "y": 24.5,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 0.9604,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_rail",
+    "name": "sher_castle_railRootClone_1798400000000_40",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -129.45,
+      "y": 24.5,
+      "z": -105.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 0.9604,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_keep",
+    "name": "sher_keepRootClone_1798400000000_41",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -144,
+      "y": 18,
+      "z": -95
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_castle_steps",
+    "name": "sher_castle_stepsRootClone_1798400000000_42",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -125.75,
+      "y": 18,
+      "z": -86.35
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_stable",
+    "name": "sher_stableRootClone_1798400000000_43",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -161.3,
+      "y": 18,
+      "z": -84
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_well",
+    "name": "sher_wellRootClone_1798400000000_44",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -132,
+      "y": 18,
+      "z": -74.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.4,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_hay_bales",
+    "name": "sher_hay_balesRootClone_1798400000000_45",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -157.5,
+      "y": 18,
+      "z": -93
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_hay_bales",
+    "name": "sher_hay_balesRootClone_1798400000000_46",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -159,
+      "y": 18,
+      "z": -75.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.9,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_straw_man",
+    "name": "sher_straw_manRootClone_1798400000000_47",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -155,
+      "y": 18,
+      "z": -72.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.6,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_straw_man",
+    "name": "sher_straw_manRootClone_1798400000000_48",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -158.6,
+      "y": 18,
+      "z": -71.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2.9,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_stores",
+    "name": "sher_storesRootClone_1798400000000_49",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -133,
+      "y": 18,
+      "z": -87.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_50",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -147.1,
+      "y": 18,
+      "z": -59.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_51",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -140.9,
+      "y": 18,
+      "z": -59.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_52",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -146.9,
+      "y": 18,
+      "z": -86.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_53",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -141.1,
+      "y": 18,
+      "z": -86.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_54",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -133,
+      "y": 24.55,
+      "z": -67.9
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_55",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -57.5,
+      "y": 0.14,
+      "z": -29.3
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_guard",
+    "name": "sher_guardRootClone_1798400000000_56",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -97.6,
+      "y": 0,
+      "z": -31.4
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.6,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_toll_bridge",
+    "name": "sher_toll_bridgeRootClone_1798400000000_57",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -79,
+      "y": 0,
+      "z": -36
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_toll_booth",
+    "name": "sher_toll_boothRootClone_1798400000000_58",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -57.5,
+      "y": 0,
+      "z": -29.3
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_mill",
+    "name": "sher_millRootClone_1798400000000_59",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -78.2,
+      "y": 0.1,
+      "z": 26
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_mill_wheel",
+    "name": "sher_mill_wheelRootClone_1798400000000_60",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -69.2,
+      "y": 2.4,
+      "z": 26
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5708,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_cottage",
+    "name": "sher_cottageRootClone_1798400000000_61",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -153,
+      "y": 0.1,
+      "z": -1
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.50423,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_cottage_long",
+    "name": "sher_cottage_longRootClone_1798400000000_62",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -150,
+      "y": 0.1,
+      "z": 12
+    },
+    "rotation": {
+      "x": 0,
+      "y": -0.87606,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_cottage",
+    "name": "sher_cottageRootClone_1798400000000_63",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -122.5,
+      "y": 0.1,
+      "z": 3
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.48406,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_cottage_long",
+    "name": "sher_cottage_longRootClone_1798400000000_64",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -117.5,
+      "y": 0.1,
+      "z": -13
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.8491,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_cottage",
+    "name": "sher_cottageRootClone_1798400000000_65",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -141,
+      "y": 0.1,
+      "z": 20
+    },
+    "rotation": {
+      "x": 0,
+      "y": -0.34302,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_well",
+    "name": "sher_wellRootClone_1798400000000_66",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -134.5,
+      "y": 0.2,
+      "z": 1.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_washing",
+    "name": "sher_washingRootClone_1798400000000_67",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -120,
+      "y": 0.3,
+      "z": 12
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.5,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_hay_bales",
+    "name": "sher_hay_balesRootClone_1798400000000_68",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -127.5,
+      "y": 0.3,
+      "z": 9.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.8,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_stores",
+    "name": "sher_storesRootClone_1798400000000_69",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -148.5,
+      "y": 0.2,
+      "z": -7
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.4,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_post_lamp",
+    "name": "sher_post_lampRootClone_1798400000000_70",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -137,
+      "y": 0.2,
+      "z": -6.2
+    },
+    "rotation": {
+      "x": 0,
+      "y": 2,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_post_lamp",
+    "name": "sher_post_lampRootClone_1798400000000_71",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -99,
+      "y": 0,
+      "z": -40.6
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.2,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "sher_paddock",
+    "name": "sher_paddockRootClone_1798400000000_72",
+    "villageId": "sherwood",
+    "disableGroundSnap": true,
+    "worldUploadedGlb": false,
+    "assetFile": null,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -47,
+      "y": 0,
+      "z": 6
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "enabled": true
+  },
+  {
+    "type": "interior_entrance",
+    "name": "interiorEntrance_sher_castle",
+    "disableGroundSnap": true,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -144,
+      "y": -0.06,
+      "z": -87.9
+    },
+    "rotation": {
+      "x": 0,
+      "y": 3.14159,
+      "z": 0
+    },
+    "scaling": {
+      "x": 3,
+      "y": 4.6,
+      "z": 1.2
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": null,
+    "factionId": null,
+    "role": null,
+    "displayName": null,
+    "modelUrl": null,
+    "modelScale": null,
+    "fallbackType": null,
+    "behavior": null,
+    "dialogueId": null,
+    "customDialogue": null,
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": null,
+    "moveSpeed": null,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": null,
+    "animationMap": null,
+    "animationSpeed": null,
+    "patrolPoints": null,
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": "interiorEntrance_sher_castle",
+    "targetObjectId": null,
+    "interiorName": "The Castle Door",
+    "interiorType": "sher_castle",
+    "targetInteriorId": "sher_castle",
+    "promptText": "Press O to Enter the Castle Hall",
+    "interiorDefinition": {
+      "id": "sher_castle",
+      "builtIn": false,
+      "title": "The Sheriff's Hall",
+      "category": "custom",
+      "style": "dojo",
+      "kit": "room_sher_castle",
+      "prompt": "Press O to Enter",
+      "description": "Cold stone, long tables, a throne under a gold stag, and every coin in Sherwood written down in one book.",
+      "modelUrl": "",
+      "musicPath": "",
+      "accent": {
+        "r": 0.8,
+        "g": 0.2,
+        "b": 0.2
+      },
+      "level": true
+    },
+    "enabled": true,
+    "questObjectiveId": "sher_castle",
+    "editorLocked": false
   }
 ]
