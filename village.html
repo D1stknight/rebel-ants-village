@@ -8189,7 +8189,7 @@ function forEachRootRenderNode(root, callback) {
 // a mesh stops taking shadows: a frozen material keeps the shader it was frozen with, which still asks for the shadow picture
 // nobody hands it any more (the browser then refuses those draws), so it looks at its shader once more
 function dropReceivedShadow(mesh) {
-  if (mesh.receiveShadows === false) return;
+  if (mesh.isAnInstance || mesh.receiveShadows === false) return; // (a placed copy takes its shadows from its source: nothing to change here)
   mesh.receiveShadows = false; const m = mesh.material; if (!m) return; if (m.isFrozen) m.markDirty();
   // (while the new shader is made the engine would go on drawing with the old one: for a moment it waits instead)
   if (m.allowShaderHotSwapping) { m.allowShaderHotSwapping = false; setTimeout(() => { m.allowShaderHotSwapping = true; }, 5000); }
@@ -14397,7 +14397,7 @@ function climbPose() {
 window._climb = { get on() { return Climb.on; }, places: climbPlaces, use: useLadder, hop: tryHop, target: hopTarget };
 // seats out of doors (Dec 24, Sherwood's campfire): two a sitting log (sher_log, its front toward the fire), and stools round
 // the fire for Sherwood Rebels (SHER_FIRE_STOOLS, as in the Comedy Club); looked up once the village's pieces stand
-const SHER_FIRE_STOOLS = [[18.3, -18.2], [17.6, -21.7], [14.2, -22.7]];
+const SHER_FIRE_STOOLS = [[18.3, -18.2], [16.2, -22.7], [14.2, -22.7]];
 function outSeats() {
   if (CURRENT_VILLAGE_ID !== 'sherwood' || ActiveInterior) return null;
   if (outSeats.v || performance.now() < (outSeats.at || 0)) return outSeats.v || null;
