@@ -114,6 +114,8 @@ export const TERRAIN_RECIPES = {
     // The square (Hub refresh, step 2): cobbles out to the wall, a ring stream round the middle, then three broad stone
     // steps down to the great cherry tree, shallow enough to walk everywhere. Gardens in the corners. The steps' stone and
     // the stream's banks are the kit's hub_terraces; the bridges stand at the four compass points.
+    // The arrival terrace over the north road, under the old shrine gate (kit: hub_grand_stairs, _torii, hub_ant_guardian)
+    terrace: { r: [-26, 122.4, 26, 158], h: 6, front: 1.2, side: 17, back: 24 },
     sunk: true, // things placed in the dip go down with it
     village: {
       rect: [-111, -111, 111, 111], res: 1, wall: .9,
@@ -1101,6 +1103,16 @@ export function buildHeightmap(recipe, base) {
     }
   }
   const water = recipe.water ? carveWater(H, recipe.water) : makeRiver(recipe);
+  // a terrace raised out of the hills (recipe.terrace: { r, h, front, side, back }): level at h inside r, a drop at its
+  // front (-z, behind the kit's retaining wall), banks at its sides; whatever already stands higher stays. After the
+  // river, so the scattered decor keeps its places (it stands on the new ground)
+  if (recipe.terrace) {
+    const { r: [x0, z0, x1, z1], h, front, side, back } = recipe.terrace, a0 = Math.max(0, ((x0 - side + SIZE / 2) / CELL) | 0), a1 = Math.min(N - 1, Math.ceil((x1 + side + SIZE / 2) / CELL));
+    for (let j = 0; j < N; j++) for (let i = a0; i <= a1; i++) {
+      const x = i * CELL - SIZE / 2, z = j * CELL - SIZE / 2, ox = Math.max(0, x0 - x, x - x1) / side, oz = z < z0 ? (z0 - z) / (ox > 0 ? 10.5 : front) : z > z1 ? (z - z1) / back : 0, d = Math.hypot(ox, oz);
+      if (d >= 1) continue; const k = j * N + i; if (H[k] < h) H[k] += (h - H[k]) * (1 - smooth(0, 1, d));
+    }
+  }
   return { H, Hb, flowR, path, pave, baseHeight, water };
 }
 
@@ -1502,8 +1514,9 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
         const yd = HD ? T.padHeightAt(p.x, p.z, p.radius, HD0) : 0;
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const d = Math.hypot(i * CELL - SIZE / 2 - p.x, j * CELL - SIZE / 2 - p.z), k = j * N + i;
-          const w = 1 - smooth(rIn, rOut, d); if (w > 0) { H[k] = H[k] * (1 - w) + y * w; if (HD) HD[k] = HD[k] * (1 - w) + yd * w; }
-          const yard = (1 - smooth(rIn - 1, rIn + 4, d)) * 190; if (yard > path[k]) path[k] = yard;
+          const w = 1 - smooth(rIn, rOut, d), below = recipe.terrace && j * CELL - SIZE / 2 < recipe.terrace.r[1]; // (a yard up on the terrace stops at its edge)
+          if (w > 0) { if (!below) H[k] = H[k] * (1 - w) + y * w; if (HD) HD[k] = HD[k] * (1 - w) + yd * w; }
+          const yard = (1 - smooth(rIn - 1, rIn + 4, d)) * 190; if (!below && yard > path[k]) path[k] = yard;
         }
         kept.push({ ...p, y, rIn, rOut });
       }

@@ -2213,3 +2213,10 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Moved: two chests, Root Burrow, Root Seal, Colony Corners, Shell Game, the Courtyard Circuit (round the outside, 542 m, medals 75 / 87 / 112), two gate guards, the horses. A game board in the square must stay clear of the step edges.
 - Measured against step 1: arriving view 141 -> 164 draws (phone size 112 -> 129), pictures 556 -> 556 MB (285 -> 287), processor per frame 4.4 -> 4.7 ms (3.9 -> 4.4), 60 frames a second.
 - Edit assets/world-layout.json with Node (JSON.stringify(_, null, 2)): Python writes small numbers differently and the whole file changes.
+
+## Dec 24: Hub refresh step 3: the grand entrance and the arrival (dev)
+- The north road climbs to a terrace 6 m up under the old shrine gate: recipe.terrace in TERRAIN_RECIPES.hub (raised after the river, so the scattered decor keeps its places; a building's yard stops at the terrace's edge). Kit: hub_grand_stairs (HUB_GS: two flights of ten steps, walls, planting, paving), hub_grand_torii, hub_ant_guardian (scale 1.4 at the stairs' foot).
+- Players arrive on the terrace (HUB_ARRIVE [0, 6.06, 130], hubArrivesOnTerrace), looking up a little until they walk. A player still on the very first step, or ?opening=1, starts by the tree as before: the opening film and the Hub Guide are there.
+- Moved: the two old torii (now on the forest road behind the shrine, z 162 / 171), two fire bowls, the HUB VILLAGE sign. The shrine and its three quest spots went up with the ground.
+- A kit material with `live: true` keeps all its lights (perfKeepLive). The optimizer cuts other kit pieces to two lights, which drops the player's own light: anything walked on at night needs it (hub_step, hub_deck, hub_slab).
+- To test an arrival: &play=book1-main-02 (quest 1's id is first-warning).

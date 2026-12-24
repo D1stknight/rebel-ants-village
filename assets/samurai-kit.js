@@ -1057,6 +1057,7 @@
   const MAT = {
     roof: { tex: 'roof' }, wood: { tex: 'wood' }, darkwood: { tex: 'darkwood' }, plaster: { tex: 'plaster' }, stone: { tex: 'stone' },
     thatch: { tex: 'thatch' }, bark: { tex: 'bark' }, earth: { tex: 'earth' }, shoji: { tex: 'shoji', em: [.5, .38, .2] },
+    hub_cap: { tex: 'stone', tint: [.62, .62, .6] }, hub_guard: { tex: 'plaster_old', tint: [.84, .85, .86], live: true }, hub_slab: { tex: 'plaster_old', tint: [.74, .72, .68], live: true }, hub_slab2: { tex: 'plaster_old', tint: [.66, .64, .61], live: true }, hub_step: { tex: 'stone', live: true }, hub_deck: { tex: 'wood', live: true }, hub_paper: { col: [.95, .95, .92], em: [.4, .4, .38] },
     hub_azalea: { col: [.78, .2, .42] }, hub_azalea_pale: { col: [.93, .6, .72] }, hub_root: { tex: 'bark', tint: [1.25, .62, .5] },
     red: { col: [.55, .06, .05] }, gold: { col: [.85, .62, .22], spec: [.9, .75, .4], power: 40 }, dark: { col: [.03, .02, .015] },
     interior: { col: [.1, .06, .03], em: [.45, .25, .1] }, lantern: { col: [.9, .25, .08], em: [.95, .3, .1] }, fire: { col: [1, .5, .1], em: [1, .45, .08] },
@@ -1243,7 +1244,8 @@
     if (d.self) { m.emissiveTexture = m.diffuseTexture; m.disableLighting = true; }
     m.backFaceCulling = false; m.twoSidedLighting = true; m.maxSimultaneousLights = room ? 6 : 4;
     if (room) { MATS[name] = m; return m; } // lit by the room's own lights (added after the village froze its materials)
-    if (d.em) m.metadata = { kitBaseEmissive: m.emissiveColor.clone() }; // brightened at night: left unfrozen
+    if (d.live) m.metadata = { perfKeepLive: true }; // walked on at night: keeps every light, the player's own too (the optimizer cuts others to two)
+    else if (d.em) m.metadata = { kitBaseEmissive: m.emissiveColor.clone() }; // brightened at night: left unfrozen
     else m.freeze();
     MATS[name] = m; if (d.em) setLightFactor(); return m;
   }
@@ -1946,6 +1948,8 @@
   }
   // the Hub's red bridges: length, half the walking width, and the arch's height along it
   const HUB_BR = { L: 12.4, W: 2.5, H: 1.35, r: 52 }, hubArch = y => .06 + HUB_BR.H * Math.cos(Math.max(-1, Math.min(1, y / (HUB_BR.L / 2))) * Math.PI / 2);
+  // the Hub's grand stairs: rise, half width, half width of the terrace's face, whole run, each flight's run
+  const HUB_GS = { H: 6, W: 7, X: 26, D: 13, run: 5.2 };
   function steps(M, cx, yEdge, zTop, width, n, tread = .45) { for (let i = 0; i < n; i++) M.block('stone', cx, yEdge - (i + .5) * tread, 0, width, tread, zTop - i * zTop / n); }
 
   // ── Chumpz apes: low-poly, rigged. Each part's geometry is authored in the rest pose (Blender coords, front -y) and
@@ -2502,8 +2506,8 @@
     //    (village-terrain.js hub.village digs the ground), four red bridges, gardens, stepping stones, roots ──
     hub_square(M) {
       const ring = (mat, r0, r1, z, th, n, gaps, slope = 0) => { for (let k = 0; k < n; k++) { const a = k * 360 / n, m = a + 180 / n; if (gaps && [0, 90, 180, 270].some(g => Math.abs(((m - g + 540) % 360) - 180) < gaps)) continue; arcSlab(M, mat, a + .03, a + 360 / n - .03, r0, r1, z, z + slope, th); } };
-      [[43, 0, 120], [33, -.45, 96], [23, -.9, 72]].forEach(([r, z, n]) => { ring('stone', r - .45, r + .45, z + .035, .3, n); ring('stone', r - 1.25, r - .46, z - .15, .4, n); });
-      ring('stone', 55.75, 56.55, .16, .75, 144, 2.9); ring('stone', 47.45, 48.25, .16, .75, 120, 3.4);
+      [[43, 0, 120], [33, -.45, 96], [23, -.9, 72]].forEach(([r, z, n]) => { ring('hub_step', r - .45, r + .45, z + .035, .3, n); ring('hub_step', r - 1.25, r - .46, z - .15, .4, n); });
+      ring('hub_step', 55.75, 56.55, .16, .75, 144, 2.9); ring('hub_step', 47.45, 48.25, .16, .75, 120, 3.4);
       // boulders, reeds and lilies along the water; a line of stepping stones over it at two corners
       const at = (r, a) => spol(r, a, 0);
       for (let k = 0; k < 26; k++) { const a = k * 13.85 + (k % 3) * 2.1; if ([0, 90, 180, 270].some(g => Math.abs(((a - g + 540) % 360) - 180) < 6) || [45, 225].some(g => Math.abs(((a - g + 540) % 360) - 180) < 4)) continue;
@@ -2512,10 +2516,75 @@
         if (k % 3 === 1) for (let i = 0; i < 4; i++) { const [lx, ly] = at(51 + i * .75, a + 2 + i * .9); M.cyl('lily', [lx, ly, -.42], .42 - i * .05, .03, 9); if (i === 1) for (let f = 0; f < 6; f++) M.sphere('flower_pink', [lx + Math.cos(f) * .13, ly + Math.sin(f) * .13, -.3], .12, .8, 5, 4); } }
       for (const g of [45, 225]) for (let i = 0; i < 6; i++) { const [x, y] = at(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5)); M.cyl('stone', [x, y, -1.2], .62, 1.12, 9); }
     },
+    // The grand entrance (Hub refresh, step 3): stairs from the square (their foot at -y) up to the arrival terrace, 6 m,
+    // between sloped walls, the terrace's stone face either side with its parapet, wings, and the paving on top
+    hub_grand_stairs(M) {
+      const { H, W, X, D, run } = HUB_GS, st = 10, tr = run / st, ri = H / 2 / st;
+      for (const [y0, z0] of [[-D, 0], [-run, H / 2]]) for (let i = 0; i < st; i++) { M.block('hub_step', 0, y0 + (i + .5) * tr, z0 - .6, W * 2, tr + .02, (i + 1) * ri + .6); M.box('hub_cap', [0, y0 + i * tr + .05, z0 + (i + 1) * ri - .03], [W * 2 + .02, .14, .09]); }
+      M.block('hub_step', 0, -D / 2, -.6, W * 2, D - run * 2 + .04, H / 2 + .6);
+      // the walls beside the stairs, in four falling lengths with posts and caps
+      for (const s of [-1, 1]) { const x = s * (W + .7), P = [[-D - .5, 0], [-D + run, H / 2], [-run, H / 2], [.3, H]];
+        for (let i = 0; i < 3; i++) { const [ya, za] = P[i], [yb, zb] = P[i + 1], L = Math.hypot(yb - ya, zb - za), t = Math.atan2(zb - za, yb - ya);
+          M.poly('stone', [[x - s * .6, ya, -.8], [x - s * .6, yb, -.8], [x - s * .6, yb, zb + .75], [x - s * .6, ya, za + .75]].slice()[s > 0 ? 'reverse' : 'slice']()); M.poly('stone', [[x + s * .6, ya, -.8], [x + s * .6, yb, -.8], [x + s * .6, yb, zb + .75], [x + s * .6, ya, za + .75]][s > 0 ? 'slice' : 'reverse']());
+          M.box('hub_cap', [x, (ya + yb) / 2, (za + zb) / 2 + .84], [1.44, L + .1, .2], 0, t); }
+        for (const [y, z, h] of [[-D - .5, 0, 1.9], [-D / 2, H / 2, 1.7], [.3, H, 1.9]]) { M.block('stone', x, y, -.8, 1.7, 1.7, z + h + .8); M.block('hub_cap', x, y, z + h, 2, 2, .22); M.block('hub_cap', x, y, z + h + .22, 1.5, 1.5, .14); }
+        // the terrace's face: courses of stone that lean back, buttresses, the parapet
+        const a = s * (W + 1.5), b = s * X, m = (a + b) / 2, L = Math.abs(b - a);
+        M.poly('stone', [[a, -.75, -.8], [b, -.75, -.8], [b, -.15, H], [a, -.15, H]][s > 0 ? 'slice' : 'reverse']());
+        M.block('hub_cap', m, -.72, -.8, L, .5, 1.15); M.block('stone', m, .2, H - .5, L, .8, 1.35); M.block('hub_cap', m, .2, H + .85, L + .1, 1.1, .2);
+        for (let i = 0; i < 4; i++) { const x1 = a + (b - a) * (i + .5) / 4; M.block('stone', x1, -.62, -.8, 1.3, .75, H + 1.15); M.block('hub_cap', x1, -.5, H + .35, 1.6, 1, .2); }
+        // the wing: from the terrace's corner forward, falling with the bank behind it
+        for (let i = 0; i < 6; i++) { const y = -1 - i * 1.75, h = Math.max(.9, H * (1 - ((i + .3) / 6) ** 1.25)); M.block('stone', b, y - .3, -.8, 1.2, 1.78, h + 1.5); M.block('hub_cap', b, y - .3, h + .7, 1.5, 1.8, .18); }
+        M.block('stone', b, .1, -.8, 2, 2, H + 2.6); M.block('hub_cap', b, .1, H + 1.8, 2.4, 2.4, .24);
+        // planting at the wall's foot
+        for (let i = 0; i < 7; i++) { const x1 = a + (b - a) * (.1 + i * .135), q = .75 + (i * 3 % 4) * .15; blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][(i + (s > 0 ? 1 : 0)) % 4], [x1, -2.2 - (i % 3) * .7, q * .5], q * 1.3, q * 1.1, q * .85, { amp: .2, freq: 2.2, seed: i * 7.7 + s, segs: 10, rings: 6, flat: .5 }); }
+      }
+      // paving on the terrace: big slabs with dark joints, a round emblem ring where players arrive
+      M.block('hub_cap', 0, 7.2, H - .3, 25.6, 15, .33);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) M.block((i + j) % 3 ? 'hub_slab' : 'hub_slab2', -11.2 + i * 3.2, 1.3 + j * 3, H - .1, 3.1, 2.9, .16);
+      for (let k = 0; k < 40; k++) { const p = (r, a) => [r * Math.cos(a), 8.5 + r * Math.sin(a), H + .075], u = k / 40 * Math.PI * 2, v = (k + 1) / 40 * Math.PI * 2; M.poly('red', [p(3.3, u), p(3.7, u), p(3.7, v), p(3.3, v)]); M.poly('gold', [p(3.85, u), p(3.95, u), p(3.95, v), p(3.85, v)]); }
+    },
+    // the great torii over the stairs, 14 m
+    hub_grand_torii(M) {
+      const X = 8.7, H = 14;
+      for (const s of [-1, 1]) { M.cyl('stone', [s * X, 0, -.3], 1.5, .9, 14, 1.35); M.cyl('dark', [s * X, 0, .6], 1.02, 1.5, 14, 1); M.tube('red', [s * X, 0, 2], [s * (X - .45), 0, H - 1.2], .9, .74, 16); M.cyl('gold', [s * X, 0, 2.05], 1, .16, 14); M.block('red', s * (X + 1.35), 0, H - 4.2, 1.1, .7, .9); M.block('gold', s * (X + 1.93), 0, H - 4.2, .1, .74, .94); }
+      M.box('red', [0, 0, H - 3.75], [X * 2 + 1.4, .7, .9]);
+      // the curved roof beam, in one sweep: red below, black tiles, a gold edge
+      const zc = x => H - .95 + (Math.abs(x) / 11) ** 2.4 * 1.5, sweep = (mat, z0, z1, d, X1) => { const n = 20; for (let i = 0; i < n; i++) { const x0 = -X1 + i * 2 * X1 / n, x1 = x0 + 2 * X1 / n, a = zc(x0), b = zc(x1);
+        M.poly(mat, [[x0, -d, a + z0], [x1, -d, b + z0], [x1, -d, b + z1], [x0, -d, a + z1]]); M.poly(mat, [[x1, d, b + z0], [x0, d, a + z0], [x0, d, a + z1], [x1, d, b + z1]]); M.poly(mat, [[x0, -d, a + z1], [x1, -d, b + z1], [x1, d, b + z1], [x0, d, a + z1]]); M.poly(mat, [[x1, -d, b + z0], [x0, -d, a + z0], [x0, d, a + z0], [x1, d, b + z0]]); }
+        for (const q of [-1, 1]) { const x = q * X1, a = zc(x); M.poly(mat, [[x, -d, a + z0], [x, d, a + z0], [x, d, a + z1], [x, -d, a + z1]][q > 0 ? 'slice' : 'reverse']()); } };
+      sweep('red', -.35, .5, .55, 10.6); sweep('gold', .5, .6, .8, 10.9); sweep('dark', .6, 1.05, .95, 11.2);
+      M.box('dark', [0, -.45, H - 2.2], [2.5, .16, 2.3]); M.box('gold', [0, -.54, H - 2.2], [2.2, .06, 2]); M.box('red', [0, -.58, H - 2.2], [1.9, .05, 1.7]);
+      for (const s of [-1, 1]) { M.box('dark', [0, s * .45, H - 2.2], [2.5, .16, 2.3]); M.box('gold', [0, s * .54, H - 2.2], [2.2, .06, 2]); M.box('red', [0, s * .58, H - 2.2], [1.9, .05, 1.7]); M.sphere('gold', [0, s * .6, H - 2.05], .5, 1, 10, 6); for (const q of [-1, 1]) M.rod('gold', [q * .15, s * .66, H - 1.7], [q * .6, s * .68, H - 1.35], .06, 5); }
+      // the straw rope and its paper streamers
+      const R = []; for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1; R.push([u * (X - .9), 0, H - 4.5 - (1 - u * u) * 1.5]); }
+      curveTube(M, 'thatch', R, [.16, .26, .34, .26, .16], { segs: 8, n: 3, ridge: .18, k: 3, twist: 3, bump: .03 });
+      for (const u of [-.7, -.35, 0, .35, .7]) { const x = u * (X - .9), z = H - 4.8 - (1 - u * u) * 1.5; for (let k = 0; k < 3; k++) for (const f of [1, -1]) M.poly('hub_paper', [[x - .16 + (k % 2) * .16, f * .02, z - k * .42], [x + .16 + (k % 2) * .16, f * .02, z - k * .42], [x + .16 + (k % 2) * .16, f * .02, z - .42 - k * .42], [x - .16 + (k % 2) * .16, f * .02, z - .42 - k * .42]][f > 0 ? 'slice' : 'reverse']()); }
+    },
+    // a guardian: a great stone ant sitting like a temple lion on its plinth, 8 m, a red bib and a gold bell; looks to -y
+    hub_ant_guardian(M) {
+      const G = 'hub_guard', B0 = 1.7, L = (p, r, o = {}) => curveTube(M, G, p.map(q => [q[0], q[1], q[2] + B0]), r, { segs: 10, n: 5, ridge: .03, bump: .05, ...o }), S = (c, a, b, d, o = {}) => blob(M, G, [c[0], c[1], c[2] + B0], a, b, d, { amp: .05, freq: 1.4, segs: 20, rings: 13, flat: 0, ...o });
+      M.block('stone', 0, .4, -.4, 5, 6.4, .8); M.block('hub_cap', 0, .4, .4, 4.6, 6, .9); M.block('stone', 0, .4, 1.3, 5, 6.4, .4); M.box('gold', [0, -2.63, .85], [1.7, .08, .6]);
+      S([0, 2, 1.25], 1.5, 1.75, 1.35, { seed: 2 }); for (let k = 0; k < 4; k++) { const y = 1.2 + k * .55, r = [1.42, 1.52, 1.4, 1.05][k]; curveTube(M, 'hub_cap', Array.from({ length: 9 }, (_, i) => { const a = Math.PI * i / 8; return [Math.cos(a) * r, y + .1, B0 + 1.25 + Math.sin(a) * r * .9]; }), [.07, .09, .07], { segs: 5, n: 3, ridge: 0, bump: 0 }); } // the abdomen and its bands
+      S([0, .55, 2.5], .95, .95, 1.35, { seed: 5 }); S([0, -.25, 3.5], 1.12, 1, 1.05, { seed: 7 }); // the waist and chest, upright
+      S([0, -.75, 5.25], 1.12, 1.2, 1.02, { seed: 11 }); // the head
+      for (const s of [-1, 1]) {
+        blob(M, 'dark', [s * .72, -1.42, B0 + 5.5], .36, .3, .42, { amp: 0, segs: 12, rings: 8 }); M.sphere('gold', [s * .8, -1.66, B0 + 5.62], .1, 1, 6, 4);
+        L([[s * .42, -1.65, 4.72], [s * .62, -2.15, 4.5], [s * .32, -2.5, 4.42], [s * .06, -2.52, 4.44]], [.24, .2, .12, .04]); // the jaws
+        L([[s * .45, -1.1, 6.05], [s * .75, -1.25, 7], [s * 1.25, -1.95, 7.35], [s * 1.5, -2.6, 6.95]], [.17, .14, .12, .11]); M.sphere(G, [s * 1.52, -2.68, B0 + 6.9], .22, 1, 8, 6); // antennae
+        L([[s * .85, -.4, 3.4], [s * 1.35, -1.1, 2.6], [s * 1.1, -1.75, 1.2], [s * 1.05, -1.85, .1]], [.42, .34, .29, .34]); S([s * 1.05, -2.05, .2], .42, .62, .26, { seed: 3 + s }); // front legs, straight like a lion's
+        L([[s * .95, .5, 2.2], [s * 2, .2, 2.5], [s * 2.1, -.35, 1.2], [s * 1.95, -.5, .08]], [.34, .32, .26, .24]); S([s * 1.95, -.68, .16], .32, .48, .2, { seed: 8 + s });
+        L([[s * 1.1, 1.6, 1.5], [s * 2.1, 1.5, 2.1], [s * 2.25, 1.1, .9], [s * 2.1, .95, .08]], [.36, .34, .26, .24]); S([s * 2.1, .78, .16], .32, .48, .2, { seed: 9 + s });
+      }
+      // the bib, tied round the neck, and the bell
+      const bib = (a, t) => [Math.sin(a) * (1.2 + t * .12), -.42 - Math.cos(a) * (1.05 + t * .16), B0 + 4.25 - t * (1.25 - Math.abs(a) * .55)];
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 4; j++) { const a0 = -1.35 + i * .225, a1 = a0 + .225, t0 = j / 4, t1 = (j + 1) / 4, q = [bib(a0, t0), bib(a1, t0), bib(a1, t1), bib(a0, t1)]; M.poly('red', q); M.poly('red', [...q].reverse()); }
+      curveTube(M, 'gold', Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI * 2; return [Math.sin(a) * 1.16, -.4 - Math.cos(a) * 1.04, B0 + 4.3]; }), [.12, .12], { segs: 6, n: 2, ridge: .1, bump: 0 }); M.sphere('gold', [0, -1.62, B0 + 4], .3, 1, 12, 8);
+    },
     // a red arched bridge, 12.4 m over the stream, wide enough for horses: gold caps, stone feet
     hub_red_bridge(M) {
       const L = HUB_BR.L, W = HUB_BR.W * 2, n = 18, zAt = y => hubArch(y);
-      for (let i = 0; i < n; i++) { const y0 = -L / 2 + i * L / n, y1 = y0 + L / n, z0 = zAt(y0), z1 = zAt(y1), t = Math.atan2(z1 - z0, L / n), h = Math.hypot(L / n, z1 - z0) + .03; M.box('wood', [0, (y0 + y1) / 2, (z0 + z1) / 2 - .09], [W, h, .18], 0, t);
+      for (let i = 0; i < n; i++) { const y0 = -L / 2 + i * L / n, y1 = y0 + L / n, z0 = zAt(y0), z1 = zAt(y1), t = Math.atan2(z1 - z0, L / n), h = Math.hypot(L / n, z1 - z0) + .03; M.box('hub_deck', [0, (y0 + y1) / 2, (z0 + z1) / 2 - .09], [W, h, .18], 0, t);
         for (const sd of [-1, 1]) M.box('red', [sd * (W / 2 + .06), (y0 + y1) / 2, (z0 + z1) / 2 - .16], [.24, h, .5], 0, t); }
       for (const sd of [-1, 1]) { const x = sd * (W / 2 + .06);
         for (let i = 0; i <= 6; i++) { const y = -L / 2 + .25 + i * (L - .5) / 6, z = zAt(y), e = i === 0 || i === 6; M.block('red', x, y, z - .3, e ? .3 : .2, e ? .3 : .2, e ? 1.75 : 1.4); if (e) { M.cyl('gold', [x, y, z + 1.45], .2, .1, 8); M.sphere('gold', [x, y, z + 1.68], .19, 1.15, 8, 5); } else M.box('gold', [x, y, z + 1.12], [.24, .24, .06]); }
@@ -9173,6 +9242,8 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
+    hub_grand_torii: [], hub_ant_guardian: [],
+    hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
     hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
     shogun_bridge: [{ x: 0, z: -2.75, halfX: 1.05, halfZ: 2.75, y0: 0, y1: 1.3 }, { x: 0, z: 2.75, halfX: 1.05, halfZ: 2.75, y0: 1.3, y1: 0 }],
@@ -9283,6 +9354,8 @@
     decks.sher_toll_booth = []; solids.sher_toll_booth = [wall(0, -1.5, 1.9, .3, -1, 5), wall(-1.7, 0, .2, 1.5, -1, 5), wall(1.7, 0, .2, 1.5, -1, 5), wall(0, 1.4, 1.8, .2, -1, 5), wall(-3, -2.4, .4, .7, -1, 3), wall(2.6, -1.6, .6, .6, -1, 2)];
     decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
+    { const { H, W, X, D } = HUB_GS; solids.hub_grand_stairs = [-1, 1].flatMap(s => [wall(s * (W + .7), -D / 2 - .3, .65, D / 2 + .7, -1, H + 3), wall(s * (W + 1.5 + X) / 2, -.1, (X - W - 1.5) / 2, .75, -1, H + 3), wall(s * X, -5.6, .7, 5.6, -1, H + 3)]);
+      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14)); solids.hub_ant_guardian = [wall(0, .4, 2.5, 3.2, -1, 9)]; }
     solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));

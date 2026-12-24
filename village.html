@@ -7323,6 +7323,9 @@ wok_shed_wall: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 war_cellar_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 war_armory_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 hub_inner_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
+hub_grand_stairs: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_grand_torii: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_ant_guardian: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_square: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_red_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_garden: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -28461,6 +28464,7 @@ function rigFallbackToStarter(err) {
 .then(r => {
   const playerRoot = new BABYLON.TransformNode("playerRoot", scene);
   playerRoot.position = new BABYLON.Vector3(0, 0.25, 20);
+  if (hubArrivesOnTerrace()) playerRoot.position.set(HUB_ARRIVE[0], HUB_ARRIVE[1] + .25, HUB_ARRIVE[2]);
   playerRoot.rotation = new BABYLON.Vector3(0, Math.PI, 0);
   // a Sherwood Rebel stands a little smaller than a Rebel (assets/sherwood-rig.js SCALE), and the meshes that hang on its
   // joints (its five talking mouths, on the Head joint) keep their place on the face: they don't go under the root below
@@ -30984,7 +30988,7 @@ function toggleWalk() {
   const wb = document.getElementById('wb'), xh = document.getElementById('xhair');
   if (walkMode) {
     if (charMesh) {
-      _orbitAngleH = charMesh.rotation.y + Math.PI; _startPitch = villageRecipe()?.startPitch ?? null; _orbitAngleV = _startPitch ?? 0.35; // (Sherwood looks up into its oak)
+      _orbitAngleH = charMesh.rotation.y + Math.PI; _startPitch = villageRecipe()?.startPitch ?? (CURRENT_VILLAGE_ID === 'hub' && Math.hypot(charMesh.position.x - HUB_ARRIVE[0], charMesh.position.z - HUB_ARRIVE[2]) < 6 ? .15 : null); _orbitAngleV = _startPitch ?? 0.35; // (Sherwood looks up into its oak)
       walk.position = new BABYLON.Vector3(
         charMesh.position.x + Math.sin(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV),
         charMesh.position.y + _orbitDist*Math.sin(_orbitAngleV) + 2,
@@ -31396,6 +31400,13 @@ window.addEventListener('resize',()=>{ engine.resize(); applyMiniGameFov(); }); 
   halo.isPickable = false;
 })();
 
+// The Hub's arrival (Hub refresh, step 3): at the top of the north stairs, the village below. A player still on the very
+// first step starts by the tree as before, where the opening film and the Hub Guide are.
+const HUB_ARRIVE = [0, 6.06, 130];
+function hubArrivesOnTerrace() {
+  if (CURRENT_VILLAGE_ID !== 'hub' || new URLSearchParams(location.search).get('opening') === '1') return false;
+  return !(QuestState?.questId === 'hub-first-step' && QuestState.step === 'talk' && !QuestState.completed && (QuestState.completedQuestIds || []).every(id => HUB_FINDS.includes(id)));
+}
 // ── THE GREAT CHERRY TREE (Hub refresh, step 2) ───────────────
 // The square's tree with a crown about twice as wide: the tree's own branches and blossoms above its fork, made once as
 // two meshes and set round the trunk again, turned and a third bigger (instances: two more draws in all). The Hub's
