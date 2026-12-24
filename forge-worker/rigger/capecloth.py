@@ -28,16 +28,21 @@ def main(src, dst, report=None):
     T = np.concatenate([g.view(p['indices'])[0].reshape(-1, 3).astype(np.int64) + off[i] for i, p in enumerate(prims)])
     _, wid = np.unique(np.round(V / 1e-5).astype(np.int64), axis=0, return_inverse=True); wid = wid.ravel(); nW = wid.max() + 1
     Q = np.zeros((nW, 3)); Q[wid] = V; TW = wid[T]
-    top = P('LeftArm')[1] - 0.05 * k                                           # the cape is sewn on above this
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
-    ok = Q[:, 1] < top; E = np.concatenate([TW[:, [0, 1]], TW[:, [1, 2]], TW[:, [2, 0]]]); E = E[ok[E].all(1)]
-    _, lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (nW, nW)), directed=False)
-    best = None
-    for c in np.unique(lab[ok]):
-        m = ok & (lab == c); q = Q[m]
-        if len(q) < 400 or (q[:, 2] > hip[2]).mean() > 0.05 or np.ptp(q[:, 1]) < 0.25 * k or np.ptp(q[:, 0]) < 0.2 * k: continue
-        if best is None or m.sum() > best.sum(): best = m
+    E0 = np.concatenate([TW[:, [0, 1]], TW[:, [1, 2]], TW[:, [2, 0]]])
+    def sheet(top):
+        ok = Q[:, 1] < top; E = E0[ok[E0].all(1)]; best = None
+        _, lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (nW, nW)), directed=False)
+        for c in np.unique(lab[ok]):
+            m = ok & (lab == c); q = Q[m]
+            if len(q) < 400 or (q[:, 2] > hip[2]).mean() > 0.05 or np.ptp(q[:, 1]) < 0.25 * k or np.ptp(q[:, 0]) < 0.2 * k: continue
+            if best is None or m.sum() > best.sum(): best = m
+        return best
+    # the cape is sewn on somewhere between the shoulders and the armpits: the highest cut that leaves a sheet of its own
+    for d in range(4, 26):
+        top = P('LeftArm')[1] - 0.01 * d * k; best = sheet(top)
+        if best is not None: break
     if best is None: return out({'cape': 0, 'why': 'no free sheet behind the back'})
     q = Q[best]; hem = np.percentile(q[:, 1], 2); n0 = len({n['name'].split('_')[2] for n in nodes if n.get('name', '').startswith('cloth_flap_')})
     xs = np.linspace(*np.percentile(q[:, 0], [8, 92]), COLS); ys = np.linspace(top + 0.0, hem, SEGS + 1); dx = xs[1] - xs[0]
@@ -53,14 +58,14 @@ def main(src, dst, report=None):
         ids.append(row)
     if len(joints) > 255: raise SystemExit('capecloth: too many joints')
     skin['inverseBindMatrices'] = g.append(np.concatenate([IBM, np.array(ibm)]).transpose(0, 2, 1).reshape(-1, 16).astype(np.float32), 5126, 'MAT4')
-    sp = jidx[spine]
+    sp = jidx[spine]; armj = {i for n, i in ((nodes[x].get('name', ''), y) for x, y in jidx.items()) if 'Arm' in n}
     for v in np.where(best[wid])[0]:
         x, y, _ = V[v]; u = np.clip((top - y) / (top - hem), 0, 1) * SEGS; f = np.clip((x - xs[0]) / dx, 0, COLS - 1); c0 = min(int(f), COLS - 2); fx = f - c0
         s0 = int(np.clip(np.floor(u - .5), 0, SEGS - 1)); s1 = min(s0 + 1, SEGS - 1); fy = np.clip(u - .5 - s0, 0, 1) if u > .5 else 0
         a = np.clip(u / .5, 0, 1); w = {}                                      # the sewn edge keeps the weights it had
         for c, wc in ((c0, 1 - fx), (c0 + 1, fx)):
             for s, ws in ((s0, 1 - fy), (s1, fy)): w[ids[c][s]] = w.get(ids[c][s], 0) + wc * ws * a
-        for jj, ww in zip(J[v], W[v]): w[jj] = w.get(jj, 0) + ww * (1 - a)
+        for jj, ww in zip(J[v], W[v]): jj = sp if jj in armj else jj; w[jj] = w.get(jj, 0) + ww * (1 - a)   # an arm never holds the cape
         t = sorted(w.items(), key=lambda t: -t[1])[:4]; S = sum(b for _, b in t); J[v] = [t[i][0] if i < len(t) else 0 for i in range(4)]; W[v] = [t[i][1] / S if i < len(t) else 0 for i in range(4)]
     for i, p in enumerate(prims):
         g.write(p['attributes']['JOINTS_0'], J[off[i]:off[i + 1]].astype(np.uint8)); g.write(p['attributes']['WEIGHTS_0'], W[off[i]:off[i + 1]].astype(np.float32))
