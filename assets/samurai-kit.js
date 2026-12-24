@@ -4553,7 +4553,7 @@
       M.tube('lacquer_black', [0, -.36, 1.38], [0, -.5, 1.27], .055, .01, 5); M.box('sher_owl_dk', [0, .4, .25], [.42, .1, .62], 0, -.45);
       for (let k = -2; k <= 2; k++) M.quad('sher_owl_dk', [[k * .1 - .07, .3, .3], [k * .1 + .07, .3, .3], [k * .22 + .1, .42, -.42], [k * .22 - .1, .42, -.42]]), M.quad('sher_owl_dk', [[k * .1 + .07, .3, .3], [k * .1 - .07, .3, .3], [k * .22 - .1, .42, -.42], [k * .22 + .1, .42, -.42]]);
     },
-    sher_owl_wing_l(M) { owlWing(M, -1); }, sher_owl_wing_r(M) { owlWing(M, 1); },
+    sher_owl_wing_l(M) { sherOwlWing(M, -1); }, sher_owl_wing_r(M) { sherOwlWing(M, 1); },
     // a dead, broken trunk by the fire: the owl's other perch (its top at 4.3 m)
     sher_owl_stump(M) {
       curveTube(M, 'sher_bark_flat', [[0, 0, -.3], [.12, .05, 1.4], [-.06, 0, 2.9], [.02, 0, 4.25]], [.62, .42, .36, .33], { segs: 9, n: 7, ridge: .06, bump: .05 }); M.cyl('sher_leaf_wood', [.02, 0, 4.24], .3, .1, 9, .33);
@@ -4850,7 +4850,7 @@
   // root.metadata: crouch 0..1 (down behind something), sack (a hand holds it on the shoulder), yaw / nod (the head)
   const runLimb = (M, a, b, r0, r1, len, x) => { M.tube(a, [0, 0, .04], [x, -.02, -len], r0, r1, 9); M.sphere(b, [x, -.02, -len], r1 * 1.08, 1, 8, 6); };
   // an open wing from the shoulder at the origin: out along x, its feathers down along z
-  function owlWing(M, s) { const X = x => s * x, f = (m, q) => { M.quad(m, q); M.quad(m, [q[1], q[0], q[3], q[2]]); }; M.tube('sher_owl', [0, 0, 0], [X(.75), -.03, .2], .12, .09, 7); M.tube('sher_owl', [X(.75), -.03, .2], [X(1.5), 0, .1], .09, .04, 7); f('sher_owl', [[X(0), 0, .06], [X(.78), -.02, .24], [X(.8), .02, -.3], [X(0), .03, -.42]]); f('sher_owl', [[X(.78), -.02, .24], [X(1.5), 0, .12], [X(1.45), .02, -.22], [X(.8), .02, -.3]]); for (let k = 0; k < 9; k++) { const u = k / 8, x = .08 + u * 1.42, z = -.36 + .16 * u, l = .42 + .26 * Math.sin(u * 2.6), o = .5 * u * u; f(k % 2 ? 'sher_owl_dk' : 'sher_owl_lt', [[X(x - .1), .03 + .01 * (k % 2), z + .12], [X(x + .1), .03 + .01 * (k % 2), z + .12], [X(x + .07 + o), .04, z - l], [X(x - .05 + o), .04, z - l]]); } }
+  function sherOwlWing(M, s) { const X = x => s * x, f = (m, q) => { M.quad(m, q); M.quad(m, [q[1], q[0], q[3], q[2]]); }; M.tube('sher_owl', [0, 0, 0], [X(.75), -.03, .2], .12, .09, 7); M.tube('sher_owl', [X(.75), -.03, .2], [X(1.5), 0, .1], .09, .04, 7); f('sher_owl', [[X(0), 0, .06], [X(.78), -.02, .24], [X(.8), .02, -.3], [X(0), .03, -.42]]); f('sher_owl', [[X(.78), -.02, .24], [X(1.5), 0, .12], [X(1.45), .02, -.22], [X(.8), .02, -.3]]); for (let k = 0; k < 9; k++) { const u = k / 8, x = .08 + u * 1.42, z = -.36 + .16 * u, l = .42 + .26 * Math.sin(u * 2.6), o = .5 * u * u; f(k % 2 ? 'sher_owl_dk' : 'sher_owl_lt', [[X(x - .1), .03 + .01 * (k % 2), z + .12], [X(x + .1), .03 + .01 * (k % 2), z + .12], [X(x + .07 + o), .04, z - l], [X(x - .05 + o), .04, z - l]]); } }
   const RUN_PARTS = {
     thief: {
       pelvis(M) { lathe(M, 'sher_cloth', [[.56, -.34], [.44, .02], [.36, .24], [.45, .72], [.42, 1.02], [.24, 1.26], [.02, 1.32]], 14); lathe(M, 'sher_bark_flat', [[.41, .14], [.41, .27]], 14); M.box('sher_gilt', [0, -.4, .2], [.17, .06, .17]);
