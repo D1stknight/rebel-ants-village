@@ -4618,6 +4618,7 @@ const MoonTaleSounds = (() => {
     gutter: { fx:t0 => { noise(t0, 1.4, .12, 'lowpass', 120, 1); noise(t0, .3, .08, 'bandpass', 600, 2); } },
     whoosh: { fx:t0 => { noise(t0, .18, .22, 'bandpass', 2600, 1.5); glide(1800, 600, t0, .16, .025, 'sawtooth'); } },
     thock: { fx:t0 => { noise(t0, .09, .42, 'bandpass', 900, 2); tone(210, t0, .14, .1, [[1, 1, 1]]); } },
+    nicker: { fx:t0 => { for (let k = 0; k < 7; k++) { const t = t0 + k * .085, f = 330 - k * 22; glide(f * 1.12, f * .86, t, .085, .16 * (1 - k * .09), 'sawtooth'); noise(t, .07, .1, 'bandpass', 900 - k * 60, 2); } noise(t0 + .72, .45, .16, 'lowpass', 1300); } }, // a horse's soft nicker and a breath out
     knock: { fx:t0 => { noise(t0, .07, .55, 'bandpass', 480, 2.6); tone(118, t0, .16, .22, [[1, 1, 1], [2.31, .35, .5]]); } }, // a rap on a wooden door
     paper: { fx:t0 => { noise(t0, .2, .26, 'highpass', 2800); noise(t0 + .03, .12, .16, 'bandpass', 1400, 1.2); } },
     gamewin: { fx:t0 => { [['C5', 0], ['E5', .11], ['G5', .22], ['C6', .36]].forEach(([n, d]) => tone(N[n], t0 + d, .9, .16, PAN)); } },
@@ -11708,6 +11709,7 @@ function updateInteractionPrompt() {
   }
 
   if (Climb.on) { setInteractionPrompt('', false); return; }
+  if (Pet.on) { setInteractionPrompt('', false); return; } if (nearHorse()) { setInteractionPrompt('Press O to Pet the horse', true); return; }
   { const h = nearLadder(); if (h) { setInteractionPrompt(h.up ? 'Press O to Climb up' : 'Press O to Climb down', true); return; } }
   if (Climb.aim && nearestSeat() == null) { setInteractionPrompt('Press O to Jump across', true); return; }
   if (seatWins()) { setInteractionPrompt('Press O to Sit', true); return; }
@@ -29418,7 +29420,7 @@ function newTerrainLayoutFromSaved(data) {
     if (NT.water || NT.falls?.length || NT.recipe.village?.pools) startNewTerrainWaterSound(NT); // streams, cliff waterfalls, canals
     if (NT.sea && NT.recipe.sea.surf !== false) startNewTerrainSurfSound(NT); // lakes: surf 'calm' (lapping)
     if (CURRENT_VILLAGE_ID === 'saints-la') setTimeout(() => startSaintsTraffic(NT), 1500); // cars on the city streets
-    if (CURRENT_VILLAGE_ID === 'sherwood') setTimeout(() => startSherwoodLife(NT), 1500); // horses and the treasure cart
+    setTimeout(() => startSherwoodLife(NT), 1500); // horses (every village but C&C, Saints and Chumpz), Sherwood's treasure cart
   }
   return out;
 }
@@ -29506,42 +29508,55 @@ function saintsTrafficBlocks(x, z, pad = 0) {
 // Sherwood's horses (Dec 24, step 5): three graze in the paddock; two more pull the Sheriff's treasure cart from the castle
 // yard down the rock, through the hamlet, over the toll bridge and back. They walk on the ground and on the bridge, wait for
 // you when you stand in their way, and can't be walked through. Still and out of sight in rooms, in games and far away.
+// Two horses stand in the Hub and in every clan village as well (Miguel: not in Cute & Creepy, Saints or Chumpz), by a rail with
+// hay and water, on level ground away from quests and doors: HORSE_SPOTS [x, z, colours]. Phones draw both in one colour.
 const SherLife = { on: false, horses: [], cart: null, boxes: [] };
+const HORSE_SPOTS = { hub: [22, 22, 'bay', 'grey'], samurai: [22, 2, 'bay', 'brown'], ronin: [16, -8, 'brown', 'grey'], shogun: [12, -2, 'grey', 'brown'], bushi: [24, 4, 'bay', 'grey'], buke: [14, 8, 'brown', 'bay'], ashigaru: [24, 4, 'bay', 'grey'], kenshi: [32, 12, 'grey', 'bay'], yamabushi: [14, 12, 'grey', 'brown'], sohei: [16, -12, 'bay', 'grey'], wokou: [20, 18, 'brown', 'bay'], warrior: [20, 28, 'bay', 'brown'] };
 function startSherwoodLife(NT) {
-  const K = window.SamuraiKit; if (SherLife.on || !K || CURRENT_VILLAGE_ID !== 'sherwood') return; SherLife.on = true;
-  const FAR = LITE_GRAPHICS ? 110 : 170, top = (x, z) => { const b = K.sherwood.bridgeTop(x, z), h = NT.heightAt(x, z); return b === null ? h : Math.max(b, h); };
-  const make = (type, name) => { const n = new BABYLON.TransformNode(name, scene); K.build(n, type, scene, shadows, false); n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); return n; };
+  const K = window.SamuraiKit, sher = CURRENT_VILLAGE_ID === 'sherwood', spot = !sher && !CRASH_LIGHT && HORSE_SPOTS[CURRENT_VILLAGE_ID]; if (SherLife.on || !K || !(sher || spot)) return; SherLife.on = true;
+  const FAR = sher ? (LITE_GRAPHICS ? 110 : 170) : LITE_GRAPHICS ? 60 : 100, top = (x, z) => { if (!sher) return getVillageBaseGroundHeightAt(x, z); const b = K.sherwood.bridgeTop(x, z), h = NT.heightAt(x, z); return b === null ? h : Math.max(b, h); };
+  const make = (type, name) => { const n = new BABYLON.TransformNode(name, scene); n.metadata = {}; K.build(n, type, scene, null, true); // (the sun's shadows are drawn once: a walking horse would leave its own behind)
+    n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); return n; };
+  // a soft shadow that goes with them
+  const dark = () => { let m = scene.getMaterialByName('horseShade'); if (!m) { const t = new BABYLON.DynamicTexture('horseShade', 64, scene, false), g = t.getContext(), r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); t.hasAlpha = true; t.update(); m = new BABYLON.StandardMaterial('horseShade', scene); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.specularColor = m.emissiveColor = BABYLON.Color3.Black(); m.disableLighting = true; m.zOffset = -2; } return m; };
+  const shade = (n, w, l) => { const s = SherLife.shade ||= (() => { const g = BABYLON.MeshBuilder.CreateGround('horseShade_glow', { width: 1, height: 1 }, scene); g.material = dark(); g.isVisible = false; g.isPickable = false; return g; })(), i = s.createInstance('horseShade_glow_i'); i.parent = n; i.position.y = .05; i.scaling.set(w, 1, l); i.isPickable = false; i.metadata = { camSkip: true }; };
   const sit = (n, x, z, dx, dz, a = 1) => { const f = top(x + dx * a, z + dz * a), b = top(x - dx * a, z - dz * a); n.position.set(x, (f + b) / 2, z); n.rotation.set(Math.atan2(f - b, 2 * a), Math.atan2(-dx, -dz), 0); }; // (front = local -z)
   // the paddock
-  const PC = K.sherwood.paddock; ['bay', 'grey', 'brown'].forEach((c, i) => { const n = make('sher_horse_' + c, 'sherHorse_' + c), a = i * 2.1 + .4; n.metadata = { ...(n.metadata || {}), graze: i ? 1 : 0 }; SherLife.horses.push({ n, x: PC.x + Math.cos(a) * 5, z: PC.z + Math.sin(a) * 5, h: a * 2, v: 0, t: 3 + i * 4, go: null }); });
+  const PC = sher ? K.sherwood.paddock : { x: spot[0], z: spot[1] }, herd = sher ? ['bay', 'grey', 'brown'] : [spot[2], LITE_GRAPHICS ? spot[2] : spot[3]], roam = sher ? 7.6 : .9;
+  herd.forEach((c, i) => { const n = make('sher_horse_' + c, 'sherHorse_' + c + i), a = i * 2.1 + .4; shade(n, 2.2, 4.4); n.metadata = { ...(n.metadata || {}), graze: i ? 1 : 0 }; SherLife.horses.push({ n, hx: sher ? PC.x : PC.x + (i ? 1.9 : -1.9), hz: PC.z, x: sher ? PC.x + Math.cos(a) * 5 : PC.x + (i ? 1.9 : -1.9), z: sher ? PC.z + Math.sin(a) * 5 : PC.z, h: sher ? a * 2 : Math.atan2(-PC.x, 20 - PC.z) + (i ? .5 : -.4), v: 0, t: 3 + i * 4, go: null }); });
+  if (!sher) { // the rail, its hay and water, on the side away from the village's middle
+    const a = Math.atan2(PC.x, PC.z - 20), n = make('sher_hitch', 'horseHitch'), x = PC.x + Math.sin(a) * 4.1, z = PC.z + Math.cos(a) * 4.1; n.position.set(x, top(x, z), z); n.rotation.y = a; SherLife.rail = { n, box: [x, z, Math.cos(a), -Math.sin(a), 2.7, .55, n.position.y] };
+  }
   // the cart's road: a closed line, a point every half metre
-  const R = K.sherwood.cartRoad, P = []; for (let i = 0; i < R.length; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(k => R[(i + k + R.length) % R.length]), n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / .5)); for (let k = 0; k < n; k++) { const t = k / n; P.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } }
+  const R = sher ? K.sherwood.cartRoad : [], P = []; for (let i = 0; i < R.length; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(k => R[(i + k + R.length) % R.length]), n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / .5)); for (let k = 0; k < n; k++) { const t = k / n; P.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } }
   const cum = [0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; cum.push(cum[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }); const LEN = cum[P.length];
   const at = s => { s = ((s % LEN) + LEN) % LEN; let lo = 0, hi = P.length; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; } const a = P[lo], b = P[(lo + 1) % P.length], f = (s - cum[lo]) / Math.max(1e-6, cum[lo + 1] - cum[lo]); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
   const near = (x, z, from = 0) => { let b = 0, bd = 1e9; P.forEach((p, i) => { const d = Math.hypot(p[0] - x, p[1] - z); if (cum[i] >= from && d < bd) { bd = d; b = cum[i]; } }); return b; };
-  const C = SherLife.cart = { s: 0, v: 0, wait: 0, len: LEN, at, stops: K.sherwood.cartStops.map(([x, z, f, w]) => ({ s: near(x, z, f * LEN), w, done: false })), body: make('sher_cart', 'sherCart'), wheels: [], team: ['grey', 'bay'].map(c => { const n = make('sher_horse_' + c, 'sherCartHorse_' + c); K.horseTack(n, scene); return n; }) };
-  for (const [x, z, r] of [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]]) { const w = make('sher_cart_wheel', 'sherCartWheel'); w.parent = C.body; w.position.set(x, r, z); w.scaling.setAll(r); C.wheels.push([w, r]); }
-  { const g = make('sher_guard_seat', 'sherCartDriver'); g.parent = C.body; g.position.set(0, 1.78, -1.5); }
-  C.s = LEN * .3; let last = 0;
+  const C = SherLife.cart = !sher ? null : { s: 0, v: 0, wait: 0, len: LEN, at, stops: K.sherwood.cartStops.map(([x, z, f, w]) => ({ s: near(x, z, f * LEN), w, done: false })), body: make('sher_cart', 'sherCart'), wheels: [], team: ['grey', 'bay'].map(c => { const n = make('sher_horse_' + c, 'sherCartHorse_' + c); K.horseTack(n, scene); shade(n, 2.2, 4.4); return n; }) };
+  if (C) for (const [x, z, r] of [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]]) { const w = make('sher_cart_wheel', 'sherCartWheel'); w.parent = C.body; w.position.set(x, r, z); w.scaling.setAll(r); C.wheels.push([w, r]); }
+  if (C) { shade(C.body, 4.2, 6.4); const g = make('sher_guard_seat', 'sherCartDriver'); g.parent = C.body; g.position.set(0, 1.78, -1.5); }
+  if (C) C.s = LEN * .3; let last = 0;
   scene.onBeforeRenderObservable.add(() => {
     const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const me = charMesh?.position, show = !ActiveInterior && !MiniGames.on, boxes = SherLife.boxes; boxes.length = 0;
     const seen = (n, x, z) => { const on = show && (!me || Math.hypot(me.x - x, me.z - z) < FAR || adminMode); if (n.isEnabled(false) !== on) n.setEnabled(on); return on; };
-    if (!show) { for (const h of SherLife.horses) seen(h.n, h.x, h.z); for (const n of [C.body, ...C.team]) seen(n, 0, 0); return; }
+    if (!show) { for (const h of SherLife.horses) seen(h.n, h.x, h.z); if (C) for (const n of [C.body, ...C.team]) seen(n, 0, 0); if (SherLife.rail) seen(SherLife.rail.n, 0, 0); petFrame(dt); return; }
+    petFrame(dt); if (SherLife.rail && seen(SherLife.rail.n, PC.x, PC.z)) boxes.push(SherLife.rail.box);
     for (const h of SherLife.horses) {
       h.t -= dt; const md = h.n.metadata;
-      if (h.t <= 0) { if (h.go || Math.random() < .45) { h.go = null; md.graze = Math.random() < .75 ? 1 : 0; h.t = 6 + Math.random() * 10; } else { const a = Math.random() * 6.283, r = Math.random() * 7.6; h.go = [PC.x + Math.cos(a) * r, PC.z + Math.sin(a) * r]; md.graze = 0; h.t = 14; } }
-      let want = 0; if (h.go) { const dx = h.go[0] - h.x, dz = h.go[1] - h.z, d = Math.hypot(dx, dz), da = Math.atan2(Math.sin(Math.atan2(dx, dz) - h.h), Math.cos(Math.atan2(dx, dz) - h.h)); if (d < 1) h.t = 0; else { h.h += Math.max(-.9 * dt, Math.min(.9 * dt, da)) * Math.min(1, h.v + .25); want = Math.abs(da) > 1.4 ? .6 : 1.5; } }
+      if (h.t <= 0) { if (h.go || Math.random() < .45) { h.go = null; md.graze = Math.random() < .75 ? 1 : 0; h.t = 6 + Math.random() * 10; } else { const a = Math.random() * 6.283, r = Math.random() * roam; h.go = [h.hx + Math.cos(a) * r, h.hz + Math.sin(a) * r]; md.graze = 0; h.t = 14; } }
+      let want = 0; if (h.go) { const dx = h.go[0] - h.x, dz = h.go[1] - h.z, d = Math.hypot(dx, dz), da = Math.atan2(Math.sin(Math.atan2(dx, dz) - h.h), Math.cos(Math.atan2(dx, dz) - h.h)); if (d < (sher ? 1 : .35)) h.t = 0; else { h.h += Math.max(-.9 * dt, Math.min(.9 * dt, da)) * Math.min(1, h.v + .25); want = Math.abs(da) > 1.4 ? .6 : 1.5; } }
       const fx = Math.sin(h.h), fz = Math.cos(h.h), ahead = (x, z, r) => { const rx = x - h.x, rz = z - h.z, f = rx * fx + rz * fz; return f > 0 && f < r && Math.abs(rx * fz - rz * fx) < 1.3; };
-      if (me && ahead(me.x, me.z, 3.4)) want = 0; for (const o of SherLife.horses) if (o !== h && ahead(o.x, o.z, 4.4)) want = 0;
-      h.v += Math.max(-2 * dt, Math.min(1.2 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; const q = Math.hypot(h.x - PC.x, h.z - PC.z); if (q > 9) { h.x = PC.x + (h.x - PC.x) * 9 / q; h.z = PC.z + (h.z - PC.z) * 9 / q; }
-      if (seen(h.n, h.x, h.z)) { sit(h.n, h.x, h.z, fx, fz); boxes.push([h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]); }
+      if (me && ahead(me.x, me.z, 3.4)) want = 0; for (const o of SherLife.horses) if (o !== h && ahead(o.x, o.z, sher ? 4.4 : 2.6)) want = 0; if (Pet.on?.n === h.n) { want = 0; h.go = null; h.t = Math.max(h.t, 2); md.graze = 0; }
+      h.v += Math.max(-2 * dt, Math.min(1.2 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; const L = sher ? 9 : 1.1, q = Math.hypot(h.x - h.hx, h.z - h.hz); if (q > L) { h.x = h.hx + (h.x - h.hx) * L / q; h.z = h.hz + (h.z - h.hz) * L / q; }
+      if (seen(h.n, h.x, h.z)) { sit(h.n, h.x, h.z, fx, fz); const b = [h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]; b.horse = h.n; boxes.push(b); }
     }
     // the cart: the leading horse at s, the second 4.6 m behind it, the cart behind that, each on the road at its own place
-    let want = 2.3; const A = at(C.s), B = at(C.s + 1), dl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / dl, uz = (B[1] - A[1]) / dl;
+    if (!C) return; let want = 2.3; const A = at(C.s), B = at(C.s + 1), dl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / dl, uz = (B[1] - A[1]) / dl;
     if (me && Math.abs(me.y - top(A[0], A[1])) < 5) { const rx = me.x - A[0], rz = me.z - A[1], f = rx * ux + rz * uz; if (f > 0 && f < 7 && Math.abs(rx * uz - rz * ux) < 2.2) want = Math.max(0, (f - 3.6) * .7); }
+    if (C.team.includes(Pet.on?.n)) want = 0;
     for (const st of C.stops) { const g = ((st.s - C.s) % LEN + LEN) % LEN; if (g > LEN / 2 && LEN - g > 6) st.done = false; if (!st.done && g < 4) { want = Math.min(want, g * .8); if (g < .3) { want = 0; C.wait += dt; if (C.wait > st.w) { st.done = true; C.wait = 0; } } } }
     C.v += Math.max(-2.4 * dt, Math.min(1 * dt, want - C.v)); if (want < .1 && C.v < .12) C.v = 0; C.s = (C.s + C.v * dt) % LEN;
-    const put = (n, s, a, hl, hw) => { const p = at(s), f = at(s + a), b = at(s - a), d = Math.hypot(f[0] - b[0], f[1] - b[1]) || 1, dx = (f[0] - b[0]) / d, dz = (f[1] - b[1]) / d; if (seen(n, p[0], p[1])) { sit(n, p[0], p[1], dx, dz, a); boxes.push([p[0], p[1], dx, dz, hl, hw, n.position.y]); } };
+    const put = (n, s, a, hl, hw) => { const p = at(s), f = at(s + a), b = at(s - a), d = Math.hypot(f[0] - b[0], f[1] - b[1]) || 1, dx = (f[0] - b[0]) / d, dz = (f[1] - b[1]) / d; if (seen(n, p[0], p[1])) { sit(n, p[0], p[1], dx, dz, a); const q = [p[0], p[1], dx, dz, hl, hw, n.position.y]; if (n !== C.body) q.horse = n; boxes.push(q); } };
     put(C.team[0], C.s, 1, 1.75, .6); put(C.team[1], C.s - 3.9, 1, 1.75, .6); put(C.body, C.s - 8.3, 1.6, 2.7, 1.75); for (const [w, r] of C.wheels) w.rotation.x -= C.v * dt / r;
   });
   window._sherLife = SherLife; // tests
@@ -29550,6 +29565,46 @@ function sherLifeBlocks(x, z, pad = 0) { // a horse or the cart at the walker's 
   if (!SherLife.on || !SherLife.boxes.length) return false; const inside = (b, px, pz, e) => { const rx = px - b[0], rz = pz - b[1]; return Math.abs(rx * b[2] + rz * b[3]) < b[4] + e && Math.abs(rx * b[3] - rz * b[2]) < b[5] + e; }, P = charMesh?.position;
   return SherLife.boxes.some(b => (!P || Math.abs(P.y - b[6]) < 4) && inside(b, x, z, pad) && !(P && inside(b, P.x, P.z, 0)));
 }
+// petting a horse (Dec 24, Miguel): walk up to one and press O. It stands still, turns its neck to you, and your hand strokes it
+// for a few seconds; walking off or O ends it. Works on every horse: the paddock's, the cart's, the ones in the clan villages.
+const Pet = { on: null, obs: null, hearts: [], mat: null }, PET = { reach: 2.7, secs: 4.6 };
+function petFree() { return SherLife.on && walkMode && !adminMode && !!charMesh && !ActiveInterior && !Climb.on && !Seat.on && !SWIM.on && !MiniGames.on; }
+function nearHorse() {
+  if (Pet.on || !petFree()) return null; const p = charMesh.position; let best = null, bd = PET.reach;
+  for (const h of SherLife.boxes) { if (!h.horse || Math.abs(p.y - h[6]) > 2) continue; const rx = p.x - h[0], rz = p.z - h[1], a = Math.max(-1.2, Math.min(1.9, rx * h[2] + rz * h[3])), d = Math.hypot(rx - h[2] * a, rz - h[3] * a); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
+function petHorse() {
+  if (Pet.on) { petEnd(); return true; } const h = nearHorse(); if (!h) return false; stopEmote(); closeEmoteBar(); charMesh._vel = 0; climbRigSetup();
+  const p = charMesh.position, right = (p.x - h[0]) * h[3] - (p.z - h[1]) * h[2] >= 0 ? 1 : -1, tx = h[0] + h[2] * 1.3 + h[3] * right * 1.5, tz = h[1] + h[3] * 1.3 - h[2] * right * 1.5, go = !villageSegmentBlocked(p.x, p.z, tx, tz);
+  Pet.on = { n: h.horse, right, t: 0, fx: p.x, fz: p.z, tx: go ? tx : p.x, tz: go ? tz : p.z, beat: .9 }; h.horse.metadata.pet = right; if (!Pet.obs) Pet.obs = scene.onAfterAnimationsObservable.add(petPose);
+  setTimeout(() => { if (Pet.on) MoonTaleSounds.fx('nicker'); }, 700); badgeStat('pets', 1); return true;
+}
+function petEnd() { const c = Pet.on; if (!c) return; Pet.on = null; if (c.n.metadata) c.n.metadata.pet = 0; }
+function petSpot(c) { const y = c.n.rotation.y, dx = -Math.sin(y), dz = -Math.cos(y), P = c.n.position; return { P, dx, dz, sx: dz * c.right, sz: -dx * c.right }; }
+function petFrame(dt) {
+  for (let i = Pet.hearts.length - 1; i >= 0; i--) { const q = Pet.hearts[i]; q.t += dt; q.m.position.y += dt * .75; q.m.position.x += Math.sin(q.t * 4 + i) * dt * .2; q.m.visibility = Math.min(1, q.t * 5) * Math.max(0, 1 - q.t / 1.5); if (q.t > 1.5) { q.m.dispose(); Pet.hearts.splice(i, 1); } }
+  const c = Pet.on; if (!c) return; if (!petFree() || c.n.isDisposed()) { petEnd(); return; }
+  c.t += dt; const e = Math.min(1, c.t / .45), k = e * e * (3 - 2 * e), s = petSpot(c), p = charMesh.position; p.x = c.fx + (c.tx - c.fx) * k; p.z = c.fz + (c.tz - c.fz) * k;
+  const want = Math.atan2(s.P.x + s.dx * 1.35 - p.x, s.P.z + s.dz * 1.35 - p.z), d = Math.atan2(Math.sin(want - charMesh.rotation.y), Math.cos(want - charMesh.rotation.y)); charMesh.rotation.y += d * Math.min(1, dt * 9);
+  if (c.t > c.beat && c.t < PET.secs - .8) { c.beat += 1; petHeart(s.P.x + s.dx * 1.5, s.P.y + 3.5, s.P.z + s.dz * 1.5); } if (c.t > PET.secs) petEnd();
+}
+function petHeart(x, y, z) {
+  if (!Pet.mat) { const t = new BABYLON.DynamicTexture('petHeart', 64, scene, false), g = t.getContext(); g.clearRect(0, 0, 64, 64); g.fillStyle = '#ff5a6e'; g.beginPath(); g.moveTo(32, 56); g.bezierCurveTo(-6, 30, 8, 4, 32, 20); g.bezierCurveTo(56, 4, 70, 30, 32, 56); g.fill(); t.hasAlpha = true; t.update(); const m = Pet.mat = new BABYLON.StandardMaterial('petHeart', scene); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.emissiveColor = new BABYLON.Color3(1, .8, .8); m.disableLighting = true; m.backFaceCulling = false; }
+  const m = BABYLON.MeshBuilder.CreatePlane('petHeart_glow', { size: .42 }, scene); m.material = Pet.mat; m.billboardMode = 7; m.isPickable = false; m.visibility = 0; m.metadata = { camSkip: true }; m.position.set(x + (Math.random() - .5) * .7, y, z + (Math.random() - .5) * .7); Pet.hearts.push({ m, t: 0 });
+}
+// the near hand laid on the horse's neck, stroking up and down it (two-bone reach on the drawn skeleton, as climbPose)
+function petPose() {
+  const c = Pet.on, r = Climb.rig; if (!c || !r || r.sm.isDisposed()) return; const V = BABYLON.Vector3, w0 = Math.min(1, Math.max(0, (c.t - .3) / .4), Math.max(0, (PET.secs - c.t) / .4)), w = w0 * w0 * (3 - 2 * w0); if (!w) return;
+  const ch = []; for (let p = r.sm; p; p = p.parent) ch.push(p); for (let i = ch.length - 1; i >= 0; i--) ch[i].computeWorldMatrix(true); r.sk.prepare(true);
+  const wm = r.sm.getWorldMatrix(), at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), q = new BABYLON.Quaternion();
+  const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), q); j.node.rotationQuaternion = q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); r.sk.prepare(true); };
+  const s = petSpot(c), st = Math.sin(c.t * 3.4) * .24, T = new V(s.P.x + s.dx * (1.42 + st * .6) + s.sx * .34, s.P.y + 2.42 + st, s.P.z + s.dz * (1.42 + st * .6) + s.sz * .34), arms = r.limbs.filter(m => m.arm), f = new V(Math.sin(charMesh.rotation.y), 0, Math.cos(charMesh.rotation.y)), side = new V(f.z, 0, -f.x);
+  const m = arms.map(m => [V.Distance(at(m.a), T), m]).sort((a, b) => a[0] - b[0])[0][1], A = at(m.a), B = at(m.b), C = at(m.c), la = V.Distance(A, B), lb = V.Distance(B, C), out = V.Dot(A.subtract(charMesh.position), side) >= 0 ? 1 : -1;
+  T.y = Math.min(T.y, A.y + la * .5); const G = V.Lerp(C, T, w), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min(la + lb - .003, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
+  const p = new V(0, -1, 0).addInPlace(side.scale(out * .6)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize(); turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(h))); turn(m.b, at(m.c), A.add(v.scale(d)));
+}
+window._pet = { get on() { return Pet.on; }, near: nearHorse, use: petHorse };
 /*S5Le*/// Running water: soft filtered noise made in the browser (no sound file), louder near the waterfall and the stream.
 // Follows the Master and Ambience sliders; starts on the first click or key press (browsers block sound before that).
 function startNewTerrainWaterSound(NT) {
@@ -30526,7 +30581,7 @@ document.addEventListener('keydown', async e => {
     enterInterior(selectedObject);
     return;
   }
-  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
+  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
     e.preventDefault();
     return;
   }
@@ -32593,6 +32648,7 @@ engine.runRenderLoop(()=>{
     } else { _moveRefKeys = ''; if (runKey) { dirX = Math.sin(charMesh.rotation.y); dirZ = Math.cos(charMesh.rotation.y); } }
     const hasDir = dirX !== 0 || dirZ !== 0;
     let _turnRest = 0, _yawRate = 0;
+    if (hasDir && Pet.on) petEnd();
     if (hasDir && !Climb.on) {
       let d = Math.atan2(dirX, dirZ) - charMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d));
       const step = d * (1 - Math.exp(-16 * dt));
