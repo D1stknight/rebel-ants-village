@@ -22,14 +22,17 @@ const SHER_TRAILS = [
   ...trail([[-132, -10], [-142, -23], [-153, -34], [-152, -46], [-144, -57], [-144, -68]], 2.6),              // up the castle's rock
   ...trail([[-32, -20.5], [-40, -11], [-46, -4]], 1.7), ...trail([[2, -14], [16, -10], [30, 4], [39, 17]], 1.6), // to the paddock, to the archery range
   ...trail([[3, -27], [8, -22], [15, -19]], 1.7), ...trail([[17, -20], [17.5, -29], [15, -36], [11.5, -38]], 1.6),           // the oak's door to the fire, the fire to the vault
+  ...trail([[15, -36], [21, -48], [25, -60], [25, -69]], 1.5), ...trail([[21, -48], [13, -62], [8, -78]], 1.4), ...trail([[-18, -18], [-24, -28], [-34, -44], [-36.5, -60]], 1.5), // under the treetops: to the three ladders
   ...trail([[-.5, 10], [-6, 20], [-14, 30]], 1.5), ...trail([[-140, -4], [-130, 13], [-112, 22], [-84, 26]], 1.9) // to the hollow, the hamlet to the mill
 ];
 // places kept free for the next steps: [x, z, radius]; and the view from the oak's decks over the river to the castle
-const SHER_KEEP = [[0, -36, 30], [36, -71, 13], [9, -91, 12], [-30, -71, 12], [20, -21, 15], [44, 24, 17], [-14, 36, 9], [0, 40, 15], [-50, 5, 20], [-80, -36, 17], [-75, 26, 13], [-143, -6, 27], [-144, -84, 42]];
+const SHER_KEEP = [[0, -36, 30], [36, -71, 18], [9, -91, 18], [-30, -71, 20], [-43, -38, 9], [-52, -48, 9], [20, -21, 15], [44, 24, 17], [-14, 36, 9], [0, 40, 15], [-50, 5, 20], [-80, -36, 17], [-75, 26, 13], [-143, -6, 27], [-144, -84, 42]];
+// under the rope bridges (step 4) no tree stands: [x0, z0, x1, z1]
+const SHER_AIR = [[10, -40, 36, -71], [36, -71, 9, -91], [9, -91, -30, -71], [-30, -71, -30, -31]];
 const segDist = (x, z, a, b, c, d) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - t * vx, z - b - t * vz); };
 const sherValley = (x, z) => x > -192 && x < -60 && z > -128 && z < 82;
 const sherFree = (x, z, m) => !SHER_KEEP.some(k => Math.hypot(x - k[0], z - k[1]) < k[2] + (m ? 0 : -k[2] * .45)) && !SHER_TRAILS.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < t[4] + m * .6 + .6)
-  && (!m || (segDist(x, z, 0, -36, -144, -84) > 13 && segDist(x, z, 0, -36, -140, -6) > 10 && segDist(x, z, 0, 50, 0, -30) > 9));
+  && !(m && SHER_AIR.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < 8)) && (!m || (segDist(x, z, 0, -36, -144, -84) > 13 && segDist(x, z, 0, -36, -140, -6) > 10 && segDist(x, z, 0, 50, 0, -30) > 9));
 
 // the castle rock's cliffs: a stretch of cliff wherever the rock falls away steeply, its foot in the ground, clear of the road
 function sherCliffs(h) {
