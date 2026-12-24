@@ -2091,3 +2091,13 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - A ring deck's railing openings: openRail (walls) and sherDeck's `exact` (posts): give both the same gaps.
 - Not yet: chests at the ends of the two jump courses (step 6), other players (sherwood is in no multiplayer list: api/mp-ticket.mjs, realtime/src/villages.js).
 - Phone size in desktop Chrome: 196 draw calls at the spawn, 72-142 in the trees, 130 MB pictures, 0.65-1.02 M triangles; computer 262, 158 MB, 1.25 M.
+
+## Dec 24: the Sherwood village, step 5: the Sheriff's side (dev, its door closed)
+- Miguel on step 4, on the iPhone: "Smooth, start the castle". Built: the castle on its rock (gatehouse, wall you can walk all the way round, four corner towers, keep, stable, steps up inside the right wall), the hall room (room_sher_castle), the toll bridge (swim under it) and booth, the mill with its turning wheel, five cottages, the paddock, three grazing horses and the treasure cart.
+- Sizes and places: SHB (bridge) and SHC (castle) in assets/samurai-kit.js; the blocks /*S5A*/ (pieces) and /*S5B*/ (room, floors, walls). The wall walk is 24.5 m up; its inner gallery is timber with sher_castle_rail (open where the steps come up).
+- Horses: SamuraiKit pieces sher_horse_bay / grey / brown, jointed (buildHorse, animateHorse: the walk follows how fast the root moves; root.metadata.graze = head down; horseTack = cloth and collar). Riding (step 7) can use the same horse.
+- village.html SherLife (startSherwoodLife, block /*S5L*/): the paddock and the cart. The cart's road and stops: SamuraiKit.sherwood.cartRoad / cartStops (400 m round, about 3 minutes); it waits for a player in front of it; sherLifeBlocks keeps players out of horses and cart. Hidden in rooms, in games and past 170 m (phones 110).
+- The guards (sher_guard, sher_guard_seat) are placeholders until Miguel forges the real one. The cottage, mill and booth doors don't open.
+- An interior_entrance's saved y is its height over the ground (the castle door: -0.06, not 18).
+- SHER_OPEN / SHER_YARD in assets/village-terrain.js: spots kept clear of trees and ferns with keepOut, so the rest of the forest stays where it was.
+- Phone size in desktop Chrome: 197 draw calls at the spawn, 73-144 in the trees, 133 MB pictures, 1.03 M triangles; computer 263, 161 MB, 1.25 M. Seen in three early test runs and never again: "Two textures of different types use the same sampler location" (Chrome console, cause not found).
