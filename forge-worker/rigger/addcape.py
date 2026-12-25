@@ -1,4 +1,4 @@
-# addcape (v2.73, FORGE_ADD_CAPE=sheriff | keeper: only npc sher_sheriff and sher_keeper): a cape of his own on a finished rig, the way a weapon is
+# addcape (v2.73, FORGE_ADD_CAPE=sheriff | keeper | guard | captain: only those four, npc sher_..): a cape of his own on a finished rig, the way a weapon is
 # added (Miguel, Dec 25: "isnt easier to add the cape after the fact like a weapon is added?"). Black with a red and gold edge, from
 # under his collar to his knees, after his own back picture. It hangs on bones of its own under Spine2 (cape_<column>_<row>), and its
 # movement is written into every move: each piece hangs down, pushed back by whatever of his back, coat and legs is in its way, and
@@ -11,7 +11,9 @@ from standtall import Clips, qmat, qmul, qinv, qrot, arc, P
 COLS, SEGS = 7, 5
 # of his height: where it starts and ends, half its width up there and down there; its colours
 STYLES = {'sheriff': dict(size=(.672, .288, .104, .170), slope=.036, under=True, cloth=(36, 32, 36), edge=(158, 26, 34), gold=(222, 158, 52), bands=(.0135, .0085, .0115), leaves=False),
-          'keeper': dict(size=(.636, .185, .128, .192), slope=.040, under=False, cloth=(92, 22, 88), edge=(224, 160, 44), gold=(150, 92, 20), bands=(.0135, .0030, .0042), leaves=True)}
+          'keeper': dict(size=(.636, .185, .128, .192), slope=.040, under=False, cloth=(92, 22, 88), edge=(224, 160, 44), gold=(150, 92, 20), bands=(.0135, .0030, .0042), leaves=True),
+          'guard': dict(size=(.640, .345, .098, .150), slope=.034, under=True, cloth=(36, 32, 36), edge=(158, 26, 34), gold=(110, 16, 24), bands=(.0110, .0040, .0052), leaves=False),
+          'captain': dict(size=(.606, .262, .104, .172), slope=.026, under=True, cloth=(26, 62, 32), edge=(208, 146, 44), gold=(138, 88, 22), bands=(.0105, .0030, .0042), leaves=False)}
 STYLE = STYLES.get(os.environ.get('FORGE_ADD_CAPE', ''), STYLES['sheriff']); TOP, HEM, WT, WH = STYLE['size']
 OFF = .010                                        # how far it stays off him
 TRAIL = {'walk': (.10, .085, .07), 'run': (.30, .13, .10)}   # how far it leans back, how strongly it ripples, how far it swings to the side (standing: the first below)
