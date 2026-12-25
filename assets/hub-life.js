@@ -17,9 +17,12 @@
     { who: 'porter', carry: true, speed: 1.75, path: [[112, 1], [92, 1.2], [70, 1], [63.5, 0, 4, [58, 0]], [70, -1], [92, -1.2], [112, -1, 5, [118, 0]]], from: 2, lite: true },
     { who: 'sweeper', broom: true, path: [[9, 80, 9, [2, 80]], [4, 78, 9, [-3, 78]], [-4, 80, 9, [-11, 80]], [-10, 78, 8, [-3, 76]], [0, 75, 9, [6, 76]]], lite: true },
     { who: 'porter', carry: true, speed: 1.7, path: [[-131, 15, 5, [-131, 24]], [-128, 4], [-116, .5], [-94, .5], [-74, 1.5, 6, [-62, 0]], [-94, -1.5], [-116, -1], [-129, 2]], from: 3 },
-    { who: 'visitor', path: [[-86, 11, 9, [-94, 13]], [-80, 21, 8, [-86, 26]], [-76, 0, 5, [-96, 0]], [-83, -16, 9, [-90, -20]], [-76, 4]] }
+    { who: 'visitor', path: [[-86, 11, 9, [-94, 13]], [-80, 21, 8, [-86, 26]], [-76, 0, 5, [-96, 0]], [-83, -16, 9, [-90, -20]], [-76, 4]] },
+    // Maple reads: the book shop, then the bakery
+    { who: 'kid-maple', tall: 2.05, speed: 1.3, lite: true, path: [[85.8, -5.2, 12, [87.2, -9], 'nod_yes'], [91, -3.2], [97.8, 5.2, 9, [96.4, 9], 'talking'], [90.5, 2.4, 5, [87.4, 9]], [84, -2.4]] }
   ];
-  const KIDS = [{ who: 'kid-b', at: 0 }, { who: 'kid-a', at: -2.7, lite: true }, { who: 'kid-b', at: -5, lite: true }];
+  // Miguel's own kids (Dec 25; light copies of the forged ones: make them again after one is approved anew)
+  const KIDS = [{ who: 'kid-taro', at: 0, lite: true }, { who: 'kid-berry', at: -2.7, lite: true }, { who: 'kid-hana', at: -5.2, lite: true }, { who: 'kid-rowan', at: -8.8, lite: true }], KID = 2.05;
   const files = new Map(), file = who => { if (!files.has(who)) files.set(who, BABYLON.SceneLoader.LoadAssetContainerAsync('assets/npcs/crowd/', who + '.glb', scene).then(c => { c.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return c; })); return files.get(who); };
 
   async function person(spec, tall, kid) {
@@ -134,7 +137,7 @@ void main() { vec2 p = vUV; float r = length(p); vec3 c = vC.rgb; float a;
     if (HL.on) return; HL.on = true; H = host; scene = host.scene; let last = 0, was = null, night = 0, nm = null, vm = null;
     const later = (f, ms) => setTimeout(() => { try { f(); } catch (e) { console.warn('[hub life]', e); } }, ms);
     later(() => { nm = HL.night = cloud(); }, 900); const vein = (n = 0) => later(() => { if (!H.bark().length && n < 30) return vein(n + 1); vm = HL.veins = veins(); }, n ? 1500 : 2600); vein();
-    if (!H.calm) later(() => { const all = [...FOLK.filter(q => !H.lite || q.lite).map(q => () => person(q, 3.2)), ...KIDS.filter(q => !H.lite || q.lite).map(q => () => person(q, 1.85, true))]; all.reduce((p, f) => p.then(f).catch(e => console.warn('[hub life]', e)), Promise.resolve()).then(() => { HL.ready = true; }); const pose = scene.onAfterAnimationsObservable.add(() => { try { armsPose(); } catch (e) { scene.onAfterAnimationsObservable.remove(pose); console.warn('[hub life] arms', e); } }); }, 3500);
+    if (!H.calm) later(() => { const all = [...FOLK.filter(q => !H.lite || q.lite).map(q => () => person(q, q.tall || 3.2)), ...KIDS.filter(q => !H.lite || q.lite).map(q => () => person(q, KID, true))]; all.reduce((p, f) => p.then(f).catch(e => console.warn('[hub life]', e)), Promise.resolve()).then(() => { HL.ready = true; }); const pose = scene.onAfterAnimationsObservable.add(() => { try { armsPose(); } catch (e) { scene.onAfterAnimationsObservable.remove(pose); console.warn('[hub life] arms', e); } }); }, 3500);
     const petals = []; let leafAt = 0;
     scene.onBeforeRenderObservable.add(() => {
       const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const hid = H.hidden(), dark = H.dark(), hr = H.hour(), T = now * .001 % 5000;

@@ -50,7 +50,6 @@ CLANS = {
     # wave_short with tools/light-villager.py + glb-still-tracks.py), given as the third argument
     'crowd-shopper': ('pomona', dict(skin='#7fb8d8', scarf='#f0b95a', dress='#7a3b5e', fruit='#c0392b')), 'crowd-gent': ('corwin', dict(skin='#c3a0d8', cap='#3d5a3c', vest='#4d3a6b')), 'crowd-porter': ('finn', dict(skin='#d8894a', overalls='#31465f', cap='#b8432f')),
     'crowd-sweeper': ('sage', dict(skin='#c2a67c', hood='#4c5f3a', dress='#c9b98a')), 'crowd-visitor': ('tilly', dict(skin='#9ed07a', hat='#c9722a', dress='#6a3a1e')),
-    'crowd-kid-a': ('pip', dict(skin='#f0a04a', trousers='#4a6a8a', vest='#3f8f6a', scarf='#fff0c0')), 'crowd-kid-b': ('pip', dict(skin='#b08ad8', trousers='#5a4a3a', vest='#e08a3a', scarf='#7fd0c0')),
 }
 def clan(name):
     of, col = CLANS[name]; R = []
