@@ -4,11 +4,16 @@
 # floor the ankle is raised by just that much and the knee follows (the boot keeps its tilt). What both boots are under the floor
 # in every key lifts the whole body instead, so the knees stay as straight as they were. In the standing moves a boot that
 # hovers a little is set down too.
+# v2.69 (Miguel: "a small tick on the legs when in idle"): a leg that is nearly straight and could not reach lost its whole
+# correction for that one key, and near straight a millimetre is degrees at the knee: Finn's knee jumped 6 degrees in a frame.
+# Now the leg goes as far as it reaches, in the standing moves the knee's bend is eased over time, and a standing move that
+# loops ends exactly where it starts (the last keys were 1-2 mm off the first).
 # usage: python3 bootfloor.py rig.glb      (in place)
 import json, sys
 import numpy as np
 from headcloth import local
 from standtall import Clips, P, STAND, knee, qinv, qmat, qmul, qrot
+LOOPS = ('idle', 'idle_looking', 'look_around', 'talking', 'talking2')
 DEEP, DOWN = .12, .02                            # m on a 1.8 m body: the most a boot is raised, or set down in a standing move
 
 
@@ -17,6 +22,27 @@ def soft(x, up, loop):                           # no jerk: spread over a few ke
     k = np.array([.12, .23, .3, .23, .12]); w = pad(x)
     if up: w = np.max([np.roll(w, i) for i in (-1, 0, 1)], 0)
     return np.convolve(w, k, 'same')[4:-4]
+
+
+def ease(b, loop, sd=3.5):                       # the knee's bend over time without its small jumps
+    n, h = len(b), 10; k = np.exp(-.5 * (np.arange(-h, h + 1) / sd) ** 2); k /= k.sum()
+    if n <= 2 * h: return b
+    w = np.r_[b[-h - 1:-1], b, b[1:h + 1]] if loop else np.r_[b[h:0:-1], b, b[-2:-h - 2:-1]]
+    return np.convolve(w, k, 'valid')
+
+
+def close(r, an, n):                              # the last key = the first: a small gap is spread over the whole move
+    tr = r.tracks(an); g = r.g
+    for (i, path_), c in list(tr.items()):
+        if path_ == 'scale': continue
+        x = an['samplers'][c['sampler']]; t = g.view(x['input'])[0].astype(float).ravel(); v = r.sample(an, tr, i, path_, t); m = len(t)
+        if m < 20: continue
+        f = ((t - t[0]) / (t[-1] - t[0]))[:, None]
+        if path_ == 'rotation':
+            e = v[0] if v[0] @ v[-1] >= 0 else -v[0]; D = qmul(e[None], qinv(v[-1:]))[0]; a = 2 * np.arccos(np.clip(D[3], -1, 1))
+            if a < 1e-5 or a > np.radians(6): continue
+            ax = D[:3] / np.sin(a / 2); q = np.c_[ax * np.sin(f * a / 2), np.cos(f * a / 2)]; r.put(an, tr, i, path_, qmul(q, v))
+        elif np.abs(v[0] - v[-1]).max() < .05: r.put(an, tr, i, path_, v + (v[0] - v[-1]) * f)
 
 
 def main(path):
@@ -39,6 +65,7 @@ def main(path):
         if (r.hips, 'rotation') not in tr: continue
         tm = r.times(an, tr); n = len(tm); stand = an['name'] in STAND; cache = {}
         if n < 2: continue
+        if an['name'] in LOOPS: close(r, an, n); tr = r.tracks(an)
         def mat(jn):
             if jn not in cache:
                 q, p, s = r.world(an, tr, sk['joints'][jn], tm); M = np.zeros((n, 4, 4)); M[:, :3, :3] = qmat(q) * s; M[:, :3, 3] = p; M[:, 3, 3] = 1; cache[jn] = M @ ibm[jn]
@@ -60,9 +87,13 @@ def main(path):
             if stand: lift = lift + max(0, left)
             else: lift = np.maximum(lift, np.clip(-low, 0, DEEP * tall))
             note += [round(-lows[sd].min() * 100, 1)]
-            if np.abs(lift).max() < .002: continue
+            if np.abs(lift).max() < .002 and not stand: continue
             (uq0, H, _), (lq0, K, _), (fq0, A, _) = (r.world(an, tr, I[sd + b], tm) for b in ('UpLeg', 'Leg', 'Foot'))
-            A1 = A + np.c_[np.zeros(n), lift, np.zeros(n)]; reach = .9995 * (np.linalg.norm(K - H, axis=1) + np.linalg.norm(A - K, axis=1)); far = np.linalg.norm(A1 - H, axis=1) > np.maximum(reach, np.linalg.norm(A - H, axis=1)); A1[far] = A[far]
+            a, b = np.linalg.norm(K - H, axis=1), np.linalg.norm(A - K, axis=1); A1 = A + np.c_[np.zeros(n), lift, np.zeros(n)]; d1 = np.linalg.norm(A1 - H, axis=1)
+            d = np.minimum(d1, np.maximum(.9995 * (a + b), np.linalg.norm(A - H, axis=1)))
+            if stand:                                                                                             # eased as the knee's bend, not as a length
+                bend = np.pi - np.arccos(np.clip((a ** 2 + b ** 2 - d ** 2) / (2 * a * b), -1, 1)); bend = ease(bend, loop); d = np.sqrt(np.maximum(a ** 2 + b ** 2 + 2 * a * b * np.cos(bend), 0))
+            A1 = H + (A1 - H) * (d / d1)[:, None]
             th, sh = knee(H, K, A, H, A1); uq, lq = qmul(th, uq0), qmul(sh, lq0)
             for b, q in (('UpLeg', qmul(qinv(hq), uq)), ('Leg', qmul(qinv(uq), lq)), ('Foot', qmul(qinv(lq), fq0))): r.put(an, tr, I[sd + b], 'rotation', q)
         rep[an['name']] = note
