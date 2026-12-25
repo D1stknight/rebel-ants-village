@@ -544,7 +544,7 @@ async function forgeOne(id, opts = {}) {
     }
     if (!n.meshy) {
       n.phase = 'building'; save(); renderList();
-      await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: n.buildId, generationInput: gi(n), productionReference: c, selectedConcept: c, sideImageUrls: [n.refs.left.url, n.refs.right.url] })); loadMeshy(true);
+      await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: n.buildId, generationInput: gi(n), productionReference: c, selectedConcept: c, sideImageUrls: [n.refs.left.url, n.refs.right.url], options: { ai_model: 'meshy-7.5', image_enhancement: false } })); loadMeshy(true);
       n.meshy = { p: 0 }; save();
     }
     if (!n.meshy?.glb) {

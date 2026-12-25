@@ -236,6 +236,7 @@ fi
 # apron's pocket in the walk). Before armclear, which then keeps the hands off the outer clothes. Optional.
 if [ -n "${FORGE_UNDERLAYER:-}" ]; then
 step rideon;     cp "$JOB/rig.glb" "$JOB/rig_ro.glb"; if run "$R/rideon.py" "$JOB/rig_ro.glb"; then mv "$JOB/rig_ro.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_ro.glb"; echo "rideon failed (non-fatal)" >> "$JOB/log"; fi   # v2.68 a piece added to a sculpt follows the skin it sits on
+step collarfree; cp "$JOB/rig.glb" "$JOB/rig_co.glb"; if run "$R/collarfree.py" "$JOB/rig_co.glb"; then mv "$JOB/rig_co.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_co.glb"; echo "collarfree failed (non-fatal)" >> "$JOB/log"; fi   # v2.70 a collar out on the shoulders does not follow the head
 step underlayer; cp "$JOB/rig.glb" "$JOB/rig_ul.glb"; if run "$R/underlayer.py" "$JOB/rig_ul.glb"; then mv "$JOB/rig_ul.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_ul.glb"; echo "underlayer failed (non-fatal)" >> "$JOB/log"; fi
 fi
 # v2.56 hands outside the body (FORGE_ARM_CLEAR, set by the API for the builds that need it only: the book's Yamabushi, a wide

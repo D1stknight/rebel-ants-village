@@ -1,7 +1,8 @@
-"""v2.57 taildrop: takes off the round behind the sculptor gives an ant that has none in its drawings (Miguel's Pip, Dec 25: a
+"""v2.57 / v2.70 taildrop: takes off the round behind the sculptor gives an ant that has none in its drawings (Miguel's Pip, Dec 25: a
 brown ball on the seat of the trousers). Runs on the source GLB before anything else, only when the API sets FORGE_TAIL_OFF
-(the NPC Forge's Take off the tail). The bump in the middle of the back at hip height is found, its skin pulled flat between
-its edges, and painted with the colours beside it. Nothing like it, or anything unusual: the file is left as it was.
+(the NPC Forge's Take off the tail). The bump in the middle of the back at hip height is found, cut out, and new cloth set
+in: shaped by the back on both its sides, with the belt, the hems and the weave carried across (v2.70: bending the ball flat
+left folds and smears on Taro, Hana and Berry). Nothing like it, or anything unusual: the file is left as it was.
 usage: taildrop.py src.glb out.glb"""
 import sys, json, struct, shutil, io, numpy as np
 from PIL import Image
@@ -35,105 +36,154 @@ u, first, inv = np.unique(np.round(P, 5), axis=0, return_index=True, return_inve
 x, z, d = X[first], Z[first], D[first]
 E = np.vstack([G[:, :2], G[:, 1:], G[:, [2, 0]]]); E = np.unique(np.sort(E[E[:, 0] != E[:, 1]], 1), axis=0)
 
-# the middle of the back, row by row: a bump = it stands well out behind the rows above and below it
-R = np.arange(.18, .60, .01)
-mid = np.array([d[(abs(z - k) < .008) & (abs(x) < .03)].max(initial=-9) for k in R])
-top = int(np.where((R > .24) & (R < .50), mid, -9).argmax())
-
-
-def foot(step):   # from the top of the bump outward to the first row where the back runs on
-    k = top
-    while 0 < k + 2 * step < len(R) - 1 and (abs(k - top) < 3 or mid[k] - min(mid[k + step], mid[k + 2 * step]) > .005): k += step
-    return k
-
-
-hi_, lo_ = foot(1), foot(-1); C = np.linspace(-.17, .17, 35)
-
-
-def row(k):   # how far back the skin lies along one row, left and right evened out
-    v = np.full(len(C), np.nan)
-    for i, c in enumerate(C):
-        m = (abs(z - R[k]) < .012) & (abs(x - c) < .018)
-        if m.any(): v[i] = d[m].max()
-    ok = ~np.isnan(v)
-    if ok.sum() < 5: done('no back to measure')
-    v = np.interp(C, C[ok], v[ok]); return (v + v[::-1]) / 2
-
-
-up, dn = row(hi_), row(lo_); s = np.clip((z - R[lo_]) / max(1e-6, R[hi_] - R[lo_]), 0, 1)
-base = np.interp(x, C, dn) * (1 - s) + np.interp(x, C, up) * s; high = d - base
-bump = float(high[(abs(x) < .05) & (abs(z - R[top]) < .02)].max(initial=0))
-if bump < .035: done('nothing stands out behind', bump=round(bump, 3))
-# v2.61 a tail is one plain ball: a single colour all over. A flared vest with pouches and a trim (Corwin) is his clothes
-core = np.where((abs(X) < .045) & (abs(Z - R[top]) < .035) & (D > mid[top] - .05))[0]; m_ = j['materials'][ms[0].get('material', 0)].get('pbrMetallicRoughness', {}).get('baseColorTexture')
-if m_ is None or not len(core): done('no picture to judge it by')
-v_ = j['bufferViews'][j['images'][j['textures'][m_['index']]['source']]['bufferView']]; o_ = v_.get('byteOffset', 0); I_ = np.asarray(Image.open(io.BytesIO(bytes(b[o_:o_ + v_['byteLength']]))).convert('RGB')).astype(float)
-q_ = UV[core] % 1.0001; c_ = I_[np.clip((q_[:, 1] * I_.shape[0]).astype(int), 0, I_.shape[0] - 1), np.clip((q_[:, 0] * I_.shape[1]).astype(int), 0, I_.shape[1] - 1)]
-plain = float((np.abs(c_ - np.median(c_, 0)).max(1) < 34).mean())
-if plain < .8: done('it is clothing, not a tail', bump=round(bump, 3), plain=round(plain, 2))
-
-
-def grow(M, within=None):
-    q = M.copy(); q[E[M[E[:, 0]], 1]] = True; q[E[M[E[:, 1]], 0]] = True
-    return q if within is None else q & (within | M)
+import bpy                              # (mathutils comes with it)
+from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 
 def flood(M, within):
     while True:
-        q = grow(M, within)
+        q = M.copy(); q[E[M[E[:, 0]], 1]] = True; q[E[M[E[:, 1]], 0]] = True; q &= within | M
         if q.sum() == M.sum(): return M
         M = q
 
 
-hot = (high > .010) & (abs(x) < .17) & (z > R[lo_] - .03) & (z < R[hi_] + .02)
-M = np.zeros(N, bool); M[int(np.where(hot & (abs(x) < .05), d, -9).argmax())] = True; M = flood(M, hot); w = float(np.ptp(x[M]))
-if w > .30: done('too wide for a tail (a cape or a skirt?)', width=round(w, 3))
-L = np.linalg.norm(u[E[:, 0]] - u[E[:, 1]], axis=1).mean() / H; near = (d > base - .05) & (abs(x) < .19)
-GR = max(4, int(round(.022 / L)) + 1)
-for _ in range(GR): M = grow(M, near)
-O = ~M; lab = np.zeros(N, bool); lab[int(np.where(O, z, -9).argmax())] = True; M = ~flood(lab, O)   # islands inside the patch belong to it
-if M.mean() > .25: done('too much of the body', share=round(float(M.mean()), 3))
+# a tail is a ball: from the point that stands out furthest, its cap is as wide as it is high (a hem, a cape or a pouch isn't)
+mids = (abs(x) < .06) & (z > .22) & (z < .52) & (d > 0); balls = []
+for k in np.arange(.23, .51, .01):
+    q = np.where(mids & (abs(z - k) < .012))[0]
+    if not len(q): continue
+    t = int(q[d[q].argmax()])
+    for h in (.018, .008):
+        one = np.zeros(N, bool); one[t] = True; cap = flood(one, (d > d[t] - h) & (np.hypot(x - x[t], z - z[t]) < 5 * h))
+        if d[cap].max() > d[t] + 1e-6 or cap.sum() < 12: continue          # not the tip
+        a, c = float(np.ptp(x[cap])), float(np.ptp(z[cap])); q_ = (a * c / 4 + h * h) / (2 * h)
+        if .7 < a / max(c, 1e-6) < 1.45 and .028 < a < 8.5 * h and (h > .01 or q_ < .05): balls.append((q_, t, float(x[cap].mean()), float(z[cap].mean()))); break
+if not balls: done('nothing round stands out behind')
+rad, tip, xc, zc = max(balls); 
+# how far it stands off the back: the cloth just beside it
+beside = d[(abs(np.hypot(x - xc, z - zc) - rad - .03) < .012) & (d > -.05)]; bump = float(d[tip] - (np.median(beside) if len(beside) else 0))
+if bump < .03: done('nothing stands out behind', bump=round(bump, 3))
+# and one colour, more or less: a flared vest with pouches and a trim (Corwin) is his clothes
+core = np.where((np.hypot(X - xc, Z - zc) < rad * .6) & (D > d[tip] - rad))[0]; m_ = j['materials'][ms[0].get('material', 0)].get('pbrMetallicRoughness', {}).get('baseColorTexture')
+if m_ is None or not len(core): done('no picture to judge it by')
+v_ = j['bufferViews'][j['images'][j['textures'][m_['index']]['source']]['bufferView']]; o_ = v_.get('byteOffset', 0); I_ = np.asarray(Image.open(io.BytesIO(bytes(b[o_:o_ + v_['byteLength']]))).convert('RGB')).astype(float)
+q_ = UV[core] % 1.0001; c_ = I_[np.clip((q_[:, 1] * I_.shape[0]).astype(int), 0, I_.shape[0] - 1), np.clip((q_[:, 0] * I_.shape[1]).astype(int), 0, I_.shape[1] - 1)]
+plain = float((np.abs(c_ - np.median(c_, 0)).max(1) < 48).mean())
+if plain < .75: done('it is clothing, not a tail', bump=round(bump, 3), plain=round(plain, 2))
+if rad > .15: done('too wide for a tail', radius=round(rad, 3))
+w = 2 * rad
+# it hangs on by a neck; the cloth behind it is still there. How high every point stands over the cloth (a soft surface laid through
+# the skin round the ball), and slice by slice from the ball's middle down to it: the narrowest is the neck
+xb, zb = xc, zc; far_ = np.hypot(x - xb, z - zb); fnv = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); fnv = -fnv[:, 2] / np.maximum(1e-12, np.linalg.norm(fnv, axis=1)); outer = np.zeros(N, bool); outer[G[fnv > .15].ravel()] = True
+ring_ = np.where(outer & (d > -.02) & (far_ > rad * 1.12 + .008) & (far_ < rad * 1.12 + .055))[0]
+if len(ring_) < 60: done('no cloth round the ball')
+form = lambda a, c: np.c_[np.ones(len(a)), a - xb, c - zb, (a - xb) ** 2, (c - zb) ** 2]; use_ = np.ones(len(ring_), bool)
+for _ in range(5):
+    cf = np.linalg.lstsq(form(x[ring_][use_], z[ring_][use_]), d[ring_][use_], rcond=None)[0]; off_ = d[ring_] - form(x[ring_], z[ring_]) @ cf; use_ = abs(off_) < max(.012, 2 * np.median(abs(off_)))
+hgt = d - form(x, z) @ cf; reach_ = far_ < rad * 1.45 + .01; mid_h = float(hgt[tip]) - rad; ball = np.zeros(N, bool); ball[tip] = True; ball = flood(ball, reach_ & (hgt > .010)); slices = []
+for L_ in np.arange(max(mid_h, .014), .0119, -.003):
+    m = ball & (abs(hgt - L_) < .005)
+    if m.sum() < 8: continue
+    a0, a1, c0, c1 = x[m].min(), x[m].max(), z[m].min(), z[m].max(); slices.append((float(max(a1 - a0, c1 - c0)) / 2, float(L_), float(a0 + a1) / 2, float(c0 + c1) / 2))
+if not slices: done('no neck to cut at')
+rn, Ln, xc, zc = min(slices, key=lambda q: round(q[0], 3)); rn = max(rn, .3 * rad)
+near_c = UV[first][ring_[use_]] % 1.0001; near_c = I_[np.clip((near_c[:, 1] * I_.shape[0]).astype(int), 0, I_.shape[0] - 1), np.clip((near_c[:, 0] * I_.shape[1]).astype(int), 0, I_.shape[1] - 1)]; same = float((np.abs(near_c - np.median(c_, 0)).max(1) < 45).mean())
+if rn > 1.2 * rad and same > .25: done('it is clothing, not a tail', neck=round(rn, 3), radius=round(rad, 3), same=round(same, 2))   # Rowan's hood: the cloth itself, wider at its foot
+rz = rn + .016; rx = rn + (.016 if rn < .06 else .008)
+oval = lambda a, c, g=0: ((a - xc) / (rx + g)) ** 2 + ((c - zc) / (rz + g)) ** 2
+cut = np.zeros(N, bool); cut[tip] = True; cut = flood(cut, (reach_ & (hgt > Ln)) | ((oval(x, z) < 1) & (hgt > -.06) & (d > -.02))); gone = cut[G].any(1)
+if gone.mean() > .25: done('too much of the body', share=round(float(gone.mean()), 3))
+# the edge of the hole: the longest closed line of edges that lost one of their two faces
+def edges(q): return np.vstack([q[:, :2], q[:, 1:], q[:, [2, 0]]])
+eg = edges(G[gone]); ek = edges(G[~gone]); kept = {(int(a), int(c)) for a, c in ek}; nxt = {}
+for a, c in eg:   # the hole's own faces ran a -> c, their neighbour c -> a
+    if (int(c), int(a)) in kept: nxt.setdefault(int(a), []).append(int(c))
+loops = []
+while nxt:
+    a = next(iter(nxt)); L = [a]
+    while True:
+        o = nxt.get(L[-1])
+        if not o: break
+        c = o.pop(); 
+        if not o: del nxt[L[-1]]
+        if c == a: loops.append(L); break
+        if c in L: L = L[:L.index(c) + 1]; continue
+        L.append(c)
+if not loops: done('no edge round the hole')
+def area(L): q = np.c_[x[L], z[L]]; r = np.roll(q, -1, 0); return abs((q[:, 0] * r[:, 1] - r[:, 0] * q[:, 1]).sum()) / 2
+loop = max(loops, key=area)
+if len(loop) < 12 or area(loop) < 1.5 * rx * rz: done('the hole has no plain edge', loops=len(loops), points=len(loop))
 
-# the back given back the body's own shape. The ball had pushed the cloth round it outward too (left in, that rim looked like a
-# plate under the vest, v2.58), so a wider patch B is bent smoothly from the body round it, and the small relief goes back on
-# top: the strap where it lies, the vest's hem carried on across the patch from both its sides.
-deg = np.maximum(1, np.bincount(E.ravel(), minlength=N)).astype(float)
+# the clean back as a flat picture: per cell the place on the texture, and how far back the skin lies
+S = .0007; HW = .235; gx = np.arange(xc - HW, xc + HW, S); gz = np.arange(zc - rz - .05, zc + rz + .05, S); rng = np.random.default_rng(1)
+fn0 = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); face = -fn0[:, 2] / np.maximum(1e-12, np.linalg.norm(fn0, axis=1))
+Q = T[(~gone) & (face > .02) & (X[T].max(1) > gx[0]) & (X[T].min(1) < gx[-1]) & (Z[T].max(1) > gz[0]) & (Z[T].min(1) < gz[-1])]
+ar = np.abs((X[Q[:, 1]] - X[Q[:, 0]]) * (Z[Q[:, 2]] - Z[Q[:, 0]]) - (X[Q[:, 2]] - X[Q[:, 0]]) * (Z[Q[:, 1]] - Z[Q[:, 0]])) / 2
+Q = np.repeat(Q, np.clip((ar / S ** 2 * 5).astype(int) + 4, 4, 4000), 0); bw = rng.dirichlet((1, 1, 1), len(Q)); sx, sz, sd = [(v[Q] * bw).sum(1) for v in (X, Z, D)]; suv = (UV[Q] * bw[..., None]).sum(1)
+ok = (sx > gx[0]) & (sx < gx[-1]) & (sz > gz[0]) & (sz < gz[-1]); sx, sz, sd, suv = sx[ok], sz[ok], sd[ok], suv[ok]; o = np.argsort(sd); r_, c_ = ((sz - gz[0]) / S).astype(int)[o], ((sx - gx[0]) / S).astype(int)[o]
+fuv = np.full((len(gz), len(gx), 2), np.nan); fd = np.full((len(gz), len(gx)), np.nan); fuv[r_, c_] = suv[o]; fd[r_, c_] = sd[o]
+for _ in range(3):
+    for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)): q = np.roll(fd, st, ax); g = np.isnan(fd) & ~np.isnan(q) | (q - fd > .008); fuv[g] = np.roll(fuv, st, ax)[g]; fd[g] = q[g]   # cells the sampling missed show what lies inside
+gX, gZ = np.meshgrid(gx, gz); hole = oval(gX, gZ, .003) < 1; fd[hole] = np.nan
+# only the skin that runs on without a break from the hole's edge counts: past the waist there are sleeves, tights, the inside of a skirt
+half = np.sqrt(np.clip(1 - ((gz - zc) / (rz + .004)) ** 2, 0, 1)) * (rx + .004); mid_ = len(gx) // 2; run = np.zeros((len(gz), 2)); ok_ = np.zeros(fd.shape, bool)
+for k in range(len(gz)):
+    for s_ in (0, 1):
+        i = int(round((xc + (half[k] if s_ else -half[k]) - gx[0]) / S)) + (1 if s_ else -1); n_ = 0; last = np.nan
+        while 0 < i < len(gx) - 1 and n_ * S < .06:
+            v = fd[k, i]
+            if np.isnan(v) or (last == last and abs(v - last) > .014): break
+            ok_[k, i] = True; last = v; i += 1 if s_ else -1; n_ += 1
+        run[k, s_] = n_ * S
+fd[~ok_] = np.nan
+# (a row with next to nothing beside the hole takes after the nearest one that has)
+def low(v, n): q = np.pad(v, n, 'edge'); return np.min([q[i:len(q) - 2 * n + i] for i in range(2 * n + 1)], 0)
+def smooth(v, n): return np.convolve(np.pad(v, n, 'edge'), np.ones(2 * n + 1) / (2 * n + 1), 'valid')
+strip = np.stack([smooth(low(run[:, s_], 3), 3) - 2 * S for s_ in (0, 1)], 1); good_ = strip > .0035; strip = np.clip(strip, .0035, .045)
+if (good_.any(1)[abs(gz - zc) < rz]).mean() < .5: done('no cloth beside the ball to go by')
+near_row = np.stack([np.abs(np.arange(len(gz))[:, None] - np.where(good_[:, s_])[0][None]).argmin(1) if good_[:, s_].any() else np.arange(len(gz)) for s_ in (0, 1)], 1); near_row = np.stack([np.where(good_[:, s_])[0][near_row[:, s_]] if good_[:, s_].any() else near_row[:, s_] for s_ in (0, 1)], 1)
 
+# the new cloth's shape: on every row it runs from the skin at the left of the hole to the skin at the right in an arch as round
+# as the back's own above and below the hole
+def at_edge(s_):
+    v = np.full(len(gz), np.nan)
+    for k in range(len(gz)):
+        c = int(round((xc + (half[k] if s_ else -half[k]) - gx[0]) / S)); q = fd[k, c + 1:c + 9] if s_ else fd[k, c - 8:c]
+        if good_[k, s_] and (~np.isnan(q)).sum() > 4: v[k] = np.nanmedian(q)
+    g = ~np.isnan(v); return smooth(np.interp(gz, gz[g], v[g]), 3) if g.sum() > 20 else None
+eL, eR = at_edge(0), at_edge(1)
+if eL is None or eR is None: done('no cloth beside the ball to go by')
+def arch(rows__):   # how much further back the middle lies than the skin rx beside it
+    v = []
+    for k in np.where(rows__)[0]:
+        m = np.nanmedian(fd[k, mid_ - 8:mid_ + 9]) if (~np.isnan(fd[k, mid_ - 8:mid_ + 9])).any() else np.nan
+        for s_ in (-1, 1):
+            for f in (1., .8, .6):
+                q = fd[k, int(mid_ + s_ * rx * f / S)]
+                if m == m and q == q: v.append((m - q) / f ** 2); break
+    return float(np.clip(np.median(v), .22 * rx, .09)) if len(v) > 6 else None
+up_, dn_ = arch((gz > zc + rz + .010) & (gz < zc + rz + .04)), arch((gz < zc - rz - .010) & (gz > zc - rz - .04)); up_ = up_ if up_ is not None else dn_; dn_ = dn_ if dn_ is not None else up_
+if up_ is None: up_ = dn_ = .02
+AR = np.interp(gz, [zc - rz, zc + rz], [dn_, up_])
+def shape(a, c):
+    f = np.clip((c - gz[0]) / S, 0, len(gz) - 1.001); i0 = f.astype(int); t = f - i0; g = lambda v: v[i0] * (1 - t) + v[i0 + 1] * t; hf = np.maximum(g(half), 1e-3); q = np.clip((a - xc) / hf, -1, 1)
+    return g(eL) * (1 - q) / 2 + g(eR) * (1 + q) / 2 + g(AR) * (hf / rx) ** 2 * (1 - q * q)
 
-def avg(v): return np.stack([np.bincount(E[:, 0], v[E[:, 1], c], N) + np.bincount(E[:, 1], v[E[:, 0], c], N) for c in range(v.shape[1])], 1) / deg[:, None]
+lp = np.c_[x[loop], z[loop]]; step = .0055; ax_, az_ = np.meshgrid(np.arange(lp[:, 0].min(), lp[:, 0].max(), step), np.arange(lp[:, 1].min(), lp[:, 1].max(), step)); q = np.c_[ax_.ravel(), az_.ravel()]
+q = q[np.array([np.hypot(*(lp - p).T).min() > step * .6 for p in q])]
+v2, _, tri, vo, _, _ = delaunay_2d_cdt([Vector(p) for p in np.vstack([lp, q])], [], [list(range(len(lp)))], 1, 1e-7)
+pts = np.array([tuple(p) for p in v2]); tri = np.array([t for t in tri if len(t) == 3]); dd = shape(pts[:, 0], pts[:, 1]); own = [next((i for i in o_ if i < len(lp)), -1) for o_ in vo]
+off = d[loop] - shape(lp[:, 0], lp[:, 1])   # what the edge is off by fades inward
+r2 = ((pts[:, None] - lp[None]) ** 2).sum(-1); wt = 1 / (r2 + 1e-7); near = np.sqrt(r2.min(1)); dd += (wt * off).sum(1) / wt.sum(1) * np.exp(-(near / .016) ** 2)
+NP = np.c_[pts[:, 0] * H + mx, pts[:, 1] * H + lo, -dd * H]
+for i, k in enumerate(own):
+    if k >= 0: NP[i] = u[loop[k]]
+f0 = np.cross(NP[tri[:, 1]] - NP[tri[:, 0]], NP[tri[:, 2]] - NP[tri[:, 0]])
+if f0[:, 2].sum() > 0: tri = tri[:, ::-1]
 
-
-soft = u.astype(float)
-for _ in range(int(np.clip(2 * (.018 / L) ** 2, 10, 400))): soft = .5 * soft + .5 * avg(soft)
-relief = u - soft; B = M.copy()
-for _ in range(max(4, int(round(.045 / L)))): B = grow(B, near)
-hold = (abs(x) > .175) | (z > R[hi_] + .14); B &= ~hold | M; ids = np.where(B)[0]
-if len(ids) > 12000: done('the patch is too big', points=len(ids))
-ring = grow(B); rows_ = np.where(ring)[0]; wide_ = np.where(grow(ring))[0]; loc = -np.ones(N, int); loc[wide_] = np.arange(len(wide_)); r_of = -np.ones(N, int); r_of[rows_] = np.arange(len(rows_))
-A_ = np.zeros((len(rows_), len(wide_))); A_[np.arange(len(rows_)), loc[rows_]] = 1
-for s0, s1 in ((0, 1), (1, 0)):
-    q = E[ring[E[:, s0]]]; A_[r_of[q[:, s0]], loc[q[:, s1]]] -= 1 / deg[q[:, s0]]
-mine = loc[ids]; rest_ = np.setdiff1d(np.arange(len(wide_)), mine); Ai = A_[:, mine]; bent = soft.copy()
-bent[ids] = np.linalg.solve(Ai.T @ Ai + 1e-9 * np.eye(len(ids)), -Ai.T @ (A_[:, rest_] @ soft[wide_[rest_]]))
-# from the side the back is a straight, soft line in every drawing: whatever stands out past it comes in again
-far = lambda v, c, w_: (lambda m: float(np.percentile(v[m], 90)) if m.any() else np.nan)((abs(z - c) < .012) & (abs(x) < w_) & (d > base - .05)); dep = -bent[:, 2] / H
-z0, z1 = R[lo_] - .02, R[hi_] + .05; d0, d1 = far(dep, z0, .10), far(dep, z1, .03); zm = np.arange(z0 + .03, z1 - .02, .01)
-over = np.array([far(dep, c, .03) - (d0 + (d1 - d0) * (c - z0) / (z1 - z0) + .005) for c in zm]); over = np.nan_to_num(np.clip(over, 0, .06))
-if len(zm) > 5: over = np.convolve(np.pad(over, 3, 'edge'), np.ones(7) / 7, 'valid')
-come = np.interp(z, np.r_[z0, zm, z1], np.r_[0, over, 0]) * np.where(abs(x) < .16, np.cos(np.pi * x / .32) ** 2, 0) * np.clip((d - base + .05) / .03, 0, 1); bent[B, 2] += come[B] * H
-# how deep each point lies in the painted patch, in steps from its edge
-depth = np.zeros(N); e_ = M.copy()
-for k in range(1, 9): e_ = ~grow(~e_); depth[M & ~e_ & (depth == 0)] = k
-depth[M & (depth == 0)] = 9; fade = np.clip(depth / max(1, GR - 2), 0, 1); fade = fade * fade * (3 - 2 * fade)
-side = (~M) & (abs(x) < .15) & (d > base - .03) & grow(grow(grow(grow(grow(grow(M)))))); zs = np.arange(z[M].min() - .01, z[M].max() + .01, .0025); hem = np.zeros(len(zs))
-for i, c in enumerate(zs):
-    m = side & (abs(z - c) < .004)
-    if m.sum() > 3: hem[i] = np.median(relief[m, 2])
-hem = np.clip(hem, -.012 * H, .012 * H); new = bent + relief * (1 - fade)[:, None]; new[:, 2] += np.interp(z, zs, hem) * fade; new[~B] = u[~B]
-P2 = new[inv].astype(np.float32); still = ~B[inv]; P2[still] = P[still]; keep = ~M[inv]; FD = fade[inv]
-
-# colours: the back as seen from behind without the bump, each row blended from the skin at its left to the skin at its right
-hit = M[G].any(1); mat = j['materials'][ms[0].get('material', 0)]; pbr = mat.get('pbrMetallicRoughness', {}); texs = {}
+# its picture: a tile of its own under the old picture. Every row runs on from the cloth at its left and at its right, mirrored
+mat = j['materials'][ms[0].get('material', 0)]; pbr = mat.get('pbrMetallicRoughness', {}); texs = {}
 for name, t in (('base', pbr.get('baseColorTexture')), ('mr', pbr.get('metallicRoughnessTexture')), ('normal', mat.get('normalTexture')), ('emissive', mat.get('emissiveTexture'))):
     if t: texs[name] = j['textures'][t['index']].get('source')
 if texs.get('base') is None or None in texs.values(): done('no plain picture on the skin')
@@ -143,136 +193,65 @@ def img(ix):
     v = j['bufferViews'][j['images'][ix]['bufferView']]; o = v.get('byteOffset', 0); return Image.open(io.BytesIO(bytes(b[o:o + v['byteLength']])))
 
 
-S = .0035; gx = np.arange(-.21, .21, S); gz = np.arange(max(0, Z[~keep].min() - .02), Z[~keep].max() + .02, S); rng = np.random.default_rng(1)
-Q = T[(~hit) & (D[T].min(1) > -.02)]; bw = rng.dirichlet((1, 1, 1), len(Q) * 6); Q = np.repeat(Q, 6, 0)
-sx, sz, sd = [(v[Q] * bw).sum(1) for v in (X, Z, D)]; suv = (UV[Q] * bw[..., None]).sum(1)
-ok = (abs(sx) < .2) & (sz > gz[0]) & (sz < gz[-1]); sx, sz, sd, suv = sx[ok], sz[ok], sd[ok], suv[ok]; order = np.argsort(sd)
-seen = np.full((len(gz), len(gx), 2), np.nan); seen[((sz - gz[0]) / S).astype(int)[order], ((sx - gx[0]) / S).astype(int)[order]] = suv[order]
-W, Ht = img(texs['base']).size; pix = []
-for t in T[hit]:   # every texel of the patch, with where it now lies on the back
-    a = UV[t] % 1.0001 * [W, Ht]
-    if np.ptp(a, 0).max() > W / 2: continue
-    m = np.array([a[1] - a[0], a[2] - a[0]]).T; dt = np.linalg.det(m)
-    if abs(dt) < 1e-9: continue
-    x0, y0 = np.floor(a.min(0) - 2).astype(int); x1, y1 = np.ceil(a.max(0) + 2).astype(int); qy, qx = np.mgrid[y0:y1 + 1, x0:x1 + 1]
-    q = np.stack([qx + .5, qy + .5], -1).reshape(-1, 2); st = (q - a[0]) @ np.linalg.inv(m).T; l = np.c_[1 - st.sum(1), st]
-    g = (l > -min(1.5, 1.6 / np.sqrt(abs(dt)))).all(1)
-    if g.any(): l = np.clip(l[g], 0, 1); l /= l.sum(1, keepdims=True); pix.append(np.c_[q[g] - .5, l @ P2[t], l @ FD[t]])
-pix = np.vstack(pix); px = np.clip(pix[:, :2].astype(int), 0, [W - 1, Ht - 1]); qx = (pix[:, 2] - mx) / H; qz = (pix[:, 3] - lo) / H
-ci = np.clip(((qz - gz[0]) / S).astype(int), 0, len(gz) - 1); cj = np.clip(((qx - gx[0]) / S).astype(int), 0, len(gx) - 1)
-inside = np.zeros(seen.shape[:2], bool); inside[ci, cj] = True
-
-# the weave: the clearest clean square of each cloth on the back (vest, trousers) lends its fine grain, mirrored on and on
-S2 = .0008; TL = 40; fx = np.arange(-.16, .16, S2); fz = np.arange(gz[0] - .14, gz[-1] + .16, S2); fn0 = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
-face = -fn0[:, 2] / np.maximum(1e-12, np.linalg.norm(fn0, axis=1)); Q = T[(~hit) & (face > .6) & (abs(X[T]).max(1) < .16) & (Z[T].max(1) > fz[0]) & (Z[T].min(1) < fz[-1])]
-near_uv = np.full((len(fz), len(fx), 2), np.nan)
-for _ in range(12 if len(Q) else 0):
-    bw = rng.dirichlet((1, 1, 1), len(Q) * 20); q = np.repeat(Q, 20, 0); a = (X[q] * bw).sum(1); c = (Z[q] * bw).sum(1); ok = (abs(a) < .1595) & (c > fz[0]) & (c < fz[-1])
-    near_uv[((c[ok] - fz[0]) / S2).astype(int).clip(0, len(fz) - 1), ((a[ok] - fx[0]) / S2).astype(int).clip(0, len(fx) - 1)] = (UV[q] * bw[..., None]).sum(1)[ok]
-for _ in range(3):   # single cells the sampling missed
-    for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
-        g = np.isnan(near_uv[..., 0]); near_uv[g] = np.roll(near_uv, st, ax)[g]
+W, Ht = img(texs['base']).size; bx0, bx1, bz0, bz1 = xc - rx - .012, xc + rx + .012, zc - rz - .012, zc + rz + .012; TW = int(W * .25); TH = int(TW * (bz1 - bz0) / (bx1 - bx0)); TH += -TH % 4
+tx, tz = np.meshgrid(bx0 + (np.arange(TW) + .5) / TW * (bx1 - bx0), bz1 - (np.arange(TH) + .5) / TH * (bz1 - bz0)); in_ = np.sqrt(np.clip(1 - ((tz - zc) / (rz + .004)) ** 2, 0, 1)) * (rx + .004); xl, xr = xc - in_, xc + in_
+row_ = np.clip(((tz - gz[0]) / S).astype(int), 0, len(gz) - 1)
 
 
-def look(J, t):   # the picture as it lies on one square
-    h, wd = J.shape[:2]; q = near_uv[t[0]:t[0] + TL, t[1]:t[1] + TL] % 1.0001; return J[np.clip((q[..., 1] * h).astype(int), 0, h - 1), np.clip((q[..., 0] * wd).astype(int), 0, wd - 1), :3]
+def take(side):   # mirrored on and on in a strip WD wide beside the hole
+    WD = strip[row_, int(side > 0)]; e = xl if side < 0 else xr; a = np.abs(tx - e); f = np.mod(a, 2 * WD); f = np.where(f > WD, 2 * WD - f, f); src_ = np.where((tx < e) if side < 0 else (tx > e), tx, e + side * f); return np.clip(((src_ - gx[0]) / S).astype(int), 0, len(gx) - 1)
 
 
-def grain(v):   # without the cloth's own colour and shading
-    pad = np.pad(v, ((7, 7), (7, 7), (0, 0)), 'reflect'); c = np.cumsum(np.cumsum(np.pad(pad, ((1, 0), (1, 0), (0, 0))), 0), 1); k = 15
-    return np.clip(v - (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / k ** 2, -40, 40)
+cl, cr = take(-1), take(1); t_ = np.clip((tx - xc) / .012 + .5, 0, 1); t_ = (t_ * t_ * (3 - 2 * t_))[..., None]; rl, rr = near_row[row_, 0], near_row[row_, 1]; bl, br = ~good_[row_, 0] & good_[row_, 1], ~good_[row_, 1] & good_[row_, 0]; t_ = np.where(bl[..., None], 1., np.where(br[..., None], 0., t_))
 
 
-tiles = []; J0 = np.asarray(img(texs['base']).convert('RGB')).astype(float)
-for r0 in range(0, len(fz) - TL, 8):
-    for c0 in range(0, len(fx) - TL, 8):
-        sq = near_uv[r0:r0 + TL, c0:c0 + TL]
-        if np.isnan(sq).any(): continue
-        if max(np.abs(np.diff(sq, axis=0)).max(), np.abs(np.diff(sq, axis=1)).max()) > .006: continue   # a join of the picture runs through it
-        v = look(J0, (r0, c0)); f = v.reshape(4, TL // 4, 4, TL // 4, 3).mean((1, 3)).reshape(-1, 3); g = grain(v)
-        line = max(g.mean(0).std(), g.mean(1).std()) / max(.5, g.std())   # a stitch or a seam runs through it
-        tiles.append((r0, c0, np.median(v.reshape(-1, 3), 0), float(np.ptp(f, 0).max()), float(g.std()), float(line)))
-oz = np.abs(((qz - gz[0]) / S2).astype(int)) % (2 * TL - 2); oz = np.where(oz >= TL, 2 * TL - 2 - oz, oz); ox = np.abs(((qx + .3) / S2).astype(int)) % (2 * TL - 2); ox = np.where(ox >= TL, 2 * TL - 2 - ox, ox)
-cloth = np.full(len(pix), -1); squares = []   # which square each texel copies: found by paint('base'), the same one for every picture
-
-
-def choose(rows_):   # rows_ = the colour of each row of the patch; rows alike share a square
-    own = np.full(len(rows_), -1)
-    for i in range(len(rows_)):
-        for n_, t in enumerate(squares):
-            if np.abs(rows_[i] - t[2]).max() < 34: own[i] = n_; break
-        else:
-            good = [t for t in tiles if np.abs(rows_[i] - t[2]).max() < 22 and t[3] < 26]
-            if not good: continue
-            top_ = np.percentile([t[4] for t in good], 80); squares.append(min(good, key=lambda t: abs(t[4] - top_) / max(1, top_) + 6 * t[5] + t[3] / 40)); own[i] = len(squares) - 1
-    return own
-
-
-def weave(J):
-    out_ = np.zeros((len(pix), 3))
-    for n_, t in enumerate(squares): m = cloth == n_; out_[m] = grain(look(J, t))[oz[m], ox[m]]
-    return out_
-
-
-# texels just outside the patch that no other skin uses get its colour too, or a smaller picture shows them as dots
-used = np.zeros((Ht, W), bool); Q = T[~hit]
-for _ in range(20):
-    bw = rng.dirichlet((1, 1, 1), len(Q)); q = (UV[Q] * bw[..., None]).sum(1) % 1.0001 * [W, Ht]; used[np.clip(q[:, 1].astype(int), 0, Ht - 1), np.clip(q[:, 0].astype(int), 0, W - 1)] = True
-
-
-def spread(J, tx, h, wd):
-    done_ = np.zeros((h, wd), bool); done_[tx[:, 1], tx[:, 0]] = True; no = used if (h, wd) == (Ht, W) else np.asarray(Image.fromarray(used).resize((wd, h)))
-    for _ in range(6):
-        for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
-            n_ = np.roll(done_, st, ax) & ~done_ & ~no; J[n_] = np.roll(J, st, ax)[n_]; done_ |= n_
-
-
-def paint(ix, flat=None):
-    im = img(ix); J = np.asarray(im.convert('RGBA' if 'A' in im.mode else 'RGB')).astype(float).copy(); h, wd = J.shape[:2]
-    tx = (px * [wd / W, h / Ht]).astype(int); al = pix[:, 5:6]   # fades into the cloth at the patch's edge
-    if flat is not None: J[tx[:, 1], tx[:, 0], :3] = J[tx[:, 1], tx[:, 0], :3] * (1 - al) + (np.array(flat) + weave(J)) * al
+def sheet(ix, flat=None):
+    im = img(ix).convert('RGB'); J = np.asarray(im).astype(float); h, wd = J.shape[:2]; k = wd / W; th, tw = int(round(TH * k)), int(round(TW * k))
+    def pick(c, rw): q = np.nan_to_num(fuv[rw, c]) % 1.0001; return J[np.clip((q[..., 1] * h).astype(int), 0, h - 1), np.clip((q[..., 0] * wd).astype(int), 0, wd - 1)]
+    if flat is not None: tile = np.broadcast_to(np.array(flat, float), (TH, TW, 3))
     else:
-        val = np.full(seen.shape[:2] + (J.shape[2],), np.nan); g = ~np.isnan(seen[..., 0])
-        q = np.clip((seen[g] % 1.0001 * [wd, h]).astype(int), 0, [wd - 1, h - 1]); val[g] = J[q[:, 1], q[:, 0]]
-        full = np.zeros_like(val); blank = np.ones(len(gz), bool)
-        for i in range(len(gz)):
-            v = val[i].copy(); c = np.where(inside[i])[0]
-            if not len(c): continue
-            v[max(0, c[0] - 1):c[-1] + 2] = np.nan; g = np.where(~np.isnan(v[:, 0]))[0]
-            if len(g) < 4: continue
-            le, ri = g[g < c[0]][-7:], g[g > c[-1]][:7]
-            m0 = np.median(v[le if len(le) else ri], 0); m1 = np.median(v[ri if len(ri) else le], 0)
-            if np.abs(m0[:3] - m1[:3]).max() > 34 and tiles:   # a strap or a bag on one side: the cloth is the other one
-                near_ = [min(float(np.abs(v_[:3] - t_[2]).max()) for t_ in tiles if t_[3] < 26 or len(tiles) < 5) for v_ in (m0, m1)]
-                m0 = m1 = m0 if near_[0] <= near_[1] else m1
-            t = np.clip((np.arange(len(gx)) - c[0]) / max(1, c[-1] - c[0]), 0, 1)[:, None]; full[i] = m0 * (1 - t) + m1 * t; blank[i] = False
-        good = np.where(~blank)[0]
-        if not len(good): done('no skin beside it to copy')
-        for i in np.where(blank)[0]: full[i] = full[good[abs(good - i).argmin()]]
-        full = np.median(np.stack([full[np.clip(np.arange(len(gz)) + q, 0, len(gz) - 1)] for q in (-2, -1, 0, 1, 2)]), 0)   # no streaks
-        fz = np.clip((qz - gz[0]) / S - .5, 0, len(gz) - 1.001); i0 = fz.astype(int); t = (fz - i0)[:, None]
-        if ix == texs['base']: cloth[:] = choose(np.median(full[:, 40:80, :3], 1))[ci]
-        fine = weave(J)
-        old = J[tx[:, 1], tx[:, 0]].copy(); J[tx[:, 1], tx[:, 0]] = full[i0, cj] * (1 - t) + full[i0 + 1, cj] * t 
-        J[tx[:, 1], tx[:, 0], :3] += fine
-        J[tx[:, 1], tx[:, 0]] = old * (1 - al) + J[tx[:, 1], tx[:, 0]] * al
-    spread(J, tx, h, wd)
-    o = io.BytesIO(); I = Image.fromarray(np.clip(J, 0, 255).astype(np.uint8)); jpg = 'jpeg' in j['images'][ix].get('mimeType', '').lower()
-    I.convert('RGB' if jpg else I.mode).save(o, 'JPEG' if jpg else 'PNG', **({'quality': 95} if jpg else {})); return o.getvalue(), 'image/jpeg' if jpg else 'image/png'
+        a, c = pick(cl, rl), pick(cr, rr); ma = np.median(a[:, TW // 2 - 40:TW // 2 + 40], 1); mc = np.median(c[:, TW // 2 - 40:TW // 2 + 40], 1); gap = np.abs(ma - mc).max(1); tone = ((mc - ma) / 2) * (gap < 40)[:, None]   # the same cloth, a little lighter on one side
+        # a strap or a bag's edge in the strip of one side: that row takes after the other side
+        da, dc_ = [smooth((np.abs(v - np.median(v, 1, keepdims=True)).max(2) > 45).mean(1), 6) for v in (a, c)]; side_ = np.where((da - dc_ > .08) & (dc_ < .1), 1., np.where((dc_ - da > .08) & (da < .1), 0., np.nan)); lean = ~np.isnan(side_)
+        tt = np.where(lean[:, None, None], np.nan_to_num(side_)[:, None, None], t_); tone = np.where(lean[:, None], 0, tone)
+        s_ = np.clip((tx - xl) / np.maximum(1e-6, xr - xl), 0, 1)[..., None]; tile = (a + tone[:, None] * 2 * s_ * (s_ <= .5) + tone[:, None] * (s_ > .5)) * (1 - tt) + (c - tone[:, None] * 2 * (1 - s_) * (s_ > .5) - tone[:, None] * (s_ <= .5)) * tt
+    tile = np.asarray(Image.fromarray(np.clip(tile, 0, 255).astype(np.uint8)).resize((tw, th), Image.LANCZOS)); out_ = np.zeros((h + th, wd, 3), np.uint8); out_[:h] = J.astype(np.uint8); out_[h:, :tw] = tile; out_[h:, tw:] = tile[:, -1:]
+    o = io.BytesIO(); jpg = 'jpeg' in j['images'][ix].get('mimeType', '').lower(); Image.fromarray(out_).save(o, 'JPEG' if jpg else 'PNG', **({'quality': 95} if jpg else {})); return o.getvalue(), 'image/jpeg' if jpg else 'image/png'
 
 
 put = {}
 for name, ix in texs.items():
-    if ix not in put: put[ix] = paint(ix, (128, 128, 255) if name == 'normal' else None)
+    if ix not in put: put[ix] = sheet(ix, (128, 128, 255) if name == 'normal' else None)
 
-if 'NORMAL' in A:   # the way the patch and its edge face
-    no, Nn = acc(A['NORMAL'], np.float32, 3); fn = np.cross(P2[T[:, 1]] - P2[T[:, 0]], P2[T[:, 2]] - P2[T[:, 0]]); vn = np.zeros((N, 3))
-    for c in range(3): np.add.at(vn[:, c], G.ravel(), np.repeat(fn[:, c], 3))
-    vn /= np.maximum(1e-12, np.linalg.norm(vn, axis=1, keepdims=True)); ch = grow(B)[inv]; Nn[ch] = vn[inv][ch]; b[no:no + Nn.nbytes] = Nn.astype(np.float32).tobytes()
-b[po:po + P2.nbytes] = P2.tobytes(); pa = j['accessors'][A['POSITION']]; pa['min'], pa['max'] = P2.min(0).tolist(), P2.max(0).tolist()
-for ix, (data, mt) in put.items():
-    b += b'\0' * (-len(b) % 4); j['bufferViews'].append({'buffer': 0, 'byteOffset': len(b), 'byteLength': len(data)})
-    j['images'][ix].update(bufferView=len(j['bufferViews']) - 1, mimeType=mt); b += data
-b += b'\0' * (-len(b) % 4); j['buffers'][0]['byteLength'] = len(b); js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
-open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(b)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(b), b'BIN\0') + bytes(b))
-print('taildrop', json.dumps({'applied': True, 'bump': round(bump, 3), 'plain': round(plain, 2), 'width': round(w, 3), 'from': round(float(R[lo_]), 2), 'to': round(float(R[hi_]), 2), 'points': int(M.sum())}))
+# the mesh again: the old points, the new ones after them
+fV = Ht / (Ht + TH); UV2 = UV.copy(); UV2[:, 1] = (UV[:, 1] % 1.0001) * fV; nuv = np.c_[(NP[:, 0] - mx) / H, (NP[:, 1] - lo) / H]; nuv = np.c_[(nuv[:, 0] - bx0) / (bx1 - bx0) * TW / W, fV + (bz1 - nuv[:, 1]) / (bz1 - bz0) * TH / (Ht + TH)]
+n0 = len(P); PP = np.vstack([P, NP]).astype(np.float32); UU = np.vstack([UV2, nuv]).astype(np.float32); TT = np.vstack([T[~gone], tri + n0]); attrs = {'POSITION': (PP, 'VEC3'), 'TEXCOORD_0': (UU, 'VEC2')}
+if 'NORMAL' in A:
+    _, Nn = acc(A['NORMAL'], np.float32, 3); fn = np.cross(NP[tri[:, 1]] - NP[tri[:, 0]], NP[tri[:, 2]] - NP[tri[:, 0]]); vn = np.zeros((len(NP), 3))
+    for c in range(3): np.add.at(vn[:, c], tri.ravel(), np.repeat(fn[:, c], 3))
+    vn /= np.maximum(1e-12, np.linalg.norm(vn, axis=1, keepdims=True))
+    for i, k in enumerate(own):   # the edge faces the way both sides do
+        if k >= 0: m = inv == loop[k]; q = vn[i] + Nn[m].mean(0); q /= max(1e-9, np.linalg.norm(q)); vn[i] = q; Nn[m] = q
+    attrs['NORMAL'] = (np.vstack([Nn, vn]).astype(np.float32), 'VEC3')
+
+
+def add(data): b.extend(b'\0' * (-len(b) % 4)); j['bufferViews'].append({'buffer': 0, 'byteOffset': len(b), 'byteLength': len(data)}); b.extend(data); return len(j['bufferViews']) - 1
+
+
+pr = ms[0]; pr['attributes'] = {}
+for k, (v, ty) in attrs.items(): j['accessors'].append({'bufferView': add(v.tobytes()), 'componentType': 5126, 'count': len(v), 'type': ty, **({'min': v.min(0).tolist(), 'max': v.max(0).tolist()} if k == 'POSITION' else {})}); pr['attributes'][k] = len(j['accessors']) - 1
+j['accessors'].append({'bufferView': add(TT.astype(np.uint32).tobytes()), 'componentType': 5125, 'count': TT.size, 'type': 'SCALAR'}); pr['indices'] = len(j['accessors']) - 1
+for ix, (data, mt) in put.items(): j['images'][ix].update(bufferView=add(data), mimeType=mt)
+# only what is used goes into the file
+B2 = bytearray(); views = []; seen_ = {}
+def carry(i):
+    if i not in seen_: v = dict(j['bufferViews'][i]); o = v.get('byteOffset', 0); B2.extend(b'\0' * (-len(B2) % 4)); v['byteOffset'] = len(B2); B2.extend(b[o:o + v['byteLength']]); views.append(v); seen_[i] = len(views) - 1
+    return seen_[i]
+use = [*pr['attributes'].values(), pr['indices']]; accs = []
+for i in use: a = dict(j['accessors'][i]); a['bufferView'] = carry(a['bufferView']); accs.append(a)
+for i, k in enumerate(list(pr['attributes'])): pr['attributes'][k] = i
+pr['indices'] = len(accs) - 1; j['accessors'] = accs
+for im in j['images']: im['bufferView'] = carry(im['bufferView'])
+B2.extend(b'\0' * (-len(B2) % 4)); j['bufferViews'] = views; j['buffers'] = [{'byteLength': len(B2)}]; js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(B2)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(B2), b'BIN\0') + bytes(B2))
+print('taildrop', json.dumps({'applied': True, 'bump': round(bump, 3), 'plain': round(plain, 2), 'width': round(w, 3), 'from': round(float(zc - rz), 2), 'to': round(float(zc + rz), 2), 'neck': round(rn, 3), 'same': round(same, 2), 'at': round(Ln, 3), 'cut': int(gone.sum()), 'new': len(tri), 'loops': len(loops), 'arch': [round(up_, 3), round(dn_, 3)], 'thin': round(float((~good_[abs(gz - zc) < rz]).mean()), 2)}))

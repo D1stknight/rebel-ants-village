@@ -24,6 +24,8 @@ export function forgeSculptRequest({ imageUrl, backImageUrl, sideImageUrls, opti
   const body = {
     ...(views.length > 1 ? { image_urls: views } : { image_url: imageUrl }),
     ai_model: meshyModel(o.ai_model),
+    // Meshy redraws our pictures before it sculpts unless told not to (its default): the NPC Forge sends the drawings as they are
+    ...(o.image_enhancement === false ? { image_enhancement: false } : {}),
     should_texture: textured,
     ...(textured ? { texture_model: MESHY_TEXTURE_MODEL } : {}),
     enable_pbr: textured && o.enable_pbr !== false,

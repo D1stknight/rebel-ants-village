@@ -15,6 +15,8 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
+    { v: '2.70', for: ['npc:kid_taro', 'npc:kid_berry', 'npc:kid_hana', 'npc:kid_maple'], what: 'a clean back where the tail was' },
+    { v: '2.70', for: ['npc:kid_rowan'], what: 'the collar stays flat on the shoulders' },
     { v: '2.69', for: ['new'], what: 'no more small tick in the legs while standing' },
     { v: '2.68', for: ['npc:vil_fennick'], what: 'his smile and goatee stay on his face' },
     { v: '2.67', for: ['npc:vil_sage'], what: 'her hood and cape no longer hide her arms' },
