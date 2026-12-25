@@ -82,21 +82,48 @@ hot = (high > .010) & (abs(x) < .17) & (z > R[lo_] - .03) & (z < R[hi_] + .02)
 M = np.zeros(N, bool); M[int(np.where(hot & (abs(x) < .05), d, -9).argmax())] = True; M = flood(M, hot); w = float(np.ptp(x[M]))
 if w > .30: done('too wide for a tail (a cape or a skirt?)', width=round(w, 3))
 L = np.linalg.norm(u[E[:, 0]] - u[E[:, 1]], axis=1).mean() / H; near = (d > base - .05) & (abs(x) < .19)
-for _ in range(max(3, int(round(.022 / L)))): M = grow(M, near)
+GR = max(4, int(round(.022 / L)) + 1)
+for _ in range(GR): M = grow(M, near)
 O = ~M; lab = np.zeros(N, bool); lab[int(np.where(O, z, -9).argmax())] = True; M = ~flood(lab, O)   # islands inside the patch belong to it
 if M.mean() > .25: done('too much of the body', share=round(float(M.mean()), 3))
 
-# the hole closed the way the body bends: the patch carries on the slopes all round it (its curvature spread as evenly as can
-# be), so the back is round from side to side; pulled tight like a drum it looked like a board (v2.57, Miguel)
-ids = np.where(M)[0]; ring = grow(M); rows_ = np.where(ring)[0]; loc = -np.ones(N, int); wide_ = np.where(grow(ring))[0]; loc[wide_] = np.arange(len(wide_)); r_of = -np.ones(N, int); r_of[rows_] = np.arange(len(rows_))
-A_ = np.zeros((len(rows_), len(wide_))); A_[np.arange(len(rows_)), loc[rows_]] = 1; deg = np.bincount(E.ravel(), minlength=N)
+# the back given back the body's own shape. The ball had pushed the cloth round it outward too (left in, that rim looked like a
+# plate under the vest, v2.58), so a wider patch B is bent smoothly from the body round it, and the small relief goes back on
+# top: the strap where it lies, the vest's hem carried on across the patch from both its sides.
+deg = np.maximum(1, np.bincount(E.ravel(), minlength=N)).astype(float)
+
+
+def avg(v): return np.stack([np.bincount(E[:, 0], v[E[:, 1], c], N) + np.bincount(E[:, 1], v[E[:, 0], c], N) for c in range(v.shape[1])], 1) / deg[:, None]
+
+
+soft = u.astype(float)
+for _ in range(int(np.clip(2 * (.018 / L) ** 2, 10, 400))): soft = .5 * soft + .5 * avg(soft)
+relief = u - soft; B = M.copy()
+for _ in range(max(4, int(round(.045 / L)))): B = grow(B, near)
+hold = (abs(x) > .175) | (z > R[hi_] + .14); B &= ~hold | M; ids = np.where(B)[0]
+if len(ids) > 12000: done('the patch is too big', points=len(ids))
+ring = grow(B); rows_ = np.where(ring)[0]; wide_ = np.where(grow(ring))[0]; loc = -np.ones(N, int); loc[wide_] = np.arange(len(wide_)); r_of = -np.ones(N, int); r_of[rows_] = np.arange(len(rows_))
+A_ = np.zeros((len(rows_), len(wide_))); A_[np.arange(len(rows_)), loc[rows_]] = 1
 for s0, s1 in ((0, 1), (1, 0)):
     q = E[ring[E[:, s0]]]; A_[r_of[q[:, s0]], loc[q[:, s1]]] -= 1 / deg[q[:, s0]]
-if len(ids) > 9000: done('the patch is too big', points=len(ids))
-mine = loc[ids]; rest_ = np.setdiff1d(np.arange(len(wide_)), mine); new = u.astype(float).copy(); Ai = A_[:, mine]
-side_ = A_[:, rest_] @ u[wide_[rest_]].astype(float); round_ = np.linalg.solve(Ai.T @ Ai + 1e-9 * np.eye(len(ids)), -Ai.T @ side_)
-tight = np.linalg.solve(Ai[r_of[ids]], -side_[r_of[ids]]); new[ids] = .5 * round_ + .5 * tight   # halfway to tight: a straight, soft line from the side, as drawn
-P2 = new[inv].astype(np.float32); keep = ~M[inv]; P2[keep] = P[keep]
+mine = loc[ids]; rest_ = np.setdiff1d(np.arange(len(wide_)), mine); Ai = A_[:, mine]; bent = soft.copy()
+bent[ids] = np.linalg.solve(Ai.T @ Ai + 1e-9 * np.eye(len(ids)), -Ai.T @ (A_[:, rest_] @ soft[wide_[rest_]]))
+# from the side the back is a straight, soft line in every drawing: whatever stands out past it comes in again
+far = lambda v, c, w_: (lambda m: float(np.percentile(v[m], 90)) if m.any() else np.nan)((abs(z - c) < .012) & (abs(x) < w_) & (d > base - .05)); dep = -bent[:, 2] / H
+z0, z1 = R[lo_] - .02, R[hi_] + .05; d0, d1 = far(dep, z0, .10), far(dep, z1, .03); zm = np.arange(z0 + .03, z1 - .02, .01)
+over = np.array([far(dep, c, .03) - (d0 + (d1 - d0) * (c - z0) / (z1 - z0) + .005) for c in zm]); over = np.nan_to_num(np.clip(over, 0, .06))
+if len(zm) > 5: over = np.convolve(np.pad(over, 3, 'edge'), np.ones(7) / 7, 'valid')
+come = np.interp(z, np.r_[z0, zm, z1], np.r_[0, over, 0]) * np.where(abs(x) < .16, np.cos(np.pi * x / .32) ** 2, 0) * np.clip((d - base + .05) / .03, 0, 1); bent[B, 2] += come[B] * H
+# how deep each point lies in the painted patch, in steps from its edge
+depth = np.zeros(N); e_ = M.copy()
+for k in range(1, 9): e_ = ~grow(~e_); depth[M & ~e_ & (depth == 0)] = k
+depth[M & (depth == 0)] = 9; fade = np.clip(depth / max(1, GR - 2), 0, 1); fade = fade * fade * (3 - 2 * fade)
+side = (~M) & (abs(x) < .15) & (d > base - .03) & grow(grow(grow(grow(grow(grow(M)))))); zs = np.arange(z[M].min() - .01, z[M].max() + .01, .0025); hem = np.zeros(len(zs))
+for i, c in enumerate(zs):
+    m = side & (abs(z - c) < .004)
+    if m.sum() > 3: hem[i] = np.median(relief[m, 2])
+hem = np.clip(hem, -.012 * H, .012 * H); new = bent + relief * (1 - fade)[:, None]; new[:, 2] += np.interp(z, zs, hem) * fade; new[~B] = u[~B]
+P2 = new[inv].astype(np.float32); still = ~B[inv]; P2[still] = P[still]; keep = ~M[inv]; FD = fade[inv]
 
 # colours: the back as seen from behind without the bump, each row blended from the skin at its left to the skin at its right
 hit = M[G].any(1); mat = j['materials'][ms[0].get('material', 0)]; pbr = mat.get('pbrMetallicRoughness', {}); texs = {}
@@ -123,7 +150,7 @@ for t in T[hit]:   # every texel of the patch, with where it now lies on the bac
     x0, y0 = np.floor(a.min(0) - 2).astype(int); x1, y1 = np.ceil(a.max(0) + 2).astype(int); qy, qx = np.mgrid[y0:y1 + 1, x0:x1 + 1]
     q = np.stack([qx + .5, qy + .5], -1).reshape(-1, 2); st = (q - a[0]) @ np.linalg.inv(m).T; l = np.c_[1 - st.sum(1), st]
     g = (l > -min(1.5, 1.6 / np.sqrt(abs(dt)))).all(1)
-    if g.any(): l = np.clip(l[g], 0, 1); l /= l.sum(1, keepdims=True); pix.append(np.c_[q[g] - .5, l @ P2[t]])
+    if g.any(): l = np.clip(l[g], 0, 1); l /= l.sum(1, keepdims=True); pix.append(np.c_[q[g] - .5, l @ P2[t], l @ FD[t]])
 pix = np.vstack(pix); px = np.clip(pix[:, :2].astype(int), 0, [W - 1, Ht - 1]); qx = (pix[:, 2] - mx) / H; qz = (pix[:, 3] - lo) / H
 ci = np.clip(((qz - gz[0]) / S).astype(int), 0, len(gz) - 1); cj = np.clip(((qx - gx[0]) / S).astype(int), 0, len(gx) - 1)
 inside = np.zeros(seen.shape[:2], bool); inside[ci, cj] = True
@@ -195,8 +222,8 @@ def spread(J, tx, h, wd):
 
 def paint(ix, flat=None):
     im = img(ix); J = np.asarray(im.convert('RGBA' if 'A' in im.mode else 'RGB')).astype(float).copy(); h, wd = J.shape[:2]
-    tx = (px * [wd / W, h / Ht]).astype(int)
-    if flat is not None: J[tx[:, 1], tx[:, 0], :3] = np.array(flat) + weave(J)
+    tx = (px * [wd / W, h / Ht]).astype(int); al = pix[:, 5:6]   # fades into the cloth at the patch's edge
+    if flat is not None: J[tx[:, 1], tx[:, 0], :3] = J[tx[:, 1], tx[:, 0], :3] * (1 - al) + (np.array(flat) + weave(J)) * al
     else:
         val = np.full(seen.shape[:2] + (J.shape[2],), np.nan); g = ~np.isnan(seen[..., 0])
         q = np.clip((seen[g] % 1.0001 * [wd, h]).astype(int), 0, [wd - 1, h - 1]); val[g] = J[q[:, 1], q[:, 0]]
@@ -208,6 +235,9 @@ def paint(ix, flat=None):
             if len(g) < 4: continue
             le, ri = g[g < c[0]][-7:], g[g > c[-1]][:7]
             m0 = np.median(v[le if len(le) else ri], 0); m1 = np.median(v[ri if len(ri) else le], 0)
+            if np.abs(m0[:3] - m1[:3]).max() > 34 and tiles:   # a strap or a bag on one side: the cloth is the other one
+                near_ = [min(float(np.abs(v_[:3] - t_[2]).max()) for t_ in tiles if t_[3] < 26 or len(tiles) < 5) for v_ in (m0, m1)]
+                m0 = m1 = m0 if near_[0] <= near_[1] else m1
             t = np.clip((np.arange(len(gx)) - c[0]) / max(1, c[-1] - c[0]), 0, 1)[:, None]; full[i] = m0 * (1 - t) + m1 * t; blank[i] = False
         good = np.where(~blank)[0]
         if not len(good): done('no skin beside it to copy')
@@ -216,8 +246,9 @@ def paint(ix, flat=None):
         fz = np.clip((qz - gz[0]) / S - .5, 0, len(gz) - 1.001); i0 = fz.astype(int); t = (fz - i0)[:, None]
         if ix == texs['base']: cloth[:] = choose(np.median(full[:, 40:80, :3], 1))[ci]
         fine = weave(J)
-        J[tx[:, 1], tx[:, 0]] = full[i0, cj] * (1 - t) + full[i0 + 1, cj] * t 
+        old = J[tx[:, 1], tx[:, 0]].copy(); J[tx[:, 1], tx[:, 0]] = full[i0, cj] * (1 - t) + full[i0 + 1, cj] * t 
         J[tx[:, 1], tx[:, 0], :3] += fine
+        J[tx[:, 1], tx[:, 0]] = old * (1 - al) + J[tx[:, 1], tx[:, 0]] * al
     spread(J, tx, h, wd)
     o = io.BytesIO(); I = Image.fromarray(np.clip(J, 0, 255).astype(np.uint8)); jpg = 'jpeg' in j['images'][ix].get('mimeType', '').lower()
     I.convert('RGB' if jpg else I.mode).save(o, 'JPEG' if jpg else 'PNG', **({'quality': 95} if jpg else {})); return o.getvalue(), 'image/jpeg' if jpg else 'image/png'
@@ -230,7 +261,7 @@ for name, ix in texs.items():
 if 'NORMAL' in A:   # the way the patch and its edge face
     no, Nn = acc(A['NORMAL'], np.float32, 3); fn = np.cross(P2[T[:, 1]] - P2[T[:, 0]], P2[T[:, 2]] - P2[T[:, 0]]); vn = np.zeros((N, 3))
     for c in range(3): np.add.at(vn[:, c], G.ravel(), np.repeat(fn[:, c], 3))
-    vn /= np.maximum(1e-12, np.linalg.norm(vn, axis=1, keepdims=True)); ch = grow(M)[inv]; Nn[ch] = vn[inv][ch]; b[no:no + Nn.nbytes] = Nn.astype(np.float32).tobytes()
+    vn /= np.maximum(1e-12, np.linalg.norm(vn, axis=1, keepdims=True)); ch = grow(B)[inv]; Nn[ch] = vn[inv][ch]; b[no:no + Nn.nbytes] = Nn.astype(np.float32).tobytes()
 b[po:po + P2.nbytes] = P2.tobytes(); pa = j['accessors'][A['POSITION']]; pa['min'], pa['max'] = P2.min(0).tolist(), P2.max(0).tolist()
 for ix, (data, mt) in put.items():
     b += b'\0' * (-len(b) % 4); j['bufferViews'].append({'buffer': 0, 'byteOffset': len(b), 'byteLength': len(data)})
