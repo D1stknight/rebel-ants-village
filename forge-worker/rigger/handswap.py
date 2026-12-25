@@ -243,6 +243,9 @@ for side in ('Left', 'Right'):
 
 # ---- remove the generated hands ----
 bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+OWNH = os.environ.get('FORGE_OWN_HAND') == '1'; oldb_ = bm.edges.layers.int.new('oldb') if OWNH else None
+if OWNH:
+    for e in bm.edges: e[oldb_] = int(e.is_boundary)
 bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(cut)[0]], context='VERTS')
 # v2.8 remove the crumbs of the old hand the cut leaves behind (fingertip shards floating next to the new glove, #4 V2):
 # small loose pieces out past the wrist
@@ -290,6 +293,18 @@ for e in bm.edges:
     if not e.is_boundary: continue
     c = np.array((Bw @ e.verts[0].co)[:])
     if any(np.linalg.norm(c - pl['W0']) < 0.9 * pl['L0'] for pl in plan.values()): edges.append(e)
+if OWNH:
+    # v2.62 the new villagers: only the openings the cut made are closed. The other open edges here are texture seams, and
+    # closing those laid slivers over the sleeve (Flint's forearm, Corwin's cuff: the longer hand reaches further up it)
+    left = set(edges); keep_ = []
+    while left:
+        e0 = left.pop(); grp = [e0]; st = [e0]
+        while st:
+            for v_ in st.pop().verts:
+                for e2 in v_.link_edges:
+                    if e2 in left: left.discard(e2); grp.append(e2); st.append(e2)
+        if any(not e_[oldb_] for e_ in grp): keep_ += grp
+    print(f'handswap openings: {len(keep_)} of {len(edges)} open edges are the cut\'s'); edges = keep_
 n0 = len(bm.faces)
 # v2.49 ALIGN: the glove sits inside the guard, so an open end shows round it; a sleeve end of more than 64 edges stayed
 # open (#262's right bracer in the worker's run, its cut a little longer there than in a local run)
