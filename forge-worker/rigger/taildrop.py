@@ -64,6 +64,13 @@ up, dn = row(hi_), row(lo_); s = np.clip((z - R[lo_]) / max(1e-6, R[hi_] - R[lo_
 base = np.interp(x, C, dn) * (1 - s) + np.interp(x, C, up) * s; high = d - base
 bump = float(high[(abs(x) < .05) & (abs(z - R[top]) < .02)].max(initial=0))
 if bump < .035: done('nothing stands out behind', bump=round(bump, 3))
+# v2.61 a tail is one plain ball: a single colour all over. A flared vest with pouches and a trim (Corwin) is his clothes
+core = np.where((abs(X) < .045) & (abs(Z - R[top]) < .035) & (D > mid[top] - .05))[0]; m_ = j['materials'][ms[0].get('material', 0)].get('pbrMetallicRoughness', {}).get('baseColorTexture')
+if m_ is None or not len(core): done('no picture to judge it by')
+v_ = j['bufferViews'][j['images'][j['textures'][m_['index']]['source']]['bufferView']]; o_ = v_.get('byteOffset', 0); I_ = np.asarray(Image.open(io.BytesIO(bytes(b[o_:o_ + v_['byteLength']]))).convert('RGB')).astype(float)
+q_ = UV[core] % 1.0001; c_ = I_[np.clip((q_[:, 1] * I_.shape[0]).astype(int), 0, I_.shape[0] - 1), np.clip((q_[:, 0] * I_.shape[1]).astype(int), 0, I_.shape[1] - 1)]
+plain = float((np.abs(c_ - np.median(c_, 0)).max(1) < 34).mean())
+if plain < .8: done('it is clothing, not a tail', bump=round(bump, 3), plain=round(plain, 2))
 
 
 def grow(M, within=None):
@@ -268,4 +275,4 @@ for ix, (data, mt) in put.items():
     j['images'][ix].update(bufferView=len(j['bufferViews']) - 1, mimeType=mt); b += data
 b += b'\0' * (-len(b) % 4); j['buffers'][0]['byteLength'] = len(b); js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
 open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(b)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(b), b'BIN\0') + bytes(b))
-print('taildrop', json.dumps({'applied': True, 'bump': round(bump, 3), 'width': round(w, 3), 'from': round(float(R[lo_]), 2), 'to': round(float(R[hi_]), 2), 'points': int(M.sum())}))
+print('taildrop', json.dumps({'applied': True, 'bump': round(bump, 3), 'plain': round(plain, 2), 'width': round(w, 3), 'from': round(float(R[lo_]), 2), 'to': round(float(R[hi_]), 2), 'points': int(M.sum())}))
