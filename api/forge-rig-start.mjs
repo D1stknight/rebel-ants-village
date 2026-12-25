@@ -26,7 +26,7 @@ import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, g
 const SOURCE_OK = /^https:\/\/(raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.glb|[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[\w./-]+\.glb)$/;
 // sculpts mended by hand (free, no new sculpt): every rig of that build is made from the mended file in this repo. A Re-sculpt
 // is a new build, so it never gets an old mend. Fennick: his smile, goatee, a smooth cheek and the back where the tail was (tools/npc-fennick-face.py)
-const MENDED = { build_1798212437279: 'npc_fennick_mended_v2.glb' };
+const MENDED = { build_1798212437279: 'npc_fennick_mended_v3.glb' };
 const ANCHORS_OK = /^https:\/\/raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.json$/;
 // v2.9 head size: only plain and hair heads are checked against #262. A helmet, hood, space helmet or mask (full face
 // or ninja wrap) means the head is never touched. Unknown traits -> not checked.

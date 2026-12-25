@@ -1,6 +1,6 @@
 # Fennick (vil_fennick, build_1798212437279), painted by hand instead of a new sculpt: the smile from his front drawing, a goatee in
 # his eyebrows' brown (one texture point: rigger/rideon.py), the swirls on his left cheek smoothed, and his back, where taildrop took
-# the ball off and left smears: belt, vest and split hem from the back drawing. Makes assets/forge/sources/npc_fennick_mended_v2.glb;
+# the ball off and left smears: filled from the cloth, belt and hem beside it, the split from the back drawing. Makes assets/forge/sources/npc_fennick_mended_v3.glb;
 # api/forge-rig-start.mjs MENDED rigs that build from it.
 # usage: Blender's python (numpy, PIL): npc-fennick-face.py <sculpt after rigger/taildrop.py .glb> <front drawing .png> <out .glb> <back drawing .png>
 import json,struct,io,sys,numpy as np
@@ -82,25 +82,60 @@ al=np.where(ring)[0]; lo=np.full(nw,-1); lo[al]=np.arange(len(al)); e2=ed[(lo[ed
 L[lo[e2[:,0]],lo[e2[:,1]]]=-w_; L[lo[e2[:,1]],lo[e2[:,0]]]=-w_; L[np.arange(m_),np.arange(m_)]=-L.sum(1); L/=np.maximum(np.diag(L),1e-9)[:,None]
 B=L.T@L; fr=R[al]; new=WP.copy(); new[al[fr]]=np.linalg.solve(B[np.ix_(fr,fr)]+1e-9*np.eye(fr.sum()),-B[np.ix_(fr,~fr)]@WP[al[~fr]]); print('moved',np.linalg.norm(new-WP,axis=1).max().round(3))
 P=new[wi]; tn=np.cross(new[WF[:,1]]-new[WF[:,0]],new[WF[:,2]]-new[WF[:,0]]); wn=np.zeros((nw,3)); [np.add.at(wn,WF[:,k],tn) for k in range(3)]; wn/=np.linalg.norm(wn,axis=1,keepdims=True)+1e-12; N[ring[wi]]=wn[wi][ring[wi]]
+# the back as a flat picture (seen straight from behind), the damage filled from the cloth, belt and hem right beside it, the split
+# in the middle from the drawing; then only what changed goes back on the texture
+S=4; X0,Y0,WW,HH=1420,735,380,385
+def flat(P,U,F,tex):
+    H,W=tex.shape[:2]; im=np.full((HH*S,WW*S,3),255.); zb=np.full((HH*S,WW*S),9.); X,Y=(ix_(P[:,0])-X0)*S,(iy_(P[:,1])-Y0)*S
+    T=F[(X[F].max(1)>0)&(X[F].min(1)<WW*S)&(Y[F].max(1)>0)&(Y[F].min(1)<HH*S)&(P[F,2].min(1)<.02)]
+    for f in T:
+        x,y=X[f],Y[f]; a0,a1=int(max(0,x.min())),int(min(WW*S-1,np.ceil(x.max()))); b0,b1=int(max(0,y.min())),int(min(HH*S-1,np.ceil(y.max())))
+        if a1<a0 or b1<b0: continue
+        qx,qy=np.meshgrid(np.arange(a0,a1+1),np.arange(b0,b1+1)); d=(y[1]-y[2])*(x[0]-x[2])+(x[2]-x[1])*(y[0]-y[2])
+        if abs(d)<1e-9: continue
+        l0=((y[1]-y[2])*(qx-x[2])+(x[2]-x[1])*(qy-y[2]))/d; l1=((y[2]-y[0])*(qx-x[2])+(x[0]-x[2])*(qy-y[2]))/d; l2=1-l0-l1; ok=(l0>=-1e-3)&(l1>=-1e-3)&(l2>=-1e-3); z=l0*P[f[0],2]+l1*P[f[1],2]+l2*P[f[2],2]; ok&=z<zb[qy,qx]
+        if not ok.any(): continue
+        uv=l0[ok,None]*U[f[0]]+l1[ok,None]*U[f[1]]+l2[ok,None]*U[f[2]]; im[qy[ok],qx[ok]]=tex[np.clip((uv[:,1]*H).astype(int),0,H-1),np.clip((uv[:,0]*W).astype(int),0,W-1)]; zb[qy[ok],qx[ok]]=z[ok]
+    return im,zb
+
+FL,_z=flat(P,U,F,out); FN=FL.copy(); gX,gY=np.meshgrid(np.arange(WW*S)/S+X0,np.arange(HH*S)/S+Y0); dd=np.abs(gX-1611); sm=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
+def pick(I_,x,y): u,v=np.clip((x-X0)*S,0,WW*S-2),np.clip((y-Y0)*S,0,HH*S-2); a_,b_=u.astype(int),v.astype(int); p_,q_=(u-a_)[...,None],(v-b_)[...,None]; return (I_[b_,a_]*(1-p_)+I_[b_,a_+1]*p_)*(1-q_)+(I_[b_+1,a_]*(1-p_)+I_[b_+1,a_+1]*p_)*q_
+tri=lambda t,n:n-np.abs(np.mod(t,2*n)-n)
+D_=[0,30,51,71,91,111,131,171]; Tq=np.interp(dd,D_,[1041,1037,1031,1023.5,1018,1013,1010,1005]); Bq=np.interp(dd,[0,31,71,111,171],[1054,1050,1042,1035,1027])
+def box(I_,n):
+    for ax in (0,1): c=np.cumsum(np.concatenate([np.repeat(np.take(I_,[0],ax),n+1,ax),I_,np.repeat(np.take(I_,[-1],ax),n,ax)],ax),ax); z_=I_.shape[ax]; I_=(np.take(c,np.arange(z_)+2*n+1,ax)-np.take(c,np.arange(z_),ax))/(2*n+1)
+    return I_
+mix=lambda A_,B_,m_:A_*(1-m_[...,None])+B_*m_[...,None]
+# cloth: the vest's own weave from above the belt, in the shade of the skirt left and right of it
+cl=FL[int((748-Y0)*S):int((842-Y0)*S),int((1494-X0)*S):int((1560-X0)*S)]; dt=cl-box(cl,14); rw=lambda a_,b_:box(np.median(FL[:,int((a_-X0)*S):int((b_-X0)*S)],1)[:,None],3)[:,0]
+row=np.clip(gY,914,1004); L_,R_=rw(1488,1503),rw(1722,1736); li=np.clip(((row-Y0)*S).astype(int),0,HH*S-1); t_=np.clip((gX-1496)/(1729-1496),0,1)[...,None]; shade=box(L_[li]*(1-t_)+R_[li]*t_,10)
+cloth=np.clip(shade+dt[tri(((gY-Y0)*S).astype(int),dt.shape[0]-1),tri(((gX-X0)*S).astype(int),dt.shape[1]-1)],0,255)
+FN=mix(FN,cloth,sm((118-dd)/6)*sm((gY-908.5)/2.5)*sm((Tq+3-gY)/2))
+# the upper hem: its own stitched band from further out, on the hem's curve
+ds=np.where(dd<104,104+tri(104-dd,46),dd); Td=np.interp(ds,D_,[1041,1037,1031,1023.5,1018,1013,1010,1005]); Bd=np.interp(ds,[0,31,71,111,171],[1054,1050,1042,1035,1027]); v_=(gY-Tq)/(Bq-Tq)
+FN=mix(FN,pick(FL,1611+np.sign(gX-1611+1e-6)*ds,Td+v_*(Bd-Td)),sm((107-dd)/6)*sm((gY-Tq+2.5)/1.5)*sm((Bq+1-gY)/1.5))
+# the belt between the buckles
+FN=mix(FN,pick(FL,1485+tri(gX-1550,22),gY),sm((gX-1551)/5)*sm((1663-gX)/5)*sm((gY-878)/2)*sm((910-gY)/2))
+# the split from the back drawing: two trims and the shirt between them
+DX,DY=(gX-1611)/KX+315,np.minimum(680+(gY-907)/1.44,782); u,v=np.clip(dbx(DX),0,BD.shape[1]-2),np.clip(dby(DY),0,BD.shape[0]-2); u0,v0=u.astype(int),v.astype(int); fx,fy=(u-u0)[...,None],(v-v0)[...,None]
+c_=(BD[v0,u0]*(1-fx)+BD[v0,u0+1]*fx)*(1-fy)+(BD[v0+1,u0]*(1-fx)+BD[v0+1,u0+1]*fx)*fy; lum=np.array([.3,.6,.1])
+inn=1+(gY-907)*.155; oth=16.5+(gY-907)*.155; isC=sm((inn+1-dd)/2)
+gold=np.median(pick(FL,np.linspace(1450,1500,60),np.linspace(1024,1030,60)),0); go=np.clip(.3*c_*(gold/dcol[2])+.7*gold*np.clip((c_@lum)/(dcol[2]@lum),.6,1.4)[...,None],0,255); cr=np.clip(.4*c_*(mcol[3]/dcol[3])+.6*mcol[3]*np.clip((c_@lum)/(dcol[3]@lum),.6,1.15)[...,None],0,255)
+FN=mix(FN,go*(1-isC[...,None])+cr*isC[...,None],sm((oth-dd)/1.5)*sm((gY-909)/1.5)*sm((Bq-gY)/1.2))
+CH=np.clip(box((np.abs(FN-FL).max(-1,keepdims=True)>1.5).astype(float),2)[...,0]*1.6,0,1)
 cb=P[F].mean(1); nb=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); nb/=np.linalg.norm(nb,axis=1,keepdims=True)+1e-12; X,Y=ix_(cb[:,0]),iy_(cb[:,1])
-near=(X>1470)&(X<1755)&(Y>855)&(Y<1100)&(cb[:,2]<0); cell={}
+near=(X>1470)&(X<1755)&(Y>870)&(Y<1070)&(cb[:,2]<0); cell={}
 for i in np.where(near)[0]: k=(int(X[i]//7),int(Y[i]//7)); cell[k]=min(cell.get(k,9),cb[i,2])
-fs=[i for i in np.where(near&(nb[:,2]<-.08))[0] if cb[i,2]<cell[(int(X[i]//7),int(Y[i]//7))]+.035]; print('back faces',len(fs)); before=out.copy(); nm_=[]
-sm=lambda t:np.clip(t,0,1)**2*(3-2*np.clip(t,0,1))
+hk=(Y>906)&(Y<950)&(np.abs(np.abs(X-1611)-88)<20)
+fs=[i for i in np.where(near&((nb[:,2]<-.05)|hk))[0] if cb[i,2]<cell[(int(X[i]//7),int(Y[i]//7))]+(.06 if hk[i] else .03)]; print('back faces',len(fs)); before=out.copy(); nm_=[]
 for f in F[fs]:
     uv=U[f]*[W,H]-.5; a_,b_=np.floor(uv.min(0)-2).astype(int),np.ceil(uv.max(0)+2).astype(int); qx,qy=np.meshgrid(np.arange(a_[0],b_[0]+1),np.arange(a_[1],b_[1]+1)); d=(uv[1,1]-uv[2,1])*(uv[0,0]-uv[2,0])+(uv[2,0]-uv[1,0])*(uv[0,1]-uv[2,1])
     if abs(d)<1e-9: continue
     l0=((uv[1,1]-uv[2,1])*(qx-uv[2,0])+(uv[2,0]-uv[1,0])*(qy-uv[2,1]))/d; l1=((uv[2,1]-uv[0,1])*(qx-uv[2,0])+(uv[0,0]-uv[2,0])*(qy-uv[2,1]))/d; l2=1-l0-l1; ok=(l0>-.3)&(l1>-.3)&(l2>-.3)
     if not ok.any(): continue
-    q=l0[ok,None]*P[f[0]]+l1[ok,None]*P[f[1]]+l2[ok,None]*P[f[2]]; X_,Y_=ix_(q[:,0]),iy_(q[:,1]); w=sm((108-abs(X_-1611))/9)*sm((Y_-868)/7)*sm((1086-Y_)/5)
-    if w.max()<=0: continue
-    DX,DY=toD(X_,Y_); u,v=np.clip(dbx(DX),0,BD.shape[1]-2),np.clip(dby(DY),0,BD.shape[0]-2); u0,v0=u.astype(int),v.astype(int); fx,fy=(u-u0)[:,None],(v-v0)[:,None]
-    c_=(BD[v0,u0]*(1-fx)+BD[v0,u0+1]*fx)*(1-fy)+(BD[v0+1,u0]*(1-fx)+BD[v0+1,u0+1]*fx)*fy
-    lum=np.array([.3,.6,.1]); sg=lambda t:1/(1+np.exp(-np.clip(t,-30,30))); gr=c_[:,1]/np.maximum(c_[:,0],1); Lc=c_@lum; gn=sg((gr-.6)/.025)*sg((112-c_[:,0])/7); dk=sg((30-Lc)/3); mid=np.abs(DX-315)<24; low=DY>772
-    wt=np.exp(-((c_[:,None]/255-dcol[None]/255)**2).sum(-1)/.02)+1e-9; wt[:,0]=0; wt[DY>=692,1]*=0; wt[~(mid&(DY>785)),4]*=0; wt[~(mid|(np.abs(DX-315)<30)),3]*=.02; wt+=1e-12; wt/=wt.sum(1,keepdims=True)
-    wt=wt*(1-gn[:,None]); wt[:,0]+=gn; dt=np.zeros_like(wt); dt[~low&(DY>=683),0]=1; dt[~low&(DY<683),1]=1; dt[low&~mid,2]=1; dt[low&mid,4]=1; wt=wt*(1-dk[:,None])+dt*dk[:,None]
-    wt/=wt.sum(1,keepdims=True); lum=np.array([.3,.6,.1]); tg=wt@mcol; dg=wt@dcol; k_=np.clip((c_@lum)/(dg@lum),.74,1.35); c_=np.clip(.25*c_*(wt@(mcol/np.maximum(dcol,8)))*(k_/np.maximum((c_@lum)/(dg@lum),1e-3))[:,None]+.75*tg*k_[:,None],0,255); nm_.append((ty_:=np.clip(qy[ok],0,H-1),tx_:=np.clip(qx[ok],0,W-1),w>.5))
-    ty,tx=np.clip(qy[ok],0,H-1),np.clip(qx[ok],0,W-1); b0=before[ty,tx]; w=w*np.where((b0[:,0]>105)&(b0[:,1]<62)&(b0[:,1]<.42*b0[:,0])&(Y_>1040)&(np.abs(DX-315)>22),0,1);out[ty,tx]=before[ty,tx]*(1-w[:,None])+c_*w[:,None]
+    q=l0[ok,None]*P[f[0]]+l1[ok,None]*P[f[1]]+l2[ok,None]*P[f[2]]; X_,Y_=ix_(q[:,0]),iy_(q[:,1]); w=pick(CH[...,None],X_,Y_)[:,0]
+    if w.max()<=.02: continue
+    ty,tx=np.clip(qy[ok],0,H-1),np.clip(qx[ok],0,W-1); out[ty,tx]=before[ty,tx]*(1-w[:,None])+pick(FN,X_,Y_)*w[:,None]; nm_.append((ty,tx,w>.5))
 for ty,tx,g in nm_: nt[(ty[g]*hN)//H,(tx[g]*wN)//W]=[128,128,255]
 # the goatee: a small tuft on the chin, its outline from the drawing (widths by height), brown as the eyebrows
 front=lambda px,py:(lambda q:P[q,2].max() if len(q) else None)(np.where((abs(sx(P[:,0])-px)<9)&(abs(sy(P[:,1])-py)<7)&(N[:,2]>.05))[0])
