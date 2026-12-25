@@ -2242,3 +2242,10 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - village.html HallOfVillages (/*HALL*/): walking into a light, or O in front of it, calls selectVillageGateDestination. All fourteen lights and their colour on the ground after dark are one mesh with one shader. No travel while riding, in the Grand Relay or in a game. The old portal at (0, -44) stays.
 - Sherwood's gate is boarded up ("SEALED", ivy). To open it with the door: Sherwood in FACTION_VILLAGES + VILLAGE_REGISTRY makes it travel; then take the boards out of hub_hall and give the slot its name and light colour.
 - Speed: Hall 318 draws computer / 157 phone size, arrival terrace 435 / 253, pictures 616 / 320 MB, 60 frames a second.
+
+## Dec 24: the sculpted horse (dev)
+- Miguel: "make the horses more realistic and sculp them like the knight ... different horse colors back in the villages". One Higgsfield picture + a Tripo H3.1 sculpt (12.75 credits in all; the 21 MB sculpt isn't in the repo).
+- tools/horse/sculpt-horse.py (Blender) sews, straightens, weighs and thins it: assets/animals/horse.bin (15,000 triangles) / horse-lite.bin (7,000, phones), one picture per coat (bay, grey, brown, black, chestnut, palomino) and horse-normal.jpg (computers). It prints the joints: they must match HORSE_BONES in samurai-kit.js, whose order is the order of the skin weights.
+- buildHorse: one skinned mesh a horse, its bones linked to the nodes animateHorse turns (new: neck2, tail2, and a fetlock flh / frh / hlh / hrh in each leg). A horse is one draw now, not about 25. The neck's bend is shared by neck and neck2; grazing stretches the neck a little. Hoof slide 3-7 %.
+- The face moved: petPose's coat() / look, petHorse's spot and the reins' bit follow it.
+- New coat: a coat(...) line in the tool, its name in HORSE_COATS. Which village has which: HORSE_SPOTS; Sherwood's paddock: bay, palomino, black.

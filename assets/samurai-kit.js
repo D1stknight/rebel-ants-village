@@ -4916,23 +4916,14 @@
     if (!sit && !staff) { M.rod('sher_timber', [-.6, -.58, 0], [-.6, -.58, 3.5], .045, 6); M.tube('sher_steel', [-.6, -.58, 3.45], [-.6, -.58, 4.1], .11, .01, 4); M.box('sher_crimson', [-.42, -.58, 3.25], [.36, .03, .3]); }
   }
   // the horse: its parts hang on joints (buildHorse), so each is drawn from its own joint; faces -y. Joints [x, y, z]
-  const HORSE_J = { body: [0, 0, 0], neck: [0, -1, 2.12], head: [0, -1.92, 3.2], tail: [0, 1.27, 2.28], fl: [-.3, -.82, 1.6], fr: [.3, -.82, 1.6], hl: [-.3, .92, 1.75], hr: [.3, .92, 1.75], fk: [0, 0, -.78], hk: [0, .1, -.9] };
-  const HORSE_COL = { black: ['sher_dk', 'sher_ant'], bay: ['sher_bay', 'sher_bay_dk'], grey: ['sher_grey', 'sher_grey_dk'], brown: ['sher_brown', 'sher_brown_dk'] };
-  const HORSE_PARTS = {
-    body(M, c) { yLoft(M, c, [[1.36, 2.02, .1, .14], [1.28, 1.99, .3, .4], [1, 1.96, .46, .58], [.55, 1.88, .46, .58], [0, 1.84, .45, .59], [-.5, 1.86, .44, .6], [-.88, 1.92, .42, .62], [-1.18, 1.96, .32, .48], [-1.34, 1.98, .12, .18]], 16); },
-    neck(M, c, d) { yLoft(M, c, [[.12, -.24, .36, .5], [-.12, .1, .32, .47], [-.42, .5, .235, .37], [-.7, .84, .19, .29], [-.95, 1.12, .175, .25]], 12);
-      for (let k = 0; k < 11; k++) { const t = k / 10, y = .37 - 1.08 * t, z = .22 + 1.13 * t; for (const s of [-1, 1]) facePoly(M, d, [[s * .02, y - .07, z + .09], [s * .02, y + .1, z - .04], [s * (.25 - t * .06), y + .12, z - .42], [s * (.26 - t * .06), y - .02, z - .38]], [s, .2, .3]); M.box(d, [0, y, z], [.09, .2, .22], 0, -.8); } },
-    head(M, c, d) { yLoft(M, c, [[.16, .04, .13, .16], [.02, .02, .2, .25], [-.22, -.14, .195, .26], [-.5, -.38, .145, .19], [-.72, -.58, .125, .155], [-.86, -.7, .12, .15], [-.94, -.77, .07, .09]], 12); M.sphere(d, [0, -.87, -.71], .125, .9, 9, 6);
-      for (const s of [-1, 1]) { M.sphere('sher_ant', [s * .185, -.2, .0], .062, 1, 8, 5); M.tube(c, [s * .11, .05, .2], [s * .15, .02, .52], .085, .012, 6); M.sphere('sher_ant', [s * .075, -.95, -.67], .028, 1, 5, 4); } for (let k = 0; k < 4; k++) M.box(d, [(k - 1.5) * .055, -.12 - (k % 2) * .03, .2], [.05, .3, .05], 0, .75); },
-    tail(M, c, d) { curveTube(M, d, [[0, -.06, .02], [0, .16, 0], [0, .27, -.35], [0, .24, -.85], [0, .2, -1.3]], [.07, .1, .15, .14, .03], { segs: 8, n: 3, ridge: .12, k: 5, bump: .1, seed: 4 }); },
-    fore(M, c) { yLoft(M, c, [[-.02, .34, .1, .24], [-.02, .1, .17, .27], [0, -.25, .13, .17], [0, -.62, .1, .12], [0, -.82, .105, .115]], 9); },
-    hind(M, c) { yLoft(M, c, [[-.12, .3, .1, .3], [-.06, .08, .2, .38], [-.05, -.28, .165, .26], [.05, -.66, .1, .14], [.1, -.92, .09, .12]], 9); },
-    shin(M, c, d) { yLoft(M, c, [[0, .06, .1, .11], [0, -.16, .075, .085], [0, -.42, .072, .08]], 8); yLoft(M, d, [[0, -.38, .078, .085], [-.01, -.5, .09, .1], [-.05, -.62, .078, .085], [-.07, -.68, .09, .1]], 8); yLoft(M, 'sher_dk', [[-.07, -.66, .1, .11], [-.09, -.82, .125, .145]], 9); }
-  };
-  for (const [c, [a, b]] of Object.entries(HORSE_COL)) for (const [p, f] of Object.entries(HORSE_PARTS)) B[`sher_horse_${c}__${p}`] = M => f(M, a, b);
+  // the sculpted horse's joints (tools/horse/sculpt-horse.py prints them): name, parent, place in the kit's space at rest; the
+  // order is the order of its skin weights. HORSE_J = each joint from its parent
+  const HORSE_BONES = [['body', -1, [0, 0, 0]], ['neck', 0, [0, -1.02, 2.14]], ['neck2', 1, [0, -1.42, 2.52]], ['head', 2, [0, -1.82, 2.86]], ['tail', 0, [0, 1.2, 2.36]], ['tail2', 4, [0, 1.42, 1.55]], ['fl', 0, [-.236, -.908, 1.6]], ['flk', 6, [-.236, -.908, .68]], ['flh', 7, [-.246, -.915, .24]], ['fr', 0, [.229, -.889, 1.6]], ['frk', 9, [.229, -.889, .68]], ['frh', 10, [.236, -.887, .24]], ['hl', 0, [-.16, .825, 1.86]], ['hlk', 12, [-.16, 1.125, .92]], ['hlh', 13, [-.258, 1.034, .25]], ['hr', 0, [.15, .903, 1.86]], ['hrk', 15, [.15, 1.203, .92]], ['hrh', 16, [.253, 1.2, .25]]];
+  const HORSE_J = Object.fromEntries(HORSE_BONES.map(([n, q, c]) => [n, q < 0 ? c : c.map((v, k) => v - HORSE_BONES[q][2][k])])), HORSE_AT = Object.fromEntries(HORSE_BONES.map(([n, , c]) => [n, c]));
+  const HORSE_COATS = ['bay', 'grey', 'brown', 'black', 'chestnut', 'palomino'];
   // wall section, along x, its outside at -y, its foot deep in the rock
   Object.assign(B, {
-    ...Object.fromEntries(Object.keys(HORSE_COL).map(c => ['sher_horse_' + c, M => HORSE_PARTS.body(M, HORSE_COL[c][0])])),
+    ...Object.fromEntries(HORSE_COATS.map(c => ['sher_horse_' + c, () => {}])), // (its body is the sculpt: buildHorse)
     sher_guard(M) { sherGuard(M, false); }, sher_guard_seat(M) { sherGuard(M, true); }, sher_guard_staff(M) { sherGuard(M, false, true); }, // (the staff fight: his staff is the game's)
     sher_castle_wall(M) {
       const { L, T, W } = SHC; M.block('sher_castle', 0, 0, -9, L, T, 9 + W); M.box('sher_castle', [0, -T / 2 - .2, -2.4], [L, .9, 5.6], 0, -.12); M.block('sher_stone', 0, -T / 2 - .04, W - .55, L, .22, .3); merlons(M, -L / 2, L / 2, -T / 2 + .27, W);
@@ -5585,10 +5576,30 @@
     a.body.rotation.z = .2 * cock * Math.sin(t * .9 + a.ph0);                                  // on the branch he breathes and cocks his head
   }
   // a horse (Sherwood): like the apes it walks by how fast its root moves; root.metadata.graze (0..1): head down in the grass
-  function buildHorse(root, type, scene, shadows, skipShadows) {
-    const node = (n, par, j) => { const o = new BABYLON.TransformNode(root.name + '_' + n, scene); o.parent = par; o.position.set(j[0], j[2], j[1]); return o; }, J = HORSE_J, N = {}; const put = (n, part) => buildInto(n, type + '__' + part, scene, root, shadows, skipShadows);
-    N.body = node('body', root, J.body); put(N.body, 'body'); N.neck = node('neck', N.body, J.neck); put(N.neck, 'neck'); N.head = node('head', N.neck, J.head.map((v, k) => v - J.neck[k])); put(N.head, 'head'); N.tail = node('tail', N.body, J.tail); put(N.tail, 'tail');
-    for (const l of ['fl', 'fr', 'hl', 'hr']) { N[l] = node(l, N.body, J[l]); put(N[l], l[0] === 'f' ? 'fore' : 'hind'); N[l + 'k'] = node(l + 'k', N[l], J[l[0] + 'k']); put(N[l + 'k'], 'shin'); }
+  // the mesh: assets/animals/horse.bin (horse-lite.bin on phones), fetched once; every horse is a copy of it with its own
+  // skeleton (its bones follow the nodes animateHorse turns) and one of the coats' pictures
+  const HORSE = { src: null, mats: {}, bump: null };
+  function horseMesh(scene) {
+    if (HORSE.src?.scene === scene) return HORSE.src.p; const lite = !!window._liteGraphics , p = fetch(`assets/animals/horse${lite ? '-lite' : ''}.bin`).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.arrayBuffer(); }).then(buf => {
+      const d = new DataView(buf), n = d.getUint32(4, true), ni = d.getUint32(8, true); let o = 12; const take = (T, c) => { const a = new T(buf, o, c); o += Math.ceil(a.byteLength / 4) * 4; return a; };
+      const P = take(Int16Array, n * 3), U = take(Uint16Array, n * 2), J = take(Uint8Array, n * 4), W = take(Uint8Array, n * 4), N = take(Int8Array, n * 3), I = take(Uint16Array, ni), v = new BABYLON.VertexData(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+      for (let i = 0; i < n * 3; i += 3) { pos[i] = P[i] / 32767 * 4; pos[i + 1] = P[i + 2] / 32767 * 4; pos[i + 2] = P[i + 1] / 32767 * 4; nor[i] = N[i] / 127; nor[i + 1] = N[i + 2] / 127; nor[i + 2] = N[i + 1] / 127; }
+      v.positions = pos; v.normals = nor; v.uvs = Float32Array.from(U, q => q / 65535); v.matricesIndices = Float32Array.from(J); v.matricesWeights = Float32Array.from(W, q => q / 255); v.indices = I;
+      const m = new BABYLON.Mesh('samKit_horse', scene); v.applyToMesh(m); m.setEnabled(false); m.isPickable = false; return m;
+    }); HORSE.src = { scene, p }; HORSE.mats = {}; HORSE.bump = null; p.catch(e => console.warn('[kit] the horse did not load', e)); return p;
+  }
+  function horseMat(c, scene) {
+    if (HORSE.mats[c]) return HORSE.mats[c]; const t = f => { const x = new BABYLON.Texture('assets/animals/horse-' + f + '.jpg', scene, false, true); x.anisotropicFilteringLevel = 4; return x; }, m = HORSE.mats[c] = new BABYLON.StandardMaterial('horse_' + c, scene);
+    m.diffuseTexture = t(c); if (!window._liteGraphics) { m.bumpTexture = HORSE.bump ||= t('normal'); } m.specularColor = new BABYLON.Color3(.13, .12, .11); m.specularPower = 22; m.metadata = { perfKeepLive: true }; return m;
+  }
+  function buildHorse(root, type, scene) {
+    const N = {}, coat = type.slice(11), bones = HORSE_BONES.map(([n, q]) => { const o = N[n] = new BABYLON.TransformNode(root.name + '_' + n, scene), j = HORSE_J[n]; o.parent = q < 0 ? root : N[HORSE_BONES[q][0]]; o.position.set(j[0], j[2], j[1]); return o; });
+    N.body.setEnabled(false); // (no saddle on thin air: it shows with the horse)
+    horseMesh(scene).then(src => {
+      if (root.isDisposed()) return; N.body.setEnabled(true); const m = new BABYLON.Mesh(root.name + '_coat', scene), sk = new BABYLON.Skeleton(root.name + '_sk', root.name + '_sk', scene); src.geometry.applyToMesh(m);
+      HORSE_BONES.forEach(([n, q], i) => { const j = HORSE_J[n], b = new BABYLON.Bone(n, sk, q < 0 ? null : sk.bones[q], BABYLON.Matrix.Translation(j[0], j[2], j[1])); b.linkTransformNode(bones[i]); });
+      m.skeleton = sk; m.numBoneInfluencers = 4; m.material = horseMat(coat, scene); m.parent = root; m.isPickable = false; m._editRoot = root; m.metadata = { camSkip: true }; m.receiveShadows = false; m.buildBoundingInfo(new BABYLON.Vector3(-.9, 0, -3), new BABYLON.Vector3(.9, 3.5, 2.2)); root.onDisposeObservable.add(() => sk.dispose());
+    }).catch(() => {});
     actors.push({ kind: 'horse', root, body: N.body, N, subs: [], ph: Math.random() * 6.28, g: Math.random() * 6, v: 0, z: 0, tl: null, last: null }); ensureAnim(scene);
   }
   function horseTack(root, scene) { const a = actors.find(x => x.root === root); if (a) buildInto(a.body, 'sher_horse_tack', scene, root, null, true); }
@@ -5603,16 +5614,17 @@
     // each hoof is set down, stays where it is on the ground while the body goes over it, then lifts and reaches ahead
     // (len: ground covered in one stride, on: the part of it a hoof stands; the leg is worked out from hip to hoof)
     const len = mix(1.1 + .26 * v, 2.25 + .2 * v, 4.2 + .2 * v), on = mix(.58, .39, .23), r = len * on / 2, up = mix(.17, .3, .46); if (d < 1.5) a.g += d / len * Math.PI * 2;
-    const pitch = R * .075 * Math.sin(a.g + .6), by = -A * mix(.055, .085, .1) + A * (mix(.018, .05, .03) * Math.sin(a.g * 2) + R * .13 * Math.max(0, Math.sin(a.g + 2))) - .02 * z; a.body.position.y = by; a.body.rotation.x = pitch; a.body.rotation.z = A * .018 * Math.sin(a.g) * (1 - R);
+    const pitch = R * .075 * Math.sin(a.g + .6), by = -A * mix(.055, .085, .1) + A * (mix(.018, .05, .03) * Math.sin(a.g * 2) + R * .13 * Math.max(0, Math.sin(a.g + 2))) - .1 * z; a.body.position.y = by; a.body.rotation.x = pitch; a.body.rotation.z = A * .018 * Math.sin(a.g) * (1 - R);
     for (const [l, w, tr, ga] of [['hl', 0, 0, 0], ['fl', 1.57, 3.14, 3.35], ['hr', 3.14, 3.14, .75], ['fr', 4.71, 6.28, 4.2]]) {
-      const q = (a.g + mix(w, tr, ga)) / 6.28319, k = Math.floor(q), u = q - k, f = l[0] === 'f', H = HORSE_J[l], K = HORSE_J[l[0] + 'k'], l1 = Math.hypot(K[1], K[2]), l2 = H[2] + K[2], e = Math.max(0, (u - on) / (1 - on));
+      const q = (a.g + mix(w, tr, ga)) / 6.28319, k = Math.floor(q), u = q - k, f = l[0] === 'f', H = HORSE_AT[l], K = HORSE_J[l + 'k'], F = HORSE_J[l + 'h'], B = HORSE_AT[l + 'h'], l1 = Math.hypot(K[1], K[2]), l2 = Math.hypot(F[1], F[2]), e = Math.max(0, (u - on) / (1 - on));
       if (A > .25 && k > (a.fall?.[l] ?? k)) a.root.metadata?.hoof?.(v); (a.fall ||= {})[l] = k;
-      const go = v ? u < on ? r - 2 * r * u / on : -r + 2 * r * (e - .13 * Math.sin(6.28319 * e)) : 0, S = Math.min(1, v / .4), fx = go * S - K[1] - (f ? .08 * z : 0), dn = H[2] + by - H[1] * pitch - (u < on || !v ? 0 : S * up * (f ? 1 : .8) * Math.sin(Math.PI * e) ** 1.3);
+      const go = v ? u < on ? r - 2 * r * u / on : -r + 2 * r * (e - .13 * Math.sin(6.28319 * e)) : 0, S = Math.min(1, v / .4), fx = go * S - (B[1] - H[1]) - (f ? .08 * z : 0), dn = H[2] - B[2] + by - H[1] * pitch - (u < on || !v ? 0 : S * up * (f ? 1 : .8) * Math.sin(Math.PI * e) ** 1.3);
       const D = Math.min(Math.hypot(fx, dn), l1 + l2 - .003), al = Math.atan2(fx, dn), be = Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), t1 = al + (f ? be : -be), t2 = Math.atan2(D * Math.sin(al) - l1 * Math.sin(t1), D * Math.cos(al) - l1 * Math.cos(t1)), up1 = t1 - Math.atan2(-K[1], -K[2]) - pitch;
-      N[l].rotation.x = up1; N[l + 'k'].rotation.x = t2 - pitch - up1;
+      const sh = t2 - Math.atan2(-F[1], -F[2]); N[l].rotation.x = up1; N[l + 'k'].rotation.x = sh - pitch - up1; N[l + 'h'].rotation.x = -sh - (u < on || !v ? 0 : S * mix(.75, .95, 1.15) * Math.sin(Math.PI * Math.min(1, e * 1.15)));
     }
-    N.neck.rotation.x = -2.02 * z - mix(0, 0, .42) * A + A * mix(.06, .04, .11) * Math.sin(a.g * (R > .5 ? 1 : 2) + .8) + .03 * (1 - z) * Math.sin(t * .7 + a.ph) + nib; a.pt = (a.pt || 0) + ((a.root.metadata?.pet || 0) - (a.pt || 0)) * Math.min(1, dt * 3); const pk = Math.abs(a.pt); a.low = (a.low || 0) + ((a.root.metadata?.pet ? a.root.metadata.petLow || 0 : 0) - (a.low || 0)) * Math.min(1, dt * 2.2); N.neck.rotation.x -= .22 * pk + .84 * a.low + .035 * pk * Math.sin(t * 1.7 + a.ph); N.neck.rotation.y = a.pt * .6 + (1 - pk) * (1 - A) * (.22 * Math.sin(t * .27 + a.ph) + z * .12 * Math.sin(t * .5)); N.head.rotation.x = .12 * pk + .42 * a.low + .05 * pk * Math.sin(t * 1.15 + a.ph) + 1.02 * z + mix(0, 0, .3) * A - nib * 2 + .05 * Math.sin(t * .9 + a.ph) * (1 - z);
-    const flick = Math.max(0, Math.sin(t * .55 + a.ph * 3) - .6) * 2.5; N.tail.rotation.z = .1 * Math.sin(t * 1.3 + a.ph) + flick * .4 * Math.sin(t * 7); N.tail.rotation.x = -.05 + .55 * R * A;
+    N.neck.rotation.x = -mix(0, 0, .42) * A + A * mix(.06, .04, .11) * Math.sin(a.g * (R > .5 ? 1 : 2) + .8) + .03 * (1 - z) * Math.sin(t * .7 + a.ph) + nib; a.pt = (a.pt || 0) + ((a.root.metadata?.pet || 0) - (a.pt || 0)) * Math.min(1, dt * 3); const pk = Math.abs(a.pt); a.low = (a.low || 0) + ((a.root.metadata?.pet ? a.root.metadata.petLow || 0 : 0) - (a.low || 0)) * Math.min(1, dt * 2.2); N.neck.rotation.x -= .22 * pk + .84 * a.low + .035 * pk * Math.sin(t * 1.7 + a.ph); N.neck.rotation.y = a.pt * .6 + (1 - pk) * (1 - A) * (.22 * Math.sin(t * .27 + a.ph) + z * .12 * Math.sin(t * .5)); N.head.rotation.x = .12 * pk + .42 * a.low + .05 * pk * Math.sin(t * 1.15 + a.ph) + 1.02 * z + mix(0, 0, .3) * A - nib * 2 + .05 * Math.sin(t * .9 + a.ph) * (1 - z);
+    const flick = Math.max(0, Math.sin(t * .55 + a.ph * 3) - .6) * 2.5; N.tail.rotation.z = .1 * Math.sin(t * 1.3 + a.ph) + flick * .4 * Math.sin(t * 7); N.tail.rotation.x = -.02 - (.1 + .62 * R) * A; N.tail2.rotation.z = .12 * Math.sin(t * 1.3 + a.ph - .9) + flick * .5 * Math.sin(t * 7 - 1); N.tail2.rotation.x = -.3 * R * A - .05 * A * Math.sin(a.g * 2);
+    N.neck2.rotation.x = (N.neck.rotation.x *= .5) - .38 * z; N.neck.rotation.x -= 1.54 * z; for (const n of ['neck2', 'head']) { const j = HORSE_J[n], q = 1 + .2 * z; N[n].position.set(j[0] * q, j[2] * q, j[1] * q); } N.neck2.rotation.y = N.neck.rotation.y *= .5; // (the bend shared along the neck)
   }
   function actorAction(root, kind, dur) { const a = actors.find(x => x.root === root); if (a) a.act = { kind, t0: null, dur: dur || (kind === 'jump' ? .9 : kind === 'dance' ? 1.92 : 1.1) }; return !!a; }
   const actorBusy = root => !!actors.find(x => x.root === root)?.act; // a one-shot still playing
@@ -5634,7 +5646,7 @@
     if (!B[type]) return false;
     if (APE_LOOK[type.slice(8)] && type.startsWith('chz_ape_')) { buildApe(root, type, scene, shadows, skipShadows); return true; }
     if (type.startsWith('sher_run_') && RUN_PARTS[type.slice(9)]) { buildApe(root, type, scene, shadows, skipShadows); const a = actors[actors.length - 1]; a.runner = true; a.N.neck.scaling.setAll(1.12); return true; }
-    if (type.startsWith('sher_horse_') && HORSE_COL[type.slice(11)]) { buildHorse(root, type, scene, shadows, skipShadows); return true; }
+    if (type.startsWith('sher_horse_') && HORSE_COATS.includes(type.slice(11))) { buildHorse(root, type, scene, shadows, skipShadows); return true; }
     if (type === 'cc_owl_avelor') { buildOwl(root, type, scene, shadows, skipShadows); return true; }
     if (CHAR[type]) { // a body node to rock, subparts on pivots inside it
       const body = new BABYLON.TransformNode(root.name + '_body', scene); body.parent = root;
