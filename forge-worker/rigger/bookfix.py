@@ -4,9 +4,9 @@
 #          above the chin line follows the head whole, the blend runs in the scarf below it, and the neck takes half the turn.
 #  upright the character stands straight: legs nearly straight and the back upright in idle, and in the stances, walks, runs and
 #          strikes the upper back lifts by part of what the actor hunched (arms, weapon and head go with it, so grips hold).
-#  cuff    (v2.82, "round and smooth, the same shape as the arm") a round cylinder on each wrist, on the forearm's own line and as wide as
-#          the arm there: the arm guards of these two were sculpted open, with torn ends. What the guard and the glove's own cuff had
-#          sticking out past it goes inside.
+#  cuff    the end of the arm guard as a round, smooth cylinder that matches the arm exactly (Miguel's rule for every cuff): from <cuff> m
+#          before the wrist it starts at the arm's own outline, in the guard's own picture and shine, and runs straight into the hand.
+#          The guards of these two were sculpted open, with torn ends; those, and the glove's own cuff, go inside.
 # usage: python3 bookfix.py <token> rig.glb [moves.glb games.glb ...]      (in place; the first file has the body)
 import json, sys
 import numpy as np
@@ -14,7 +14,7 @@ from headcloth import Glb
 from standtall import Clips, P, qmul, qinv, qrot, knee, about_x
 # face: chin line at the front and at the back of the head, how far below it the blend runs, how far out the scarf reaches (m, 1.8 m
 # body), and whether what hangs on the collarbones is armour (left alone) or scarf
-BOOK = {'104': {'face': (1.505, 1.505, .07, .15, 1)}, '106': {'face': (1.485, 1.525, .07, .16, 1), 'cuff': (.0, .7)}, '107': {'face': (1.465, 1.53, .08, .22, 0), 'upright': 1, 'cuff': (.55, .38, (.33, .185, .12), .0038)}, '105': {'upright': 1}}
+BOOK = {'104': {'face': (1.505, 1.505, .07, .15, 1)}, '106': {'face': (1.485, 1.525, .07, .16, 1), 'cuff': -.066}, '107': {'face': (1.465, 1.53, .08, .22, 0), 'upright': 1, 'cuff': -.058}, '105': {'upright': 1}}
 SHARE, HUNCH, MOST, LEG, LOW = .5, .6, 12.0, .996, .16
 WILD = {'cartwheel', 'backflip', 'front_flip', 'flip_kick', 'spin_flip_kick', 'hurricane_kick', 'roundhouse_kick', 'knockdown', 'get_up', 'jump', 'jump_run', 'front_kick', 'side_kick', 'crescent_kick', 'hit_reaction',
         'game_swim', 'game_dig', 'game_pick_up', 'stand_to_sit', 'sit_clap', 'sit_laugh', 'sit_idle', 'sword_spin_attack', 'sword_jump_attack'}
@@ -58,60 +58,87 @@ def face(path, chin):
     g.save(path); return moved
 
 
-def cuff(path, metal):
+def rays(O, D, A, E1, E2):                        # the first triangle every ray meets: which one, where on it, how far
+    best, tri, bu, bv = np.full(len(O), np.inf), np.full(len(O), -1), np.zeros(len(O)), np.zeros(len(O))
+    for k in range(0, len(O), 256):
+        o, d = O[k:k + 256, None], D[k:k + 256, None]; h = np.cross(d, E2[None]); a = (E1[None] * h).sum(-1); f = 1 / np.where(np.abs(a) < 1e-14, np.inf, a); s_ = o - A[None]; u = f * (s_ * h).sum(-1); q = np.cross(s_, E1[None]); v = f * (d * q).sum(-1); t = f * (E2[None] * q).sum(-1)
+        t = np.where((u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6) & (t > 1e-6) & (a != 0), t, np.inf); m = t.argmin(1); r = np.arange(len(m)); ok = np.isfinite(t[r, m]); best[k:k + 256] = t[r, m]; tri[k:k + 256] = np.where(ok, m, -1); bu[k:k + 256] = u[r, m]; bv[k:k + 256] = v[r, m]
+    return best, tri, bu, bv
+
+
+def cuff(path, start):
     import io, os
     from PIL import Image
+    from scipy.ndimage import gaussian_filter1d, median_filter
     g = Glb(path); j = g.j; sk = j['skins'][0]; names = [j['nodes'][k].get('name', '') for k in sk['joints']]; ib = g.view(sk['inverseBindMatrices'])[0].reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); rest = [np.linalg.inv(m) for m in ib]; said = {}
-    mesh = next(m for m in j['meshes'] if any('JOINTS_0' in p['attributes'] for p in m['primitives'])); prims = [p for p in mesh['primitives'] if 'JOINTS_0' in p['attributes']]; pics = {}
-    def picture(p):                               # the colour of the guard's own picture at a point
-        t = j['materials'][p['material']].get('pbrMetallicRoughness', {}).get('baseColorTexture')
-        if t is None or 'TEXCOORD_0' not in p['attributes']: return None
-        T = j['textures'][t['index']]; k = T.get('source', T.get('extensions', {}).get('EXT_texture_webp', {}).get('source'))
-        if k not in pics: b = j['bufferViews'][j['images'][k]['bufferView']]; o = b.get('byteOffset', 0); pics[k] = np.asarray(Image.open(io.BytesIO(bytes(g.bin[o:o + b['byteLength']]))).convert('RGB')).astype(float)
-        I = pics[k]; uv = g.view(p['attributes']['TEXCOORD_0'])[0].astype(float); uv = uv - np.floor(uv); return I[np.clip((uv[:, 1] * I.shape[0]).astype(int), 0, I.shape[0] - 1), np.clip((uv[:, 0] * I.shape[1]).astype(int), 0, I.shape[1] - 1)]
-    AP, AN, AJ, AW, AF, cols = [], [], [], [], [], []; base = 0
-    for side in ('Left', 'Right'):
-        fa = names.index(P + side + 'ForeArm'); own = [i for i, n in enumerate(names) if n.startswith(P + side + 'ForeArm')]; hand = [i for i, n in enumerate(names) if n.startswith(P + side + 'Hand')]
-        W0 = rest[names.index(P + side + 'Hand')][:3, 3]; gl = [p for p in prims if j['materials'][p['material']].get('name', '') in ('Glove', 'GloveCuff')]; arm = [p for p in prims if p not in gl]; V, R, C = [], [], []
-        for p in arm:
-            v, J, w = (g.view(p['attributes'][k])[0] for k in ('POSITION', 'JOINTS_0', 'WEIGHTS_0')); w = w.astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); on = (w * np.isin(J, own + hand)).sum(1) > .5; V.append(v.astype(float)[on]); c = picture(p); C.append(c[on] if c is not None else np.full((on.sum(), 3), np.nan))
-        V, C = np.concatenate(V), np.concatenate(C); E = rest[fa][:3, 3]; x = W0 - E; x /= np.linalg.norm(x)
+    mesh = next(m for m in j['meshes'] if any('JOINTS_0' in p['attributes'] for p in m['primitives'])); prims = [p for p in mesh['primitives'] if 'JOINTS_0' in p['attributes']]; gl = [p for p in prims if j['materials'][p['material']].get('name', '') in ('Glove', 'GloveCuff')]; arm = [p for p in prims if p not in gl]
+    def picture(t):
+        if t is None: return None
+        T = j['textures'][t['index']]; k = T.get('source', T.get('extensions', {}).get('EXT_texture_webp', {}).get('source')); b = j['bufferViews'][j['images'][k]['bufferView']]; o = b.get('byteOffset', 0); return np.asarray(Image.open(io.BytesIO(bytes(g.bin[o:o + b['byteLength']]))).convert('RGB')).astype(float)
+    pbr = [j['materials'][p['material']].get('pbrMetallicRoughness', {}) for p in arm]; skin = [picture(m.get('baseColorTexture')) for m in pbr]; shine = [picture(m.get('metallicRoughnessTexture')) for m in pbr]
+    def look(I, uv): h, w = I.shape[:2]; x_, y_ = uv[:, 0] % 1 * w - .5, uv[:, 1] % 1 * h - .5; x0, y0 = np.floor(x_).astype(int), np.floor(y_).astype(int); fx, fy = (x_ - x0)[:, None], (y_ - y0)[:, None]; q = lambda a, b: I[b % h, a % w]; return (q(x0, y0) * (1 - fx) + q(x0 + 1, y0) * fx) * (1 - fy) + (q(x0, y0 + 1) * (1 - fx) + q(x0 + 1, y0 + 1) * fx) * fy
+    TW, TH, NA, NZ = 512, 128, 96, 16; AP, AN, AJ, AW, AF, AU, PC, PM = [], [], [], [], [], [], [], []; base = 0; B = .012
+    for n_, side in enumerate(('Left', 'Right')):
+        fa = names.index(P + side + 'ForeArm'); own = [i for i, n in enumerate(names) if n.startswith(P + side + 'ForeArm')]; hand = [i for i, n in enumerate(names) if n.startswith(P + side + 'Hand')]; W0 = rest[names.index(P + side + 'Hand')][:3, 3]; TA, TE1, TE2, UV, WHO, V = [], [], [], [], [], []
+        for k, p in enumerate(arm):
+            v, J, w = (g.view(p['attributes'][q])[0] for q in ('POSITION', 'JOINTS_0', 'WEIGHTS_0')); w = w.astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); on = (w * np.isin(J, own + hand)).sum(1) > .5; v = v.astype(float); V.append(v[on]); f = g.view(p['indices'])[0].astype(int).reshape(-1, 3); f = f[on[f].all(1)]; uv = g.view(p['attributes']['TEXCOORD_0'])[0].astype(float)
+            TA.append(v[f[:, 0]]); TE1.append(v[f[:, 1]] - v[f[:, 0]]); TE2.append(v[f[:, 2]] - v[f[:, 0]]); UV.append(uv[f]); WHO.append(np.full(len(f), k))
+        V, TA, TE1, TE2, UV, WHO = (np.concatenate(z) for z in (V, TA, TE1, TE2, UV, WHO)); E = rest[fa][:3, 3]; x = W0 - E; x /= np.linalg.norm(x)
         for _ in range(4):                        # the forearm's own line: the middles of its outline over the 9 cm before the wrist
             t = (V - W0) @ x; mid = []; a1 = np.cross(x, [0, 0, 1.0]); a1 /= np.linalg.norm(a1); a2 = np.cross(x, a1)
             for t0 in np.arange(-.10, -.012, .008):
                 m = np.abs(t - t0) < .006; q = V[m] - W0 - np.outer(t[m], x); u, w = q @ a1, q @ a2
                 if m.sum() > 12: mid.append(W0 + x * t0 + a1 * (np.percentile(u, 4) + np.percentile(u, 96)) / 2 + a2 * (np.percentile(w, 4) + np.percentile(w, 96)) / 2)
             mid = np.array(mid); c0 = mid.mean(0); d = np.linalg.svd(mid - c0)[2][0]; d *= np.sign(d @ x); x = d; W0 = c0 + x * ((W0 - c0) @ x)
-        a1 = np.cross(x, [0, 0, 1.0]); a1 /= np.linalg.norm(a1); a2 = np.cross(x, a1); n = 48; an = np.linspace(0, 2 * np.pi, n, endpoint=False); wave = lambda q: np.stack([np.ones_like(q), np.cos(q), np.sin(q), np.cos(2 * q), np.sin(2 * q)], -1)
+        a1 = np.cross(x, [0, 0, 1.0]); a1 /= np.linalg.norm(a1); a2 = np.cross(x, a1); wave = lambda q: np.stack([np.ones_like(q), np.cos(q), np.sin(q), np.cos(2 * q), np.sin(2 * q)], -1); side_ = lambda q: np.cos(q)[..., None] * a1 + np.sin(q)[..., None] * a2
         def polar(X): d_ = X - W0; z = d_ @ x; u, w = d_ @ a1, d_ @ a2; return z, np.hypot(u, w), np.arctan2(w, u)
-        def outline(z, r, q, a, b, room):         # a smooth round outline (an ellipse, off centre if need be) that holds what lies between a and b along the arm
-            m = (z > a) & (z < b) & (r < .1); rr = []; qq = []
-            for h in np.linspace(-np.pi, np.pi, 24, endpoint=False):
-                k = m & (np.abs(np.angle(np.exp(1j * (q - h - .13)))) < .2)
-                if k.sum() > 2: rr.append(np.percentile(r[k], 90)); qq.append(h + .13)
-            f = np.linalg.lstsq(np.concatenate([wave(np.array(qq)), np.eye(5)[1:] * .8]), np.r_[rr, np.zeros(4)], rcond=None)[0]; return f + np.eye(5)[0] * (max(0, float(np.percentile(np.array(rr) - wave(np.array(qq)) @ f, 85))) + room)
-        t, rad, ang = polar(V); hv = np.concatenate([g.view(p['attributes']['POSITION'])[0].astype(float) for p in gl]); hz, hr, ha = polar(hv); A, B = -.046, .012
-        fA = outline(t, rad, ang, A - .012, A + .010, metal[3] if len(metal) > 3 else .0012); fB = outline(hz, hr, ha, B - .006, B + .007, .0022); fB = fB + np.eye(5)[0] * max(0, .8 * fA[0] - fB[0]); r1 = float(fA[0])
-        def line(z, q): e = np.clip((z - A) / (B - A), 0, 1); e = e * e * (3 - 2 * e) * .5 + e * .5; return wave(q) @ fA * (1 - e) + wave(q) @ fB * e             # from the arm's own width down to the wrist's
-        # its outline, from inside the guard round the back lip, along, round the front lip and in to the hand
-        lip = .0026; k = np.linspace(0, np.pi, 7); pro = [(A + .004, -.012)] + [(A - lip * np.sin(q), -lip - lip * np.cos(q)) for q in k] + [(z, 0.0) for z in np.linspace(A, B, 11)[1:-1]] + [(B + lip * np.sin(q), -lip + lip * np.cos(q)) for q in k] + [(B - .003, -.4)]
-        pro = np.array(pro, float); ring = np.cos(an)[:, None] * a1 + np.sin(an)[:, None] * a2; RR = np.stack([line(z, an) + d_ if d_ > -.1 else line(z, an) * .45 for z, d_ in pro]); Pv = (W0 + x * pro[:, 0].reshape(-1, 1, 1) + RR[..., None] * ring[None])
-        dz, dq = np.gradient(Pv, axis=0), np.roll(Pv, -1, 1) - np.roll(Pv, 1, 1); N = np.cross(dq, dz); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; N *= np.sign((N[len(pro) // 2] * ring).sum()); N, Pv = N.reshape(-1, 3), Pv.reshape(-1, 3)
-        m = len(pro); q = np.arange(m * n).reshape(m, n); a, b, c_, d_ = q[:-1].ravel(), np.roll(q, -1, 1)[:-1].ravel(), np.roll(q, -1, 1)[1:].ravel(), q[1:].ravel(); F = np.concatenate([np.c_[a, b, c_], np.c_[a, c_, d_]]); fn = np.cross(Pv[F[:, 1]] - Pv[F[:, 0]], Pv[F[:, 2]] - Pv[F[:, 0]])
+        def skinat(z, q): R_ = side_(q); far = .13; b, tr, u, v = rays(W0 + x * z[:, None] + R_ * far, -R_, TA, TE1, TE2); r = far - b; return np.where((tr >= 0) & (r > .012), r, np.nan), tr, u, v
+        def fill(r):                              # round the arm: gaps bridged from either side
+            ok = np.isfinite(r); k = np.arange(len(r)); return np.interp(k, np.r_[k[ok] - len(r), k[ok], k[ok] + len(r)], np.tile(r[ok], 3))
+        A = start; an = np.linspace(-np.pi, np.pi, NA, endpoint=False); lay = [fill(skinat(np.full(NA, A - q), an)[0]) for q in (.0005, .002, .0035)]; seam = gaussian_filter1d(np.median(lay, 0), 1.0, mode='wrap')      # where they meet: the arm's own outline
+        fA = np.linalg.lstsq(wave(an), seam, rcond=None)[0]
+        hv = np.concatenate([g.view(p['attributes']['POSITION'])[0].astype(float) for p in gl]); hz, hr, ha = polar(hv); m = (hz > B - .006) & (hz < B + .007) & (hr < .1); rr, qq = [], []
+        for h in np.linspace(-np.pi, np.pi, 24, endpoint=False):
+            k = m & (np.abs(np.angle(np.exp(1j * (ha - h)))) < .2)
+            if k.sum() > 2: rr.append(np.percentile(hr[k], 92)); qq.append(h)
+        fB = np.linalg.lstsq(np.concatenate([wave(np.array(qq)), np.eye(5)[1:] * .8]), np.r_[rr, np.zeros(4)], rcond=None)[0] + np.eye(5)[0] * .0012                                      # and the hand's
+        fB[0] = max(fB[0], fA[0] * .86); fB[1:] = np.clip(fB[1:], -.003, .003)          # a cylinder, not a funnel: a thin wrist sits inside it
+        def line(z, q):                           # straight from the one to the other; what is uneven in the arm's outline is round after a third of the way
+            e = np.clip((z - A) / (B - A), 0, 1); k = np.clip(1 - e / .33, 0, 1); k = k * k * (3 - 2 * k); d_ = np.interp((q + np.pi) % (2 * np.pi), np.linspace(0, 2 * np.pi, NA + 1), np.r_[seam, seam[0]] - wave(np.r_[an, np.pi]) @ fA); return wave(q) @ fA * (1 - e) + wave(q) @ fB * e + d_ * k
+        lip = .0022; k = np.linspace(0, np.pi / 2, 5)[1:]; zs = np.linspace(A, B - lip, NZ); pro = [(z, 0.0, 1.0) for z in zs] + [(B - lip + lip * np.sin(q), -lip + lip * np.cos(q), 1.0) for q in k] + [(B - .001, 0.0, .72), (B - .004, 0.0, .4)]
+        q_ = np.linspace(-np.pi, np.pi, NA + 1); RR = np.stack([(line(np.full(NA + 1, min(z, B)), q_) + d_) * c for z, d_, c in pro]); ring = side_(q_); Pv = W0 + x * np.array([z for z, _, _ in pro]).reshape(-1, 1, 1) + RR[..., None] * ring[None]
+        dz = np.gradient(Pv, axis=0); dq = np.roll(Pv[:, :-1], -1, 1) - np.roll(Pv[:, :-1], 1, 1); dq = np.concatenate([dq, dq[:, :1]], 1); N = np.cross(dq, dz); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12; N *= np.sign((N[NZ // 2] * ring).sum()); m = len(pro); n = NA + 1
+        u = (q_ + np.pi) / (2 * np.pi); v = np.interp([z for z, _, _ in pro], [A, B], [.02, .98]); v[NZ + 4:] = .98; AU.append(np.stack([np.repeat(u[None], m, 0), (np.repeat(v[:, None], n, 1) + n_) / 2], -1).reshape(-1, 2))
+        q = np.arange(m * n).reshape(m, n); a, b, c_, d_ = q[:-1, :-1].ravel(), q[:-1, 1:].ravel(), q[1:, 1:].ravel(), q[1:, :-1].ravel(); F = np.concatenate([np.c_[a, b, c_], np.c_[a, c_, d_]]); Pv, N = Pv.reshape(-1, 3), N.reshape(-1, 3); fn = np.cross(Pv[F[:, 1]] - Pv[F[:, 0]], Pv[F[:, 2]] - Pv[F[:, 0]])
         if (fn * N[F[:, 0]]).sum() < 0: F = F[:, ::-1]
-        AP.append(Pv); AN.append(N); AF.append(F + base); base += len(Pv); AJ.append(np.tile([fa, 0, 0, 0], (len(Pv), 1))); AW.append(np.tile([1.0, 0, 0, 0], (len(Pv), 1))); z_ = (t > -.10) & (t < -.02) & (rad > .75 * r1) & ~np.isnan(C[:, 0]); cols.append(np.median(C[z_], 0) if z_.sum() > 9 else [90, 70, 60])
-        # the torn end of the guard, and the glove's own cuff, inside it
-        inn = 0
+        AP.append(Pv); AN.append(N); AF.append(F + base); base += len(Pv); AJ.append(np.tile([fa, 0, 0, 0], (len(Pv), 1))); AW.append(np.tile([1.0, 0, 0, 0], (len(Pv), 1)))
+        # its picture and shine: the guard's own, carried on past the seam (mirrored, so they match where they meet)
+        tz = np.interp((np.arange(TH) + .5) / TH, [.02, .98], [A, B]); tq = -np.pi + 2 * np.pi * (np.arange(TW) + .5) / TW; Zt, Qt = np.meshgrid(2 * A - tz - .0006, tq, indexing='ij'); r, tr, bu, bv = skinat(Zt.ravel(), Qt.ravel()); C, M = np.zeros((TH * TW, 3)), np.zeros((TH * TW, 3)); C[:] = np.nan; M[:] = np.nan
+        for k in range(len(arm)):
+            hit = (tr >= 0) & np.isfinite(r) & (WHO[np.maximum(tr, 0)] == k); T = UV[tr[hit]]; uv = T[:, 0] * (1 - bu[hit] - bv[hit])[:, None] + T[:, 1] * bu[hit][:, None] + T[:, 2] * bv[hit][:, None]; f = np.array(pbr[k].get('baseColorFactor', [1, 1, 1, 1])[:3]); C[hit] = look(skin[k], uv) * f if skin[k] is not None else 255 * f
+            mf = np.array([0, pbr[k].get('roughnessFactor', 1), pbr[k].get('metallicFactor', 1)]); M[hit] = look(shine[k], uv) * mf if shine[k] is not None else 255 * mf
+        for X in (C, M):
+            X_ = X.reshape(TH, TW, 3)
+            for row in range(TH):
+                for c in range(3):
+                    if np.isfinite(X_[row, :, c]).any(): X_[row, :, c] = fill(X_[row, :, c])
+            X[np.isnan(X)] = np.nanmedian(X)
+        PC.append(C.reshape(TH, TW, 3)); PM.append(M.reshape(TH, TW, 3))
+        inn = 0                                   # the guard's torn end, and the glove's own cuff, inside it
         for p in prims:
             a = p['attributes']; v = g.view(a['POSITION'])[0].astype(float); J, w = g.view(a['JOINTS_0'])[0], g.view(a['WEIGHTS_0'])[0].astype(float); w /= np.maximum(w.sum(1, keepdims=True), 1e-9); tv, rv, qv = polar(v); o = v - W0 - np.outer(tv, x); glove = p in gl
-            on = ((w * np.isin(J, own + hand)).sum(1) > .5) & (rv < .13); lim = line(tv, qv) - .0035; hit = on & (tv > A) & (tv < (B - .001 if glove else .05)) & (rv > lim); nv = v.copy(); nv[hit] = (v - o + o * (lim / np.maximum(rv, 1e-9))[:, None])[hit]
+            on = ((w * np.isin(J, own + hand)).sum(1) > .5) & (rv < .13); lim = line(tv, qv) - .003 * np.clip((tv - A) / .004, 0, 1); hit = on & (tv > A) & (tv < (B - .001 if glove else .05)) & (rv > lim); nv = v.copy(); nv[hit] = (v - o + o * (lim / np.maximum(rv, 1e-9))[:, None])[hit]
             if not glove: past = on & (tv > B - .006) & (tv < .06) & ((w * np.isin(J, own)).sum(1) > .5); nv[past] -= x * (tv[past] - B + .006)[:, None]; hit |= past
             if hit.any(): g.write(a['POSITION'], nv.astype(np.float32)); inn += int(hit.sum())
-        said[side] = {'wide': [round(float(fA[0]) * 200, 1), round(float(fB[0]) * 200, 1)], 'inside': inn}
-    rgb = np.array(metal[2]) if len(metal) > 2 else np.mean(cols, 0) / 255; e = os.environ.get('FORGE_CUFF_RGB')
-    if e: rgb = np.array([float(v) for v in e.split(',')])
-    lin = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4); PV, PN = np.concatenate(AP), np.concatenate(AN); j['materials'].append({'name': 'WristCuff', 'pbrMetallicRoughness': {'baseColorFactor': [float(v) for v in lin] + [1.0], 'metallicFactor': metal[0], 'roughnessFactor': metal[1]}})
-    at = {'POSITION': g.append(PV.astype(np.float32), 5126, 'VEC3'), 'NORMAL': g.append((PN / np.linalg.norm(PN, axis=1, keepdims=True)).astype(np.float32), 5126, 'VEC3'), 'JOINTS_0': g.append(np.concatenate(AJ).astype(np.uint8), 5121, 'VEC4'), 'WEIGHTS_0': g.append(np.concatenate(AW).astype(np.float32), 5126, 'VEC4')}
+        d1 = line(np.full(NA, A), an) - seam; said[side] = {'arm': round(float(seam.mean()) * 200, 1), 'cuff there': round(float(line(np.full(NA, A), an).mean()) * 200, 1), 'most off (mm)': round(float(np.abs(d1).max()) * 1000, 2), 'at the hand': round(float(fB[0]) * 200, 1), 'inside': inn}
+    def put(I, name):
+        b_ = io.BytesIO(); Image.fromarray(np.clip(I, 0, 255).astype(np.uint8)).save(b_, 'JPEG', quality=94)
+        while len(g.bin) % 4: g.bin.append(0)
+        j['bufferViews'].append({'buffer': 0, 'byteOffset': len(g.bin), 'byteLength': len(b_.getvalue())}); g.bin += b_.getvalue(); j['images'].append({'bufferView': len(j['bufferViews']) - 1, 'mimeType': 'image/jpeg', 'name': name}); j['textures'].append({'source': len(j['images']) - 1, 'sampler': len(j['samplers']) - 1}); return {'index': len(j['textures']) - 1}
+    j.setdefault('samplers', []).append({'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 33071}); e = os.environ.get('FORGE_CUFF_RGB'); mat = {'baseColorTexture': put(np.concatenate(PC), 'wristcuff'), 'metallicRoughnessTexture': put(np.concatenate(PM), 'wristcuff_shine')}
+    if e: rgb = np.array([float(v) for v in e.split(',')]); lin = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4); mat.pop('baseColorTexture'); mat['baseColorFactor'] = [float(v) for v in lin] + [1.0]      # a colour picked in the Forge
+    j['materials'].append({'name': 'WristCuff', 'pbrMetallicRoughness': mat}); PV, PN = np.concatenate(AP), np.concatenate(AN)
+    at = {'POSITION': g.append(PV.astype(np.float32), 5126, 'VEC3'), 'NORMAL': g.append(PN.astype(np.float32), 5126, 'VEC3'), 'TEXCOORD_0': g.append(np.concatenate(AU).astype(np.float32), 5126, 'VEC2'), 'JOINTS_0': g.append(np.concatenate(AJ).astype(np.uint8), 5121, 'VEC4'), 'WEIGHTS_0': g.append(np.concatenate(AW).astype(np.float32), 5126, 'VEC4')}
     j['accessors'][at['POSITION']].update(min=[float(v) for v in PV.astype(np.float32).min(0)], max=[float(v) for v in PV.astype(np.float32).max(0)]); mesh['primitives'].append({'attributes': at, 'indices': g.append(np.concatenate(AF).astype(np.uint16).reshape(-1, 1), 5123, 'SCALAR'), 'material': len(j['materials']) - 1}); g.save(path); return said
 
 
