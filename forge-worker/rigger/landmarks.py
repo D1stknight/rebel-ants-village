@@ -191,6 +191,13 @@ def detect(V,F,VC=None):
         gtop=next(r for r in range(top+int(0.25*Hb),crotch) if n3[r:r+4].all())
         a_,b_=top+int(0.18*Hb),max(top+int(0.22*Hb),gtop-int(0.06*Hb)); neck=a_+int(np.argmin(cw[a_:b_])); shoulder=neck+int(0.06*Hb)
         print(f'landmarks: no neck under a hood: arms from row {gtop}, neck at row {neck} (head top {top}, crotch {crotch})')
+    # v2.72 the same with arms found below it: a high collar or a hood wider than the waist (the Sheriff, the Keeper) left the waist as the
+    # narrowest row, so the shoulders came out at the elbows. A neck is never below the armpits: then it is the narrowest row from
+    # just over them up to a neck's height above.
+    first=next((r for r in range(top+int(0.25*Hb),crotch) if n3[r:r+4].all()),None) if CHIBI else None
+    if first is not None and neck>=first:
+        gtop=first; a_,b_=gtop-int(0.17*Hb),gtop-int(0.06*Hb); neck=a_+int(np.argmin(cw[a_:b_])); shoulder=neck+int(0.06*Hb)
+        print(f'landmarks: the waist was taken for the neck: arms from row {gtop}, neck at row {neck} (head top {top}, crotch {crotch})')
     # v1.4: a narrow neck makes the chest pass the 2.1x test, which puts the "shoulder" at the armpit (#4998 v3).
     # When that happens, place the shoulder a fixed fraction below the neck instead.
     if gtop - shoulder < 0.05 * Hb:
@@ -214,6 +221,11 @@ def detect(V,F,VC=None):
             need=4 if r>crotch else 3          # below the crotch: 2 legs + 2 arms
             if len(rr)<need: continue
             q=pick(rr); c_=(q[0]+q[1])/2
+            # v2.72 an open hand turned out to the side: the outermost piece is a thumb tip beside the arm (the Keeper), which ended the
+            # arm at the elbow. Then stay on the piece under the last one, if there is one.
+            if CHIBI and pts and r<=crotch and abs(c_-pts[-1][1])>0.15*cols:
+                near=[e for e in (rr[len(rr)//2+1:] if sg>0 else rr[:len(rr)//2]) if e[0]<=qs[-1][2] and e[1]>=qs[-1][1] and not e[0]<=cc<=e[1]]
+                if near: q=max(near,key=lambda e:min(e[1],qs[-1][2])-max(e[0],qs[-1][1])); c_=(q[0]+q[1])/2
             # v1.2: follow the arm continuously; stop at the first break (torn cloth / leg slivers are not arms)
             if pts and (r-pts[-1][0]>0.08*rows or abs(c_-pts[-1][1])>0.15*cols): break
             pts.append((r,c_)); wid.append(q[1]-q[0]); qs.append((r,q[0],q[1]))

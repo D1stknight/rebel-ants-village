@@ -15,6 +15,8 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
+    { v: '2.72', for: ['npc:sher_sheriff', 'npc:sher_keeper'], what: 'his shoulders, elbows and hands are found where they are' },
+    { v: '2.72', for: ['npc:sher_miller'], what: 'no more tail, a clean back' },
     { v: '2.71', for: ['npc:kid_berry'], what: 'no more spikes on the skirt, smaller hands' },
     { v: '2.71', for: ['new', 'npc-rebel', 'npc-chumpz', 'npc-saints'], small: true, what: 'closed fists when running; skirts stay smooth' },
     { v: '2.70', for: ['npc:kid_taro', 'npc:kid_berry', 'npc:kid_hana', 'npc:kid_maple'], what: 'a clean back where the tail was' },
@@ -69,7 +71,7 @@
     return out;
   }
   const latestOf = (set) => LOG.find((e) => e.for.includes(set) || (set === 'book' && e.for.some((x) => x.startsWith('book:')))) || null;   // the newest change for a whole set
-  const NPCS = { vil_fennick: 'Fennick', vil_sage: 'Sage', vil_corwin: 'Corwin', chumpz_bartender: 'Big Chain' }, BOOK = { 108: 'Buke', 109: 'Bushi', 110: 'Warrior', 111: 'Yamabushi' };
+  const NPCS = { vil_fennick: 'Fennick', vil_sage: 'Sage', vil_corwin: 'Corwin', sher_sheriff: 'the Sheriff', sher_keeper: 'the Keeper', sher_miller: 'Barley', chumpz_bartender: 'Big Chain' }, BOOK = { 108: 'Buke', 109: 'Bushi', 110: 'Warrior', 111: 'Yamabushi' };
   // who a change is for, as words
   function whoFor(e) {
     if (e.for === BOOK_HANDS) return 'The book, but Yamabushi';

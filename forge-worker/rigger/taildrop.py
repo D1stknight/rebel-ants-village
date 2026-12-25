@@ -61,6 +61,17 @@ for k in np.arange(.23, .51, .01):
         if .7 < a / max(c, 1e-6) < 1.45 and .028 < a < 8.5 * h and (h > .01 or q_ < .05): balls.append((q_, t, float(x[cap].mean()), float(z[cap].mean()))); break
 if not balls: done('nothing round stands out behind')
 rad, tip, xc, zc = max(balls); 
+# v2.72 a long pointed one (Barley, the miller): what was found is only its point. Follow it down toward the back, slice by slice, for as
+# long as it stays one round thing in the open air: the widest slice is its size and its middle
+wide = None; sc = []
+for h in np.arange(.02, .30, .006):
+    one = np.zeros(N, bool); one[tip] = True; cap = flood(one, d > d[tip] - h); rim = cap & (d < d[tip] - h + .012)
+    if rim.sum() < 8: break
+    a0, a1, c0, c1 = x[rim].min(), x[rim].max(), z[rim].min(), z[rim].max(); a, c = float(a1 - a0), float(c1 - c0)
+    if max(a, c) > .30 or not .55 < a / max(c, 1e-6) < 1.8 or (sc and max(a, c) > sc[-1][0] * 2 + .035): break
+    sc.append((max(a, c) / 2, float(a0 + a1) / 2, float(c0 + c1) / 2, float(h)))
+if sc and sc[-1][3] > .07 and max(sc)[0] > 1.5 * rad:
+    wide = max(sc); rad, xc, zc = wide[:3]; print('taildrop long tail', [round(v, 3) for v in wide], 'followed', round(sc[-1][3], 3))
 # how far it stands off the back: the cloth just beside it
 beside = d[(abs(np.hypot(x - xc, z - zc) - rad - .03) < .012) & (d > -.05)]; bump = float(d[tip] - (np.median(beside) if len(beside) else 0))
 if bump < .03: done('nothing stands out behind', bump=round(bump, 3))
