@@ -1,11 +1,12 @@
 // Admin: build and inspect the Forge Rigger worker image (a Vercel Sandbox snapshot).
 //   POST {action:'pack-put', path:'mixamo/jab.npz', dataBase64}  upload one mocap source file to Blob
 //   POST {action:'setup'}                                        start building the worker from the deployed commit
+//   GET ?versions=<commit>,<commit>                              the rigger version each of those worker commits had, and the worker's own (Dec 25)
 //   POST {action:'status'} / GET                                 progress; snapshots the sandbox when setup finished
 //   POST {action:'thumb', glbUrl, name}                          render a portrait JPEG of a rigged GLB into Blob
 import { put } from '@vercel/blob';
 import { isAdminRequest } from './_admin-auth.mjs';
-import { Sandbox, creds, REPO, WORKER_KEY, PACK_KEY, FW, getJson, setJson, readText, body } from './_forge-rig.mjs';
+import { Sandbox, creds, REPO, WORKER_KEY, PACK_KEY, FW, getJson, setJson, readText, body, riggerVersions } from './_forge-rig.mjs';
 
 const SETUP_LOG = '/vercel/sandbox/setup.log';
 const MIN_PACK_FILES = 20;
@@ -14,6 +15,10 @@ export default async function handler(req, res) {
   if (!isAdminRequest(req)) return res.status(401).json({ ok: false, error: 'Admin authentication required' });
   const b = req.method === 'GET' ? { action: 'status' } : body(req);
   try {
+    if (req.method === 'GET' && req.query?.versions !== undefined) {
+      const list = [...new Set(String(req.query.versions).split(',').filter((c) => /^[0-9a-f]{7,40}$/.test(c)))].slice(0, 60), wk = (await getJson(WORKER_KEY)) || {};
+      return res.status(200).json({ ok: true, versions: await riggerVersions(list), worker: wk.snapshotId ? { version: wk.version || null, commit: wk.commit || null, builtAt: wk.builtAt || null } : null });
+    }
     if (b.action === 'pack-put') return res.status(200).json(await packPut(b));
     if (b.action === 'setup') return res.status(200).json(await startSetup(b));
     if (b.action === 'status') return res.status(200).json(await status());

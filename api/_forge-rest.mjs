@@ -17,7 +17,7 @@
 import { MESHY_V2 } from './_meshy.mjs';
 import { openaiGate } from './_forge-openai.mjs';
 
-export const MESHY_PER_VERSION = 30;                                  // a version: Meshy 6 shape + Meshy 7 textures (Dec 16 tasks)
+export const MESHY_PER_VERSION = 30;                                  // a version: Meshy 7.5 shape + Meshy 7 textures (30 on Meshy 6 too)
 export const MESHY_PER_SET = 3 * MESHY_PER_VERSION;                   // each forge sculpts three versions at a time
 export const MESHY_PER_FORGE_MAX = 3 * MESHY_PER_SET;                 // up to three sets (9 versions: STEP_MAX.meshy)
 export const REST_BELOW = Math.max(0, parseInt(process.env.FORGE_MESHY_MIN || String(MESHY_PER_FORGE_MAX), 10) || 0);

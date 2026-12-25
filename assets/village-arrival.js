@@ -596,9 +596,21 @@
       const body = r.meshes.find(m => m.skeleton), prop = k => { const n = new BB.TransformNode('arrivalCast_' + id + '_' + k, sc); n.metadata = {}; window.SamuraiKit.build(n, 'sher_film_' + k, sc, null, true); n.getChildMeshes(false).forEach(m => { m.isPickable = false; }); n.setEnabled(false); if (k === 'sack') n.scaling.setAll(src.sherwood ? .66 : 1); return n; };
       const old = c.n, bone = n => body.skeleton.bones.find(b => b.name.replace(/^mixamorig[:_]?/, '') === n);
       c.real = { groups, ride, body, spine:bone('Spine2'), hand:bone('RightHand'), sack:prop('sack'), torch:c.glows.length ? prop('torch') : null, now:null }; c.n = holder; c.glows[1] && (c.glows[1].parent = holder, c.glows[1].scaling.setAll(1), c.glows[1].position.set(0, .04, 0)); c.on = null; c.yaw = null; old.dispose();
+      if (c.real.torch) holdTorch(c, root);
       act(c, 'idle');
     } catch (e) { if (e) warnOnce('actor', e); try { r?.meshes.forEach(m => m.dispose()); r?.animationGroups.forEach(g => g.dispose()); r?.transformNodes?.forEach(n => n.dispose()); holder?.dispose(); } catch (_) {} }
     finally { if (S.run === run) S.casting--; }
+  }
+  // a real guard holds his torch up in a closed fist, whatever the rest of him does (after the moves, every frame)
+  function holdTorch(c, root) {
+    const BB = B(), V = BB.Vector3, R = c.real, N = {}, fist = []; root.getDescendants(false).forEach(n => { N[n.name.replace(/^mixamorig[:_]?/, '')] = n; });
+    for (const a of R.groups.run?.targetedAnimations || []) if (/RightHand(Thumb|Index|Middle|Ring|Pinky)/.test(a.target.name) && a.animation.targetProperty === 'rotationQuaternion') fist.push([a.target, a.animation.getKeys()[0].value.clone()]);
+    const aim = (b, k, d) => { const n = N[b], q = N[k]; if (!n || !q) return; const to = V.TransformNormal(V.TransformNormal(d, root.getWorldMatrix()), n.parent.getWorldMatrix().clone().invert()).normalize(), r = n.rotationQuaternion, t = new BB.Quaternion(); BB.Quaternion.FromUnitVectorsToRef(q.position.applyRotationQuaternion(r).normalize(), to, t); n.rotationQuaternion = t.multiply(r); n.computeWorldMatrix(true); };
+    const up = new V(-.5, -.62, .6), fore = new V(-.12, .8, .58); R.palm = R.body.skeleton.bones.find(b => /RightHandMiddle1$/.test(b.name)) || R.hand;
+    R.hold = S.H.scene.onAfterAnimationsObservable.add(() => {
+      if (!c.on || !R.torch.isEnabled()) return; root.computeWorldMatrix(true); N.RightArm?.parent.computeWorldMatrix(true); aim('RightArm', 'RightForeArm', up); aim('RightForeArm', 'RightHand', fore); for (const [n, q] of fist) n.rotationQuaternion?.copyFrom(q);
+      R.body.skeleton.prepare(true); const p = boneAt(c, R.palm); R.torch.position.copyFrom(p); c.glows[0].position.set(p.x, p.y + 1.15, p.z);
+    });
   }
   function act(c, name, still) {
     const R = c.real, g = R.groups[name] || R.groups.idle; if (!g) return;
@@ -611,7 +623,7 @@
     act(c, o.clip || (c.v > 5 ? 'run' : c.v > .4 ? 'walk' : 'idle'), o.still);
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw); R.body.skeleton.prepare(true);
     R.sack.setEnabled(!!o.sack); if (o.sack && R.spine) { const p = boneAt(c, R.spine); const w = R.ride ? .3 : .42; R.sack.position.set(p.x - fx * w, p.y - .02, p.z - fz * w); R.sack.rotation.set(0, c.yaw, .12 * Math.sin(t * 9) * Math.min(1, c.v / 6)); }
-    if (R.torch) { R.torch.setEnabled(!!o.torch); const p = boneAt(c, R.hand); R.torch.position.copyFrom(p); }
+    if (R.torch) R.torch.setEnabled(!!o.torch);
   }
   function playCast(t) {
     const F = S.film, H = S.H; if (!S.cast) return; const now = F.play(t) || {};
@@ -627,7 +639,7 @@
     if (S.loot) { const l = F.loot, on = t >= l[0] && t < 31; S.loot.position.set(l[1], on ? (H.baseGround?.(l[1], l[2]) ?? 0) + .42 : -60, l[2]); }
     if (S.coin) { const [t0, a, b] = F.coin, u = t - t0, fall = .36; let x = -60, y = -60, z = 0, r = 0, spin = 0; if (u >= 0 && t < 10) { const k = Math.min(1, u / fall); x = a[0] + (b[0] - a[0]) * k; z = a[2] + (b[2] - a[2]) * k; y = a[1] + (b[1] - a[1]) * k * k; const v = u - fall; if (v > 0) { y = b[1] + .3 * Math.abs(Math.sin(v * 7.5)) * Math.exp(-v * 3.2); x -= Math.min(.35, v * .4); } r = Math.PI / 2 * Math.exp(-Math.max(0, v - .5) * 2.2); spin = u * 13; } S.coin.position.set(x, y, z); S.coin.rotation.set(r, spin, 0); }
   }
-  function dropCast() { for (const c of Object.values(S.cast || {})) { try { c.glows.forEach(m => { m.material.emissiveTexture?.dispose(); m.material.dispose(); m.dispose(); }); const R = c.real; if (R) { Object.values(R.groups).forEach(g => { g.stop(); g.dispose(); }); R.sack.dispose(); R.torch?.dispose(); c.n.getChildMeshes(false).forEach(m => { if (m.material && !m.material.isDisposed?.()) m.material.dispose(false, true); }); R.body.skeleton?.dispose(); } c.n.dispose(); } catch (e) {} } S.cast = null; S.run = (S.run || 0) + 1; S.casting = 0; try { S.loot?.dispose(); } catch (e) {} S.loot = null; try { S.coin?.material.dispose(); S.coin?.dispose(); } catch (e) {} S.coin = null; }
+  function dropCast() { for (const c of Object.values(S.cast || {})) { try { c.glows.forEach(m => { m.material.emissiveTexture?.dispose(); m.material.dispose(); m.dispose(); }); const R = c.real; if (R) { Object.values(R.groups).forEach(g => { g.stop(); g.dispose(); }); R.hold && S.H.scene.onAfterAnimationsObservable.remove(R.hold); R.sack.dispose(); R.torch?.dispose(); c.n.getChildMeshes(false).forEach(m => { if (m.material && !m.material.isDisposed?.()) m.material.dispose(false, true); }); R.body.skeleton?.dispose(); } c.n.dispose(); } catch (e) {} } S.cast = null; S.run = (S.run || 0) + 1; S.casting = 0; try { S.loot?.dispose(); } catch (e) {} S.loot = null; try { S.coin?.material.dispose(); S.coin?.dispose(); } catch (e) {} S.coin = null; }
   // the hour the village keeps while the film plays (null: its own)
   function hour(real) {
     const F = S.film; if (!S.on || !F?.night) return null; const w = F.sunrise; if (!w || S.t < w[0]) return S.t < F.night || w ? 22.6 : null;

@@ -2,6 +2,7 @@ import { isAdminRequest } from './_admin-auth.mjs';
 import { forgeImageEdit, fetchImageAsDataUrl } from './_forge-image.mjs';
 import { buildRigFriendlyRules } from './_forge-rig-rules.mjs';
 import { getToken } from './_nft.mjs';
+import { isVillager, villagerFrontPrompt } from './_villager-views.mjs';
 
 // Targeted touch-up of an existing Forge production (front) or back reference.
 // Keeps the character, outfit, pose and framing identical and only applies the corrections:
@@ -61,14 +62,15 @@ export default async function handler(req, res) {
   try {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) return res.status(500).json({ ok: false, error: 'Missing OPENAI_API_KEY' });
-    const { imageUrl, view = 'front', notes = '', generationInput = {}, nftTokenId, makeover, frontImageUrl } = req.body || {};
+    const { imageUrl, view = 'front', notes = '', generationInput = {}, nftTokenId, frontImageUrl, armsDown } = req.body || {};
+    const pose = !!armsDown && isVillager(generationInput), makeover = pose || !!(req.body || {}).makeover;   // Dec 24 a villager's front with the arms lowered
     let { nftImageUrl } = req.body || {};
     if (!imageUrl || !/^https:\/\//.test(imageUrl)) return res.status(400).json({ ok: false, error: 'Missing imageUrl' });
     if (makeover) nftImageUrl = null; else if (!nftImageUrl && nftTokenId) nftImageUrl = await lookupNftImageUrl(nftTokenId);
     const images = [await fetchImageAsDataUrl(imageUrl)];
-    const second = makeover ? (view === 'back' ? frontImageUrl : null) : nftImageUrl;
+    const second = pose ? null : makeover ? (view === 'back' ? frontImageUrl : null) : nftImageUrl;
     if (second && /^https:\/\//.test(second)) images.push(await fetchImageAsDataUrl(second));
-    const prompt = makeover ? buildMakeoverPrompt({ view, notes, hasFront: images.length > 1 }) : buildFixPrompt({ view, notes, generationInput, hasNft: images.length > 1 });
+    const prompt = pose ? villagerFrontPrompt({ notes }) : makeover ? buildMakeoverPrompt({ view, notes, hasFront: images.length > 1 }) : buildFixPrompt({ view, notes, generationInput, hasNft: images.length > 1 });
     const { imageBase64, imageModel, attempts } = await forgeImageEdit({ apiKey, prompt, images, size: '1024x1536' });
     return res.status(200).json({
       ok: true, view, imageModel, nftImageUsed: Boolean(nftImageUrl), imageModelAttempts: attempts, promptUsed: prompt,

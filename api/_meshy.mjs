@@ -1,7 +1,7 @@
 // Meshy's v2 API (Dec 2026). Meshy freezes v1 on Jan 15, 2027 and switches it off on March 15, 2027, so every Forge
 // sculpt goes through v2: POST /v2/image-to-3d or /v2/multi-image-to-3d (202 + the task object), GET /v2/tasks/{id}
 // (any task, the ones made on v1 too). What changed for us:
-// - the geometry model is `ai_model` ('meshy-6' stays the Forge's default until Miguel picks another),
+// - the geometry model is `ai_model` ('meshy-7.5' since Dec 25, Miguel's pick; Meshy retires meshy-6 on Jan 28, 2027),
 // - texturing needs its own `texture_model`: v2 textures with Meshy 7 ('meshy-7', PBR maps) or 'meshy-n1'; there is no
 //   Meshy 6 texturing on v2 (Multi-Image to 3D takes only those two),
 // - the results live under `output` (output.model_urls.glb, output.thumbnail_url), the error under task_error.
@@ -9,7 +9,7 @@
 
 export const MESHY_V2 = 'https://api.meshy.ai/openapi/v2';
 export const MESHY_MODELS = ['meshy-6', 'meshy-7.5', 'meshy-7.1', 'latest', 'meshy-6-lite'];
-export const MESHY_DEFAULT_MODEL = 'meshy-6';
+export const MESHY_DEFAULT_MODEL = 'meshy-7.5';
 export const MESHY_TEXTURE_MODEL = 'meshy-7';
 
 export function meshyModel(m) { return MESHY_MODELS.includes(m) ? m : MESHY_DEFAULT_MODEL; }
@@ -24,6 +24,8 @@ export function forgeSculptRequest({ imageUrl, backImageUrl, sideImageUrls, opti
   const body = {
     ...(views.length > 1 ? { image_urls: views } : { image_url: imageUrl }),
     ai_model: meshyModel(o.ai_model),
+    // Meshy redraws our pictures before it sculpts unless told not to (its default): the NPC Forge sends the drawings as they are
+    ...(o.image_enhancement === false ? { image_enhancement: false } : {}),
     should_texture: textured,
     ...(textured ? { texture_model: MESHY_TEXTURE_MODEL } : {}),
     enable_pbr: textured && o.enable_pbr !== false,

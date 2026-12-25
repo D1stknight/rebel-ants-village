@@ -130,8 +130,17 @@ export const anthonyEnv = (rec) => (isRebel001(rec) ? { FORGE_ANTHONY: '1' } : {
 // such a build (the rig, re-rigs, glove fits, the moves / games packs) finds the neck and the crotch with landmarks.py's
 // chibi rules (FORGE_CHIBI), so they all make the same skeleton. Everyone else's jobs are unchanged.
 // (a Universe character painted grown from its artwork, bodyType 'universe_grown', has a normal body: the usual landmarks)
-// (Dec 24) and Sherwood's villagers (NPC Forge keys sher_...): Miguel's drawings have the same big heads
-export const chibiEnv = (rec) => ((rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown') || (rec?.collectionKey === 'npc' && /^sher_/.test(String(rec.tokenId || ''))) ? { FORGE_CHIBI: '1' } : {});
+// (Dec 24) and the villagers (NPC Forge keys sher_..., kid_..., vil_...): Miguel's drawings have the same big heads
+export const chibiEnv = (rec) => ((rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown') || (rec?.collectionKey === 'npc' && /^(sher|kid|vil)_/.test(String(rec.tokenId || ''))) ? { FORGE_CHIBI: '1' } : {});
+
+// v2.57 (Dec 25) the same villagers keep the straight back of their sculpt (as Saints and Chumpz players since 2.37): turned
+// onto the ant master's spine, Pip leaned 13 degrees back in every move. And no tail (taildrop.py) unless the card says keep it.
+// v2.71 HAND_MAX: the longest hand (x the height) for a villager with thin bare arms: Berry's usual one stood out round the wrist
+const HAND_MAX = { kid_berry: '0.115' };
+// v2.81 a round smooth wrist running into a wide sleeve instead of the sculpted one, and how far the hand comes in (m): the Keeper
+const ROUND_WRIST = { sher_keeper: '0.035' };
+const CAPES = { sher_sheriff: 'sheriff', sher_keeper: 'keeper', sher_guard: 'guard', sher_captain: 'captain' };   // v2.73 a cape added to the finished rig (addcape.py STYLES)
+export const villagerEnv = (rec, tailOff) => (rec?.collectionKey === 'npc' && /^(sher|kid|vil)_/.test(String(rec.tokenId || '')) ? { FORGE_NO_SPINE_ALIGN: '1', FORGE_HEAD_CHEST_REST: '1', FORGE_SEAMWELD: '1', FORGE_OWN_HAND: '1', FORGE_UNDERLAYER: '1', FORGE_STAND_TALL: '1', FORGE_BOOT_FLOOR: '1', FORGE_ARM_CLEAR: '1', ...(ROUND_WRIST[rec.tokenId] ? { FORGE_ROUND_WRIST: ROUND_WRIST[rec.tokenId] } : {}), ...(HAND_MAX[rec.tokenId] ? { FORGE_HAND_MAX: HAND_MAX[rec.tokenId] } : {}), ...(CAPES[rec.tokenId] ? { FORGE_ADD_CAPE: CAPES[rec.tokenId] } : {}), ...(tailOff ? { FORGE_TAIL_OFF: '1' } : {}) } : {});
 
 // v2.51 the 11 characters of the book (collection book_cast, forged by an admin from pictures of the Playground's models):
 // masks and helmets that hang over the collar come out of the sculpt as one skin with it. Their rigs (first rig, re-rigs,
@@ -148,11 +157,23 @@ export const dropLooseEnv = (rec) => (rec?.collectionKey === 'book_cast' && DROP
 // v2.53 the book's Yamabushi (111): his cape swings on its own spring chains instead of riding his shoulders.
 const CAPE_FOR = new Set(['111']);
 export const capeEnv = (rec) => (rec?.collectionKey === 'book_cast' && CAPE_FOR.has(String(rec.tokenId)) ? { FORGE_CAPE: '1', FORGE_ARM_CLEAR: '1' } : {});   // v2.56 and his hands stay outside his coat and off his mask
+// Dec 25 every other book character (101 Ronin .. 110 Warrior): only the hand step, no cape (111 has it above). Ronin's
+// guard fist sat 3 cm off his mask and his hand brushed into his coat in the walk; with it 10 cm, and outside the coat.
+const ARM_CLEAR_FOR = new Set(['101', '102', '103', '104', '105', '106', '107', '108', '109', '110']);
+export const armClearEnv = (rec) => (rec?.collectionKey === 'book_cast' && ARM_CLEAR_FOR.has(String(rec.tokenId)) ? { FORGE_ARM_CLEAR: '1' } : {});
 // v2.54 the book's Yamabushi: his big shoulder armour hid the shoulders from the landmarks (the joints came out half way down
 // the upper arm, a 29 cm arm: fists on his chest in the fight stance). This one sculpt gets its shoulders, collar bones and
 // elbows by hand; every other joint is the one landmarks found. Another sculpt of him goes back to landmarks.
-const BOOK_JOINTS = { build_1798078215064: {"Hips":[0.0,-0.0294,0.8108],"Spine":[0.0,0.0766,0.941],"Spine1":[0.0,0.0491,1.0972],"Spine2":[0.0,-0.0173,1.2534],"Neck":[0.0,-0.0302,1.4616],"Head":[0.0,-0.1032,1.6118],"HeadTop_End":[0.0,-0.1032,1.7299],"LeftArm":[0.175,0.015,1.375],"LeftShoulder":[0.06,0.01,1.385],"LeftHand":[0.48,-0.0934,1.0317],"LeftForeArm":[0.35,-0.03,1.195],"Left_handC":[0.5328,-0.1147,0.9747],"Left_tip":[0.5974,-0.1093,0.905],"LeftUpLeg":[0.11,0.0227,0.7908],"LeftFoot":[0.2235,-0.0357,0.0798],"LeftLeg":[0.1668,-0.042,0.4353],"LeftToeBase":[0.2235,-0.1486,0.035],"LeftToe_End":[0.2235,-0.2239,0.03],"RightArm":[-0.175,0.015,1.375],"RightShoulder":[-0.06,0.005,1.385],"RightHand":[-0.4551,-0.0733,1.0615],"RightForeArm":[-0.34,-0.025,1.205],"Right_handC":[-0.52,-0.1113,0.9911],"Right_tip":[-0.5994,-0.1083,0.905],"RightUpLeg":[-0.085,0.0268,0.7908],"RightFoot":[-0.2232,-0.029,0.0907],"RightLeg":[-0.1541,-0.0473,0.4408],"RightToeBase":[-0.2232,-0.146,0.035],"RightToe_End":[-0.2232,-0.2239,0.03]} };
-export const bookJointsEnv = (rec) => (rec?.collectionKey === 'book_cast' && BOOK_JOINTS[rec.buildId] ? { FORGE_JOINTS: JSON.stringify(BOOK_JOINTS[rec.buildId]) } : {});
+// v2.80 the book's Wokou: his long torn coat hid his legs from the side, so the knees came out 10 cm back, in the coat, and every
+// move bent them some 40 deg too far ("not standing straight"): his own knees and ankles here.
+const BOOK_JOINTS = { build_1798230323431: {"Hips":[0.0,-0.093,0.8124],"Spine":[0.0,-0.1403,0.9677],"Spine1":[0.0,-0.1003,1.1541],"Spine2":[0.0,-0.0682,1.3404],"Neck":[0.0,-0.0566,1.5047],"Head":[0.0,-0.0738,1.5958],"HeadTop_End":[0.0,-0.0738,1.7119],"LeftArm":[0.1776,-0.0583,1.4136],"LeftShoulder":[0.0622,-0.0759,1.4236],"LeftHand":[0.4399,-0.1404,0.9666],"LeftForeArm":[0.3239,-0.0659,1.1691],"Left_handC":[0.4769,-0.1736,0.9019],"Left_tip":[0.5221,-0.195,0.8229],"LeftUpLeg":[0.11,-0.0441,0.7828],"LeftFoot":[0.2101,-0.052,0.0727],"LeftLeg":[0.15,-0.05,0.53],"LeftToeBase":[0.2101,-0.2124,0.035],"LeftToe_End":[0.2101,-0.2936,0.03],"RightArm":[-0.1788,-0.0577,1.4136],"RightShoulder":[-0.0626,-0.0697,1.4236],"RightHand":[-0.4402,-0.1416,0.9666],"RightForeArm":[-0.3247,-0.0673,1.1691],"Right_handC":[-0.4771,-0.1752,0.9019],"Right_tip":[-0.5221,-0.1924,0.8229],"RightUpLeg":[-0.055,-0.0674,0.7828],"RightFoot":[-0.2121,-0.052,0.0727],"RightLeg":[-0.15,-0.05,0.53],"RightToeBase":[-0.2121,-0.2125,0.035],"RightToe_End":[-0.2121,-0.2941,0.03]},
+  build_1798078215064: {"Hips":[0.0,-0.0294,0.8108],"Spine":[0.0,0.0766,0.941],"Spine1":[0.0,0.0491,1.0972],"Spine2":[0.0,-0.0173,1.2534],"Neck":[0.0,-0.0302,1.4616],"Head":[0.0,-0.1032,1.6118],"HeadTop_End":[0.0,-0.1032,1.7299],"LeftArm":[0.175,0.015,1.375],"LeftShoulder":[0.06,0.01,1.385],"LeftHand":[0.48,-0.0934,1.0317],"LeftForeArm":[0.35,-0.03,1.195],"Left_handC":[0.5328,-0.1147,0.9747],"Left_tip":[0.5974,-0.1093,0.905],"LeftUpLeg":[0.11,0.0227,0.7908],"LeftFoot":[0.2235,-0.0357,0.0798],"LeftLeg":[0.1668,-0.042,0.4353],"LeftToeBase":[0.2235,-0.1486,0.035],"LeftToe_End":[0.2235,-0.2239,0.03],"RightArm":[-0.175,0.015,1.375],"RightShoulder":[-0.06,0.005,1.385],"RightHand":[-0.4551,-0.0733,1.0615],"RightForeArm":[-0.34,-0.025,1.205],"Right_handC":[-0.52,-0.1113,0.9911],"Right_tip":[-0.5994,-0.1083,0.905],"RightUpLeg":[-0.085,0.0268,0.7908],"RightFoot":[-0.2232,-0.029,0.0907],"RightLeg":[-0.1541,-0.0473,0.4408],"RightToeBase":[-0.2232,-0.146,0.035],"RightToe_End":[-0.2232,-0.2239,0.03]} };
+// v2.80 the book's Shogun, Ashigaru, Sohei, Wokou (rigger/bookfix.py): faces that turn with the head as one piece, a straighter stand
+const BOOK_FIX_FOR = new Set(['104', '105', '106', '107']);
+export const bookFixEnv = (rec) => (rec?.collectionKey === 'book_cast' && BOOK_FIX_FOR.has(String(rec.tokenId)) ? { FORGE_BOOK_FIX: String(rec.tokenId) } : {});
+export const bookJointsEnv = (rec) => (rec?.collectionKey === 'book_cast' && BOOK_JOINTS[rec.buildId] ? { FORGE_JOINTS: JSON.stringify(BOOK_JOINTS[rec.buildId]) } : rec?.collectionKey === 'npc' && NPC_JOINTS[rec.buildId] ? { FORGE_JOINTS: JSON.stringify(NPC_JOINTS[rec.buildId]) } : {});
+// The Keeper (Dec 25): his open hands are sculpted out to the side, so the wrist was looked for in the fingers. Measured along the arm; this sculpt only.
+const NPC_JOINTS = { build_1798230010775: {"Hips":[0.0,-0.0094,0.5392],"Spine":[0.0,-0.0378,0.6662],"Spine1":[0.0,-0.0206,0.8186],"Spine2":[0.0,0.0213,0.971],"Neck":[0.0,-0.0492,1.0962],"Head":[0.0,0.0459,1.1653],"HeadTop_End":[0.0,0.0459,1.6358],"LeftArm":[0.179,0.022,1.022],"LeftShoulder":[0.0625,0.0026,1.0319],"LeftHand":[0.505,0.006,0.762],"LeftForeArm":[0.337,0.027,0.895],"Left_handC":[0.585,-0.01,0.718],"Left_tip":[0.672,-0.032,0.646],"LeftUpLeg":[0.0825,0.011,0.5205],"LeftFoot":[0.161,0.0208,0.1235],"LeftLeg":[0.1217,0.0203,0.322],"LeftToeBase":[0.161,-0.1159,0.035],"LeftToe_End":[0.161,-0.2071,0.03],"RightArm":[-0.161,0.022,1.022],"RightShoulder":[-0.0564,0.0115,1.0305],"RightHand":[-0.488,0.006,0.763],"RightForeArm":[-0.319,0.028,0.896],"Right_handC":[-0.567,-0.01,0.718],"Right_tip":[-0.66,-0.032,0.646],"RightUpLeg":[-0.0825,0.0075,0.5205],"RightFoot":[-0.147,0.0203,0.1235],"RightLeg":[-0.1147,0.017,0.322],"RightToeBase":[-0.147,-0.1162,0.035],"RightToe_End":[-0.147,-0.2072,0.03]} };
 
 // v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
 // #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had
@@ -161,6 +182,24 @@ export const bookJointsEnv = (rec) => (rec?.collectionKey === 'book_cast' && BOO
 export const riggerNum = (v) => { const m = /^(\d+)\.(\d+)$/.exec(String(v || '').trim()); return m ? Number(m[1]) * 1000 + Number(m[2]) : 0; };
 export const GLOVE_ALIGN_FROM = 2046;
 export const gloveAlignEnv = (on) => ({ FORGE_GLOVE_ALIGN: on ? '1' : '0' });
+
+// the rigger version of each worker commit (forge-worker/manifest.json there), kept in Redis once read
+export async function riggerVersions(commits) {
+  const out = {}; if (!commits.length) return out;
+  const kept = await redis(commits.map((c) => ['GET', `forge:rigger-version:v1:${c}`]));
+  await Promise.all(commits.map(async (c, i) => {
+    let v = kept[i]?.result || null;
+    if (!v) {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${c}/forge-worker/manifest.json`, { signal: AbortSignal.timeout(4000) });
+        const m = r.ok ? (await r.json())?.version : null; v = typeof m === 'string' && /^\d+\.\d+$/.test(m) ? m : null;
+      } catch (e) { v = null; }
+      if (v) { try { await redis([['SET', `forge:rigger-version:v1:${c}`, v]]); } catch (e) {} }
+    }
+    out[c] = v;
+  }));
+  return out;
+}
 
 // the glove fit a rig was made with (forge-rig-start: the Rebel Forge's gloves, the NPC Forge's hands), as the job's env.
 // A pack made later gets it too, so its hand and finger joints sit where the rig's do.

@@ -56,7 +56,8 @@ SPECIES = os.environ.get('FORGE_NPC_SPECIES', '') if NPCM else ''
 # the glove's middle and the cuff rides a bone of its own. Not #001 (its own joints, FORGE_JOINTS). Only when the site asks
 # (FORGE_GLOVE_ALIGN=1): the worker image is shared by every site, and a site whose code doesn't send it (main before this
 # version) keeps the v2.45 gloves on every rig and pack, so a pack never disagrees with its rig.
-ALIGN = not NPCM and not os.environ.get('FORGE_JOINTS') and os.environ.get('FORGE_GLOVE_ALIGN') == '1'
+# (v2.82: the book's Wokou too, whose joints are his own only at the knees: FORGE_BOOK_FIX)
+ALIGN = not NPCM and (not os.environ.get('FORGE_JOINTS') or bool(os.environ.get('FORGE_BOOK_FIX'))) and os.environ.get('FORGE_GLOVE_ALIGN') == '1'
 CUFFB = NPCM or ALIGN   # the hand's pivot on the glove + the cuff bone (v2.21 NPCs, v2.36 friend players, v2.46 Rebels)
 
 
@@ -75,6 +76,7 @@ GLOVE_LEN = {'human': 0.106, 'ape': 0.118}
 # sleeve-end caps are found round the wrist before the fit (W0, L0); a glove moved 2 cm out left 7 crumbs on #262
 try: FIT = json.loads(os.environ.get('FORGE_HAND_FIT') or '{}') or {}
 except Exception: FIT = {}
+ROUNDW = float(os.environ.get('FORGE_ROUND_WRIST') or 0)
 L_NPC = None
 if NPCM:
     reaches = []
@@ -82,9 +84,13 @@ if NPCM:
         hb = arm.data.bones[P + side + 'Hand']; fb = arm.data.bones[P + side + 'ForeArm']
         W = np.array((Aw @ hb.head_local)[:]); E = np.array((Aw @ fb.head_local)[:]); x = (W - E) / np.linalg.norm(W - E)
         tt = (co - W) @ x; handw = Wt[:, names.index(P + side + 'Hand')] / Wsum; own = (handw > 0.5) & (tt > 0.0)
+        if os.environ.get('FORGE_OWN_HAND') == '1': own = (Wt[:, isarm].sum(1) / Wsum > 0.5) & (tt > 0.0) & (np.linalg.norm(co - W - np.outer(tt, x), axis=1) < 0.11 * HGT)   # v2.62 to the fingertips (the fingers' own bones hold them)
         reaches.append(np.percentile(tt[own], 98) if own.sum() > 20 else 0.75 * np.linalg.norm(W - E))
     L_NPC = float(np.clip(np.mean(reaches), 0.112 * HGT, 0.124 * HGT))
     if SPECIES in GLOVE_LEN: L_NPC = GLOVE_LEN[SPECIES] * HGT
+    if os.environ.get('FORGE_OWN_HAND') == '1':   # v2.62 the new villagers: the hand they were drawn with (their wrist is found on the arm itself)
+        L_NPC = float(np.clip(np.mean(reaches), 0.115 * HGT, 0.16 * HGT))
+        if os.environ.get('FORGE_HAND_MAX'): L_NPC = min(L_NPC, float(os.environ['FORGE_HAND_MAX']) * HGT)   # v2.71 thin bare arms (Berry): the usual smallest hand is too big for them
     print(f'handswap NPC: one glove length {L_NPC:.3f} for both hands (reach {np.round(reaches, 3).tolist()}, height {HGT:.3f}{", " + SPECIES if SPECIES in GLOVE_LEN else ""})')
 
 plan, cut = {}, np.zeros(nv, bool)
@@ -219,6 +225,26 @@ for side in ('Left', 'Right'):
     prof = np.interp(idx_, np.concatenate([idx_[ok_] - NB, idx_[ok_], idx_[ok_] + NB]), np.tile(prof[ok_], 3))
     prof = np.clip((np.roll(prof, 1) + 2 * prof + np.roll(prof, -1)) / 4, 0.12 * L, 0.34 * L)
     print(f'handswap {side} cuff shape {prof.max() / np.median(prof):.2f}')   # v2.10 QA: a flared cuff reads as a lump at the wrist
+    # v2.81 a round wrist (FORGE_ROUND_WRIST = how far the hand comes in, m; the Keeper's wide sleeves): the sculpted wrist
+    # goes all the way into the sleeve, and the glove runs on into it as one smooth round arm in its own colour
+    if ROUNDW:
+        # only the wrist: it faces outward and has the sleeve round it, or its colour is the hand's (never the sleeve or its edge)
+        d_ = (co - W) @ x; ra = co - W - np.outer(d_, x); q_ = np.linalg.norm(ra, axis=1); near_ = np.nonzero((armw > 0.5) & (d_ > -0.085) & (d_ < 0.03) & (q_ < 0.075))[0]
+        tr_ = mu.bvhtree.BVHTree.FromPolygons(co.tolist(), [tuple(p_.vertices) for p_ in me.polygons]); N3 = np.array(Bw.to_3x3()); cv = {}
+        if IMG is not None and uvl is not None:
+            nr_ = set(near_.tolist()); hh, ww = IMG.shape[:2]
+            for p_ in me.polygons:
+                for li in p_.loop_indices:
+                    vi_ = me.loops[li].vertex_index
+                    if vi_ in nr_: u, v = uvl.data[li].uv; cv.setdefault(vi_, []).append(IMG[int(np.clip(v, 0, 0.9999) * hh), int(np.clip(u, 0, 0.9999) * ww)])
+        stub = np.zeros(nv, bool)
+        for i_ in near_:
+            u_ = ra[i_] / max(q_[i_], 1e-9); n_ = N3 @ np.array(me.vertices[i_].normal[:]); n_ /= max(np.linalg.norm(n_), 1e-9)
+            dc = np.linalg.norm(np.median(cv[i_], 0) - col) if i_ in cv else 9; skin = dc < 0.13
+            hit = tr_.ray_cast(mu.Vector((co[i_] + u_ * 0.002).tolist()), mu.Vector(u_.tolist()), 0.12)[0] is not None
+            stub[i_] = hit and q_[i_] < 0.062 and (skin or n_ @ u_ > 0.2) or (not hit and (skin and d_[i_] > -0.022 or dc < 0.09 and d_[i_] > -0.045))
+        rm = rm | stub
+        prof[:] = 0.150 * L; print(f'handswap {side} round wrist: sculpted wrist off {int(stub.sum())}')
     cut |= rm
     f_ = FIT.get(side) or {}
     fit = np.clip([float(f_.get(k, 0) or 0) for k in ('along', 'thumb', 'back')], -0.6, 0.6) * L
@@ -231,15 +257,20 @@ for side in ('Left', 'Right'):
     # cuff slimmer than its own width only left a thin rod inside the sleeve, seen through a notch in it (#262's right
     # bracer, its cuff at 10 % from the wrist-joint gloves): the cuff keeps at least its own width, held inside the wall
     if ALIGN and cuffw < 1.0: print(f'handswap {side}: cuff width x{cuffw:.2f} -> x1.00 (the glove is on the forearm line)'); cuffw = 1.0
+    if ROUNDW: cuffl *= 2.6; ccol = col; off_in = -ROUNDW * x
+    else: off_in = 0.0
     thumb_ax = -y if side == 'Left' else y     # the left glove is mirrored: its thumb is on -y
     if f_: print(f'handswap {side} hand fit: along {fit[0]:+.3f} thumb {fit[1]:+.3f} back {fit[2]:+.3f} size x{size:.2f} cuff x{cuffw:.2f} cuff length x{cuffl:.2f}')
-    plan[side] = dict(W=W + off[0] * y + off[1] * z + fit[0] * x + fit[1] * thumb_ax + fit[2] * z, x=x, y=y, z=z, L=L * size, girth=girth, bend=bend, col=col, ccol=ccol, prof=prof, mirror=(side == 'Left'), cuffw=cuffw, cuffl=cuffl,
+    plan[side] = dict(W=W + off_in + off[0] * y + off[1] * z + fit[0] * x + fit[1] * thumb_ax + fit[2] * z, x=x, y=y, z=z, L=L * size, girth=girth, bend=bend, col=col, ccol=ccol, prof=prof, mirror=(side == 'Left'), cuffw=cuffw, cuffl=cuffl,
                       W0=W + off[0] * y + off[1] * z, L0=L)
     print(f'handswap {side}: hand length {L:.3f} (reach {reach:.3f}, forearm {fore:.3f}) wrist girth {girth:.3f} (raw {girth_raw:.3f}) '
           f'sleeve end {bend:+.3f} verts removed {int(rm.sum())} glove colour {np.round(col, 3).tolist()}')
 
 # ---- remove the generated hands ----
 bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+OWNH = os.environ.get('FORGE_OWN_HAND') == '1'; oldb_ = bm.edges.layers.int.new('oldb') if OWNH else None
+if OWNH:
+    for e in bm.edges: e[oldb_] = int(e.is_boundary)
 bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(cut)[0]], context='VERTS')
 # v2.8 remove the crumbs of the old hand the cut leaves behind (fingertip shards floating next to the new glove, #4 V2):
 # small loose pieces out past the wrist
@@ -287,6 +318,18 @@ for e in bm.edges:
     if not e.is_boundary: continue
     c = np.array((Bw @ e.verts[0].co)[:])
     if any(np.linalg.norm(c - pl['W0']) < 0.9 * pl['L0'] for pl in plan.values()): edges.append(e)
+if OWNH:
+    # v2.62 the new villagers: only the openings the cut made are closed. The other open edges here are texture seams, and
+    # closing those laid slivers over the sleeve (Flint's forearm, Corwin's cuff: the longer hand reaches further up it)
+    left = set(edges); keep_ = []
+    while left:
+        e0 = left.pop(); grp = [e0]; st = [e0]
+        while st:
+            for v_ in st.pop().verts:
+                for e2 in v_.link_edges:
+                    if e2 in left: left.discard(e2); grp.append(e2); st.append(e2)
+        if any(not e_[oldb_] for e_ in grp): keep_ += grp
+    print(f'handswap openings: {len(keep_)} of {len(edges)} open edges are the cut\'s'); edges = keep_
 n0 = len(bm.faces)
 # v2.49 ALIGN: the glove sits inside the guard, so an open end shows round it; a sleeve end of more than 64 edges stayed
 # open (#262's right bracer in the worker's run, its cut a little longer there than in a local run)
@@ -367,8 +410,9 @@ me.materials.append(mat); gmi = len(me.materials) - 1
 cmat = bpy.data.materials.new('GloveCuff'); cmat.use_nodes = True
 cb_ = cmat.node_tree.nodes['Principled BSDF']
 ccol = np.mean([plan[s]['ccol'] for s in plan], 0)
+if ROUNDW: ccol = col                             # v2.81 one arm, one colour (a glove colour picked in the Hands panel too)
 if _hos.environ.get('FORGE_CUFF_RGB'): ccol = np.array([float(v) for v in _hos.environ['FORGE_CUFF_RGB'].split(',')])
-cb_.inputs['Base Color'].default_value = (*srgb2lin(ccol).tolist(), 1.0); cb_.inputs['Roughness'].default_value = 0.7
+cb_.inputs['Base Color'].default_value = (*srgb2lin(ccol).tolist(), 1.0); cb_.inputs['Roughness'].default_value = 0.62 if ROUNDW else 0.7
 me.materials.append(cmat); cmi = len(me.materials) - 1
 print('handswap cuff colour', np.round(ccol, 3).tolist())
 
@@ -593,6 +637,7 @@ FIST = {'jab', 'cross_punch', 'hook_punch', 'elbow_punch', 'punch_combo', 'front
 OPEN = {'cartwheel', 'get_up', 'knockdown', 'backflip', 'front_flip'}
 # NPC gestures (village villagers): open palms for waves / claps / calls, a talking hand for speech, the index out to point
 OPEN |= {'waving', 'wave_short', 'clapping', 'rallying', 'bow'}
+if os.environ.get('FORGE_NPC'): FIST |= {'run'}   # v2.71 NPCs run with closed hands (Miguel)
 TALK = {'talking', 'talking2', 'yelling', 'shake_no', 'nod_yes', 'look_around', 'idle_looking'}
 POSE = {   # degrees about the finger's own X axis (negative closes toward the palm): [seg1, seg2, seg3]
     'fist':    {'Index': (-88, -95, -50), 'Middle': (-90, -95, -50), 'Ring': (-90, -95, -50), 'Pinky': (-90, -95, -50), 'Thumb': (None, -25, -30)},

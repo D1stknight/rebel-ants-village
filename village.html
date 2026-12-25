@@ -2281,6 +2281,10 @@ const NPC_LIBRARY = {
 // NPCs that spawned before the list arrived are swapped in place.
 const NPC_FORGED = {};
 const NPC_FORGED_CLIPS = { idle:'idle', walk:'walk', run:'run', talk:'talking' };
+// light copies of Sherwood's approved people (tools/light-villager.py, assets/npcs/shop/<key>.glb): which approved rig each was made
+// from. Approve a newer rig and that one is worn whole until its light copy is made again (and its rig's name put here).
+const NPC_LIGHT = { sher_captain: 'qFR5tzNvakPx50fpJ0ZEdczlpT2hil', sher_tavernkeep: 'eTJ2qKXoWbs88maPd2qvXz2gA4OuUG', sher_keeper: 'DSsR26L0t4idyrS9ZDzDQheXym0nIQ', sher_miller: 'LSNQt0SIXXVW9FZU7e916ntSdwfsPQ', sher_sheriff: 'OzWFZChKtYJesuHyVISjDM4oxJj1bo', sher_guard: 'nte8GFWcYPSjF0k02Hb82xP0AvWOFh' };
+const npcLightUrl = (k, url) => NPC_LIGHT[k] && String(url || '').includes('forge_rig-' + NPC_LIGHT[k]) ? '/assets/npcs/shop/' + k + '.glb' : url;
 function npcLibraryKeyOf(npc) {
   if (npc?.libraryKey) return npc.libraryKey;
   const m = /\/assets\/npcs\/([a-z]+)-villager\.glb$/.exec(String(npc?.modelUrl || ''));   // placed before the NPC Forge
@@ -2293,7 +2297,7 @@ function applyForgedNPC(npc) {
   const own = npc?.npcId ? String(npc.npcId).toLowerCase().replace(/[^a-z0-9]+/g, '_') : null;
   const k = own && NPC_FORGED[own] ? own : key && NPC_FORGED[key] ? key : null;
   const f = k && NPC_FORGED[k];
-  if (f) return { ...npc, libraryKey: k, modelUrl: f.modelUrl, modelScale: f.modelScale || 1.9, animationMap: { ...NPC_FORGED_CLIPS }, animationSpeed: { idle:1, walk:.82, talk:1, ...(npc.animationSpeed || {}) } };
+  if (f) return { ...npc, libraryKey: k, modelUrl: npcLightUrl(k, f.modelUrl), modelScale: f.modelScale || 1.9, animationMap: { ...NPC_FORGED_CLIPS }, animationSpeed: { idle:1, walk:.82, talk:1, ...(npc.animationSpeed || {}) } };
   if (String(npc?.fallbackType || '').startsWith('kit:')) return { ...npc, libraryKey: npc.libraryKey || null };
   // the old villager files are gone: placeholder until a forged one is approved
   if (/\/assets\/npcs\/[a-z]+-villager\.glb$/.test(String(npc?.modelUrl || ''))) return { ...npc, libraryKey: key, modelUrl: null };
@@ -7302,6 +7306,8 @@ sam_great_dojo: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sam_library: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sam_forge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sam_market_stall: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
+sam_goods_plums: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 }, sam_goods_rice: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
+...Object.fromEntries('ronin_tea ronin_herbs shogun_silk shogun_sweets bushi_maps bushi_stew ashigaru_rice ashigaru_greens kenshi_tea kenshi_scrolls sohei_incense sohei_dumplings warrior_shields warrior_stew buke_tools buke_bread yamabushi_rope yamabushi_wool wokou_fish wokou_pearls'.split(' ').map(k => ['town_' + k, { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 }])),
 sam_house: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sam_gate: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sam_palisade: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -13929,6 +13935,7 @@ function buildMiniGameCtx(def, src, frame) {
     // a material kept for this game (one per key)
     mat(key, make) { const n = 'miniGameMat_' + def.type + '_' + key; let m = scene.getMaterialByName(n); if (!m) { m = make(n); m.name = n; if ('maxSimultaneousLights' in m) m.maxSimultaneousLights = 4; } return m; },
     kit(type, parent) { const n = new BABYLON.TransformNode('miniGameKit_' + type, scene); n.parent = parent || frame; window.SamuraiKit?.build(n, type, scene, null, !!ActiveInterior); ctx.add(n); n.getChildMeshes(false).forEach(m => { m.isPickable = false; }); return n; },
+    guard: (node, o) => castleGuard(node, o), // Miguel's own Castle Guard in a kit guard's place
     sound(name) { if (name) MoonTaleSounds.fx(name); },     // a short effect over the music
     note(f, kind) { MoonTaleSounds.ping(f, kind); },         // one pitched note: 'bell', 'lantern' or 'fire'
     npc(id) { return getNPCById(id); },                      // a village NPC's root (riddle-givers, opponents)
@@ -14041,7 +14048,17 @@ function buildMiniGameCtx(def, src, frame) {
       // and after() is called once the arms are placed. mount() false: this character can't sit (a kit ape: it stands)
       mount(h, bow) { const rig = riderRig(charMesh.getChildMeshes(false)); MiniGames.mount = { h, rig, a: h.h, v: 0, bow: rig ? bow : null }; if (rig && !Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); charMesh._vel = 0; if (animState !== 0) switchAnim(0, true); return !!rig; },
       ride() { const m = MiniGames.mount; if (!m) return; const h = m.h; SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); if (h.up) h.n.position.y += h.up; if (h.tilt) h.n.rotation.x += h.tilt; m.a = h.h; rideFrame(); },
-      seat(h) { SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); if (h.up) h.n.position.y += h.up; if (h.tilt) h.n.rotation.x += h.tilt; }, // (a rival's horse; up: a jump or a swim, tilt: its nose up)
+      seat(h) { SherLife.sit?.(h.n, h.x, h.z, Math.sin(h.h), Math.cos(h.h)); if (h.up) h.n.position.y += h.up; if (h.tilt) h.n.rotation.x += h.tilt; const q = h.rider; if (q) { q.at = performance.now(); q.root.position.copyFrom(rideRoot(q.root, q.rig, rideSeat(h), riderSize(q.rig, q.root))); q.root.rotation.y = h.h; } }, // (a rival's horse; up: a jump or a swim, tilt: its nose up)
+      // someone from the NPC Forge in a rival's saddle (his light copy): true once he sits there, false when he can't be had
+      async rider(h, key) {
+        try { await npcForgedReady; const url = npcLightUrl(key, NPC_FORGED[key]?.modelUrl); if (!url) return false;
+          const c = await npcLightBox(key, url); if (h.n.isDisposed()) return false;
+          const id = 'raceRider' + (raceRiders.n = (raceRiders.n || 0) + 1) + '_', e = c.instantiateModelsToScene(q => id + q, false, { doNotInstantiate: true }), root = new BABYLON.TransformNode(id + 'root', scene); root.scaling.setAll(1.9); e.rootNodes.forEach(q => { q.parent = root; });
+          const meshes = root.getChildMeshes(false); meshes.forEach(m => { m.isPickable = false; m.receiveShadows = false; m.alwaysSelectAsActiveMesh = true; m.metadata = { ...(m.metadata || {}), camSkip: true, visualOnly: true }; }); e.animationGroups.forEach(g => { g.stop(); if (/idle(_|\.|$)/.test(g.name.slice(id.length))) g.start(true); });
+          const rig = riderRig(meshes), end = () => { Ride.copies.delete(id); if (q.ropes) rideRopes(q, false); e.animationGroups.forEach(g => g.dispose()); e.skeletons.forEach(s => s.dispose()); root.dispose(false, false); }, q = { rig, root, h, at: performance.now() }; if (!rig) { end(); return false; }
+          h.n.onDisposeObservable.addOnce(end); h.rider = q; Ride.copies.set(id, q); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true); return true;
+        } catch (err) { console.warn('race rider', err?.message || err); delete raceRiders[key]; return false; }
+      },
       hooves(n) { n.metadata = { ...(n.metadata || {}), hoof: v => horseHoof(n, v) }; }, // (its hoofbeats)
       clear(x, z, y) { return rideClear(x, z, y); },
       dismount() { const m = MiniGames.mount; if (!m) return; rideRopes(m, false); MiniGames.mount = null; },
@@ -22196,10 +22213,10 @@ async function tryLoadNPCModel(root, npc) {
     const visibleMeshCount = (result.meshes || []).filter(mesh => mesh && mesh.isEnabled(false) && mesh.getTotalVertices && mesh.getTotalVertices() > 0).length;
     if (visibleMeshCount > 0) {
       root.metadata.placeholderPieces?.forEach(mesh => {
-        try { mesh.dispose(false, true); } catch(e) {}
+        try { mesh.dispose(false, !root.metadata.kitModel); } catch(e) {} // (a kit figure's materials are the whole village's: never with it, or Sherwood's wood went white)
       });
       root.metadata.placeholderPieces = [];
-      try { root.metadata.kitModel?.dispose(false, true); } catch(e) {}   // a kit character's pivots (its animator drops it)
+      try { root.metadata.kitModel?.dispose(false, false); } catch(e) {}   // a kit character's pivots (its animator drops it)
       root.metadata.kitModel = null;
     }
     root.metadata.animationGroups = result.animationGroups || [];
@@ -22208,7 +22225,9 @@ async function tryLoadNPCModel(root, npc) {
     root.metadata.animationGroups.forEach(g => { g.enableBlending = true; g.blendingSpeed = 0.12; });
     try {
       const hipsNode = importedNodes.find(n => n.name === 'mixamorig_Hips');
-      if (hipsNode && importedNodes.some(n => /^cloth_skirt_/.test(n.name))) {
+      // (the NPC Forge's "Clothes swing" switch, Dec 25: off = the clothes ride with the body, for belts and stiff aprons)
+      const still = Object.values(NPC_FORGED).some(e => e?.noCloth === true && e.modelUrl === npc.modelUrl);
+      if (hipsNode && !still && importedNodes.some(n => /^cloth_skirt_/.test(n.name))) {
         stripForgeClothTracks(root.metadata.animationGroups);
         const cloth = createForgeClothSprings(scene, modelRoot, { scaleRef: hipsNode, active: () => npcClothActive(root) });
         if (cloth) { root.metadata.cloth = cloth; root.onDisposeObservable.add(() => { try { cloth.dispose(); } catch (e) {} }); }
@@ -23641,8 +23660,8 @@ function applySelectedNPCChanges() {
   const model = document.getElementById('npcModelInput')?.value || 'ant';
   const curModel = meta.libraryKey && NPC_FORGED[meta.libraryKey] && meta.modelUrl ? 'forged:' + meta.libraryKey : (String(meta.fallbackType || '').startsWith('kit:') ? meta.fallbackType : 'ant');
   if (model !== curModel) { // swap the look
-    (meta.placeholderPieces || []).forEach(mesh => { try { mesh.dispose(false, true); } catch(e) {} });
-    try { meta.kitModel?.dispose(false, true); } catch(e) {}
+    (meta.placeholderPieces || []).forEach(mesh => { try { mesh.dispose(false, !meta.kitModel); } catch(e) {} });
+    try { meta.kitModel?.dispose(false, false); } catch(e) {}
     meta.placeholderPieces = []; meta.kitModel = null;
     if (model.startsWith('forged:')) {
       meta.fallbackType = 'ant';
@@ -28433,9 +28452,11 @@ async function attachVillageWeapon(r) {
   try {
     const reb = window.activeRebel || {}; const tok = String(reb.tokenId || '');
     if (!window.RebelWeapon || !tok || tok === '1' || tok === '001') return;
-    if (reb.collectionKey && reb.collectionKey !== 'battle_for_colony') return; // friend collections: no Rebel weapons
+    // friend collections: no Rebel weapons. Dec 25 the book's characters (book_cast) are ants on a Rebel's rig: they wear the one
+    // picked for them in the Forge (their own choice, never the Rebel's with the same number, and no trait to fall back on)
+    const col = reb.collectionKey || 'battle_for_colony', book = col === 'book_cast'; if (col !== 'battle_for_colony' && !book) return;
     const tr = reb.traits || {}; const tv = Array.isArray(tr) ? (tr.find((x) => x.trait_type === 'Weapons') || {}).value : tr['Weapons'];
-    const pick = await RebelWeapon.resolve(tok, tv);
+    const pick = await RebelWeapon.resolve(tok, book ? null : tv, col);
     if (!pick) return;
     const body = r.meshes.filter((m) => m.getTotalVertices && m.getTotalVertices() > 0);
     const h = await RebelWeapon.attach({ scene, root: r.meshes[0], meshes: body, animationGroups: animGroups.filter(Boolean), weapon: pick.weapon, hilt: pick.hilt, onMaterial: capWeaponMaterial });
@@ -28519,14 +28540,15 @@ async function armVillageWeapon(r, body, pick, back) {
   const held = await RebelWeapon.holdAll({ scene, meshes: body, weapon: pick.weapon, H: back.info.H, onMaterial: capWeaponMaterial, alt: pick.hilt === 'L', groups });
   const hL = pick.hilt === 'L';
   // hands on the weapon: fingers closed on the handle, both fists on a great sword's hilt (runs after each frame's clips)
-  const grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: back.info.H });
+  const reach = window.activeRebel?.collectionKey === 'book_cast' ? 1.4 : 1;   // the book's characters: wide armour (rebel-weapon.js)
+  const grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: back.info.H, reach });
   // Dawn's Light: a live bowstring and real arrows that fly and stick
   const curClip = () => { const g = animGroups[animState]; if (!g) return null; const an = g.animatables && g.animatables[0]; const fps = (g.targetedAnimations[0] && g.targetedAnimations[0].animation.framePerSecond) || 30;
     return { name: g.name, frac: an ? (an.masterFrame - g.from) / ((g.to - g.from) || 1) : 0, dur: (g.to - g.from) / fps / (g.speedRatio || 1) }; };
   // weapon sounds follow the village's interaction volume (and its mute)
   const sfx = RebelWeapon.sfx({ scene, clip: curClip, kind: RebelWeapon.kindOf(pick.weapon.id), volume: () => (WeatherManager.interactionAudioEnabled ? WeatherManager.masterVolume * WeatherManager.interactionVolume * 1.4 * playerSound('effects') : 0) });
   const near = (d) => Math.min(1, 3 / (1 + d));
-  const archer = RebelWeapon.kindOf(pick.weapon.id) === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back, H: back.info.H, clip: curClip, ignore: (m) => m.isDescendantOf && m.isDescendantOf(charMesh),
+  const archer = RebelWeapon.kindOf(pick.weapon.id) === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back, H: back.info.H, reach, clip: curClip, ignore: (m) => m.isDescendantOf && m.isDescendantOf(charMesh),
     onNock: () => sfx.play('arrow_nock'), onRelease: () => { sfx.play('bow_release'); sfx.play('arrow_fly', { vol: 0.8 }); }, onHit: (p, d) => sfx.play('arrow_hit', { vol: near(d) }) }) : null;
   if (slot.bow_aim != null) animGroups[slot.bow_aim].speedRatio = 1.8;   // the power draw is a long charge: quicker in play
   window._villageWeapon = { set, slot, held, back, grip, archer, sfx, state: 'back', draw: slot[hL && set.drawL ? set.drawL : set.draw], stow: slot[hL && set.sheatheL ? set.sheatheL : set.sheathe], orig: null, cycle: -1 };
@@ -28713,6 +28735,10 @@ function rigFallbackToStarter(err) {
     stripForgeClothTracks(r.animationGroups);
     try { if (window._forgeCloth) window._forgeCloth.dispose(); } catch (e) {}
     window._forgeCloth = new URLSearchParams(window.location.search).get('cloth') === '0' ? null : createForgeClothSprings(scene, playerRoot);
+    { // Dec 25 its springs may be switched off in the Forge
+      const _fc = window._forgeCloth, _rb = window.activeRebel || {};
+      if (_fc && _rb.tokenId) fetch(`/api/forge-weapon?action=choice&collectionKey=${encodeURIComponent(_rb.collectionKey || 'battle_for_colony')}&tokenId=${encodeURIComponent(_rb.tokenId)}`, { cache: 'no-store' }).then((x) => x.json()).then((x) => { if (x && x.cloth === false) _fc.enabled = false; }).catch(() => {});
+    }
     window.forgeRigBundleInfo = { bundleId: activeCharacter.bundleId, file: _forgeSingleGlb, scale: _ps, groups: r.animationGroups.map(g => g.name), clothBones: window._forgeCloth ? window._forgeCloth.segs : 0 };
     console.log('Forge Rigger bundle loaded as playable:', window.forgeRigBundleInfo);
     if (animGroups[0]) { animState = 0; animGroups[0].play(true); }
@@ -29941,6 +29967,44 @@ function saintsTrafficBlocks(x, z, pad = 0) {
   const P = charMesh?.position;
   return SaintsTraffic.cars.some(c => c.box && inside(c.box, x, z, pad) && !(P && inside(c.box, P.x, P.z, 0)));
 }
+/*S6G*/
+// The Castle Guard (Dec 25, Miguel's own, approved in the NPC Forge as sher_guard): the figures on duty and the cart's driver are him
+// when you are near, the kit's simple figures when far away or while he loads. One small file for all (assets/npcs/shop/sher_guard.glb).
+const SherGuards = { on: false, all: [] };
+function startSherGuards(cart) {
+  const K = window.SamuraiKit; if (SherGuards.on || !K) return; SherGuards.on = true; const NEAR = LITE_GRAPHICS ? 34 : 60, MOST = CRASH_LIGHT ? 1 : LITE_GRAPHICS ? 4 : 8, V = BABYLON.Vector3; let box = null, wait = 0;
+  const posts = () => scene.transformNodes.filter(n => n.metadata?.type === 'sher_guard' && n.metadata.isClone && !n.isDisposed()).map(n => ({ at: n, kit: n })), seat = cart && scene.getTransformNodeByName('sherCartDriver');
+  const list = posts(); if (seat) list.push({ at: seat, kit: seat, sits: true });
+  const kitOn = (P, on) => P.kit.getChildMeshes(false).forEach(m => { if (!m.name.startsWith('sherGuard')) m.isVisible = on; });
+  async function dress(P, n) {
+    P.busy = true; const url = npcLightUrl('sher_guard', NPC_FORGED.sher_guard?.modelUrl); if (!url) { P.busy = false; return; }
+    try { box ||= BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene).then(c => { c.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return c; }); const c = await box, id = 'sherGuard' + n + '_', e = c.instantiateModelsToScene(q => id + q, false, { doNotInstantiate: true });
+      const root = P.root = new BABYLON.TransformNode(id + 'root', scene); root.parent = P.at; root.rotation.y = Math.PI; root.scaling.setAll(1.9); e.rootNodes.forEach(q => { q.parent = root; }); // (the kit's front is -z, his is +z)
+      P.nodes = {}; root.getDescendants(false).forEach(q => { const b = q.name.slice(id.length).replace('mixamorig_', ''); P.nodes[b] = q; if (q.getTotalVertices) { q.isPickable = false; q.receiveShadows = false; q.metadata = { ...(q.metadata || {}), camSkip: true, visualOnly: true }; } });
+      P.clips = {}; for (const g of e.animationGroups) { P.clips[g.name.slice(id.length).split('_Armature')[0].split('.')[0]] = g; g.stop(); g.enableBlending = true; g.blendingSpeed = .06; }
+      if (!P.sits) { P.spear = new BABYLON.TransformNode(id + 'spear', scene); P.spear.parent = P.at; K.build(P.spear, 'sher_spear', scene, null, true); P.spear.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); }
+      P.clips.idle?.start(true, .9 + n % 4 * .06); P.now = 'idle'; P.look = 6 + n * 3.7 % 14; P.ready = true; kitOn(P, false);
+    } catch (err) { console.warn('castle guard', err?.message || err); P.no = true; box = null; } P.busy = false;
+  }
+  // a bone's child pointed along a direction given in the root's own space (worked out in the bone's parent space)
+  const aim = (P, b, c, d) => { const n = P.nodes[b], k = P.nodes[c]; if (!n || !k) return; const w = V.TransformNormal(d, P.root.getWorldMatrix()), pm = n.parent.getWorldMatrix().clone().invert(), to = V.TransformNormal(w, pm).normalize(), q = n.rotationQuaternion || (n.rotationQuaternion = BABYLON.Quaternion.FromEulerVector(n.rotation)), was = k.position.applyRotationQuaternion(q).normalize(), t = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(was, to, t); n.rotationQuaternion = t.multiply(q); n.computeWorldMatrix(true); };
+  const FW = [new V(-.12, -.12, 1), new V(.12, -.12, 1), new V(0, -1, .12), new V(.05, -.9, .35), new V(-.05, -.9, .35), new V(.1, .05, 1), new V(-.1, .05, 1)];
+  const sitDown = P => { if (P.drop == null && P.nodes.Hips) { P.root.computeWorldMatrix(true); P.drop = V.TransformCoordinates(P.nodes.Hips.getAbsolutePosition(), P.at.getWorldMatrix().clone().invert()).y; P.root.position.y = .66 - P.drop; } P.root.computeWorldMatrix(true); aim(P, 'LeftUpLeg', 'LeftLeg', FW[0]); aim(P, 'RightUpLeg', 'RightLeg', FW[1]); aim(P, 'LeftLeg', 'LeftFoot', FW[2]); aim(P, 'RightLeg', 'RightFoot', FW[2]); aim(P, 'LeftArm', 'LeftForeArm', FW[3]); aim(P, 'RightArm', 'RightForeArm', FW[4]); aim(P, 'LeftForeArm', 'LeftHand', FW[5]); aim(P, 'RightForeArm', 'RightHand', FW[6]); };
+  let last = 0; SherGuards.all = list;
+  scene.onAfterAnimationsObservable.add(() => {
+    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const film = filmOn(), me = film || MiniGames.on ? scene.activeCamera?.globalPosition : charMesh?.position; if (!me) return; wait -= dt;
+    if (wait <= 0) { wait = .4; for (const P of list) { const a = P.at.getAbsolutePosition(); P.d = P.at.isEnabled() && !ActiveInterior ? (Math.hypot(me.x - a.x, me.z - a.z) + Math.abs(me.y - a.y) * .5) * (film ? .3 : 1) : 1e9; }
+      const near = list.filter(P => P.d < NEAR + (P.show ? 6 : 0)).sort((a, b) => a.d - b.d).slice(0, MOST);
+      list.forEach((P, n) => { const on = near.includes(P); if (on && !P.ready && !P.busy && !P.no) dress(P, n); if (!P.ready || P.show === on) return; P.show = on; P.root.setEnabled(on); P.spear?.setEnabled(on); kitOn(P, !on); const g = P.clips[P.now]; if (on) g?.play(true); else g?.pause(); }); }
+    for (const P of list) { if (!P.show) continue;
+      if (P.sits) { sitDown(P); continue; }
+      P.look -= dt; if (P.look < 0) { const to = P.now === 'idle' && P.clips.look_around ? 'look_around' : 'idle'; P.clips[P.now]?.stop(); P.clips[to].start(true); P.now = to; P.look = to === 'idle' ? 9 + Math.random() * 12 : Math.max(2, (P.clips[to].to - P.clips[to].from) / 60 - .3); }
+      const h = P.nodes.RightHandMiddle1 || P.nodes.RightHand; if (h && P.spear) { const w = V.TransformCoordinates(h.getAbsolutePosition(), P.at.getWorldMatrix().clone().invert()); P.spear.position.set(w.x, 0, w.z); }
+    }
+  });
+  window._sherGuards = SherGuards; // tests
+}
+/*S6GZ*/
 /*S5L*/
 // Sherwood's horses (Dec 24, step 5): three graze in the paddock; two more pull the Sheriff's treasure cart from the castle
 // yard down the rock, through the hamlet, over the toll bridge and back. They walk on the ground and on the bridge, wait for
@@ -29972,7 +30036,7 @@ function startSherwoodLife(NT) {
   const C = SherLife.cart = !sher ? null : { s: 0, v: 0, wait: 0, len: LEN, at, stops: K.sherwood.cartStops.map(([x, z, f, w]) => ({ s: near(x, z, f * LEN), w, done: false })), body: make('sher_cart', 'sherCart'), wheels: [], team: ['grey', 'bay'].map(c => { const n = make('sher_horse_' + c, 'sherCartHorse_' + c); K.horseTack(n, scene); shade(n, 2.2, 4.4); return n; }) };
   if (C) for (const [x, z, r] of [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]]) { const w = make('sher_cart_wheel', 'sherCartWheel'); w.parent = C.body; w.position.set(x, r, z); w.scaling.setAll(r); C.wheels.push([w, r]); }
   if (C) { shade(C.body, 4.2, 6.4); const g = make('sher_guard_seat', 'sherCartDriver'); g.parent = C.body; g.position.set(0, 1.78, -1.5); }
-  if (C) C.s = LEN * .3; let last = 0;
+  if (C) C.s = LEN * .3; let last = 0; if (sher) startSherGuards(C && C.body);
   // the ferns by the toll bridge (The Heist 7): the cart comes over the bridge toward you as you lie down
   if (C) SherLife.heistCartPass = () => { const b = near(-103, -35.6, LEN * .5); if (C.s < b - 4 || C.s > b + 28) { C.s = b; C.v = 2.3; C.stops.forEach(q => { q.done = false; }); } };
   scene.onBeforeRenderObservable.add(() => {
@@ -30129,6 +30193,37 @@ function horseCalls(dt) { // now and then the nearest horse says something
 // Others see it: the state's move is 'ride_<horse>', every page sets that horse under them, and nobody else can take it.
 // Got off, the horse waits, then walks home. RIDE_IN: every village with horses (the cart's team in Sherwood can only be petted).
 const RIDE_IN = new Set(['sherwood', ...Object.keys(HORSE_SPOTS)]);
+const raceRiders = {}; // Sherwood's games: the Sheriff and the guards from the NPC Forge, one small file each
+const npcLightBox = (key, url) => raceRiders[key] ||= BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene).then(b => { b.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return b; });
+// The Castle Guard in a kit guard's place (a game's own: ctx.guard(node, o)): he stands in the node, idles, walks or runs by how
+// fast it goes. o.sit: on the cart's seat; o.spear: beside his hand; o.staff: a staff (along its own y) held in both fists; o.pace:
+// metres a second at which his walk is played as made. Returns { real } at once, real = true when he is there (till then the kit's).
+function castleGuard(node, o = {}) {
+  const V = BABYLON.Vector3, api = { real: false }, id = 'gameGuard' + (raceRiders.n = (raceRiders.n || 0) + 1) + '_', kit = node.getChildMeshes(false);
+  (async () => { try {
+    await npcForgedReady; const url = npcLightUrl('sher_guard', NPC_FORGED.sher_guard?.modelUrl); if (!url) return; const c = await npcLightBox('sher_guard', url); if (node.isDisposed()) return;
+    const e = c.instantiateModelsToScene(q => id + q, false, { doNotInstantiate: true }), root = new BABYLON.TransformNode(id + 'root', scene), N = {}, clips = {}, fist = []; root.parent = node; root.rotation.y = Math.PI; root.scaling.setAll(1.9); e.rootNodes.forEach(q => { q.parent = root; });
+    root.getDescendants(false).forEach(q => { N[q.name.slice(id.length).replace('mixamorig_', '')] = q; if (q.getTotalVertices) { q.isPickable = false; q.receiveShadows = false; q.alwaysSelectAsActiveMesh = true; q.metadata = { ...(q.metadata || {}), camSkip: true, visualOnly: true }; } });
+    for (const g of e.animationGroups) { clips[g.name.slice(id.length).split('_Armature')[0].split('.')[0]] = g; g.stop(); g.enableBlending = true; g.blendingSpeed = .12; }
+    for (const a of clips.run?.targetedAnimations || []) if (/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(a.target.name) && a.animation.targetProperty === 'rotationQuaternion') fist.push([a.target, a.animation.getKeys()[0].value.clone()]);
+    let spear = null; if (o.spear) { spear = new BABYLON.TransformNode(id + 'spear', scene); spear.parent = node; window.SamuraiKit.build(spear, 'sher_spear', scene, null, true); spear.getChildMeshes(false).forEach(m => { m.isPickable = false; }); }
+    kit.forEach(m => { m.isVisible = false; }); api.real = true; let now = 'idle', was = null, v = 0, last = performance.now(), drop = null; clips.idle?.start(true, .95);
+    const point = (b, k, w) => { const n = N[b], q = N[k]; if (!n || !q) return; const to = V.TransformNormal(w, n.parent.getWorldMatrix().clone().invert()).normalize(), r = n.rotationQuaternion ||= BABYLON.Quaternion.FromEulerVector(n.rotation), t = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(q.position.applyRotationQuaternion(r).normalize(), to, t); n.rotationQuaternion = t.multiply(r); n.computeWorldMatrix(true); q.computeWorldMatrix(true); };
+    const own = (x, y, z) => V.TransformNormal(new V(x, y, z), root.getWorldMatrix());
+    // an arm to a point: shoulder, elbow (kept low and out), and the palm on it
+    const reach = (s, T) => { const S = N[s + 'Arm'].getAbsolutePosition(), E = N[s + 'ForeArm'].getAbsolutePosition(), H = N[s + 'Hand'].getAbsolutePosition(), palm = N[s + 'HandMiddle1']?.getAbsolutePosition() || H, a = V.Distance(S, E), b = V.Distance(E, H) + V.Distance(H, palm) * .9, d = T.subtract(S), l = Math.min(d.length(), (a + b) * .985), u = d.normalize(), k = (a * a + l * l - b * b) / (2 * l), h = Math.sqrt(Math.max(0, a * a - k * k)), low = own(s === 'Left' ? .5 : -.5, -1, 0); low.subtractInPlace(u.scale(V.Dot(low, u))).normalize(); const el = S.add(u.scale(k)).addInPlace(low.scale(h)); point(s + 'Arm', s + 'ForeArm', el.subtract(S)); point(s + 'ForeArm', s + 'Hand', S.add(u.scale(l)).subtract(N[s + 'ForeArm'].getAbsolutePosition())); point(s + 'Hand', s + 'HandMiddle1', S.add(u.scale(l)).subtract(N[s + 'Hand'].getAbsolutePosition()).normalize().addInPlace(u.scale(.4))); };
+    const obs = scene.onAfterAnimationsObservable.add(() => {
+      if (!node.isEnabled()) { was = null; return; } const t = performance.now(), dt = Math.min(.1, (t - last) / 1000); last = t; root.computeWorldMatrix(true); const p = root.getAbsolutePosition(), sc = Math.abs(root.absoluteScaling?.x || 1.9) / 1.9;
+      if (!o.sit && !o.staff && !o.still) { if (was && dt > 0) { const w = Math.hypot(p.x - was.x, p.z - was.z) / dt; if (w < 14) v += (w - v) * Math.min(1, dt * 9); } was = p.clone(); const to = v > 4.6 * sc && clips.run ? 'run' : v > .25 ? 'walk' : 'idle'; if (to !== now) { clips[now]?.stop(); clips[to].start(true); now = to; } clips[now].speedRatio = now === 'idle' ? .95 : Math.max(.55, Math.min(1.9, v / ((now === 'run' ? 6 : o.pace || 2.6) * sc))); }
+      if (o.sit) { if (drop == null) { root.getDescendants(false).forEach(q => { if (!q.getTotalVertices) q.computeWorldMatrix(true); }); drop = V.TransformCoordinates(N.Hips.getAbsolutePosition(), node.getWorldMatrix().clone().invert()).y; root.position.y = .66 - drop; root.computeWorldMatrix(true); } for (const [b, k, d] of [['LeftUpLeg', 'LeftLeg', [-.12, -.12, 1]], ['RightUpLeg', 'RightLeg', [.12, -.12, 1]], ['LeftLeg', 'LeftFoot', [0, -1, .12]], ['RightLeg', 'RightFoot', [0, -1, .12]], ['LeftArm', 'LeftForeArm', [.05, -.9, .35]], ['RightArm', 'RightForeArm', [-.05, -.9, .35]], ['LeftForeArm', 'LeftHand', [.1, .05, 1]], ['RightForeArm', 'RightHand', [-.1, .05, 1]]]) point(b, k, own(...d)); }
+      if (o.staff) { root.getDescendants(false).forEach(q => { if (!q.getTotalVertices) q.computeWorldMatrix(true); }); o.staff.computeWorldMatrix(true); const M = o.staff.getWorldMatrix(), C = o.staff.getAbsolutePosition(), d = V.TransformNormal(V.Up(), M).normalize(), l = V.Dot(d, own(1, 0, 0)) >= 0 ? 1 : -1; const mid = N.LeftArm.getAbsolutePosition().add(N.RightArm.getAbsolutePosition()).scaleInPlace(.5); mid.y -= .45; const at = Math.max(-1.25, Math.min(1.25, V.Dot(mid.subtract(C), d))); reach('Left', C.add(d.scale(at + .38 * l))); reach('Right', C.add(d.scale(at - .38 * l))); } // (the fists where the staff passes his chest)
+      if (o.staff || o.sit) for (const [n, q] of fist) n.rotationQuaternion?.copyFrom(q);
+      const h = N.RightHandMiddle1 || N.RightHand; if (spear && h) { const w = V.TransformCoordinates(h.getAbsolutePosition(), node.getWorldMatrix().clone().invert()); spear.position.set(w.x, 0, w.z); }
+    });
+    root.onDisposeObservable.addOnce(() => { scene.onAfterAnimationsObservable.remove(obs); e.animationGroups.forEach(g => g.dispose()); e.skeletons.forEach(q => q.dispose()); });
+  } catch (err) { console.warn('castle guard', err?.message || err); delete raceRiders.sher_guard; } })();
+  return api;
+}
 const Ride = { on: null, obs: null, copies: new Map(), rope: null }, RIDE = { walk: 2.5, trot: 6.2, gallop: 12.5, seat: 2.5, wait: 14 };
 function rideFree() { return RIDE_IN.has(CURRENT_VILLAGE_ID) && petFree(); }
 // arms, legs and hips of a character, by the Mixamo names every rig has
@@ -33913,7 +34008,7 @@ window.VillageArrival?.init({
   // a real character for a film's part: a Sherwood Rebel straight from the Colony's site (only an opened one with its rig
   // ready; Miguel, Dec 24: "You can use the art now it's fine"), or an NPC approved in the NPC Forge; null = the kit's stand-in
   castModel: async o => {
-    if (o.npc) { try { await npcForgedReady; } catch (e) {} const f = NPC_FORGED[o.npc]; if (f?.modelUrl) return { url:f.modelUrl, scale:f.modelScale || 1.9 }; }
+    if (o.npc) { try { await npcForgedReady; } catch (e) {} const f = NPC_FORGED[o.npc]; if (f?.modelUrl) return { url:npcLightUrl(o.npc, f.modelUrl), scale:f.modelScale || 1.9 }; }
     if (!o.sherwood || !window.SherwoodRig) return null;
     const ok = /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
     try { const d = await (await fetch('https://colony.rebelants.io/api/unlock-status?ant=' + Number(o.sherwood), { signal:ctl.signal })).json(); if (!d?.ok || d.sealed || !d.unlocked || !ok.test(d.rigUrl || '')) return null; return { url:d.rigUrl, moves:ok.test(d.movesUrl || '') ? d.movesUrl : null, scale:1.9 * window.SherwoodRig.SCALE, sherwood:true }; } finally { clearTimeout(tm); }

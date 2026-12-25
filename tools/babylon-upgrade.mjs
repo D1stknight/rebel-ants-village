@@ -21,7 +21,7 @@ import path from 'path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const VENDOR = path.join(ROOT, 'assets/vendor/babylon');
-const PAGES = ['village.html', 'forge-v2.html', 'npc-forge.html', 'terrain-lab.html'];
+const PAGES = ['village.html', 'forge-v2.html', 'npc-forge.html', 'sherwood-forge.html', 'terrain-lab.html'];
 const THREE_FOR_DRACO = 'three@0.186.1';
 const MESHOPT = 'meshoptimizer@1.3.0';   // its meshopt_decoder.cjs sets the MeshoptDecoder global Babylon's loader uses
 const DRACO = { 'draco_wasm_wrapper_gltf.js': 'draco_wasm_wrapper.js', 'draco_decoder_gltf.wasm': 'draco_decoder.wasm', 'draco_decoder_gltf.js': 'draco_decoder.js' };

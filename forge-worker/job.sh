@@ -64,6 +64,10 @@ step download;   curl -fsSL --retry 3 "$SRC_URL" -o "$JOB/src.glb"
 if [ -n "${FORGE_DROP_LOOSE:-}" ]; then
 step looseparts; if run "$R/looseparts.py" "$JOB/src.glb" "$JOB/src_whole.glb"; then mv "$JOB/src_whole.glb" "$JOB/src.glb"; else echo "looseparts failed (non-fatal)" >> "$JOB/log"; fi
 fi
+# v2.57 the ball the sculptor puts on an ant's behind goes (FORGE_TAIL_OFF: the NPC Forge's new villagers). Optional too.
+if [ -n "${FORGE_TAIL_OFF:-}" ]; then
+step taildrop; if run "$R/taildrop.py" "$JOB/src.glb" "$JOB/src_flat.glb"; then mv "$JOB/src_flat.glb" "$JOB/src.glb"; else echo "taildrop failed (non-fatal)" >> "$JOB/log"; fi
+fi
 # v1.9: part-built characters. SRC is the body alone; a separately generated armour set (FORGE_ARMOR_URL, pieces fitted
 # with per-piece 2D anchors from FORGE_ANCHORS_URL) is put on before the head
 if [ -n "${FORGE_ARMOR_URL:-}" ]; then
@@ -174,6 +178,9 @@ step cleanup;    run "$R/fixarm.py" -- "$O/anim6_ma.blend" "$O/anim6_fix.blend"
                  run "$R/smoothfix.py" -- "$O/anim6_ff1.blend" "$O/anim6_ff2.blend"
                  run "$R/layerfix.py" -- "$O/anim6_ff2.blend" "$O/anim6_ff2.blend"
 if [ -n "$FRIEND" ]; then run "$R/humanspine.py" -- "$O/anim6_ff2.blend" "$O/anim6_ff2.blend"; fi   # v2.38 Saints players (v2.39 Chumpz too): the guard leans from the waist
+# v2.60 the new villagers (FORGE_SEAMWELD): the two copies of a point along a texture seam move as one, before the neck lift
+# can part them (a slit down the back of Pip's scarf) and once more before the mesh is thinned
+if [ -n "${FORGE_SEAMWELD:-}" ]; then if run "$R/seamweld.py" -- "$O/anim6_ff2.blend" "$O/weld.blend"; then mv "$O/weld.blend" "$O/anim6_ff2.blend"; else echo "seamweld failed (non-fatal)" >> "$JOB/log"; fi; fi
                  run "$R/headfix.py" -- "$O/anim6_ff2.blend" "$O/anim6_ff.blend"   # v1.8 head carriage; v2.19 NPCs: yaw from the twist (no turn-round in the jump); v2.44 Rebels too where the facing flips, and no levelled key turns faster than the mocap + 15 deg (30 deg a frame at least)
                  run "$R/armpitfix.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # v1.9c no shards under the arms
                  run "$R/armorfix.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # re-assert after the cloth cleanups
@@ -187,6 +194,7 @@ if [ -n "$NPC" ]; then run "$R/npcarms.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.b
                        run "$R/npcstance.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # v2.14 NPCs stand tall, head up in the run
                        run "$R/cufftwist.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # v2.21 NPC cuffs follow the hand's twist only (after every hand step)
 else run "$R/cufftwist.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"; fi  # v2.36 friend players' cuff bones too (after shoulderfix / antennafix); v2.46 Rebels' too (none on #001: nothing baked)
+if [ -n "${FORGE_SEAMWELD:-}" ]; then if run "$R/seamweld.py" -- "$O/anim6_ff.blend" "$O/weld.blend"; then mv "$O/weld.blend" "$O/anim6_ff.blend"; else echo "seamweld failed (non-fatal)" >> "$JOB/log"; fi; fi
 step export;     FORGE_NAME="$NAME" FORGE_DECIMATE="${FORGE_DECIMATE:-0.35}" FORGE_TEX_BASE=$([ -n "$NPC" ] && echo 1024 || echo 2048) FORGE_TEX_OTHER=512 run "$R/export.py" -- "$O/anim6_ff.blend" "$JOB/rig.glb"
 # v2.12 head cloth: skully-wrap flaps / bandana tails get spring chains (cloth_flap_*), on the finished GLB. Optional.
 # v2.39 not for Chumpz players: an ape's ears are thin sheets off the side of the head, so they came out as two flaps
@@ -216,11 +224,38 @@ fi
 if [ -n "$GAMES" ]; then
 step gamespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_GAME_CLIPS" "$JOB/games.glb"
 fi
+# v2.65 the new villagers (FORGE_STAND_TALL): the standing moves stand as the sculpt does, legs and back each matched to the rest pose
+if [ -n "${FORGE_STAND_TALL:-}" ]; then
+step standtall;  cp "$JOB/rig.glb" "$JOB/rig_st.glb"; if run "$R/standtall.py" "$JOB/rig_st.glb"; then mv "$JOB/rig_st.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_st.glb"; echo "standtall failed (non-fatal)" >> "$JOB/log"; fi
+fi
+# v2.66 the new villagers (FORGE_BOOT_FLOOR): big boots stay on the floor (their heels and tips dug in 4-7 cm in the walk)
+if [ -n "${FORGE_BOOT_FLOOR:-}" ]; then
+step bootfloor;  cp "$JOB/rig.glb" "$JOB/rig_bf.glb"; if run "$R/bootfloor.py" "$JOB/rig_bf.glb"; then mv "$JOB/rig_bf.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_bf.glb"; echo "bootfloor failed (non-fatal)" >> "$JOB/log"; fi
+fi
+# v2.63 the new villagers (FORGE_UNDERLAYER): layers of clothing round the hips move together (Tilly's skirt came out through her
+# apron's pocket in the walk). Before armclear, which then keeps the hands off the outer clothes. Optional.
+if [ -n "${FORGE_UNDERLAYER:-}" ]; then
+step rideon;     cp "$JOB/rig.glb" "$JOB/rig_ro.glb"; if run "$R/rideon.py" "$JOB/rig_ro.glb"; then mv "$JOB/rig_ro.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_ro.glb"; echo "rideon failed (non-fatal)" >> "$JOB/log"; fi   # v2.68 a piece added to a sculpt follows the skin it sits on
+step collarfree; cp "$JOB/rig.glb" "$JOB/rig_co.glb"; if run "$R/collarfree.py" "$JOB/rig_co.glb"; then mv "$JOB/rig_co.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_co.glb"; echo "collarfree failed (non-fatal)" >> "$JOB/log"; fi   # v2.70 a collar out on the shoulders does not follow the head
+step underlayer; cp "$JOB/rig.glb" "$JOB/rig_ul.glb"; if run "$R/underlayer.py" "$JOB/rig_ul.glb"; then mv "$JOB/rig_ul.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_ul.glb"; echo "underlayer failed (non-fatal)" >> "$JOB/log"; fi
+step hemsmooth;  cp "$JOB/rig.glb" "$JOB/rig_hs.glb"; if run "$R/hemsmooth.py" "$JOB/rig_hs.glb"; then mv "$JOB/rig_hs.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_hs.glb"; echo "hemsmooth failed (non-fatal)" >> "$JOB/log"; fi   # v2.71 a skirt's hem does not tear between the legs
+step sleevefree; cp "$JOB/rig.glb" "$JOB/rig_sf.glb"; if run "$R/sleevefree.py" "$JOB/rig_sf.glb"; then mv "$JOB/rig_sf.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_sf.glb"; echo "sleevefree failed (non-fatal)" >> "$JOB/log"; fi   # v2.77 what is inside a sleeve follows the arm
+fi
+# v2.80 the book's Shogun, Ashigaru, Sohei, Wokou (FORGE_BOOK_FIX=<token>, only those four): the face turns with the head as one piece, a
+# straighter stand. All three files, in place on copies, before the hands are cleared. Optional.
+if [ -n "${FORGE_BOOK_FIX:-}" ]; then
+step bookfix;    mkdir -p "$JOB/bf"; BF=""; for f in rig moves games; do if [ -f "$JOB/$f.glb" ]; then cp "$JOB/$f.glb" "$JOB/bf/$f.glb"; BF="$BF $JOB/bf/$f.glb"; fi; done
+                 if run "$R/bookfix.py" "$FORGE_BOOK_FIX" $BF; then mv "$JOB"/bf/*.glb "$JOB/"; else echo "bookfix failed (non-fatal)" >> "$JOB/log"; fi; rm -rf "$JOB/bf"
+fi
 # v2.56 hands outside the body (FORGE_ARM_CLEAR, set by the API for the builds that need it only: the book's Yamabushi, a wide
 # coat and a big hood): every clip of the three files, in place on copies. Optional: if it fails, the moves stay as they are.
 if [ -n "${FORGE_ARM_CLEAR:-}" ]; then
 step armclear;   mkdir -p "$JOB/ac"; AC=""; for f in rig moves games; do if [ -f "$JOB/$f.glb" ]; then cp "$JOB/$f.glb" "$JOB/ac/$f.glb"; AC="$AC $JOB/ac/$f.glb"; fi; done
                  if run "$R/armclear.py" $AC; then mv "$JOB"/ac/*.glb "$JOB/"; else echo "armclear failed (non-fatal)" >> "$JOB/log"; fi; rm -rf "$JOB/ac"
+fi
+# v2.73 / v2.74 (FORGE_ADD_CAPE=sheriff | keeper | guard | captain, only those four): a cape, a piece of its own on the finished rig, its movement in every move. Optional.
+if [ -n "${FORGE_ADD_CAPE:-}" ]; then
+step addcape;    cp "$JOB/rig.glb" "$JOB/rig_cp.glb"; if run "$R/addcape.py" "$JOB/rig_cp.glb"; then mv "$JOB/rig_cp.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_cp.glb"; echo "addcape failed (non-fatal)" >> "$JOB/log"; fi
 fi
 step qa;         run "$FW/qa_job.py" -- "$O/anim6_ff.blend" "$JOB/rig.glb" "$JOB/qa.json" "$JOB/log"
 step thumb;      "$PY" "$FW/thumb.py" -- "$JOB/rig.glb" "$JOB/thumb.jpg" 640 >> "$JOB/log" 2>&1 || echo "thumb failed (non-fatal)" >> "$JOB/log"

@@ -24,7 +24,8 @@
       for (const [x, z, s] of [[0, 0, 1.5], [1.05, .4, 1.1], [-.9, .6, 1.2], [.2, 1.1, 1]]) { const b = mk('Sphere', { diameter: s, segments: 10 }, cloth, x, s * .42, z, pile); b.scaling.y = .9; mk('Cylinder', { height: .28, diameterTop: .42 * s, diameterBottom: .16 * s, tessellation: 10 }, cloth, x, s * .93, z, pile); }
       const sackRing = mk('Torus', { diameter: 4.2, thickness: .15, tessellation: 40 }, glow, 0, .1, 0, pile), beam = keep(B.MeshBuilder.CreateCylinder('gbBeam', { height: 9, diameterTop: .3, diameterBottom: .9, tessellation: 14, cap: B.Mesh.NO_CAP }, scene)); beam.material = std('beam', [0, 0, 0], [1, .8, .32], .26);
       const purse = keep(B.MeshBuilder.CreateSphere('gbPurse', { diameter: .62, segments: 10 }, scene)); purse.material = std('purse', [.55, .38, .18], [.04, .03, .01]); purse.scaling.set(1, .9, .85); { const k = mk('Cylinder', { height: .22, diameterTop: .34, diameterBottom: .12, tessellation: 9 }, purse.material, 0, .36, 0, purse), g = mk('Torus', { diameter: .2, thickness: .06, tessellation: 12 }, gold, 0, .29, 0, purse); } purse.setEnabled(false);
-      const tax = ctx.kit('sher_guard'); tax.parent = null; const taxRing = mk('Torus', { diameter: 2.2, thickness: .12, tessellation: 30 }, red, 0, .1, 0, tax);
+      const tax = ctx.kit('sher_guard'); tax.parent = null; const him = ctx.guard?.(tax) || {}; // (the real one walks by himself: no bobbing)
+      const taxRing = mk('Torus', { diameter: 2.2, thickness: .12, tessellation: 30 }, red, 0, .1, 0, tax);
       const R = def.route.map(p => ({ x: +p[0], z: +p[1], door: p[2] })), left = () => doors.filter(d => !d.given && !d.done);
       const next = () => { if (!st.carry) return left().length ? { x: sx, z: sz, y: sy } : null; const p = ctx.player.world(); let b = null, bd = 1e9; for (const d of left()) { // the door he comes to first
         const i = R.findIndex(r => r.door === doors.indexOf(d)); if (i < bd) { bd = i; b = d; } } return b; };
@@ -58,7 +59,7 @@
             if ((st.knock -= dt) <= 0) { const d = doors[R[st.leg].door]; d.done = true; if (!d.given) { st.lost++; d.ring.material = red; ctx.sound('thock'); pop(d, 'Lost!', true); H.msg('He took the table', 1100, 'at ' + d.name); } hud(); if (st.lost > 1) return dayOver(); }
           } else if (st.leg < R.length - 1) {
             const a = R[st.leg], b = R[st.leg + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1; st.d += SP[st.day] * dt; const u = Math.min(1, st.d / L), x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u;
-            tax.position.set(x, ctx.ground(x, z) + Math.abs(Math.sin(T * 6)) * .12, z); tax.rotation.set(0, Math.atan2(-(b.x - a.x), -(b.z - a.z)), .07 * Math.sin(T * 6));
+            tax.position.set(x, ctx.ground(x, z) + (him.real ? 0 : Math.abs(Math.sin(T * 6)) * .12), z); tax.rotation.set(0, Math.atan2(-(b.x - a.x), -(b.z - a.z)), him.real ? 0 : .07 * Math.sin(T * 6));
             if (u >= 1) { st.leg++; st.d = 0; if (b.door != null) { st.knock = KNOCK; ctx.sound('knock'); } }
           }
           if (doors.every(d => d.given || d.done)) { if (doors.every(d => d.given)) st.score += 20; hud(); dayOver(); }

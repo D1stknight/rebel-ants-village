@@ -14,7 +14,7 @@
       const wood = mat('wood', [.5, .33, .17], [.05, .03, .01]), hot = mat('hot', [1, .5, .15], [.95, .4, .08]), gold = mat('gold', [1, .8, .3], [.9, .65, .15]);
       const rod = m => { const s = B.MeshBuilder.CreateCylinder('stStaff', { height: 3.7, diameter: .13, tessellation: 8 }, scene); ctx.add(s); s.isPickable = false; s.material = m; s.rotationQuaternion = new B.Quaternion(); return s; };
       const mine = rod(wood), his = rod(wood); let keepDir = new V3(.4, .8, .2).normalize();
-      const foe = ctx.kit('sher_guard_staff'); foe.scaling.setAll(1.02);
+      const foe = ctx.kit('sher_guard_staff'); foe.scaling.setAll(1.02); const him = ctx.guard?.(foe, { staff: his }) || {}; // (both his fists on the staff, whatever it does)
       const UP = V3.Up(), aim = (s, c, d) => { const n = d.clone().normalize(); s.position.copyFrom(c); const ax = V3.Cross(UP, n), dot = Math.max(-1, Math.min(1, V3.Dot(UP, n))); if (ax.length() < 1e-4) s.rotationQuaternion.copyFrom(B.Quaternion.Identity()); else B.Quaternion.RotationAxisToRef(ax.normalize(), Math.acos(dot), s.rotationQuaternion); };
       const pads = document.createElement('div'); pads.style.cssText = 'position:absolute;left:50%;bottom:66px;transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto';
       const pad = (t, w, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = t; b.style.cssText = `width:${w}px;height:56px;border-radius:12px;border:1px solid #c9a24a;background:rgba(14,18,12,.86);color:#ffe9b0;font:700 14px Georgia,serif;touch-action:none;cursor:pointer`; b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); fn(); }; pads.appendChild(b); };
@@ -61,7 +61,7 @@
           const w = a && !a.done ? Math.min(1, a.t / a.wind) : 0, sw = a && !a.done && a.t > a.wind && !a.feint ? Math.min(1, (a.t - a.wind) / .2) : 0;
           if (w) { if (a.side === 'high') { ang = .5 + 1.0 * w - 2.3 * sw; cy = 1.75 + 1.5 * w - .7 * sw; lift = w; } else { ang = .5 + 1.0 * w + .1 * sw; cy = 1.75 - 1.05 * w; lift = -w; } }
           his.material = w > .15 && !(a.feint && w > .85) ? hot : st.open > 0 ? gold : wood;
-          if (st.fall !== 'foe') { foe.position.set(OX - D + .55 * sw * (a?.side === 'low' ? 1 : .6) + st.elean, Y + (lift < 0 ? -.12 * w : 0), OZ); foe.rotation.set(0, -Math.PI / 2, 0); foe.rotation.z = 0; foe.rotation.x = -st.elean * .9 - .1 * lift + .02 * bob; aim(his, new V3(OX - D + .55 + 1.15 * sw + st.elean, Y + cy, OZ + .08), new V3(Math.cos(ang), Math.sin(ang), .25)); }
+          if (st.fall !== 'foe') { const go = him.real ? .95 * sw : .55 * sw * (a?.side === 'low' ? 1 : .6); foe.position.set(OX - D + go + st.elean, Y + (lift < 0 ? -.12 * w : 0), OZ); foe.rotation.set(0, -Math.PI / 2, 0); foe.rotation.z = 0; foe.rotation.x = -st.elean * .9 - .1 * lift + .02 * bob; aim(his, new V3(OX - D + (him.real ? .62 - (lift < 0 ? .1 * w : 0) + 1.08 * sw : .55 + 1.15 * sw) + st.elean, Y + cy, OZ + .08), new V3(Math.cos(ang), Math.sin(ang), .25)); }
           tell.style.opacity = w > .12 && !a.done ? 1 : 0; if (w) { const sp = ctx.screenOf(ctx.toWorld(OX - D, Y + 4.6, OZ)); tell.style.left = sp.x + 'px'; tell.style.top = sp.y + 'px'; tell.textContent = a.side === 'high' ? '↑' : '↓'; }
           if (st.phase === 'win' || st.phase === 'lose') {
             const u = Math.min(1, (st.t - st.t0) / .9), y = Y - 4.2 * u * u + .6 * Math.sin(u * Math.PI);

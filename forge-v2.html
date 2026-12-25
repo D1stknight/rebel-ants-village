@@ -485,6 +485,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
   #toast{top:52px}
 }
 @media (prefers-reduced-motion:reduce){#grain{animation:none}}
+.rr-ver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 0;font:700 14px Cinzel,serif;letter-spacing:.08em}.rr-chip{font:700 10.5px Cinzel,serif;letter-spacing:.08em;padding:3px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.3)}.rr-chip.ok{color:#7fe0a8;border-color:#7fe0a866}.rr-chip.new{color:#ffc861;border-color:#ffc86188}
 </style>
 </head>
 <body>
@@ -569,6 +570,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
 <script src="assets/site-files.js"></script>
 <script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.40.0/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
 <script src="assets/rebel-weapon.js"></script>
+<script src="assets/rigger-lines.js"></script><!-- which rigger change is for which characters (Dec 25) -->
 <script>
 (() => {
 'use strict';
@@ -1163,9 +1165,20 @@ const wpn = { cur: null, pick: null, gen: 0 };
 function traitWeapon() { return window.RebelWeapon ? RebelWeapon.fromTrait(traitVal('Weapons')) : null; }
 async function initialWeapon() {
   let choice = null;
-  try { choice = (await api(`/api/forge-weapon?action=choice&collectionKey=${COL}&tokenId=${encodeURIComponent(state.token)}`)).choice; } catch (e) {}
+  try { const j = await api(`/api/forge-weapon?action=choice&collectionKey=${COL}&tokenId=${encodeURIComponent(state.token)}`); choice = j.choice; if (rebel.cloth) { rebel.cloth.enabled = j.cloth !== false; renderClothChips(); } } catch (e) {}
   await wearWeapon(choice || traitWeapon());
   if ($('#wpnChips')) renderWeaponChips();
+}
+// Dec 25 the cloth springs (robes, armour skirts, tails), on or off: saved with the character, the village reads it too
+function renderClothChips() {
+  const el = $('#clothChips'); if (!el) return;
+  if (!rebel.cloth) { el.closest('.wbox')?.remove(); return; }
+  const on = rebel.cloth.enabled; el.innerHTML = [[true, 'On · it swings'], [false, 'Off · it stays still']].map(([v, n]) => `<button class="chip${on === v ? ' on' : ''}" data-on="${v}">${n}</button>`).join('');
+  el.onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b || !rebel.cloth) return; const v = b.dataset.on === 'true'; rebel.cloth.enabled = v; renderClothChips();
+    if (!canForge()) { toast('Preview · its holder decides'); return; }
+    try { await api('/api/forge-weapon', { action: 'cloth', collectionKey: COL, tokenId: String(state.token), on: v }); toast(v ? 'Springs on · saved' : 'Springs off · saved'); } catch (x) { toast(x.message || 'Could not save it'); }
+  };
 }
 async function wearWeapon(pick) {
   const my = ++wpn.gen;
@@ -1206,13 +1219,14 @@ async function armWeapon(w, my) {
     if (my !== wpn.gen) { Object.values(held).forEach((x) => x.dispose()); return; }
     wpn.held = held; wpn.kind = RebelWeapon.kindOf(w.id); wpn.set = RebelWeapon.MOVESET[wpn.kind]; wpn.state = 'back';
     // hands closed on the weapon (+ both fists on a great sword), and for the bow a live string and real arrows
-    wpn.grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: wpn.cur.info.H });
+    const reach = COL === 'book_cast' ? 1.4 : 1;   // the book's characters: wide armour (rebel-weapon.js)
+    wpn.grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: wpn.cur.info.H, reach });
     const curClip = () => { const g = rebel.cur; if (!g) return null; const an = g.animatables[0]; const fps = g.targetedAnimations[0]?.animation?.framePerSecond || 30;
       return { name: g.name, frac: an ? (an.masterFrame - g.from) / ((g.to - g.from) || 1) : 0, dur: (g.to - g.from) / fps / (g.speedRatio || rebel.speed || 1) }; };
     // sounds: the steel, the bow and the arrow land on the moment in each clip
     wpn.sfx = RebelWeapon.sfx({ scene, clip: curClip, kind: wpn.kind, play: (n, o) => Snd.play(n, o) });
     const near = (d) => Math.min(1, 3 / (1 + d));
-    wpn.archer = wpn.kind === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back: wpn.cur, H: wpn.cur.info.H, clip: curClip,
+    wpn.archer = wpn.kind === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back: wpn.cur, H: wpn.cur.info.H, reach, clip: curClip,
       onNock: () => Snd.play('arrow_nock'), onRelease: () => { Snd.play('bow_release'); Snd.play('arrow_fly', { vol: 0.8 }); }, onHit: (p, d) => Snd.play('arrow_hit', { vol: near(d) }) }) : null;
     Object.values(held).forEach((x) => x.meshes.forEach((m) => { m.visibility = 1; rebel.meshes.push(m); }));
     weaponGroup();
@@ -1331,7 +1345,7 @@ const VARIANTS = Math.max(1, Math.min(3, parseInt(Q.get('variants') || '3', 10) 
 // arms hanging against the hips, and the sculpt fuses the fists into the thighs (#893: gloves stayed at the hips).
 const POSE_NONE = Q.get('pose') === 'none';
 // Dec 16, admins: ?models=meshy-6,meshy-7.5,meshy-7.1 sculpts V1, V2, V3 with those Meshy models (a side by side of the same
-// four views). The server ignores it for anyone else, and every player forge keeps the default model (meshy-6).
+// four views). The server ignores it for anyone else, and every player forge keeps the default model (meshy-7.5).
 const MESHY_MODELS = (Q.get('models') || '').split(',').map((m) => m.trim()).filter((m) => /^(latest|meshy-[0-9.]+(-lite)?)$/.test(m)).slice(0, 3);
 // Expected seconds per phase (defaults; refined in this browser by real runs). seg = trail segment (1 Ink, 2 Blueprint, 3 Forge).
 const PHASES = [
@@ -2818,13 +2832,14 @@ function showAwakened(instant) {
     <div class="sep"></div>
     <div class="traits">${(state.meta?.traits || []).slice(0, 6).map((t) => `<div class="trait locked"><span class="tt"><i></i>${esc(t.trait_type)}</span><span class="tv">${esc(t.value)}</span></div>`).join('')}</div>
     ${FRIEND || glMaster() ? '' : `<div class="wbox"><div class="sep"></div><div class="eyebrow">WEAPON · WORN ON THE BACK${canForge() ? '' : ' · PREVIEW'}</div><div class="chips wchips" id="wpnChips"></div></div>`}
+    <div class="wbox"><div class="sep"></div><div class="eyebrow">SPRINGS · CLOTH AND SKIRTS</div><div class="chips wchips" id="clothChips"></div></div>
     ${glBoxHTML()}${rrBoxHTML()}
     <div class="cta">${canForge() ? `<button class="btn shu wide" id="makeMine">MAKE THIS MY ${NOUN.toUpperCase()}</button>` : ''}<button class="btn${canForge() ? '' : ' fire wide'}" id="enterV">ENTER VILLAGE →</button></div>
     ${canForge() ? '' : `<div class="note">Only the wallet that holds this ${NOUN} can make it its character. You can walk the village with it.</div>`}
     <div class="note keys">Keys: ← → moves · Space pause · L loop · S speed · K perform all kata</div>
   `);
   if ($('#makeMine')) $('#makeMine').onclick = makeMine;
-  renderWeaponChips(); glBox(); glCheck(); rrBox();
+  renderWeaponChips(); renderClothChips(); glBox(); glCheck(); rrBox();
   // Enter Village: for the holder this Rebel becomes their character (same as Make this my Rebel); anyone else walks
   // in with it for this visit. Either way the village opens with this Rebel.
   $('#enterV').onclick = async () => { const b = $('#enterV'); b.disabled = true; b.textContent = 'ENTERING…'; if (canForge()) { if (!state.mine) await makeMine(); } else rememberSelected(null); location.href = `/village.html`; };
@@ -3202,12 +3217,28 @@ const rrHasJaw = () => !!(state.assets?.builds || []).find((b) => b.buildId === 
 function m1BoxHTML() { return isM1() ? `<div class="gbox" id="rrBox"><div class="sep"></div><div class="eyebrow">ADMIN · #001 ON THE FORGE RIGGER</div><div id="rrIn"></div></div>` : ''; }
 // a rig of #001 started earlier (another tab, before a reload) is picked up on the summon card
 function m1PickUp() { const fr = state.assets?.master?.forgeRig; if (!RR.job && fr?.status === 'running') { RR.buildId = state.assets.master.buildId; RR.first = !m1Rigged(); rrGo(fr.progress, Date.parse(fr.startedAt) || Date.now()); rrPoll(); } }
+// Dec 25 (Miguel: "place what rig worker number whatever character I'm rigging is on and if there is a newer one"): the rigger
+// this rig was made with, against the changes that are for this character only (assets/rigger-lines.js)
+const RV = { of: {}, worker: undefined, asked: null };
+const rrRig = () => { const b = isM1() && !rrJawMode() ? state.assets?.master : (state.assets?.builds || []).find((x) => x.buildId === state.assets?.buildId); return b?.forgeRig?.workerCommit ? b.forgeRig : null; };
+async function rrVersions() {
+  const c = rrRig()?.workerCommit; if (!c || RV.of[c] || RV.asked === c) return; RV.asked = c;
+  try { const d = await api(`/api/forge-rig-worker?versions=${encodeURIComponent(c)}`); Object.assign(RV.of, d.versions || {}); RV.worker = d.worker?.version || null; if (!RR.job && !RR.wearing && RV.of[c]) rrBox(); } catch (e) { RV.asked = null; }
+}
+function rrVerHTML() {
+  const fr = rrRig(), v = fr && RV.of[fr.workerCommit]; if (!v) return '';
+  const L = RiggerLines, c = L.check(COL, state.token, { v, start: fr.startedAt, mended: !!fr.headsnap }), old = c.missing.length && RV.worker && L.num(c.missing[0].v) > L.num(RV.worker);
+  const chip = c.state === 'ok' ? '<span class="rr-chip ok">UP TO DATE ✓</span>' : `<span class="rr-chip${c.state === 'newer' ? ' new' : ''}">${c.state === 'newer' ? 'NEWER ONE WAITING' : 'SMALL UPDATE, OPTIONAL'}</span>`;
+  const later = RV.worker && L.num(RV.worker) > L.num(c.latest) ? ` The rig worker is on ${esc(RV.worker)}: what came after ${esc(c.latest)} is for other characters.` : '';
+  return `<div class="rr-ver"><b>RIGGER ${esc(v)}</b>${chip}</div><div class="note" style="margin:4px 0 8px">Newest for ${esc(c.label)}: <b>${esc(c.latest)}</b>.${c.missing.length ? ` A re-rig adds: ${c.missing.map((e) => `<b>${esc(e.v)}</b> ${esc(e.what)}`).join(' · ')}.` : ''}${old ? ' <b>Press Rebuild worker in the NPC Forge first.</b>' : later}</div>`;
+}
 function rrBox() {
   const el = $('#rrIn'); if (!el) return;
+  rrVersions();
   const jm = rrJawMode(), jaw = jm && rrHasJaw(), m1 = isM1() && !jm, first = m1 && !m1Rigged(), was1 = m1 && RR.first;   // (was1: the job shown is #001's first rig)
   el.innerHTML = RR.job || RR.wearing ? `<div class="rr-run"><div class="rr-row"><div class="note live" style="margin-top:0"><b>${was1 ? 'Rigging #001' : jm && RR.jaw ? 'Adding the jaw' : 'Re-rigging'}</b> · <span id="rrStage"></span></div><span class="rr-pct" id="rrPct">0%</span></div>
        <div class="bar"><i id="rrBar" style="width:${Math.floor(RR.pct || 0)}%"></i></div><div class="rr-eta" id="rrEta"></div></div>`
-    : `<div class="note" style="margin-top:0">${RR.err ? `<b>The ${was1 ? 'rig' : 're-rig'} stopped</b> · ${esc(RR.err)}. ` : RR.done ? `<b>${was1 ? 'Rigged' : 'Re-rigged'}</b> · ${esc(RR.done)} ✓ ` : ''}${first
+    : `${rrVerHTML()}<div class="note" style="margin-top:0">${RR.err ? `<b>The ${was1 ? 'rig' : 're-rig'} stopped</b> · ${esc(RR.err)}. ` : RR.done ? `<b>${was1 ? 'Rigged' : 'Re-rigged'}</b> · ${esc(RR.done)} ✓ ` : ''}${first
         ? `Rig #001's own body (the starter ant) on its own skeleton with the Forge Rigger: the same look, a full set of moves, no forge or points used. When it is done, Awaken it and MAKE THIS MY REBEL: #001 plays it in the lobby and the village.`
         : m1 ? `Re-rig #001 with the latest rigger: the same body and joints, no forge or points used. Its saved character follows the new rig.`
         : jm && !jaw ? `Give #001 a jaw: the cloth over his mouth opens when a voice turns it (the mixamorig_Jaw joint), every move stays as it is. A re-rig of this sculpt, no forge or points used; his saved character follows the new rig.`
@@ -3508,7 +3539,10 @@ function play(name, loop) {
   }
   const g = rebel.groups[name]; if (!g) return;
   if (wpn.set && isStowClip(name) && /_l$/.test(name) && wpn.state === 'hand') showInHand('alt');   // the left hand puts it away
-  if (rebel.cur && rebel.cur !== g) rebel.cur.stop();
+  // Dec 25 the old clip is let go before it is stopped: its stop fires onClipEnd, which took it for a move that had ended and
+  // started another one (putting the weapon away) under the new move: the sword stayed in the left hand, the right one empty
+  const was = rebel.cur; rebel.cur = null; if (was && was !== g) was.stop();
+  if (wpn.set && wpn.state === 'hand' && isWeaponClip(name) && !isDrawClip(name) && !isStowClip(name) && wpn.held && wpn.held._mode === 'alt') showInHand('main');   // picked while the left hand still drew it
   rebel.cur = g; rebel.paused = false; $('#cPlay').textContent = '❚❚';
   g.start(loop, rebel.speed, g.from, g.to, false);
 }

@@ -43,7 +43,7 @@
       const me = { n: mk(def.horse || 'bay'), x: 0, z: 0, h: 0, v: 0, up: 0, tilt: 0 }, riders = [];
       for (const [name, coat, type, base, off, nerve] of [['The Sheriff', 'black', 'sher_run_sheriff', 13.05, -1.2, 1], ['Guard', 'grey', 'sher_run_guard', 12.3, -3.4, .8], ['Guard', 'brown', 'sher_run_guard', 11.8, 3.4, .6]]) {
         const n = mk(K.types?.includes('sher_horse_' + coat) === false ? 'brown' : coat, 'samurai'), r = ctx.kit(type); r.metadata = { ...(r.metadata || {}), ride: 1 }; const body = n.getChildTransformNodes(true).find(c => c.name.endsWith('_body')); r.parent = body; r.position.set(0, 1.42, .1); r.rotation.set(0, 0, 0);
-        riders.push({ name, h: { n, x: 0, z: 0, h: 0, v: 0, up: 0, tilt: 0 }, base, off, want: off, nerve, s: 0, v: 0, vy: 0, up: 0, next: 0, ph: Math.random() * 6, done: 0 }); }
+        riders.push({ name, h: { n, x: 0, z: 0, h: 0, v: 0, up: 0, tilt: 0 }, base, off, want: off, nerve, s: 0, v: 0, vy: 0, up: 0, next: 0, ph: Math.random() * 6, done: 0 }); const h = riders[riders.length - 1].h; ctx.player.rider?.(h, type === 'sher_run_sheriff' ? 'sher_sheriff' : 'sher_guard').then(ok => { if (ok) r.setEnabled(false); }); } // (Miguel's own Sheriff and guards; the kit's figures until they are there)
       const st = { phase: 'ready', t: 0, el: 0, s: 0, off: 1.2, v: 0, vy: 0, up: 0, spur: 1, spurring: false, stumble: 0, place: 4, wet: false, hits: 0, jumps: 0, got: 0, last: 3, wrong: 0, end: 0 };
       { const [x, z] = spot(0, st.off); me.x = x; me.z = z; me.h = yawAt(0); }
       // dust under the hooves, spray in the river: one soft puff, tinted

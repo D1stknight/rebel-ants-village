@@ -11,7 +11,7 @@
 // Oct 20 publicRig = the Rebel has a public forged character with a rig (what guests load), so it can be on the Free to
 // play roster (api/free-roster.mjs)
 import { isAdminRequest } from './_admin-auth.mjs';
-import { redis, buildKey, REPO, rerigOpen, settleRerig } from './_forge-rig.mjs';
+import { redis, buildKey, riggerVersions, rerigOpen, settleRerig } from './_forge-rig.mjs';
 
 const BLOB = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
 async function scan(match) {
@@ -26,23 +26,6 @@ async function getMany(keys) {
   const out = [];
   for (let i = 0; i < keys.length; i += 100) out.push(...(await redis(keys.slice(i, i + 100).map((k) => ['GET', k]))));
   return out.map((r) => { try { return r?.result ? JSON.parse(r.result) : null; } catch (e) { return r?.result || null; } });
-}
-
-async function riggerVersions(commits) {
-  const out = {}; if (!commits.length) return out;
-  const kept = await redis(commits.map((c) => ['GET', `forge:rigger-version:v1:${c}`]));
-  await Promise.all(commits.map(async (c, i) => {
-    let v = kept[i]?.result || null;
-    if (!v) {
-      try {
-        const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${c}/forge-worker/manifest.json`, { signal: AbortSignal.timeout(4000) });
-        const m = r.ok ? (await r.json())?.version : null; v = typeof m === 'string' && /^\d+\.\d+$/.test(m) ? m : null;
-      } catch (e) { v = null; }
-      if (v) { try { await redis([['SET', `forge:rigger-version:v1:${c}`, v]]); } catch (e) {} }
-    }
-    out[c] = v;
-  }));
-  return out;
 }
 
 export default async function handler(req, res) {
@@ -68,7 +51,7 @@ export default async function handler(req, res) {
       const collectionKey = b.collectionKey || a.collectionKey || '', tokenId = String(b.tokenId || a.tokenId || '');
       const fr = b.forgeRig || {}, wc = /^[0-9a-f]{7,40}$/.test(fr.workerCommit || '') ? fr.workerCommit : null;
       return { buildId: id, collectionKey, tokenId, name: a.name || b.name || '', rigUrl: BLOB.test(rigUrl || '') ? rigUrl : null, publicRig: pub.has(`${collectionKey}:${tokenId}`),
-        rigWorker: wc, rigAt: fr.finishedAt || null, rigStatus: fr.status || null, rigError: fr.status === 'failed' ? String(fr.error || '').slice(0, 160) : null,
+        rigWorker: wc, rigAt: fr.finishedAt || null, rigStart: fr.startedAt || null, rigStatus: fr.status || null, rigError: fr.status === 'failed' ? String(fr.error || '').slice(0, 160) : null,
         mended: fr.headsnap ? { at: fr.headsnap.at || null, keys: fr.headsnap.keys || 0 } : null,   // (api/forge-rig-headsnap.mjs)
         // Dec 17 rigger 2.46 the gloves on the forearm's own line (a Rebel's rig made or re-rigged on 2.46+ by a site that
         // asks for it); friend = a Chumpz / Saints / Universe player (its own glove path); rerig = the last admin re-rig
