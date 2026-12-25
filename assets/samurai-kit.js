@@ -465,6 +465,19 @@
       c.lineWidth = 7; c.beginPath(); c.arc(cx, cy + 4, 36, .25, Math.PI - .25); c.stroke();
     }),
     // Ant-Thony's house (Hub, Nov 2): his name plate by the door, the river at night through his window, the note over his bed
+/*HUB5T*/    // the Hall of Villages: fifteen banners with their emblems, the name boards, the title
+    hub_hall: cv => { const t = cv('hub_hall', 1024, 1024, (c, W) => {
+      c.fillStyle = '#24160e'; c.fillRect(0, 0, W, W); c.textAlign = 'center'; c.textBaseline = 'middle';
+      HUB_HALL.slots.forEach((q, i) => { const x = i % 8 * 128, y = (i >> 3) * 288; c.fillStyle = q.cloth; c.fillRect(x, y, 128, 288); c.fillStyle = 'rgba(0,0,0,.16)'; for (let k = 0; k < 4; k++) c.fillRect(x + 12 + k * 32, y, 7, 288); c.strokeStyle = q.mark; c.lineWidth = 5; c.strokeRect(x + 7, y + 7, 114, 274); c.fillStyle = q.mark; for (const v of [34, 254]) c.fillRect(x + 18, y + v, 92, 4);
+        const X = i % 4 * 256, Y = 576 + (i >> 2) * 64; c.fillStyle = '#331d10'; c.fillRect(X, Y, 256, 64); c.strokeStyle = '#d9a94e'; c.lineWidth = 3; c.strokeRect(X + 5, Y + 5, 246, 54); let f = 38; do c.font = `900 ${f--}px Georgia, serif`; while (c.measureText(q.name).width > 222); c.fillStyle = q.id === 'sherwood' ? '#8a8272' : '#ffdf94'; c.fillText(q.name, X + 128, Y + 34);
+        if (i > 10) { c.save(); c.translate(x + 64, y + 144); c.fillStyle = c.strokeStyle = q.mark; c.lineWidth = 7; c.lineCap = 'round'; const E = (a, b, r, s = r) => { c.beginPath(); c.ellipse(a, b, r, s, 0, 0, 7); c.fill(); };
+          if (i === 11) { E(-20, 8, 22, 28); E(20, 8, 22, 28); E(0, 8, 22, 31); c.fillRect(-5, -38, 10, 18); c.fillStyle = q.cloth; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 8, 4); c.lineTo(s * 24, 4); c.lineTo(s * 16, -10); c.fill(); } c.beginPath(); c.moveTo(-22, 16); c.lineTo(22, 16); c.lineTo(10, 28); c.lineTo(0, 20); c.lineTo(-10, 28); c.fill(); }
+          if (i === 12) { c.beginPath(); c.ellipse(0, -30, 32, 11, 0, 0, 7); c.stroke(); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(s * 8, 0 + k * 12); c.quadraticCurveTo(s * 34, -14 + k * 14, s * (50 - k * 9), 2 + k * 14); c.stroke(); } E(0, 14, 9, 22); }
+          if (i === 13) { c.lineWidth = 20; c.beginPath(); c.arc(6, -22, 44, .55, 2.5); c.stroke(); c.lineWidth = 9; c.beginPath(); c.moveTo(46, 0); c.lineTo(52, -16); c.stroke(); }
+          if (i === 14) { E(0, 14, 24, 30); c.fillStyle = q.cloth; c.fillRect(-30, -10, 60, 6); c.fillStyle = q.mark; c.beginPath(); c.ellipse(0, -14, 29, 15, 0, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(0, -26); c.lineTo(5, -42); c.stroke(); } c.restore(); } });
+      const g = c.createLinearGradient(0, 832, 0, 992); g.addColorStop(0, '#6d1512'); g.addColorStop(1, '#430b0a'); c.fillStyle = g; c.fillRect(0, 832, 1024, 160); c.strokeStyle = '#d9a94e'; c.lineWidth = 8; c.strokeRect(12, 844, 1000, 136); c.font = '900 92px Georgia, serif'; c.fillStyle = '#1a0605'; c.fillText('HALL OF VILLAGES', 516, 918); c.fillStyle = '#ffdf94'; c.fillText('HALL OF VILLAGES', 512, 913, 950);
+    }), c = t.getContext(); HUB_HALL.slots.slice(0, 11).forEach((q, i) => logoMask(q.id, img => { const k = document.createElement('canvas'); k.width = k.height = 104; const d = k.getContext('2d'); d.drawImage(img, 0, 0, 104, 104); d.globalCompositeOperation = 'source-in'; d.fillStyle = q.mark; d.fillRect(0, 0, 104, 104); c.drawImage(k, i % 8 * 128 + 12, (i >> 3) * 288 + 92); t.update(); })); return t; },
+/*HUB5TZ*/
 /*HUB4T*/    // the main street's signs, all on one picture (hubSignUV)
     hub_signs: cv => cv('hub_signs', 1024, 1024, (c, W) => {
       const N = HUB_ST.shops, css = k => { const q = MAT[k].col; return `rgb(${q.map(v => Math.round(255 * Math.min(1, v * 1.15))).join(',')})`; }; c.fillStyle = '#2a1a10'; c.fillRect(0, 0, W, W); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -2608,6 +2621,42 @@
       for (let k = 0; k < 13; k++) { const a = k * 27.7, r = 6.4 + (k * 5 % 4) * .9, q = .7 + (k * 3 % 4) * .16, [x, y] = spol(r, a, 0); blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][k % 4], [x, y, q * .55], q * 1.25, q * 1.15, q * .85, { amp: .2, freq: 2.2, seed: k * 7.3, segs: 10, rings: 6, flat: .5 }); }
       for (const [a, r, q, k] of [[40, 8.4, .9, 1], [52, 7.1, .55, 2], [200, 8.6, .8, 3], [310, 5.2, .6, 4]]) { const [x, y] = spol(r, a, 0); blob(M, 'granite', [x, y, q * .3], q * 1.3, q, q * .85, { amp: .22, seed: k * 5.3, segs: 10, rings: 6, flat: .3 }); }
     },
+/*HUB5A*/
+    // The Hall of Villages (Hub refresh, step 5): a half-moon of fifteen gates round the west bridge's landing, a tiled eave over
+    // them all, the west road running out under the tall arch in the middle. Origin = the half-moon's centre at (-60, 0, 0).
+    // The lights in the gates and the travelling are village.html's (HallOfVillages); the places are HUB_HALL.
+    hub_hall(M) {
+      const { R, half, slots } = HUB_HALL, at = (r, a, z) => [-r * Math.cos(a), r * Math.sin(a), z], rz = a => Math.atan2(Math.cos(a), Math.sin(a)), B4 = (m, r, a, z0, sx, sy, sz, ry = 0) => { const q = at(r, a, 0); M.box(m, [q[0], q[1], z0 + sz / 2], [sx, sy, sz], rz(a), 0, ry); };
+      const strip = (m, r0, z0, r1, z1, a0, a1, n, tu = 1.6) => { for (let k = 0; k < n; k++) { const a = a0 + (a1 - a0) * k / n, b = a0 + (a1 - a0) * (k + 1) / n, u0 = a * R / tu, u1 = b * R / tu, v = Math.hypot(r1 - r0, z1 - z0) / 1.4; M.poly(m, [at(r0, a, z0), at(r0, b, z0), at(r1, b, z1), at(r1, a, z1)], [[u0, 0], [u1, 0], [u1, v], [u0, v]]); } };
+      const N = slots.filter(q => q.a > 0), S = slots.filter(q => q.a < 0), ends = [[Math.min(...N.map(q => q.a)) - half, Math.max(...N.map(q => q.a)) + half], [Math.min(...S.map(q => q.a)) - half, Math.max(...S.map(q => q.a)) + half]];
+      for (const [a0, a1] of ends) { const n = Math.round((a1 - a0) / .05);
+        strip('hub_slab', R - 2.6, .1, R + 1.7, .1, a0 - .02, a1 + .02, n, 3); strip('stone', R - 2.6, -.1, R - 2.6, .1, a0 - .02, a1 + .02, n); // the floor under the eave
+        strip('roof', R - 2.3, 6.3, R, 7.7, a0 - .03, a1 + .03, n); strip('roof', R + 2.0, 6.3, R, 7.7, a0 - .03, a1 + .03, n); strip('wood', R - 2.3, 6.04, R - 2.3, 6.3, a0 - .03, a1 + .03, n); strip('wood', R + 2.0, 6.04, R + 2.0, 6.3, a0 - .03, a1 + .03, n); strip('darkwood', R - 2.3, 6.05, R + 2.0, 6.05, a0 - .03, a1 + .03, n);
+        for (const a of [a0 - .03, a1 + .03]) M.poly('darkwood', [at(R - 2.3, a, 6.1), at(R + 2, a, 6.1), at(R, a, 7.6)]);
+        for (let k = 0; k < n; k++) { const a = a0 + (a1 - a0) * (k + .5) / n; B4('darkwood', R, a, 7.6, (a1 - a0) / n * R + .06, .5, .34); }
+        for (const [r, z, h, m] of [[R, 5.0, .3, 'red'], [R, 5.95, .22, 'red'], [R - 1.6, 5.75, .26, 'wood']]) strip(m, r - .16, z, r - .16, z + h, a0, a1, n), strip(m, r + .16, z, r + .16, z + h, a0, a1, n), strip(m, r - .16, z, r + .16, z, a0, a1, n);
+        for (const a of [a0, a1]) M.cyl('gold', at(R, a, 7.9), .16, .7, 6, .04);
+      }
+      const posts = new Set(); slots.forEach(q => { for (const e of [-1, 1]) posts.add((q.a + e * half).toFixed(4)); });
+      for (const k of posts) { const a = +k, q = at(R, a, 0), f = at(R - 1.6, a, 0); M.cyl('red', [q[0], q[1], .1], .3, 5.9, 12, .27); M.cyl('darkwood', [q[0], q[1], .1], .42, .7, 12); M.cyl('gold', [q[0], q[1], 4.7], .33, .12, 12); M.cyl('wood', [f[0], f[1], .1], .17, 5.7, 8); M.cyl('stone', [f[0], f[1], .05], .32, .3, 8); lantern(M, ...at(R - 2.0, a, 5.6), .22); }
+      slots.forEach((q, i) => {
+        const a = q.a, t = [Math.sin(a), Math.cos(a)], P = (r, u, z) => { const c = at(r, a, z); return [c[0] + t[0] * u, c[1] + t[1] * u, z]; }, uv = hubHallUV;
+        for (const sd of [-1, 1]) { const w = 1.76; M.poly('red', [P(R - .14, sd * w, .1), P(R - .14, sd * (w + .22), .1), P(R - .14, sd * (w + .22), 5), P(R - .14, sd * w, 5)]); }
+        M.quad('hub_hall', [P(R - .3, -1.5, 5.08), P(R - .3, 1.5, 5.08), P(R - .3, 1.5, 5.86), P(R - .3, -1.5, 5.86)], uv('name', i)); B4('darkwood', R - .2, a, 5.0, 3.16, .1, .94);
+        for (const sd of [-1, 1]) { const u = sd * 1.98; M.quad('hub_hall', [P(R - 1.82, u - .42 + (sd > 0 ? -.02 : .02), 3.5), P(R - 1.82, u + .42, 3.5), P(R - 1.82, u + .42, 5.5), P(R - 1.82, u - .42, 5.5)], uv('flag', i)); }
+        M.poly(q.id === 'sherwood' ? 'hg_black' : 'hub_h_' + i, [P(R - 2.2, -1.5, .115), P(R - 2.2, 1.5, .115), P(R - .35, 1.5, .115), P(R - .35, -1.5, .115)]);
+        if (q.id === 'sherwood') { // sealed: a dark doorway behind two crossed planks, a chain, ivy coming through
+          M.poly('hg_black', [P(R - .02, -1.74, .1), P(R - .02, 1.74, .1), P(R - .02, 1.74, 5), P(R - .02, -1.74, 5)]); const c = at(R - .2, a, 0); for (const e of [-1, 1]) M.box('wood', [c[0], c[1], 2.5], [4.6, .12, .5], rz(a), 0, e * .85); M.sphere('iron', P(R - .36, 0, 2.5), .3, 1, 8, 6);
+          for (let k = 0; k < 90; k++) { const e = k % 2 ? 1 : -1, h = .2 + (k * 37 % 90) / 90 * 4.75, w = 1.72 - (k * 13 % 11) * .055 * (1 + (h > 3.6 ? 1.6 : 0) + (h < 1 ? 1 : 0)); M.sphere(['hg_leaf', 'hg_moss', 'hg_leaf', 'hg_lime'][k % 7 === 6 ? 3 : k % 3], P(R - .28 - (k % 5) * .06, e * w, h), .1 + (k % 4) * .035, .75, 6, 4); }
+        }
+      });
+      // the road's arch in the middle
+      const a = HUB_HALL.gap, g = R * Math.sin(a), x = -R * Math.cos(a); for (const y of [-g, g]) { M.cyl('red', [x, y, 0], .42, 8.6, 12, .36); M.cyl('darkwood', [x, y, 0], .56, 1, 12); M.cyl('gold', [x, y, 7.2], .42, .16, 12); }
+      M.box('red', [x, 0, 7.75], [.5, 2 * g + 1.8, .5]); M.box('red', [x, 0, 6.3], [.36, 2 * g + .4, .4]); M.box('darkwood', [x, 0, 7.05], [.2, 6.9, 1.12]); for (const f of [-1, 1]) M.quad('hub_hall', [[x + f * .12, f * -3.3, 6.55], [x + f * .12, f * 3.3, 6.55], [x + f * .12, f * 3.3, 7.55], [x + f * .12, f * -3.3, 7.55]], hubHallUV('title'));
+      for (const e of [-1, 1]) M.quad('roof', [[x + e * 1.9, -g - 1.6, 8.2], [x + e * 1.9, g + 1.6, 8.2], [x, g + 1.2, 9.6], [x, -g - 1.2, 9.6]], [[0, 0], [8, 0], [8, 1.7], [0, 1.7]]); M.box('darkwood', [x, 0, 9.66], [.5, 2 * g + 2.8, .4]); M.box('darkwood', [x, 0, 8.16], [3.7, 2 * g + 3.1, .14]); for (const y of [-g - 1.25, g + 1.25]) { M.poly('darkwood', [[x - 1.8, y, 8.2], [x + 1.8, y, 8.2], [x, y, 9.55]]); M.cyl('gold', [x, y, 9.8], .2, .9, 6, .05); }
+      for (const y of [-g + 1.5, g - 1.5]) lantern(M, x, y, 6.0, .34);
+    },
+/*HUB5Z*/
 /*HUB4A*/
     // The main street (Hub refresh, step 4): fourteen open shop fronts along the east road, seven a side, as one piece so
     // the whole street is a handful of draws. Origin = the road's middle at world (89, 0, 0); north shops at +y, south at -y.
@@ -5088,6 +5137,18 @@
   let parkRoot = null, roomPark = null;
   // a Sherwood piece's plain-coloured parts drawn as one, the colours kept in the corners: a draw call each saved (its name says
   // rope, so the walk camera passes through it)
+/*HUB5H*/
+  // The Hall of Villages: the gates' order round the half-moon (angle a from the middle, + = north), their light, their cloth
+  const HUB_HALL = (() => {
+    const R = 34, step = .1475, gap = .165, L = [['ronin', 'RONIN', [.85, .05, .1], '#6a1a1d', '#e3cfa4'], ['samurai', 'SAMURAI', [1, .32, .08], '#961816', '#ecd6aa'], ['bushi', 'BUSHI', [.22, .42, 1], '#23365e', '#d9b35a'], ['warrior', 'WARRIOR', [.95, .5, .16], '#34502e', '#dcb24e'], ['shogun', 'SHOGUN', [.62, .22, 1], '#5f1d45', '#d8b04a'], ['buke', 'BUKE', [.62, .75, .2], '#5b5a2a', '#e8d59a'], ['kenshi', 'KENSHI', [.08, .85, .78], '#1f5753', '#d8b450'],
+      ['wokou', 'WOKOU', [.08, .48, .95], '#1c2a4c', '#d9a743'], ['ashigaru', 'ASHIGARU', [.35, .92, .28], '#8c1c1c', '#d8b45a'], ['sohei', 'SOHEI', [1, .66, .12], '#c38d2a', '#f8edd2'], ['yamabushi', 'YAMABUSHI', [.5, .88, 1], '#25402d', '#d6a640'], ['cute-creepy', 'CUTE & CREEPY', [1, .32, .82], '#3a2050', '#ffb25a'], ['saints-la', 'SAINTS OF LA', [.55, .8, 1], '#27385c', '#f4dc92'], ['chumpz', 'CHUMPZ', [1, .84, .16], '#1f6a6a', '#ffe06a'], ['sherwood', 'SEALED', [0, 0, 0], '#1f3a1c', '#8fae62']];
+    // from the road outwards, one north, one south in turn; the sealed one last
+    return { cx: -62, R, half: step / 2, gap, slots: L.map(([id, name, col, cloth, mark], i) => ({ id, name, col, cloth, mark, a: (i % 2 ? -1 : 1) * (gap + .012 + step * ((i >> 1) + .5)) })) };
+  })();
+  HUB_HALL.slots.forEach((q, i) => { MAT['hub_h_' + i] = { col: q.col.map(v => .12 + v * .5) }; });
+  MAT.hub_hall = { tex: 'hub_hall', em: [.46, .43, .38] };
+  function hubHallUV(kind, i = 0) { const [x, y, w, h] = kind === 'flag' ? [i % 8 * 128, (i >> 3) * 288, 128, 288] : kind === 'name' ? [i % 4 * 256, 576 + (i >> 2) * 64, 256, 64] : [0, 832, 1024, 160], a = (x + 2) / 1024, b = (x + w - 2) / 1024, t = 1 - (y + 2) / 1024, u = 1 - (y + h - 2) / 1024; return [[a, u], [b, u], [b, t], [a, t]]; }
+/*HUB5HZ*/
 /*HUB4H*/
   // The main street's shops, west to east on each side: where they stand (world x), how they look. village.html reads
   // SamuraiKit.hubStreet for the steam.
@@ -5172,11 +5233,11 @@
   }
 /*HUB4HZ*/
   function mergeFlat(type, parts) {
-    if (!type.startsWith('sher_') && type !== 'hub_street') return parts;
+    if (!type.startsWith('sher_') && !/^hub_(street|hall)$/.test(type)) return parts;
     const out = {}, F = { p: [], n: [], uv: [], i: [], c: [] }; let k = 0;
     for (const [mat, P] of Object.entries(parts)) { const d = MAT[mat]; if (!d || !d.col || d.tex || d.em || d.glow || d.alpha || d.img || d.faction) { out[mat] = P; continue; }
       const b = F.p.length / 3; k++; for (const v of P.p) F.p.push(v); for (const v of P.n) F.n.push(v); for (const v of P.uv) F.uv.push(v); for (const v of P.i) F.i.push(v + b); for (let j = P.p.length / 3; j > 0; j--) F.c.push(d.col[0], d.col[1], d.col[2], 1); }
-    if (k < 2) return parts; out[type === 'hub_street' ? 'hub_flat' : 'sher_rope_flat'] = F; return out;
+    if (k < 2) return parts; out[type.startsWith('hub_') ? 'hub_flat' : 'sher_rope_flat'] = F; return out;
   }
   // people and animals are shaded round: corners that meet at less than about 55 degrees share one normal (a box keeps its edges)
   const ROUND = /^sher_(run|captain|tavernkeep|keeper|miller|sheriff|guard|horse)/;
@@ -5198,7 +5259,7 @@
     const park = inRoom ? roomPark : parkRoot;
     const meshes = Object.entries(mergeFlat(type, M.parts)).map(([mat, P]) => {
       const m = new BABYLON.Mesh(`samKit_${type}_${mat}`, scene), vd = new BABYLON.VertexData();
-      if (ROUND.test(type) || (type === 'hub_street' && /^(hub_flat|hub_lamp|lantern)$/.test(mat))) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
+      if (ROUND.test(type) || (/^hub_(street|hall)$/.test(type) && /^(hub_flat|hub_lamp|lantern)$/.test(mat))) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
       m.material = material(scene, mat); m.parent = park; m.isPickable = false; m.receiveShadows = true; m.metadata = { isKitTemplate: true };
       m.freezeNormals();
       return m;
@@ -9369,7 +9430,7 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
-    hub_grand_torii: [], hub_street: [], hub_knight_base: [],
+    hub_grand_torii: [], hub_street: [], hub_hall: [], hub_knight_base: [],
     hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
     hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
@@ -9482,7 +9543,7 @@
     decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
     { const { H, W, X, D } = HUB_GS; solids.hub_grand_stairs = [-1, 1].flatMap(s => [wall(s * (W + .7), -D / 2 - .3, .65, D / 2 + .7, -1, H + 3), wall(s * (W + 1.5 + X) / 2, -.1, (X - W - 1.5) / 2, .75, -1, H + 3), wall(s * X, -5.6, .7, 5.6, -1, H + 3)]);
-      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14));  solids.hub_street = [...[[70.6, 87.4], [96.2, 107.4]].flatMap(([a, b]) => [1, -1].map(q => wall((a + b) / 2 - 89, q * (HUB_ST.F + 3.3), (b - a) / 2 + 2.8, 3.9, -1, 8))), ...[-22.2, 22.2].flatMap(x => [-6.4, 6.4].map(z => wall(x, z, .4, .4, -1, 7)))];/*st*/ solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
+      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14));  solids.hub_hall = (() => { const { R, half, slots, gap } = HUB_HALL, W = []; const pt = (r, a, h) => wall(-r * Math.cos(a), r * Math.sin(a), h, h, -1, 8); const P = new Set(); slots.forEach(q => { for (const e of [-1, 1]) P.add((q.a + e * half).toFixed(4)); }); for (const a of P) { W.push(pt(R, +a, .3), pt(R - 1.6, +a, .16)); } for (const e of [-1, 1]) W.push(pt(R, e * gap, .42)); const q = slots.find(x => x.id === 'sherwood'); W.push(wall(-R * Math.cos(q.a), R * Math.sin(q.a), .3, 2.4, -1, 8, -q.a)); return W; })(); solids.hub_street = [...[[70.6, 87.4], [96.2, 107.4]].flatMap(([a, b]) => [1, -1].map(q => wall((a + b) / 2 - 89, q * (HUB_ST.F + 3.3), (b - a) / 2 + 2.8, 3.9, -1, 8))), ...[-22.2, 22.2].flatMap(x => [-6.4, 6.4].map(z => wall(x, z, .4, .4, -1, 7)))];/*st*/ solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
     solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
@@ -9533,7 +9594,7 @@
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
+  window.SamuraiKit = { hubHall: HUB_HALL, hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
     // the cart's round, a closed line: over the bridge, the hamlet, up the rock, round the yard and home; stops [x, z, look after this share of the way, seconds]
     cartRoad: [[-54, -35.6], [-62, -36], [-79, -36], [-96, -36], [-108, -35], [-119, -28], [-127, -17], [-131, -11], [-136.5, -12], [-142, -22], [-152, -34], [-152, -46], [-145, -56], [-144, -64], [-144, -72], [-140, -75], [-138.6, -79], [-141.5, -82.8], [-146.5, -82.8], [-149.4, -79], [-148, -75], [-144, -72], [-144, -64], [-145, -56], [-152, -46], [-152, -34], [-142, -22], [-136.5, -12], [-131, -11], [-127, -17], [-119, -28], [-108, -35], [-96, -36], [-79, -36], [-62, -36], [-54, -35.4], [-46, -34], [-41, -28], [-45, -22], [-51, -25], [-52, -32]], cartStops: [[-146.5, -82.8, 0, 9], [-59, -36, .5, 7]] }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },

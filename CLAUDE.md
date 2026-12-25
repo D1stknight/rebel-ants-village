@@ -2236,3 +2236,9 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Horses (every village, animateHorse): each hoof is set down and stays put while the body passes over it (two-bone legs worked out from hip to hoof; the hocks bend the right way). Slide of a standing hoof: 33-47 % of the ground covered at a walk before, 7-8 % now. Miguel asked for more realistic horses too: a sculpt like the Knight's is an option, on his yes (credits).
 - Speed: street view 371-410 draws computer / 215 phone size, arrival terrace 426 / 268, pictures 610 / 315 MB, 60 frames a second.
 
+
+## Dec 24: Hub refresh step 5: the Hall of Villages (dev)
+- hub_hall at (-62, 0, 0): a half-moon (R 34) of fifteen gates west of the west bridge, seven or eight either side of the arch over the west road. Table HUB_HALL.slots (samurai-kit.js, block /*HUB5H*/; SamuraiKit.hubHall): village id, name, light, cloth, angle. Banners, name boards and the title are one picture (hub_hall).
+- village.html HallOfVillages (/*HALL*/): walking into a light, or O in front of it, calls selectVillageGateDestination. All fourteen lights and their colour on the ground after dark are one mesh with one shader. No travel while riding, in the Grand Relay or in a game. The old portal at (0, -44) stays.
+- Sherwood's gate is boarded up ("SEALED", ivy). To open it with the door: Sherwood in FACTION_VILLAGES + VILLAGE_REGISTRY makes it travel; then take the boards out of hub_hall and give the slot its name and light colour.
+- Speed: Hall 318 draws computer / 157 phone size, arrival terrace 435 / 253, pictures 616 / 320 MB, 60 frames a second.

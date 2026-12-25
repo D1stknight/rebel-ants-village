@@ -7325,6 +7325,7 @@ war_armory_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 }
 hub_inner_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 hub_grand_stairs: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_grand_torii: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_hall: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_street: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_knight_base: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_square: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -11980,6 +11981,12 @@ function updateInteractionPrompt() {
     return;
   }
 
+  const hallGate = HallOfVillages.prompt();
+  if (hallGate) {
+    setInteractionPrompt(hallGate, true);
+    return;
+  }
+
   if (QuestSpotRuntime.nearest || QuestSpotRuntime.hold || QuestSpotRuntime.race || QuestSpotRuntime.follow) {
     setInteractionPrompt(getQuestSpotPromptText(QuestSpotRuntime.hold?.root || QuestSpotRuntime.race?.root || QuestSpotRuntime.follow?.root || QuestSpotRuntime.nearest), true);
     return;
@@ -15968,6 +15975,39 @@ function handleVillageGateNumberKey(key) {
 window.closeVillageGateMenu = closeVillageGateMenu;
 window.selectVillageGateDestination = selectVillageGateDestination;
 
+/*HALL*/
+// The Hall of Villages (Hub): walk into a gate's light, or press O in front of it, and you are on your way to that village.
+// The gates stand where SamuraiKit.hubHall says; their light is one mesh (each gate its own colour). Sherwood's stays sealed.
+const HallOfVillages = (() => {
+  let H = null, last = 0, armed = true;
+  const ready = () => { if (H !== null || CURRENT_VILLAGE_ID !== 'hub') return H; const K = window.SamuraiKit?.hubHall, n = K && scene.transformNodes.find(q => q.metadata?.type === 'hub_hall' && !q.isDisposed()); return H = n ? K.slots.map(q => ({ ...q, x: K.cx - K.R * Math.cos(q.a), z: K.R * Math.sin(q.a) })) : null; };
+  const open = q => !!VILLAGE_REGISTRY[q.id] && FACTION_VILLAGES.includes(q.id), can = () => walkMode && !adminMode && !ActiveInterior && !!charMesh && !GrandRelay.on() && !MiniGames.on && !_ride?.on;
+  function near(r = 4.2) { if (!can() || !ready()) return null; let b = null, d = r; for (const q of H) { const e = Math.hypot(charMesh.position.x - q.x, charMesh.position.z - q.z); if (e < d) { d = e; b = q; } } return b; }
+  function go(q) { if (!open(q)) { showToast('This gate is sealed. Something green is growing behind it.'); return true; } if (performance.now() - last < 2500) return true; last = performance.now(); if (QuestState.questId === 'village-gate' && QuestState.step === 'open-gate') setTutorialQuestStep('village-gate', 'travel-ronin'); selectVillageGateDestination(q.id); return true; }
+  return {
+    near, use() { const q = near(); return q ? go(q) : false; },
+    prompt() { const q = near(); return !q ? '' : open(q) ? `Press O to Travel to ${VILLAGE_REGISTRY[q.id].displayName.replace(/ Village$/, '')}` : 'This gate is sealed'; },
+    tick() { const q = near(2.2); if (!q || !open(q)) { armed = true; return; } const dx = charMesh.position.x - q.x, dz = charMesh.position.z - q.z, r = dx * Math.cos(q.a) - dz * Math.sin(q.a), u = dx * Math.sin(q.a) + dz * Math.cos(q.a); if (Math.abs(r) < .55 && Math.abs(u) < 1.6 && armed) { armed = false; go(q); } },
+    start() {
+      if (!ready()) return; const K = window.SamuraiKit.hubHall, P = [], U = [], C = [], I = [];
+      H.filter(open).forEach((q, i) => { const w = 1.76, t = [Math.sin(q.a), Math.cos(q.a)], b = i * 4; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(q.x + t[0] * u * w, .1 + v * 4.9, q.z + t[1] * u * w); U.push((u + 1) / 2, v); C.push(q.col[0], q.col[1], q.col[2], i * .37 % 1); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+      H.filter(open).forEach(q => { const t = [Math.sin(q.a), Math.cos(q.a)], n = [Math.cos(q.a), -Math.sin(q.a)], b = P.length / 3; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(q.x + t[0] * u * 4.6 + n[0] * (v * 12 - .2), .13, q.z + t[1] * u * 4.6 + n[1] * (v * 12 - .2)); U.push((u + 1) / 2, 2 + v); C.push(q.col[0], q.col[1], q.col[2], 0); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }); // (their colour on the ground after dark)
+      const m = new BABYLON.Mesh('hubHallLights', scene), vd = new BABYLON.VertexData(); Object.assign(vd, { positions: P, uvs: U, colors: C, indices: I }); vd.applyToMesh(m); m.isPickable = false; m.metadata = { visualOnly: true, camSkip: true, perfKeepLive: true }; m.freezeWorldMatrix();
+      BABYLON.Effect.ShadersStore.hallLightVertexShader = `precision highp float; attribute vec3 position; attribute vec2 uv; attribute vec4 color; uniform mat4 view; uniform mat4 viewProjection; uniform vec4 fogInfo; varying vec2 vUV; varying vec4 vC; varying float vFog;
+void main() { vec4 wp = vec4(position, 1.0); vUV = uv; vC = color; gl_Position = viewProjection * wp; float d = length((view * wp).xyz), f = 1.0; if (fogInfo.x == 1.0) f = exp(-d * fogInfo.w); else if (fogInfo.x == 2.0) f = exp(-pow(d * fogInfo.w, 2.0)); vFog = clamp(f, 0.0, 1.0); }`;
+      BABYLON.Effect.ShadersStore.hallLightFragmentShader = `precision highp float; varying vec2 vUV; varying vec4 vC; varying float vFog; uniform float time; uniform float night;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main() { if (vUV.y > 1.5) { vec2 g = vec2((vUV.x * 2.0 - 1.0), (vUV.y - 2.0)); float k = max(0.0, 1.0 - length(g)); gl_FragColor = vec4(vC.rgb, pow(k, 1.4) * (.05 + .72 * night) * vFog); return; }
+  vec2 p = vUV * 2.0 - 1.0; float r = length(p * vec2(1.0, 1.05)), a = atan(p.y, p.x), s = vC.a * 40.0, t = time + s; float sw = a * 2.0 + log(max(r, .02)) * 3.6 + t * 1.3, n = n2(vec2(cos(sw), sin(sw)) * (1.3 + r * 2.0) + vec2(t * .2, s)) * .65 + n2(p * 5.0 + vec2(s, -t * .5)) * .35;
+  float arms = pow(.5 + .5 * sin(sw + n * 3.2), 3.0), e = max(abs(p.x), abs(p.y)), rim = smoothstep(.72, 1.0, e); vec3 c = vC.rgb; vec3 col = c * (.2 + .5 * n) + mix(c, vec3(1.0), .35) * arms * (.3 + .45 * n) + mix(c, vec3(1.0), .25) * rim * (.45 + .2 * sin(t * 2.6 + a * 3.0)) + vec3(1.0) * exp(-r * r * 26.0) * .5;
+  gl_FragColor = vec4(col, (.93 - .1 * rim) * vFog); }`;
+      const mt = new BABYLON.ShaderMaterial('hubHallLightMat', scene, { vertex: 'hallLight', fragment: 'hallLight' }, { attributes: ['position', 'uv', 'color'], uniforms: ['view', 'viewProjection', 'time', 'night', 'fogInfo'], needAlphaBlending: true }); mt.backFaceCulling = false; mt.metadata = { perfKeepLive: true }; m.material = mt; const fog = new BABYLON.Vector4(0, 0, 0, 0);
+      scene.onBeforeRenderObservable.add(() => { const on = !ActiveInterior; if (m.isEnabled(false) !== on) m.setEnabled(on); if (!on) return; fog.set(scene.fogEnabled === false ? 0 : scene.fogMode, scene.fogStart, scene.fogEnd, scene.fogDensity); mt.setFloat('time', performance.now() * .001 % 1000); mt.setVector4('fogInfo', fog); mt.setFloat('night', window._hubNight || 0); });
+    }
+  };
+})();
+window._hall = HallOfVillages;
+/*HALLZ*/
 function ensureDefaultVillageGate() {
   if (getVillageGateRoots().length) return;
   const gate = spawnAsset('village_gate', new BABYLON.Vector3(0, .2, -42), {
@@ -31201,7 +31241,7 @@ document.addEventListener('keydown', async e => {
     enterInterior(selectedObject);
     return;
   }
-  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
+  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || HallOfVillages.use() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
     e.preventDefault();
     return;
   }
@@ -33466,7 +33506,7 @@ engine.runRenderLoop(()=>{
     updateDanceOff();
   }
   { const wantPhoto = walkMode && !adminMode; if (document.body.classList.contains('walk-photo') !== wantPhoto) document.body.classList.toggle('walk-photo', wantPhoto); }
-  if (!MiniGames.on && !MiniGames.busy) { tryAutoOpenVillageGateFromWalkthrough(); updateCollectiblesSafe(dt); } // busy: a game is loading (the relay's finish card, at the gate)
+  if (!MiniGames.on && !MiniGames.busy) { tryAutoOpenVillageGateFromWalkthrough(); HallOfVillages.tick(); updateCollectiblesSafe(dt); } // busy: a game is loading (the relay's finish card, at the gate)
   updateWeatherManager();
   updateNPCPopulation(dt);
   try { updateOwlTale(dt); } catch (e) { if (!updateOwlTale.warned) { updateOwlTale.warned = true; console.warn('owl tale', e); } }
@@ -34142,7 +34182,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(startPerfDiag, 500); // (dev previews: the film hand-over and reload reports)
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
-  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startHubKoi(window._newTerrain); startStreetSteam(); }
+  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startHubKoi(window._newTerrain); startStreetSteam(); HallOfVillages.start(); }
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
@@ -37768,6 +37808,7 @@ function birdsShownFor(factor) { return factor < .6 && !['storm', 'heavy-rain', 
 // the Knight statues glow softly from within after dark, as if lit from below (their own picture, warm; no real lights)
 var _knightK = -1;
 function lightKnights(k) {
+  window._hubNight = k;
   if (CURRENT_VILLAGE_ID !== 'hub' || Math.abs(k - _knightK) < .02) return;
   const M = new Set(); for (const m of scene.meshes) if (m.material?.albedoTexture && !m.isDisposed() && /^hub_knight(?!_)/.test(m.parent?.metadata?.type || '')) M.add(m.material);
   if (!M.size) return; _knightK = k;
