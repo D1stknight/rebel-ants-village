@@ -1,13 +1,14 @@
 # bootfloor (v2.66, the new villagers: FORGE_BOOT_FLOOR): boots stay on the floor. The moves were recorded on small flat feet; a big
 # boot reaches further, so its heel dug in when the foot landed and its tip when it pushed off (walk: Tilly 4 cm, Flint 5, Pip
 # 6), and the checks noted it on nearly everyone. Every key is posed with the boot's own skin: where any of it is under the
-# floor the ankle is raised by just that much and the knee follows (the boot keeps its tilt, hips and body stay). In the
-# standing moves a boot that hovers a little is set down too.
+# floor the ankle is raised by just that much and the knee follows (the boot keeps its tilt). What both boots are under the floor
+# in every key lifts the whole body instead, so the knees stay as straight as they were. In the standing moves a boot that
+# hovers a little is set down too.
 # usage: python3 bootfloor.py rig.glb      (in place)
 import json, sys
 import numpy as np
 from headcloth import local
-from standtall import Clips, P, STAND, knee, qinv, qmat, qmul
+from standtall import Clips, P, STAND, knee, qinv, qmat, qmul, qrot
 DEEP, DOWN = .12, .02                            # m on a 1.8 m body: the most a boot is raised, or set down in a standing move
 
 
@@ -42,18 +43,23 @@ def main(path):
             if jn not in cache:
                 q, p, s = r.world(an, tr, sk['joints'][jn], tm); M = np.zeros((n, 4, 4)); M[:, :3, :3] = qmat(q) * s; M[:, :3, 3] = p; M[:, 3, 3] = 1; cache[jn] = M @ ibm[jn]
             return cache[jn]
-        hq = r.world(an, tr, r.par[I['LeftUpLeg']], tm)[0]; loop = np.abs(hq[0] - hq[-1]).max() < .06; note = []
-        for sd, sel in boots.items():
+        def lowest(sel):
             X = np.zeros((n, len(sel))); v = np.c_[V[sel], np.ones(len(sel))]
             for c in range(J.shape[1]):
                 for jn in np.unique(J[sel, c]):
                     q = np.where((J[sel, c] == jn) & (W[sel, c] > 0))[0]
                     if len(q): X[:, q] += W[sel[q], c] * (mat(jn)[:, 1] @ v[q].T)
-            low = X.min(1) - floor; lift = np.clip(-low, -DOWN * tall if stand else 0, DEEP * tall); lift[low > .03 * tall] = 0
+            return X.min(1) - floor
+        lows = {sd: lowest(sel) for sd, sel in boots.items()}; both = np.minimum(lows['Left'], lows['Right']); body = float(np.clip(-(both.mean() if stand else both.max()), 0, .06 * tall))
+        if body > .001:
+            pq, pp, ps = r.world(an, tr, r.par[r.hips], tm); hp = r.world(an, tr, r.hips, tm)[1] + [0, body, 0]; r.put(an, tr, r.hips, 'translation', qrot(qinv(pq), hp - pp) / ps); tr = r.tracks(an)
+        hq = r.world(an, tr, r.par[I['LeftUpLeg']], tm)[0]; loop = np.abs(hq[0] - hq[-1]).max() < .06; note = []
+        for sd, sel in boots.items():
+            low = lows[sd] + body; lift = np.clip(-low, -DOWN * tall if stand else 0, DEEP * tall); lift[low > .03 * tall] = 0
             lift = soft(lift, not stand, loop); left = -(low + lift).min()
             if stand: lift = lift + max(0, left)
             else: lift = np.maximum(lift, np.clip(-low, 0, DEEP * tall))
-            note += [round(-low.min() * 100, 1)]
+            note += [round(-lows[sd].min() * 100, 1)]
             if np.abs(lift).max() < .002: continue
             (uq0, H, _), (lq0, K, _), (fq0, A, _) = (r.world(an, tr, I[sd + b], tm) for b in ('UpLeg', 'Leg', 'Foot'))
             A1 = A + np.c_[np.zeros(n), lift, np.zeros(n)]; reach = .9995 * (np.linalg.norm(K - H, axis=1) + np.linalg.norm(A - K, axis=1)); far = np.linalg.norm(A1 - H, axis=1) > np.maximum(reach, np.linalg.norm(A - H, axis=1)); A1[far] = A[far]
