@@ -15,6 +15,7 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
+    { v: '2.81', for: ['npc:sher_keeper'], what: 'a round, smooth wrist that runs into his sleeve, a shorter arm' },
     { v: '2.80', for: ['book:104', 'book:106'], what: 'the whole face turns with the head' },
     { v: '2.80', for: ['book:105'], what: 'stands straight' },
     { v: '2.80', for: ['book:107'], what: 'the whole face turns with the head, stands straight, his own knees' },

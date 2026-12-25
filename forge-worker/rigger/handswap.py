@@ -75,6 +75,7 @@ GLOVE_LEN = {'human': 0.106, 'ape': 0.118}
 # sleeve-end caps are found round the wrist before the fit (W0, L0); a glove moved 2 cm out left 7 crumbs on #262
 try: FIT = json.loads(os.environ.get('FORGE_HAND_FIT') or '{}') or {}
 except Exception: FIT = {}
+ROUNDW = float(os.environ.get('FORGE_ROUND_WRIST') or 0)
 L_NPC = None
 if NPCM:
     reaches = []
@@ -223,6 +224,26 @@ for side in ('Left', 'Right'):
     prof = np.interp(idx_, np.concatenate([idx_[ok_] - NB, idx_[ok_], idx_[ok_] + NB]), np.tile(prof[ok_], 3))
     prof = np.clip((np.roll(prof, 1) + 2 * prof + np.roll(prof, -1)) / 4, 0.12 * L, 0.34 * L)
     print(f'handswap {side} cuff shape {prof.max() / np.median(prof):.2f}')   # v2.10 QA: a flared cuff reads as a lump at the wrist
+    # v2.81 a round wrist (FORGE_ROUND_WRIST = how far the hand comes in, m; the Keeper's wide sleeves): the sculpted wrist
+    # goes all the way into the sleeve, and the glove runs on into it as one smooth round arm in its own colour
+    if ROUNDW:
+        # only the wrist: it faces outward and has the sleeve round it, or its colour is the hand's (never the sleeve or its edge)
+        d_ = (co - W) @ x; ra = co - W - np.outer(d_, x); q_ = np.linalg.norm(ra, axis=1); near_ = np.nonzero((armw > 0.5) & (d_ > -0.085) & (d_ < 0.03) & (q_ < 0.075))[0]
+        tr_ = mu.bvhtree.BVHTree.FromPolygons(co.tolist(), [tuple(p_.vertices) for p_ in me.polygons]); N3 = np.array(Bw.to_3x3()); cv = {}
+        if IMG is not None and uvl is not None:
+            nr_ = set(near_.tolist()); hh, ww = IMG.shape[:2]
+            for p_ in me.polygons:
+                for li in p_.loop_indices:
+                    vi_ = me.loops[li].vertex_index
+                    if vi_ in nr_: u, v = uvl.data[li].uv; cv.setdefault(vi_, []).append(IMG[int(np.clip(v, 0, 0.9999) * hh), int(np.clip(u, 0, 0.9999) * ww)])
+        stub = np.zeros(nv, bool)
+        for i_ in near_:
+            u_ = ra[i_] / max(q_[i_], 1e-9); n_ = N3 @ np.array(me.vertices[i_].normal[:]); n_ /= max(np.linalg.norm(n_), 1e-9)
+            dc = np.linalg.norm(np.median(cv[i_], 0) - col) if i_ in cv else 9; skin = dc < 0.13
+            hit = tr_.ray_cast(mu.Vector((co[i_] + u_ * 0.002).tolist()), mu.Vector(u_.tolist()), 0.12)[0] is not None
+            stub[i_] = hit and q_[i_] < 0.062 and (skin or n_ @ u_ > 0.2) or (not hit and (skin and d_[i_] > -0.022 or dc < 0.09 and d_[i_] > -0.045))
+        rm = rm | stub
+        prof[:] = 0.150 * L; print(f'handswap {side} round wrist: sculpted wrist off {int(stub.sum())}')
     cut |= rm
     f_ = FIT.get(side) or {}
     fit = np.clip([float(f_.get(k, 0) or 0) for k in ('along', 'thumb', 'back')], -0.6, 0.6) * L
@@ -235,9 +256,11 @@ for side in ('Left', 'Right'):
     # cuff slimmer than its own width only left a thin rod inside the sleeve, seen through a notch in it (#262's right
     # bracer, its cuff at 10 % from the wrist-joint gloves): the cuff keeps at least its own width, held inside the wall
     if ALIGN and cuffw < 1.0: print(f'handswap {side}: cuff width x{cuffw:.2f} -> x1.00 (the glove is on the forearm line)'); cuffw = 1.0
+    if ROUNDW: cuffl *= 2.6; ccol = col; off_in = -ROUNDW * x
+    else: off_in = 0.0
     thumb_ax = -y if side == 'Left' else y     # the left glove is mirrored: its thumb is on -y
     if f_: print(f'handswap {side} hand fit: along {fit[0]:+.3f} thumb {fit[1]:+.3f} back {fit[2]:+.3f} size x{size:.2f} cuff x{cuffw:.2f} cuff length x{cuffl:.2f}')
-    plan[side] = dict(W=W + off[0] * y + off[1] * z + fit[0] * x + fit[1] * thumb_ax + fit[2] * z, x=x, y=y, z=z, L=L * size, girth=girth, bend=bend, col=col, ccol=ccol, prof=prof, mirror=(side == 'Left'), cuffw=cuffw, cuffl=cuffl,
+    plan[side] = dict(W=W + off_in + off[0] * y + off[1] * z + fit[0] * x + fit[1] * thumb_ax + fit[2] * z, x=x, y=y, z=z, L=L * size, girth=girth, bend=bend, col=col, ccol=ccol, prof=prof, mirror=(side == 'Left'), cuffw=cuffw, cuffl=cuffl,
                       W0=W + off[0] * y + off[1] * z, L0=L)
     print(f'handswap {side}: hand length {L:.3f} (reach {reach:.3f}, forearm {fore:.3f}) wrist girth {girth:.3f} (raw {girth_raw:.3f}) '
           f'sleeve end {bend:+.3f} verts removed {int(rm.sum())} glove colour {np.round(col, 3).tolist()}')
@@ -386,8 +409,9 @@ me.materials.append(mat); gmi = len(me.materials) - 1
 cmat = bpy.data.materials.new('GloveCuff'); cmat.use_nodes = True
 cb_ = cmat.node_tree.nodes['Principled BSDF']
 ccol = np.mean([plan[s]['ccol'] for s in plan], 0)
+if ROUNDW: ccol = col                             # v2.81 one arm, one colour (a glove colour picked in the Hands panel too)
 if _hos.environ.get('FORGE_CUFF_RGB'): ccol = np.array([float(v) for v in _hos.environ['FORGE_CUFF_RGB'].split(',')])
-cb_.inputs['Base Color'].default_value = (*srgb2lin(ccol).tolist(), 1.0); cb_.inputs['Roughness'].default_value = 0.7
+cb_.inputs['Base Color'].default_value = (*srgb2lin(ccol).tolist(), 1.0); cb_.inputs['Roughness'].default_value = 0.62 if ROUNDW else 0.7
 me.materials.append(cmat); cmi = len(me.materials) - 1
 print('handswap cuff colour', np.round(ccol, 3).tolist())
 
