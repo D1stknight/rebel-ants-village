@@ -106,6 +106,7 @@ body.bigview3d #main{grid-template-rows:1fr!important}body.bigview3d #dock{displ
 .card.fold{padding:7px 8px;cursor:pointer;margin-bottom:6px}
 .card.fold .thumb,.fthumb{width:34px;height:34px}
 .card.fold b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.card.fold .fname{min-width:0;display:flex;flex-direction:column;gap:2px}.card.fold .fname span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card.fold .row{flex-wrap:nowrap}.card.fold .state{white-space:nowrap}
 .chev{background:none;border:0;color:var(--gold);padding:4px 6px;font-size:13px;line-height:1}
 .chev:hover{color:var(--txt)}
@@ -635,10 +636,12 @@ function foldCard(id, open) { cardOpen[id] = open === undefined ? !cardOpen[id] 
 function foldAll(open) { st.npcs.forEach((n) => { cardOpen[n.id] = open; }); saveFolds(); renderList(); }
 function foldedCard(n) {
   const qa = n.rig?.qa?.verdict, busy = running.has(n.id), I = jsq(n.id), pic = n.rig?.thumb || n.refs.front?.url || n.refs.front?.local, have = SLOTS.filter((s) => n.refs[s]?.url || n.refs[s]?.local).length;
-  const old = n.phase === 'done' && statusLines(n).some((l) => /re-rig|approve again/.test(l));
+  // under the name: is this rig in the village, and since when (an approved one drops its "review": that is the checks' note, not a missing approval)
+  const v = n.phase === 'done' && approvedLoaded && villageOf(n), inV = v && v.current, at = v && when(v.e.approvedAt);
+  const under = n.phase !== 'done' || busy || !approvedLoaded ? '' : inV ? `<span class="ok">In the village ✓${at ? ` · approved ${at}` : ''}</span>` : v ? '<span class="warn">Newer rig: not approved yet</span>' : '<span class="warn">Not approved yet</span>';
   return `<div class="card fold ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('button'))foldCard(${I},true)">
-    <div class="row"><button class="chev" onclick="foldCard(${I},true)" title="Open" aria-label="Open">▸</button>${pic ? `<img class="thumb" src="${esc(viaSite(pic))}" alt="">` : '<span class="thumb"></span>'}<b class="grow">${esc(n.name || n.key || 'New NPC')}</b>
-      ${busy || n.phase !== 'done' ? `<span class="state">${n.phase === 'draft' ? `${have} of 4 pictures` : stateLine(n)}</span>` : ''}${old ? '<span class="state warn" title="Open it to see what is newer">newer waiting</span>' : ''}${qa ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}${n.phase === 'done' ? `<button class="teal" onclick="select(${I})">Test</button>` : ''}</div>
+    <div class="row"><button class="chev" onclick="foldCard(${I},true)" title="Open" aria-label="Open">▸</button>${pic ? `<img class="thumb" src="${esc(viaSite(pic))}" alt="">` : '<span class="thumb"></span>'}<span class="grow fname"><b>${esc(n.name || n.key || 'New NPC')}</b>${under}</span>
+      ${busy || n.phase !== 'done' ? `<span class="state">${n.phase === 'draft' ? `${have} of 4 pictures` : stateLine(n)}</span>` : ''}${qa && !(inV && qa !== 'fail') ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}${n.phase === 'done' ? `<button class="teal" onclick="select(${I})">Test</button>` : ''}</div>
     ${busy ? `<div class="bar"><i style="width:${pct(n)}%"></i></div>` : ''}${n.err ? `<div class="err" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.err)}</div>` : ''}</div>`;
 }
 function card(n) {
@@ -772,7 +775,7 @@ function villageLine(n) {
 }
 function statusLines(n) {
   const L = [], busy = running.has(n.id);
-  if (n.rig?.url && n.rig.at) L.push(`Rigged <b>${when(n.rig.at)}</b>${n.rig.worker && workerCommit ? (n.rig.worker === workerCommit ? ' · <span class="ok">current worker ✓</span>' : ' · <span class="warn">older worker: re-rig</span>') : ''}`);
+  if (n.rig?.url && n.rig.at) L.push(`Rigged <b>${when(n.rig.at)}</b>${n.rig.worker && workerCommit ? (n.rig.worker === workerCommit ? ' · <span class="ok">current worker ✓</span>' : (villageOf(n)?.current ? ' · older worker (a re-rig is optional)' : ' · <span class="warn">older worker: re-rig</span>')) : ''}`);
   if (busy && n.hands?.at && !n.hands.doneAt) L.push(`<span class="warn">Applying hands · started ${when(n.hands.at)}</span>`);
   else if (n.rig?.url) {
     if (!handsSame(n.handFit, n.rig.handFit)) L.push('<span class="warn">Hands changed: not applied yet</span>');
