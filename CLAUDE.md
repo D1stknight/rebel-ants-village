@@ -2227,3 +2227,12 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - lightKnights() in village.html: they glow softly after dark (their own picture as emissive, no real lights).
 - Moved: two fire bowls to (+-26.5, 89), two in to x +-5.4, two stone lanterns to (+-7.6, 92.8), the HUB VILLAGE sign to (-31, 93). hub_ant_guardian is gone.
 - Speed: arrival view 410 draws computer / 268 phone size, pictures 590 / 295 MB, 60 frames a second. On an upright phone they are out of the frame at the arrival spot; look up at them from the stairs' foot.
+
+## Dec 24: Hub refresh step 4: the main street and its owners; horses that walk (dev)
+- One kit piece, hub_street at (89, 0, 0): fourteen open fronts along the east road (seven a side, an alley at x 91.8), lantern strings, an arch at each end. The table HUB_ST.shops (samurai-kit.js, block /*HUB4H*/) = name, side, place, colour, floors; HUB_GOODS = what lies on each counter (same order); all signs, curtains and round marks are one picture (hub_signs). Plain colours are merged into one mesh (mergeFlat -> hub_flat).
+- Owners: NPCs hub-shop-<id>, light copies of the forged clan villagers in assets/npcs/shop/ (9,000 triangles, one 512 px picture, idle / talking / wave_short / bow / nod_yes; about 1.1 MB each). Made with tools/light-villager.py (Blender), then tools/glb-still-tracks.py. They download only when a player comes within 62 m (shopOwnerNear). gen-badge-world.mjs leaves them out, so "talk to every villager" stays at 83. A re-forged clan villager doesn't change them: make the light copy again.
+- startStreetSteam = one small particle system (pots, tea, bread, the forge's chimney).
+- Moved: the wood chest hub-chest-wood-3 to (98, 19) behind the shops, one ground glow into the alley. The Courtyard Circuit still runs down x 66, just outside the street's west arch.
+- Horses (every village, animateHorse): each hoof is set down and stays put while the body passes over it (two-bone legs worked out from hip to hoof; the hocks bend the right way). Slide of a standing hoof: 33-47 % of the ground covered at a walk before, 7-8 % now. Miguel asked for more realistic horses too: a sculpt like the Knight's is an option, on his yes (credits).
+- Speed: street view 371-410 draws computer / 215 phone size, arrival terrace 426 / 268, pictures 610 / 315 MB, 60 frames a second.
+

@@ -465,6 +465,16 @@
       c.lineWidth = 7; c.beginPath(); c.arc(cx, cy + 4, 36, .25, Math.PI - .25); c.stroke();
     }),
     // Ant-Thony's house (Hub, Nov 2): his name plate by the door, the river at night through his window, the note over his bed
+/*HUB4T*/    // the main street's signs, all on one picture (hubSignUV)
+    hub_signs: cv => cv('hub_signs', 1024, 1024, (c, W) => {
+      const N = HUB_ST.shops, css = k => { const q = MAT[k].col; return `rgb(${q.map(v => Math.round(255 * Math.min(1, v * 1.15))).join(',')})`; }; c.fillStyle = '#2a1a10'; c.fillRect(0, 0, W, W); c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let i = 0; i < 15; i++) { const x = i % 4 * 256, y = (i / 4 | 0) * 96, g = c.createLinearGradient(0, y, 0, y + 96); g.addColorStop(0, i === 14 ? '#6d1512' : '#4a2d18'); g.addColorStop(1, i === 14 ? '#4d0d0c' : '#2f1b0e'); c.fillStyle = g; c.fillRect(x, y, 256, 96); c.strokeStyle = '#d9a94e'; c.lineWidth = 4; c.strokeRect(x + 7, y + 7, 242, 82);
+        const t = i === 14 ? 'MAIN STREET' : N[i].name; let f = 46; do c.font = `900 ${f--}px Georgia, serif`; while (c.measureText(t).width > 214); c.fillStyle = '#120804'; c.fillText(t, x + 130, y + 53); c.fillStyle = '#ffdf94'; c.fillText(t, x + 128, y + 50); }
+      const mark = (i, x, y, r, col) => { const k = document.createElement('canvas'); k.width = k.height = 128; const q = k.getContext('2d'); q.fillStyle = q.strokeStyle = col; hubIcon(q, i, 64, 64, r); c.drawImage(k, x - 64, y - 64); };
+      for (let i = 0; i < 14; i++) { const x = i % 4 * 256, y = 384 + (i / 4 | 0) * 96; c.fillStyle = css(N[i].col); c.fillRect(x, y, 256, 96); c.fillStyle = 'rgba(255,245,225,.85)'; c.fillRect(x, y + 84, 256, 5); for (const k of [0, 1, 2, 3]) mark(i, x + 32 + k * 64, y + 44, k % 3 ? 27 : 0.01, '#fff4df'); }
+      for (let i = 0; i < 14; i++) { const x = i % 8 * 128, y = 768 + (i / 8 | 0) * 128; c.fillStyle = '#3a2314'; c.fillRect(x, y, 128, 128); c.fillStyle = css(N[i].col); c.beginPath(); c.arc(x + 64, y + 64, 55, 0, 7); c.fill(); c.strokeStyle = '#d9a94e'; c.lineWidth = 5; c.stroke(); mark(i, x + 64, y + 64, 36, '#fff4df'); }
+    }),
+/*HUB4TZ*/
     // the plaque on the Knight statues (Hub, the grand entrance): gold letters raised on dark stone
     knight_plaque: cv => cv('knight_plaque', 1024, 296, (c, W, H) => {
       c.fillStyle = '#1b1513'; c.fillRect(0, 0, W, H); const r = rng(5); for (let k = 0; k < 2600; k++) { c.fillStyle = r() < .5 ? 'rgba(255,225,190,.035)' : 'rgba(0,0,0,.12)'; c.fillRect(r() * W, r() * H, 2 + r() * 3, 2 + r() * 2); }
@@ -2598,6 +2608,31 @@
       for (let k = 0; k < 13; k++) { const a = k * 27.7, r = 6.4 + (k * 5 % 4) * .9, q = .7 + (k * 3 % 4) * .16, [x, y] = spol(r, a, 0); blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][k % 4], [x, y, q * .55], q * 1.25, q * 1.15, q * .85, { amp: .2, freq: 2.2, seed: k * 7.3, segs: 10, rings: 6, flat: .5 }); }
       for (const [a, r, q, k] of [[40, 8.4, .9, 1], [52, 7.1, .55, 2], [200, 8.6, .8, 3], [310, 5.2, .6, 4]]) { const [x, y] = spol(r, a, 0); blob(M, 'granite', [x, y, q * .3], q * 1.3, q, q * .85, { amp: .22, seed: k * 5.3, segs: 10, rings: 6, flat: .3 }); }
     },
+/*HUB4A*/
+    // The main street (Hub refresh, step 4): fourteen open shop fronts along the east road, seven a side, as one piece so
+    // the whole street is a handful of draws. Origin = the road's middle at world (89, 0, 0); north shops at +y, south at -y.
+    // Each shop is built facing -y at its own origin (front line y 0, 5.6 wide, 7 deep) and set down by put().
+    hub_street(M) {
+      const put = (x, side, draw) => { const K = new Kit(); draw(K); const s = side; // north faces the road as built, south is turned round
+        for (const [m, P] of Object.entries(K.parts)) { const T = M.part(m), b = T.p.length / 3; for (let i = 0; i < P.p.length; i += 3) { T.p.push(P.p[i] * s + x, P.p[i + 1], (P.p[i + 2] + HUB_ST.F) * s); T.n.push(P.n[i] * s, P.n[i + 1], P.n[i + 2] * s); } for (const u of P.uv) T.uv.push(u); for (const k of P.i) T.i.push(k + b); } };
+      HUB_ST.shops.forEach((q, i) => put(q.x - 89, q.side, K => hubShop(K, i, q)));
+      // the road: a band of pale slabs with dark kerbs
+      for (let k = 0; k < 14; k++) for (const [a, b] of [[-2.2, 0], [0, 2.2]]) { const x0 = -21.2 + k * 3.03 + (a ? 0 : 1.5), x1 = Math.min(x0 + 2.97, 21.2); M.quad('hub_slab', [[x0, a + .03, .075], [x1, a + .03, .075], [x1, b - .03, .075], [x0, b - .03, .075]], [[x0 / 3, a / 3], [x1 / 3, a / 3], [x1 / 3, b / 3], [x0 / 3, b / 3]]); }
+      for (const y of [-2.36, 2.36]) M.box('stone', [0, y, .05], [42.4, .26, .14]);
+      // strings of lanterns across the road, and the street's own arch at each end
+      [-19.2, -13.4, -7.6, .8, 6.4, 13.2, 19.2].forEach((x, k) => {
+        const Y = HUB_ST.F + .2, H = 6.7, sag = .95, z = u => H - sag * (1 - u * u); let a = [x, -Y, H]; for (let j = 1; j <= 8; j++) { const u = -1 + j / 4, b = [x + .5 * Math.sin(j * 2.1 + k) * (1 - u * u), u * Y, z(u)]; M.rod('rope', a, b, .025, 4); a = b; }
+        for (let j = 1; j < 8; j++) { const u = -1 + j / 4, px = x + .5 * Math.sin(j * 2.1 + k) * (1 - u * u), py = u * Y, pz = z(u) - .12, m = (j + k) % 2 ? 'hub_lamp' : 'lantern'; M.cyl('darkwood', [px, py, pz - .06], .13, .06, 6); M.sphere(m, [px, py, pz - .36], .27, 1.15, 8, 5); M.cyl('darkwood', [px, py, pz - .7], .11, .05, 6); }
+      });
+      for (const s of [-1, 1]) {
+        const x = s * 22.2; for (const y of [-6.4, 6.4]) { M.cyl('red', [x, y, 0], .27, 6.6, 10, .23); M.cyl('darkwood', [x, y, 0], .36, .7, 10); M.cyl('gold', [x, y, 5.5], .28, .12, 10); }
+        M.box('red', [x, 0, 6.35], [.34, 14.6, .4]); M.box('darkwood', [x, 0, 6.78], [.7, 15.4, .2]); M.box('red', [x, 0, 5.3], [.2, 12.8, .26]);
+        M.box('darkwood', [x, 0, 5.85], [.2, 4.5, .92]); for (const f of [-1, 1]) M.quad('hub_signs', f < 0 ? [[x - .12, 2.15, 5.47], [x - .12, -2.15, 5.47], [x - .12, -2.15, 6.23], [x - .12, 2.15, 6.23]] : [[x + .12, -2.15, 5.47], [x + .12, 2.15, 5.47], [x + .12, 2.15, 6.23], [x + .12, -2.15, 6.23]], hubSignUV('board', 14));
+        for (const y of [-4.2, 4.2]) lantern(M, x, y, 5.1, .3);
+      }
+      for (let k = 0; k < 5; k++) for (const y of [-4.6, 4.6]) { const x = -17 + k * 8.5; M.quad('hub_pool', [[x - 4.2, y - 2.6, .1], [x + 4.2, y - 2.6, .1], [x + 4.2, y + 2.6, .1], [x - 4.2, y + 2.6, .1]]); }
+    },
+/*HUB4Z*/
     // the great tree's roots, spread over the lowest step
     hub_roots(M) {
       [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [150, 18.5, .85], [186, 15.5, .75], [221, 20, .95], [258, 14.5, .7], [292, 19, .9], [328, 16, .75]].forEach(([a, L, r], k) => {
@@ -5053,12 +5088,95 @@
   let parkRoot = null, roomPark = null;
   // a Sherwood piece's plain-coloured parts drawn as one, the colours kept in the corners: a draw call each saved (its name says
   // rope, so the walk camera passes through it)
+/*HUB4H*/
+  // The main street's shops, west to east on each side: where they stand (world x), how they look. village.html reads
+  // SamuraiKit.hubStreet for the steam.
+  const HUB_ST = { F: 7.2, W: 5.6, shops: [
+    ['NOODLES', 1, 70.6, 'hg_blue', 2], ['TEA HOUSE', 1, 76.2, 'hg_moss', 1], ['FISH', 1, 81.8, 'hg_sea', 2], ['LANTERNS', 1, 87.4, 'hg_plum', 1], ['BAKERY', 1, 96.2, 'hg_amber', 2], ['FLOWERS', 1, 101.8, 'hg_rose', 1], ['MASKS', 1, 107.4, 'hg_wine', 2],
+    ['BLACKSMITH', -1, 70.6, 'hg_wine', 1], ['POTTERY', -1, 76.2, 'hg_clay', 2], ['TAILOR', -1, 81.8, 'hg_plum', 1], ['BOOKS', -1, 87.4, 'hg_blue', 2], ['UMBRELLAS', -1, 96.2, 'hg_rose', 1], ['FRUIT', -1, 101.8, 'hg_moss', 2], ['HERBS', -1, 107.4, 'hg_sea', 1]
+  ].map(([name, side, x, col, floors]) => ({ name, side, x, col, floors })) };
+  Object.entries({ blue: [.1, .18, .36], moss: [.2, .3, .13], sea: [.06, .28, .32], plum: [.28, .1, .3], amber: [.72, .38, .08], rose: [.68, .18, .3], wine: [.4, .05, .07], clay: [.55, .26, .13], leaf: [.24, .46, .14], lime: [.52, .62, .2], orange: [.9, .42, .06], peach: [.95, .62, .42], cream: [.93, .87, .72], bun: [.82, .56, .28], crust: [.6, .33, .13], silver: [.62, .68, .72], pink: [.95, .5, .62], sky: [.34, .56, .78], black: [.05, .045, .05], ice: [.8, .88, .92], violet: [.46, .26, .62], teal: [.12, .46, .42] })
+    .forEach(([k, col]) => { MAT['hg_' + k] = { col }; });
+  MAT.hub_signs = { tex: 'hub_signs', em: [.26, .24, .21] }; MAT.hub_lamp = { col: [.95, .82, .55], em: [.85, .6, .28] };
+  MAT.hub_flat = { col: [1, 1, 1], em: [.3, .26, .2], spec: [.06, .05, .04], power: 24 }; MAT.hub_inner = { tex: 'plaster_old', tint: [.95, .84, .66], em: [.42, .3, .16] }; MAT.hub_wood = { tex: 'wood', em: [.24, .18, .11] }; MAT.hub_pool = { glow: [.42, .2, .05], pure: true };
+  function hubSignUV(kind, i) { // the street's one picture: 15 name boards, 14 curtains, 14 round icons
+    const [cols, w, h, y0] = kind === 'board' ? [4, 256, 96, 0] : kind === 'noren' ? [4, 256, 96, 384] : [8, 128, 128, 768], x = i % cols * w, y = y0 + (i / cols | 0) * h, a = (x + 2) / 1024, b = (x + w - 2) / 1024, t = 1 - (y + 2) / 1024, u = 1 - (y + h - 2) / 1024; return [[a, u], [b, u], [b, t], [a, t]];
+  }
+  function hubIcon(c, i, x, y, r) { // simple white marks, one per shop
+    c.save(); c.translate(x, y); c.scale(r / 40, r / 40); c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
+    const L = (...q) => { c.beginPath(); q.forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke(); }, C = (a, b, q, f = 1) => { c.beginPath(); c.arc(a, b, q, 0, 7); f ? c.fill() : c.stroke(); }, F = (...q) => { c.beginPath(); q.forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); }, cut = f => { c.globalCompositeOperation = 'destination-out'; f(); c.globalCompositeOperation = 'source-over'; };
+    [() => { c.beginPath(); c.arc(0, 2, 32, 0, Math.PI); c.fill(); L([-8, -4], [22, -38]); L([4, -4], [34, -32]); L([-24, -10], [-20, -20], [-26, -30]); },
+      () => { c.beginPath(); c.ellipse(0, 8, 24, 20, 0, 0, 7); c.fill(); L([20, 6], [36, -8]); c.beginPath(); c.arc(-24, 6, 12, 1.6, 4.7); c.stroke(); L([-10, -14], [10, -14]); C(0, -20, 4); },
+      () => { c.beginPath(); c.ellipse(-4, 0, 28, 16, 0, 0, 7); c.fill(); F([18, 0], [38, -16], [38, 16]); cut(() => C(-18, -4, 3.5)); },
+      () => { c.beginPath(); c.ellipse(0, 2, 22, 26, 0, 0, 7); c.fill(); L([-10, -30], [10, -30]); L([-10, 34], [10, 34]); },
+      () => { c.beginPath(); c.arc(0, 14, 32, Math.PI, 0); c.fill(); c.fillRect(-32, 12, 64, 10); cut(() => { L([-12, 2], [-6, -8]); L([2, 2], [8, -8]); }); },
+      () => { for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; C(18 * Math.cos(a), 18 * Math.sin(a), 13); } cut(() => C(0, 0, 7)); },
+      () => { c.beginPath(); c.ellipse(0, 0, 25, 33, 0, 0, 7); c.fill(); cut(() => { L([-15, -8], [-5, -4]); L([15, -8], [5, -4]); L([-9, 16], [0, 20], [9, 16]); }); },
+      () => { F([-34, -12], [30, -12], [16, 4], [8, 4], [8, 16], [20, 28], [-20, 28], [-8, 16], [-8, 4], [-20, 2]); },
+      () => { F([-10, -30], [10, -30], [8, -20], [26, 0], [20, 26], [-20, 26], [-26, 0], [-8, -20]); },
+      () => { F([-10, -28], [10, -28], [36, -14], [30, 4], [18, -2], [18, 32], [-18, 32], [-18, -2], [-30, 4], [-36, -14]); cut(() => L([-6, -26], [0, -10], [6, -26])); },
+      () => { c.fillRect(-26, -24, 52, 46); cut(() => { L([0, -22], [0, 20]); L([-18, -10], [-8, -10]); L([-18, 2], [-8, 2]); L([8, -10], [18, -10]); L([8, 2], [18, 2]); }); },
+      () => { c.beginPath(); c.arc(0, 4, 34, Math.PI, 0); c.fill(); L([0, 4], [0, 30], [8, 34]); L([0, -30], [0, -36]); },
+      () => { C(0, 6, 25); L([0, -18], [6, -34]); c.beginPath(); c.ellipse(16, -28, 12, 6, -.4, 0, 7); c.fill(); },
+      () => { F([-28, 0], [28, 0], [18, 30], [-18, 30]); L([6, -4], [24, -34]); c.beginPath(); c.ellipse(-12, -18, 7, 14, -.5, 0, 7); c.fill(); }][i](); c.restore();
+  }
+  // the goods on the counter (z 1.5, y .3-1.2, x +-2.1), on the back shelves and in front of each shop
+  const HUB_GOODS = [
+    K => { for (const x of [-1.75, -.95]) { K.cyl('iron', [x, .75, 1.5], .36, .55, 10, .4); K.cyl('hg_cream', [x, .75, 2.0], .34, .07, 10); } for (const [x, m] of [[.2, 'hg_wine'], [.8, 'hg_blue'], [1.4, 'hg_wine'], [1.95, 'hg_blue']]) { K.cyl(m, [x, .7, 1.5], .14, .2, 8, .27); K.cyl('hg_bun', [x, .7, 1.66], .22, .03, 8); K.sphere('hg_leaf', [x + .06, .66, 1.72], .06, .7, 5, 3); } for (const x of [-1.7, -.6, .6, 1.7]) { K.cyl('darkwood', [x, -.7, .06], .1, .75, 6); K.cyl('red', [x, -.7, .8], .34, .12, 10); } },
+    K => { for (const x of [-1.7, -.5]) { K.sphere('hg_teal', [x, .75, 1.76], .27, .85, 9, 6); K.cyl('hg_teal', [x, .75, 1.96], .1, .09, 6); K.rod('hg_teal', [x + .2, .75, 1.76], [x + .46, .75, 1.95], .05, 5); } for (let k = 0; k < 5; k++) K.cyl('hg_cream', [.4 + k * .4, .7 + (k % 2) * .2, 1.5], .1, .17, 8, .13); for (const s of [-1, 1]) { K.box('wood', [s * 1.45, -.95, .5], [1.9, .6, .1]); for (const x of [-.7, .7]) K.box('darkwood', [s * 1.45 + x, -.95, .24], [.12, .5, .44]); K.box('hg_moss', [s * 1.45, -.95, .59], [1.5, .56, .08]); } },
+    K => { K.box('wood', [0, .72, 1.62], [4.3, .95, .24]); K.box('hg_ice', [0, .7, 1.73], [4.1, .82, .08]); for (let k = 0; k < 8; k++) { const x = -1.8 + k * .52, m = ['hg_silver', 'hg_orange', 'hg_sky'][k % 3]; K.tube(m, [x, .72, 1.86], [x + .04, 1.06, 1.86], .13, .04, 8); K.tube(m, [x, .72, 1.86], [x - .06, .42, 1.84], .13, .035, 8); K.box(m, [x - .08, .33, 1.84], [.24, .14, .04], .2); } for (const x of [-1.9, -1.1]) { K.rod('rope', [x, .2, 4.2], [x, .2, 3.6], .015, 4); K.tube('hg_silver', [x, .2, 3.3], [x, .2, 3.6], .15, .05, 8); K.tube('hg_silver', [x, .2, 3.3], [x, .2, 2.9], .15, .03, 8); K.box('hg_silver', [x, .2, 2.82], [.3, .04, .16]); } K.cyl('wood', [2.1, -.7, .05], .42, .75, 10, .48); K.cyl('hg_ice', [2.1, -.7, .74], .42, .06, 10); },
+    K => { [[-1.9, .3, 3.75, .3, 'hub_lamp'], [-1.05, .1, 3.6, .24, 'lantern'], [-.2, .3, 3.75, .34, 'hub_lamp'], [.75, .1, 3.6, .24, 'lantern'], [1.6, .3, 3.75, .3, 'hub_lamp']].forEach(([x, y, z, r, m]) => { K.sphere(m, [x, y, z - r], r, 1.2, 9, 6); K.cyl('darkwood', [x, y, z + .06], r * .5, .06, 6); }); for (let k = 0; k < 5; k++) { K.cyl(['hub_lamp', 'lantern'][k % 2], [-1.7 + k * .85, .7, 1.52], .18, .4, 8); K.cyl('darkwood', [-1.7 + k * .85, .7, 1.9], .13, .05, 8); } for (const s of [-1, 1]) { K.sphere('lantern', [s * 2.0, -.7, .62], .42, 1.25, 10, 6); K.cyl('darkwood', [s * 2.0, -.7, .04], .26, .1, 8); } },
+    K => { for (let k = 0; k < 3; k++) { const x = -1.5 + k * 1.5; K.box('hg_crust', [x, .72, 1.54], [1.2, .85, .08]); for (let j = 0; j < 6; j++) K.sphere(['hg_bun', 'hg_cream', 'hg_crust'][k], [x - .36 + (j % 3) * .36, .52 + (j / 3 | 0) * .4, 1.66], .17, .75, 7, 4); } K.block('stone', -1.4, 5.6, .2, 2.2, 1.6, 2.2); K.box('fire', [-1.4, 4.78, 1.1], [.9, .06, .6]); K.cyl('stone', [-1.4, 5.7, 2.4], .4, 3, 8); K.box('wood', [1.9, -.7, .4], [.8, .8, .7]); for (let k = 0; k < 4; k++) K.rod('hg_crust', [1.7 + k * .14, -.75, .7], [1.62 + k * .2, -.6, 1.35], .07, 6); },
+    K => { const C = ['hg_rose', 'hg_pink', 'hg_amber', 'hg_violet', 'white', 'hg_orange']; for (let k = 0; k < 12; k++) { const row = k < 6, x = -2 + (k % 6) * .8, y = row ? .7 : -.75, z = row ? 1.5 : .05, h = row ? .34 : .5; K.cyl('hg_clay', [x, y, z], .2, h, 7, .27); for (let j = 0; j < 5; j++) { const a = j * 1.26 + k; K.rod('hg_leaf', [x, y, z + h], [x + .2 * Math.cos(a), y + .16 * Math.sin(a), z + h + .42], .02, 3); K.sphere(C[(k + (j % 2)) % 6], [x + .22 * Math.cos(a), y + .18 * Math.sin(a), z + h + .5], .11, .8, 6, 4); } } },
+    K => { [['white', 'red'], ['red', 'gold'], ['hg_blue', 'white'], ['hg_black', 'red'], ['gold', 'hg_wine'], ['hg_leaf', 'white']].forEach(([a, b], k) => { for (const [x, y, z] of [[-1.9 + k * .76, .75, 1.86], [-2 + k * .8, 5.9, 3.0]]) { K.sphere(a, [x, y, z], .3, 1.2, 8, 6); for (const s of [-1, 1]) K.box(b, [x + s * .11, y - .28, z + .06], [.11, .05, .05]); K.box(b, [x, y - .28, z - .14], [.16, .05, .05]); if (k % 2) for (const s of [-1, 1]) K.tube('gold', [x + s * .15, y, z + .3], [x + s * .22, y, z + .56], .05, .005, 5); } }); },
+    K => { K.box('iron', [-1.3, .1, .75], [.5, .5, 1.3]); K.box('iron', [-1.3, .1, 1.5], [1.2, .5, .32]); K.box('hg_orange', [-1.1, .1, 1.7], [.7, .1, .06]); K.block('stone', 1.1, 5.4, .2, 2.6, 2, 1.7); K.box('fire', [1.1, 4.6, 1.95], [1.9, .5, .16]); K.cyl('stone', [1.1, 5.8, 1.9], .7, 3.4, 8, .4); for (let k = 0; k < 5; k++) { const x = .3 + k * .45; K.box('hg_silver', [x, .7, 1.62], [.08, .95, .03], .18); K.box('hg_wine', [x - .1, 1.2, 1.62], [.1, .3, .07], .18); } for (let k = 0; k < 4; k++) K.rod('iron', [-2.2 + k * .22, -.75, .05], [-2.2 + k * .22, -.45, 2.3], .035, 5); K.cyl('wood', [1.9, -.7, .05], .4, .8, 10); K.cyl('water', [1.9, -.7, .8], .36, .03, 10); },
+    K => { const P = (m, x, y, z, q) => { K.cyl(m, [x, y, z], .16 * q, .22 * q, 9, .28 * q); K.cyl(m, [x, y, z + .22 * q], .28 * q, .22 * q, 9, .14 * q); K.cyl(m, [x, y, z + .44 * q], .14 * q, .1 * q, 9, .19 * q); }; for (let k = 0; k < 7; k++) P(['hg_clay', 'hg_teal', 'hg_cream', 'hg_blue'][k % 4], -1.95 + k * .65, .7, 1.5, .85 + (k * 3 % 4) * .12); for (let k = 0; k < 6; k++) P(['hg_teal', 'hg_clay', 'hg_blue', 'hg_cream'][k % 4], -2 + k * .8, 6.2, 2.3, 1); for (const [x, q, m] of [[-2.1, 2, 'hg_clay'], [-1.25, 1.5, 'hg_blue'], [2.05, 1.8, 'hg_teal']]) P(m, x, -.7, .05, q); },
+    K => { const C = ['hg_rose', 'hg_blue', 'hg_amber', 'hg_teal', 'hg_plum', 'hg_cream', 'hg_wine']; for (let k = 0; k < 7; k++) for (let j = 0; j < 2; j++) K.rod(C[(k + j * 3) % 7], [-1.95 + k * .65, .3, 1.66 + j * .26], [-1.95 + k * .65, 1.15, 1.66 + j * .26], .14, 8); for (const [x, a, b] of [[-1.95, 'hg_rose', 'gold'], [2.0, 'hg_blue', 'hg_cream']]) { K.rod('darkwood', [x, -.6, .05], [x, -.6, 2.5], .05, 5); K.box(a, [x, -.6, 1.55], [.8, .12, 1.7]); K.box(a, [x, -.6, 2.15], [1.5, .12, .5]); K.box(b, [x, -.6, 1.6], [.84, .16, .28]); } },
+    K => { const C = ['hg_wine', 'hg_blue', 'hg_moss', 'hg_amber', 'hg_plum', 'hg_teal']; for (let j = 0; j < 3; j++) for (let k = 0; k < 16; k++) K.box(C[(k * 5 + j) % 6], [-2.05 + k * .27, 6.3, 1.75 + j * .85], [.2, .5, .5 + (k * 7 % 4) * .05]); for (let k = 0; k < 5; k++) { K.rod('hg_cream', [-1.9 + k * .5, .35, 1.6], [-1.9 + k * .5, 1.1, 1.6], .09, 7); K.rod('red', [-1.9 + k * .5, .68, 1.6], [-1.9 + k * .5, .76, 1.6], .1, 7); } for (let k = 0; k < 4; k++) K.box(C[k], [1.4, .7, 1.56 + k * .12], [.75 - k * .05, .6, .11], k * .2); K.box('wood', [2.0, -.7, .4], [.9, .7, .7]); for (let k = 0; k < 5; k++) K.rod('hg_cream', [1.7 + k * .14, -.7, .6], [1.62 + k * .18, -.65, 1.3], .06, 6); },
+    K => { const U = (x, y, z, q, m, t) => { for (let k = 0; k < 10; k++) { const a = k * .628, b = a + .628, f = c => [x + q * Math.cos(c), y + q * Math.sin(c) * Math.cos(t) - .3 * q * Math.sin(t), z + q * Math.sin(c) * Math.sin(t)]; K.poly(k % 2 ? m : 'hg_cream', [f(a), f(b), [x, y + .42 * q * Math.sin(t) * 1.2, z + .42 * q * Math.cos(t)]]); } K.rod('darkwood', [x, y + .3 * q, z + .3 * q], [x, y - .9 * q * Math.sin(t), z - .9 * q * Math.cos(t)], .03, 4); }; U(-1.9, -.7, 1.0, .85, 'red', 1.2); U(1.95, -.7, 1.0, .85, 'hg_blue', 1.2); U(-1.1, .2, 3.6, .55, 'hg_rose', .25); U(.1, .2, 3.6, .55, 'hg_teal', .25); U(1.3, .2, 3.6, .55, 'hg_amber', .25); for (let k = 0; k < 7; k++) K.tube(['red', 'hg_blue', 'hg_rose', 'hg_teal', 'hg_amber', 'hg_plum', 'hg_leaf'][k], [-1.8 + k * .6, .35, 1.6], [-1.8 + k * .6, 1.15, 1.62], .1, .03, 6); },
+    K => { [['red', .13], ['hg_orange', .14], ['hg_peach', .15], ['hg_lime', .13], ['hg_plum', .1]].forEach(([m, r], k) => { const x = -1.8 + k * .9; K.box('wood', [x, .7, 1.6], [.8, .9, .22]); for (let j = 0; j < 9; j++) K.sphere(m, [x - .24 + (j % 3) * .24, .45 + (j / 3 | 0) * .25, 1.78 + (j === 4 ? .12 : 0)], r, .95, 6, 4); }); for (const [x, m] of [[-2, 'hg_leaf'], [-1.1, 'hg_orange'], [2, 'hg_lime']]) { K.box('wood', [x, -.7, .32], [.8, .7, .54]); for (let j = 0; j < 4; j++) K.sphere(m, [x - .18 + (j % 2) * .36, -.86 + (j >> 1) * .32, .72], .2, .9, 7, 5); } },
+    K => { for (let j = 0; j < 2; j++) for (let k = 0; k < 7; k++) { K.box('darkwood', [-1.95 + k * .65, 6.25, 1.6 + j * .8], [.58, .6, .7]); K.sphere('gold', [-1.95 + k * .65, 5.93, 1.6 + j * .8], .06, 1, 5, 4); } for (let k = 0; k < 6; k++) { const x = -1.9 + k * .75; K.cyl(['hg_cream', 'hg_teal'][k % 2], [x, .7, 1.5], .17, .4, 8); K.cyl('wood', [x, .7, 1.9], .13, .08, 8); } for (let k = 0; k < 6; k++) { const x = -2 + k * .8; K.rod('rope', [x, .3, 4.2], [x, .3, 3.8], .015, 3); for (let j = 0; j < 4; j++) K.tube(['hg_leaf', 'hg_moss', 'hg_violet'][(k + j) % 3], [x, .3, 3.85], [x - .15 + j * .1, .3 + (j % 2) * .1, 3.3], .03, .07, 4); } K.cyl('stone', [2.0, -.7, .05], .3, .5, 8, .42); K.rod('wood', [2.0, -.7, .4], [2.25, -.65, 1.05], .06, 6); K.box('wood', [-1.9, -.7, .3], [1, .7, .5]); for (let j = 0; j < 5; j++) K.sphere('hg_leaf', [-2.2 + j * .16, -.7 + (j % 2) * .2, .66], .17, .8, 6, 4); }
+  ];
+  const HUB_GOOD_AT = ['NOODLES', 'TEA HOUSE', 'FISH', 'LANTERNS', 'BAKERY', 'FLOWERS', 'MASKS', 'BLACKSMITH', 'POTTERY', 'TAILOR', 'BOOKS', 'UMBRELLAS', 'FRUIT', 'HERBS'];
+  function hubShop(K, i, q) { // one front: a stone floor, side walls, a counter with goods, the curtain, an awning, the name board; one or two floors
+    const W = HUB_ST.W, h = W / 2, two = q.floors === 2, H = 4.6 + (i % 3) * .12, wall = i % 3 === 1 ? 'plaster_old' : 'plaster';
+    K.block('stone', 0, 3.3, 0, W - .04, 7.4, .2);
+    for (const s of [-1, 1]) { K.block(wall, s * (h - .13), 4, .2, .22, 6, H - .2); K.block('wood', s * (h - .17), .55, .2, .3, .34, H - .1); K.block('wood', s * (h - .17), 3.8, .2, .28, .26, H - .1); }
+    K.block(wall, 0, 6.9, .2, W - .1, .2, H - .2); K.block('darkwood', 0, 3.8, H - .06, W - .1, 6.4, .12); K.block('wood', 0, .5, H - .42, W - .1, .34, .42);
+    K.quad('shoji', [[-1.5, 6.76, 2.1], [1.5, 6.76, 2.1], [1.5, 6.76, 3.9], [-1.5, 6.76, 3.9]], [[0, 0], [2.5, 0], [2.5, 1.2], [0, 1.2]]);
+    if (![4, 7].includes(i)) for (const z of [1.45, 2.25, 3.1]) K.box('hub_wood', [0, 6.4, z], [W - .5, .6, .08]);
+    if (i === 7) { K.block('wood', 1.1, .72, .2, 3, .8, 1.2); K.block('darkwood', 1.1, .72, 1.4, 3.1, 1, .1); } else { K.block('hub_wood', 0, .72, .2, W - .7, .8, 1.2); K.block('hub_wood', 0, .72, 1.4, W - .6, 1, .1); for (let k = 0; k < 7; k++) K.box(q.col, [-2.1 + k * .7, .3, .8], [.5, .04, .8]); }
+    HUB_GOODS[i](K);
+    if ([1, 2, 3, 5, 11].includes(i)) for (let j = 0; j < 2; j++) for (let k = 0; k < 8; k++) { const x = -2.05 + k * .58, z = 1.49 + j * .8, m = [['hg_moss', 'hg_cream', 'hg_clay'], ['hg_sky', 'hg_cream', 'hg_sea'], ['hub_lamp', 'lantern', 'hg_cream'], ['hg_clay', 'hg_teal', 'hg_leaf'], 0, ['hg_rose', 'hg_cream', 'hg_teal']][[1, 2, 3, 5, 0, 11].indexOf(i)][(k + j) % 3]; if ((k * 3 + j) % 4 === 3) K.box(m, [x, 6.4, z + .2], [.42, .4, .4]); else { K.cyl(m, [x, 6.4, z], .16, .34, 8, .19); K.cyl('darkwood', [x, 6.4, z + .34], .15, .06, 8); } }
+    // the inside, warm from its own lamp
+    const zi = H - .1; K.quad('hub_inner', [[-h + .25, 6.79, .2], [h - .25, 6.79, .2], [h - .25, 6.79, zi], [-h + .25, 6.79, zi]], [[0, 0], [1.8, 0], [1.8, 1.4], [0, 1.4]]); K.quad('hub_inner', [[-h + .25, .8, zi], [h - .25, .8, zi], [h - .25, 6.8, zi], [-h + .25, 6.8, zi]], [[0, 0], [1.8, 0], [1.8, 2], [0, 2]]);
+    for (const s of [-1, 1]) K.quad('hub_inner', [[s * (h - .245), .8, .2], [s * (h - .245), 6.8, .2], [s * (h - .245), 6.8, zi], [s * (h - .245), .8, zi]], [[0, 0], [2, 0], [2, 1.4], [0, 1.4]]);
+    // the curtain, split in four
+    const U = hubSignUV('noren', i); if (![3, 11, 13].includes(i)) for (let k = 0; k < 4; k++) { const a = -2.2 + k * 1.1, f = t => U[0][0] + (U[1][0] - U[0][0]) * t; K.quad('hub_signs', [[a + .03, .32, H - 1.24], [a + 1.07, .32, H - 1.24], [a + 1.07, .32, H - .42], [a + .03, .32, H - .42]], [[f(k / 4), U[0][1]], [f((k + 1) / 4), U[0][1]], [f((k + 1) / 4), U[2][1]], [f(k / 4), U[2][1]]]); }
+    // the awning: tiles over some, striped cloth over the others
+    const cloth = i % 2 === 1, y0 = .7, y1 = -1.75, z0 = H + .75, z1 = H - .02;
+    if (cloth) { for (let k = 0; k < 8; k++) { const a = -h + .05 + k * (W - .1) / 8, b = a + (W - .1) / 8, m = k % 2 ? 'hg_cream' : q.col; K.poly(m, [[a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0]]); K.poly(m, [[a, y1, z1 - .38], [b, y1, z1 - .38], [b, y1, z1], [a, y1, z1]]); } for (const s of [-1, 1]) K.rod('darkwood', [s * (h - .12), y1 + .05, z1], [s * (h - .17), .5, H - .9], .05, 5); }
+    else { K.quad('roof', [[-h + .03, y1, z1], [h - .03, y1, z1], [h - .03, y0, z0], [-h + .03, y0, z0]], [[0, 0], [W / 1.6, 0], [W / 1.6, 1.8], [0, 1.8]]); K.box('wood', [0, y1 + .04, z1 - .1], [W - .06, .1, .24]); for (const s of [-1, 1]) K.rod('wood', [s * (h - .17), y1 + .3, z1 + .02], [s * (h - .17), .5, H - 1], .07, 5); }
+    // upstairs or straight to the roof
+    if (two) {
+      const Z = H + .12, T = 3.1; K.block(wall, 0, 4.0, Z, W - .16, 6, T); for (const x of [-h + .2, 0, h - .2]) K.block('wood', x, .96, Z, .26, .16, T); for (const z of [Z + .62, Z + T - .24]) K.block('wood', 0, .95, z, W - .1, .14, .22);
+      for (const s of [-1, 1]) K.quad('shoji', [[s * 1.35 - .95, .9, Z + 1.0], [s * 1.35 + .95, .9, Z + 1.0], [s * 1.35 + .95, .9, Z + 2.6], [s * 1.35 - .95, .9, Z + 2.6]], [[0, 0], [1.6, 0], [1.6, 1.07], [0, 1.07]]);
+      K.box('red', [0, .35, Z + 1.55], [W - .5, .09, .1]); for (let k = 0; k <= 8; k++) K.box('red', [-2.5 + k * .625, .35, Z + 1.15], [.07, .07, .8]); K.box('wood', [0, .6, Z + .74], [W - .3, .7, .1]);
+      K.roof(0, 3.9, Z + T, W + .5, 8, 2.1 + (i % 2) * .3, { lift: .3 });
+    } else K.roof(0, 3.7, H + .3, W + .1, 7.6, 2.7, { lift: .28, mat: i % 4 === 1 ? 'thatch' : 'roof', ornaments: i % 4 !== 1 });
+    // the name board over the awning, the round sign on its bracket, a lantern either side
+    const by = two ? .22 : -.5, bz = two ? H + .95 : H + .8; K.box('darkwood', [0, by, bz + .42], [3.3, .14, 1.06]); K.box('gold', [0, by + .02, bz + .42], [3.42, .08, 1.18]); K.quad('hub_signs', [[-1.55, by - .09, bz - .02], [1.55, by - .09, bz - .02], [1.55, by - .09, bz + .86], [-1.55, by - .09, bz + .86]], hubSignUV('board', i));
+    for (const s of [-1, 1]) if (!two) K.rod('darkwood', [s * 1.2, by + .1, bz], [s * 1.2, .6, H + .3], .05, 5);
+    const sx = h - .16, V = hubSignUV('icon', i); K.rod('iron', [sx, .4, 4.0], [sx, -1.35, 4.0], .035, 5); K.box('darkwood', [sx, -.85, 3.35], [.09, .98, .98]); for (const f of [-1, 1]) K.quad('hub_signs', f < 0 ? [[sx - .06, -.42, 2.92], [sx - .06, -1.28, 2.92], [sx - .06, -1.28, 3.78], [sx - .06, -.42, 3.78]] : [[sx + .06, -1.28, 2.92], [sx + .06, -.42, 2.92], [sx + .06, -.42, 3.78], [sx + .06, -1.28, 3.78]], V);
+    lantern(K, -h + .5, -1.45, z1 - .35, .24); lantern(K, 0, 2.6, H - .3, .26);
+  }
+/*HUB4HZ*/
   function mergeFlat(type, parts) {
-    if (!type.startsWith('sher_')) return parts;
+    if (!type.startsWith('sher_') && type !== 'hub_street') return parts;
     const out = {}, F = { p: [], n: [], uv: [], i: [], c: [] }; let k = 0;
     for (const [mat, P] of Object.entries(parts)) { const d = MAT[mat]; if (!d || !d.col || d.tex || d.em || d.glow || d.alpha || d.img || d.faction) { out[mat] = P; continue; }
       const b = F.p.length / 3; k++; for (const v of P.p) F.p.push(v); for (const v of P.n) F.n.push(v); for (const v of P.uv) F.uv.push(v); for (const v of P.i) F.i.push(v + b); for (let j = P.p.length / 3; j > 0; j--) F.c.push(d.col[0], d.col[1], d.col[2], 1); }
-    if (k < 2) return parts; out.sher_rope_flat = F; return out;
+    if (k < 2) return parts; out[type === 'hub_street' ? 'hub_flat' : 'sher_rope_flat'] = F; return out;
   }
   // people and animals are shaded round: corners that meet at less than about 55 degrees share one normal (a box keeps its edges)
   const ROUND = /^sher_(run|captain|tavernkeep|keeper|miller|sheriff|guard|horse)/;
@@ -5080,7 +5198,7 @@
     const park = inRoom ? roomPark : parkRoot;
     const meshes = Object.entries(mergeFlat(type, M.parts)).map(([mat, P]) => {
       const m = new BABYLON.Mesh(`samKit_${type}_${mat}`, scene), vd = new BABYLON.VertexData();
-      if (ROUND.test(type)) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
+      if (ROUND.test(type) || (type === 'hub_street' && /^(hub_flat|hub_lamp|lantern)$/.test(mat))) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
       m.material = material(scene, mat); m.parent = park; m.isPickable = false; m.receiveShadows = true; m.metadata = { isKitTemplate: true };
       m.freezeNormals();
       return m;
@@ -5417,12 +5535,21 @@
   function animateHorse(a, t) {
     if (!a.root.isEnabled()) { a.last = null; return; }
     const dt = a.tl == null ? 0 : Math.min(.1, Math.max(0, t - a.tl)); a.tl = t; const p = a.root.position, d = a.last ? Math.hypot(p.x - a.last.x, p.z - a.last.z) : 0; a.last = { x: p.x, z: p.z };
-    a.v += ((dt > 0 && d < 1.5 ? d / dt : 0) - a.v) * Math.min(1, dt * 6); const v = a.v < .06 ? 0 : a.v, A = Math.min(1, v / 1.1), N = a.N; a.g += dt * v / (2.5 + .37 * v) * Math.PI * 2;
+    a.v += ((dt > 0 && d < 1.5 ? d / dt : 0) - a.v) * Math.min(1, dt * 6); const v = a.v < .06 ? 0 : a.v, A = Math.min(1, v / 1.1), N = a.N;
     a.z += ((a.root.metadata?.graze || 0) - a.z) * Math.min(1, dt * 1.3); const z = a.z * (1 - A), nib = z * .05 * Math.sin(t * 2.3 + a.ph) * Math.max(0, Math.sin(t * .4 + a.ph));
     // walk (four beats), trot (the legs in crossed pairs), gallop (hind pair, then front pair, the body rocking)
     const ease = (x, p, q) => { const u = Math.min(1, Math.max(0, (x - p) / (q - p))); return u * u * (3 - 2 * u); }, T = ease(v, 2.9, 4.4), R = ease(v, 7.6, 9.6), mix = (w, tr, g) => { const m = w + (tr - w) * T; return m + (g - m) * R; };
-    for (const [l, w, tr, ga] of [['hl', 0, 0, 0], ['fl', 1.57, 3.14, 3.35], ['hr', 3.14, 3.14, .75], ['fr', 4.71, 6.28, 4.2]]) { const q = a.g + mix(w, tr, ga), k = Math.floor((q - 1.5708) / 6.2832), f = l[0] === 'f'; if (A > .25 && k > (a.fall?.[l] ?? k)) a.root.metadata?.hoof?.(v); (a.fall ||= {})[l] = k; const sw = Math.max(0, Math.cos(q)); N[l].rotation.x = A * mix(.36, .46, .74) * Math.sin(q) + (f ? -.05 * z : 0); N[l + 'k'].rotation.x = -A * (f ? mix(.85, 1.15, 1.45) : mix(.6, .85, 1)) * sw ** 1.4; }
-    a.body.position.y = A * (mix(.035, .085, .05) * Math.sin(a.g * 2) + R * .13 * Math.max(0, Math.sin(a.g + 2))) - .02 * z; a.body.rotation.z = A * .018 * Math.sin(a.g) * (1 - R); a.body.rotation.x = R * .075 * Math.sin(a.g + .6);
+    // each hoof is set down, stays where it is on the ground while the body goes over it, then lifts and reaches ahead
+    // (len: ground covered in one stride, on: the part of it a hoof stands; the leg is worked out from hip to hoof)
+    const len = mix(1.1 + .26 * v, 2.25 + .2 * v, 4.2 + .2 * v), on = mix(.58, .39, .23), r = len * on / 2, up = mix(.17, .3, .46); if (d < 1.5) a.g += d / len * Math.PI * 2;
+    const pitch = R * .075 * Math.sin(a.g + .6), by = -A * mix(.055, .085, .1) + A * (mix(.018, .05, .03) * Math.sin(a.g * 2) + R * .13 * Math.max(0, Math.sin(a.g + 2))) - .02 * z; a.body.position.y = by; a.body.rotation.x = pitch; a.body.rotation.z = A * .018 * Math.sin(a.g) * (1 - R);
+    for (const [l, w, tr, ga] of [['hl', 0, 0, 0], ['fl', 1.57, 3.14, 3.35], ['hr', 3.14, 3.14, .75], ['fr', 4.71, 6.28, 4.2]]) {
+      const q = (a.g + mix(w, tr, ga)) / 6.28319, k = Math.floor(q), u = q - k, f = l[0] === 'f', H = HORSE_J[l], K = HORSE_J[l[0] + 'k'], l1 = Math.hypot(K[1], K[2]), l2 = H[2] + K[2], e = Math.max(0, (u - on) / (1 - on));
+      if (A > .25 && k > (a.fall?.[l] ?? k)) a.root.metadata?.hoof?.(v); (a.fall ||= {})[l] = k;
+      const go = v ? u < on ? r - 2 * r * u / on : -r + 2 * r * (e - .13 * Math.sin(6.28319 * e)) : 0, S = Math.min(1, v / .4), fx = go * S - K[1] - (f ? .08 * z : 0), dn = H[2] + by - H[1] * pitch - (u < on || !v ? 0 : S * up * (f ? 1 : .8) * Math.sin(Math.PI * e) ** 1.3);
+      const D = Math.min(Math.hypot(fx, dn), l1 + l2 - .003), al = Math.atan2(fx, dn), be = Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), t1 = al + (f ? be : -be), t2 = Math.atan2(D * Math.sin(al) - l1 * Math.sin(t1), D * Math.cos(al) - l1 * Math.cos(t1)), up1 = t1 - Math.atan2(-K[1], -K[2]) - pitch;
+      N[l].rotation.x = up1; N[l + 'k'].rotation.x = t2 - pitch - up1;
+    }
     N.neck.rotation.x = -2.02 * z - mix(0, 0, .42) * A + A * mix(.06, .04, .11) * Math.sin(a.g * (R > .5 ? 1 : 2) + .8) + .03 * (1 - z) * Math.sin(t * .7 + a.ph) + nib; a.pt = (a.pt || 0) + ((a.root.metadata?.pet || 0) - (a.pt || 0)) * Math.min(1, dt * 3); const pk = Math.abs(a.pt); a.low = (a.low || 0) + ((a.root.metadata?.pet ? a.root.metadata.petLow || 0 : 0) - (a.low || 0)) * Math.min(1, dt * 2.2); N.neck.rotation.x -= .22 * pk + .84 * a.low + .035 * pk * Math.sin(t * 1.7 + a.ph); N.neck.rotation.y = a.pt * .6 + (1 - pk) * (1 - A) * (.22 * Math.sin(t * .27 + a.ph) + z * .12 * Math.sin(t * .5)); N.head.rotation.x = .12 * pk + .42 * a.low + .05 * pk * Math.sin(t * 1.15 + a.ph) + 1.02 * z + mix(0, 0, .3) * A - nib * 2 + .05 * Math.sin(t * .9 + a.ph) * (1 - z);
     const flick = Math.max(0, Math.sin(t * .55 + a.ph * 3) - .6) * 2.5; N.tail.rotation.z = .1 * Math.sin(t * 1.3 + a.ph) + flick * .4 * Math.sin(t * 7); N.tail.rotation.x = -.05 + .55 * R * A;
   }
@@ -9242,7 +9369,7 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
-    hub_grand_torii: [], hub_knight_base: [],
+    hub_grand_torii: [], hub_street: [], hub_knight_base: [],
     hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
     hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
@@ -9355,7 +9482,7 @@
     decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
     { const { H, W, X, D } = HUB_GS; solids.hub_grand_stairs = [-1, 1].flatMap(s => [wall(s * (W + .7), -D / 2 - .3, .65, D / 2 + .7, -1, H + 3), wall(s * (W + 1.5 + X) / 2, -.1, (X - W - 1.5) / 2, .75, -1, H + 3), wall(s * X, -5.6, .7, 5.6, -1, H + 3)]);
-      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14)); solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
+      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14));  solids.hub_street = [...[[70.6, 87.4], [96.2, 107.4]].flatMap(([a, b]) => [1, -1].map(q => wall((a + b) / 2 - 89, q * (HUB_ST.F + 3.3), (b - a) / 2 + 2.8, 3.9, -1, 8))), ...[-22.2, 22.2].flatMap(x => [-6.4, 6.4].map(z => wall(x, z, .4, .4, -1, 7)))];/*st*/ solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
     solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));

@@ -7325,6 +7325,7 @@ war_armory_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 }
 hub_inner_door: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 hub_grand_stairs: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_grand_torii: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+hub_street: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_knight_base: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_square: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 hub_red_bridge: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -22040,8 +22041,20 @@ function npcClothActive(root) {
   return npcClothSet.has(root);
 }
 
+async function shopOwnerNear(root) {
+  const show = on => root?.metadata?.placeholderPieces?.forEach(m => { try { m.setEnabled(on); } catch (e) {} });
+  show(false);
+  for (;;) {
+    if (!root || root.isDisposed?.()) return false;
+    if (adminMode) { show(true); return true; }
+    if (charMesh && Math.hypot(charMesh.position.x - root.position.x, charMesh.position.z - root.position.z) < 62) return true;
+    await new Promise(r => setTimeout(r, 700));
+  }
+}
 async function tryLoadNPCModel(root, npc) {
   if (!npc.modelUrl) return;
+  // the main street's shop owners (tools/light-villager.py) come in only as you get near their street; nobody behind the counter till then
+  if (/\/npcs\/shop\//.test(npc.modelUrl) && !(await shopOwnerNear(root))) return;
   if (root?.metadata) root.metadata.modelLoading = true;   // (the Hub's opening film waits for its two NPCs' models)
   try {
     const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", npc.modelUrl, scene);
@@ -31462,6 +31475,16 @@ function hangTreeLanterns() {
   });
 }
 // the stream's koi: ten fish in one mesh of thin instances, idling round the ring; hidden in rooms
+// steam and smoke on the main street: the noodle pots, the tea, the fresh bread, the blacksmith's chimney (one small system)
+function startStreetSteam() {
+  if (!scene.transformNodes.some(n => n.metadata?.type === 'hub_street')) return;
+  const tx = new BABYLON.DynamicTexture('steamTex', { width: 64, height: 64 }, scene, true), c = tx.getContext(), g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); tx.hasAlpha = true; tx.update();
+  const AT = [[68.85, 2.15, 7.95, .3], [69.65, 2.15, 7.95, .3], [68.85, 2.15, 7.95, .3], [69.65, 2.15, 7.95, .3], [74.5, 2.1, 7.95, .18], [96.2, 1.9, 7.9, .5], [69.5, 8.4, -13, .5], [69.5, 8.4, -13, .5], [69.5, 8.4, -13, .5]];
+  const ps = new BABYLON.ParticleSystem('streetSteam', LITE_GRAPHICS ? 40 : 90, scene); ps.particleTexture = tx; ps.emitter = BABYLON.Vector3.Zero(); ps.blendMode = BABYLON.ParticleSystem.BLENDMODE_STANDARD; ps.emitRate = LITE_GRAPHICS ? 11 : 24;
+  ps.minLifeTime = 1.8; ps.maxLifeTime = 3.4; ps.minSize = .35; ps.maxSize = .6; ps.addSizeGradient(0, .3, .45); ps.addSizeGradient(1, 1.1, 1.7); ps.addColorGradient(0, new BABYLON.Color4(.9, .9, .9, 0)); ps.addColorGradient(.2, new BABYLON.Color4(.9, .9, .9, .34)); ps.addColorGradient(1, new BABYLON.Color4(.8, .8, .82, 0));
+  ps.startPositionFunction = (w, o) => { const a = AT[Math.random() * AT.length | 0]; o.set(a[0] + (Math.random() - .5) * a[3], a[1], a[2] + (Math.random() - .5) * a[3]); }; ps.startDirectionFunction = (w, o) => o.set((Math.random() - .5) * .25, .75 + Math.random() * .4, (Math.random() - .5) * .25); ps.minEmitPower = .8; ps.maxEmitPower = 1.1;
+  let on = false; const far = LITE_GRAPHICS ? 45 : 75; setInterval(() => { const n = !!charMesh && !ActiveInterior && Math.hypot(charMesh.position.x - 84, charMesh.position.z) < far; if (n !== on) { on = n; n ? ps.start() : ps.stop(); } }, 800);
+}
 function startHubKoi(NT) {
   const pool = CURRENT_VILLAGE_ID === 'hub' && NT?.recipe?.village?.pools?.[0]; if (!pool) return;
   const m = new BABYLON.Mesh('hubKoi', scene), P = [], C = [], I = [], S = [[0, .02], [.12, .1], [.32, .17], [.58, .15], [.8, .07], [.92, .035]], ring = 6;
@@ -34119,7 +34142,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(startPerfDiag, 500); // (dev previews: the film hand-over and reload reports)
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
-  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startHubKoi(window._newTerrain); }
+  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startHubKoi(window._newTerrain); startStreetSteam(); }
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
