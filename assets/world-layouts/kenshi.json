@@ -21550,6 +21550,161 @@
     "libraryKey": null
   },
   {
+    "type": "npc",
+    "name": "npc_kenshi-town-berry",
+    "disableGroundSnap": false,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -22,
+      "y": 0.06,
+      "z": -1.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "kenshi",
+    "npcId": "kenshi-town-berry",
+    "factionId": "kenshi",
+    "role": "villager",
+    "displayName": "Suzume",
+    "modelUrl": "/assets/npcs/shop/kenshi-berry.glb",
+    "modelScale": 1.15,
+    "fallbackType": "ant",
+    "behavior": "patrol",
+    "dialogueId": "default",
+    "customDialogue": "Ryosei says a brush is a sword that is kind. I like that.\nI can stand as still as the lake. Look! ...Did you look?",
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": 0,
+    "moveSpeed": 1.35,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": 0,
+    "animationMap": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "talk": "talking"
+    },
+    "animationSpeed": {
+      "idle": 1,
+      "walk": 1.5,
+      "talk": 1
+    },
+    "patrolPoints": [
+      {
+        "x": -22,
+        "y": 0,
+        "z": 5.5
+      },
+      {
+        "x": -20.2,
+        "y": 0,
+        "z": 7
+      },
+      {
+        "x": -11.8,
+        "y": 0,
+        "z": 7
+      },
+      {
+        "x": -10,
+        "y": 0,
+        "z": 5.5
+      },
+      {
+        "x": -10,
+        "y": 0,
+        "z": -1.5
+      },
+      {
+        "x": -11.8,
+        "y": 0,
+        "z": -3
+      },
+      {
+        "x": -20.2,
+        "y": 0,
+        "z": -3
+      },
+      {
+        "x": -22,
+        "y": 0,
+        "z": -1.5
+      }
+    ],
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false,
+    "libraryKey": null
+  },
+  {
     "type": "town_kenshi_tea",
     "name": "town_kenshi_teaRootClone_1798400000010_90",
     "disableGroundSnap": false,
