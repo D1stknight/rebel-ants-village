@@ -97,7 +97,7 @@
         [B.MeshBuilder.CreateSphere('silLamp', { diameter: .3, segments: 8 }, scene), lampM, [0, 1.15, .62]],
         [B.MeshBuilder.CreateBox('silPole', { width: .04, height: .04, depth: .5 }, scene), robeM, [0, 1.35, .38]]
       ].map(([m, mt, p]) => { src(m, mt); return { m, p }; });
-      const makeGuard = () => { const n = new B.TransformNode('silGuard', scene); n.parent = ctx.frame; ctx.add(n); if (castle) { const g = ctx.kit('sher_guard', n); g.rotation.y = Math.PI; g.scaling.setAll(.62); } (castle ? parts.slice(4, 5) : parts).forEach(({ m, p }) => { const i = m.createInstance('silGuardPart'); i.parent = n; i.position.set(...p); }); n.scaling.setAll(1.05); return n; };
+      const makeGuard = () => { const n = new B.TransformNode('silGuard', scene); n.parent = ctx.frame; ctx.add(n); if (castle) { const g = ctx.kit('sher_guard', n); g.rotation.y = Math.PI; g.scaling.setAll(.62); ctx.guard?.(g, { spear: true }); } (castle ? parts.slice(4, 5) : parts).forEach(({ m, p }) => { const i = m.createInstance('silGuardPart'); i.parent = n; i.position.set(...p); }); n.scaling.setAll(1.05); return n; };
       // the scroll on a low stand
       const scrollNode = new B.TransformNode('silScroll', scene); scrollNode.parent = ctx.frame; ctx.add(scrollNode);
       { const st = B.MeshBuilder.CreateBox('silStand', { width: .7, height: .4, depth: .5 }, scene); st.material = wallM; st.parent = scrollNode; st.position.y = .2; st.isPickable = false;

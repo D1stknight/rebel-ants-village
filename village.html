@@ -13935,6 +13935,7 @@ function buildMiniGameCtx(def, src, frame) {
     // a material kept for this game (one per key)
     mat(key, make) { const n = 'miniGameMat_' + def.type + '_' + key; let m = scene.getMaterialByName(n); if (!m) { m = make(n); m.name = n; if ('maxSimultaneousLights' in m) m.maxSimultaneousLights = 4; } return m; },
     kit(type, parent) { const n = new BABYLON.TransformNode('miniGameKit_' + type, scene); n.parent = parent || frame; window.SamuraiKit?.build(n, type, scene, null, !!ActiveInterior); ctx.add(n); n.getChildMeshes(false).forEach(m => { m.isPickable = false; }); return n; },
+    guard: (node, o) => castleGuard(node, o), // Miguel's own Castle Guard in a kit guard's place
     sound(name) { if (name) MoonTaleSounds.fx(name); },     // a short effect over the music
     note(f, kind) { MoonTaleSounds.ping(f, kind); },         // one pitched note: 'bell', 'lantern' or 'fire'
     npc(id) { return getNPCById(id); },                      // a village NPC's root (riddle-givers, opponents)
@@ -14051,7 +14052,7 @@ function buildMiniGameCtx(def, src, frame) {
       // someone from the NPC Forge in a rival's saddle (his light copy): true once he sits there, false when he can't be had
       async rider(h, key) {
         try { await npcForgedReady; const url = npcLightUrl(key, NPC_FORGED[key]?.modelUrl); if (!url) return false;
-          const c = await (raceRiders[key] ||= BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene).then(b => { b.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return b; })); if (h.n.isDisposed()) return false;
+          const c = await npcLightBox(key, url); if (h.n.isDisposed()) return false;
           const id = 'raceRider' + (raceRiders.n = (raceRiders.n || 0) + 1) + '_', e = c.instantiateModelsToScene(q => id + q, false, { doNotInstantiate: true }), root = new BABYLON.TransformNode(id + 'root', scene); root.scaling.setAll(1.9); e.rootNodes.forEach(q => { q.parent = root; });
           const meshes = root.getChildMeshes(false); meshes.forEach(m => { m.isPickable = false; m.receiveShadows = false; m.alwaysSelectAsActiveMesh = true; m.metadata = { ...(m.metadata || {}), camSkip: true, visualOnly: true }; }); e.animationGroups.forEach(g => { g.stop(); if (/idle(_|\.|$)/.test(g.name.slice(id.length))) g.start(true); });
           const rig = riderRig(meshes), end = () => { Ride.copies.delete(id); if (q.ropes) rideRopes(q, false); e.animationGroups.forEach(g => g.dispose()); e.skeletons.forEach(s => s.dispose()); root.dispose(false, false); }, q = { rig, root, h, at: performance.now() }; if (!rig) { end(); return false; }
@@ -29991,8 +29992,8 @@ function startSherGuards(cart) {
   const sitDown = P => { if (P.drop == null && P.nodes.Hips) { P.root.computeWorldMatrix(true); P.drop = V.TransformCoordinates(P.nodes.Hips.getAbsolutePosition(), P.at.getWorldMatrix().clone().invert()).y; P.root.position.y = .66 - P.drop; } P.root.computeWorldMatrix(true); aim(P, 'LeftUpLeg', 'LeftLeg', FW[0]); aim(P, 'RightUpLeg', 'RightLeg', FW[1]); aim(P, 'LeftLeg', 'LeftFoot', FW[2]); aim(P, 'RightLeg', 'RightFoot', FW[2]); aim(P, 'LeftArm', 'LeftForeArm', FW[3]); aim(P, 'RightArm', 'RightForeArm', FW[4]); aim(P, 'LeftForeArm', 'LeftHand', FW[5]); aim(P, 'RightForeArm', 'RightHand', FW[6]); };
   let last = 0; SherGuards.all = list;
   scene.onAfterAnimationsObservable.add(() => {
-    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const film = filmOn(), me = film ? scene.activeCamera?.globalPosition : charMesh?.position; if (!me) return; wait -= dt;
-    if (wait <= 0) { wait = .4; for (const P of list) { const a = P.at.getAbsolutePosition(); P.d = P.at.isEnabled() && !ActiveInterior && !MiniGames.on ? (Math.hypot(me.x - a.x, me.z - a.z) + Math.abs(me.y - a.y) * .5) * (film ? .3 : 1) : 1e9; }
+    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const film = filmOn(), me = film || MiniGames.on ? scene.activeCamera?.globalPosition : charMesh?.position; if (!me) return; wait -= dt;
+    if (wait <= 0) { wait = .4; for (const P of list) { const a = P.at.getAbsolutePosition(); P.d = P.at.isEnabled() && !ActiveInterior ? (Math.hypot(me.x - a.x, me.z - a.z) + Math.abs(me.y - a.y) * .5) * (film ? .3 : 1) : 1e9; }
       const near = list.filter(P => P.d < NEAR + (P.show ? 6 : 0)).sort((a, b) => a.d - b.d).slice(0, MOST);
       list.forEach((P, n) => { const on = near.includes(P); if (on && !P.ready && !P.busy && !P.no) dress(P, n); if (!P.ready || P.show === on) return; P.show = on; P.root.setEnabled(on); P.spear?.setEnabled(on); kitOn(P, !on); const g = P.clips[P.now]; if (on) g?.play(true); else g?.pause(); }); }
     for (const P of list) { if (!P.show) continue;
@@ -30192,7 +30193,37 @@ function horseCalls(dt) { // now and then the nearest horse says something
 // Others see it: the state's move is 'ride_<horse>', every page sets that horse under them, and nobody else can take it.
 // Got off, the horse waits, then walks home. RIDE_IN: every village with horses (the cart's team in Sherwood can only be petted).
 const RIDE_IN = new Set(['sherwood', ...Object.keys(HORSE_SPOTS)]);
-const raceRiders = {}; // the Valley Race's riders, one small file each
+const raceRiders = {}; // Sherwood's games: the Sheriff and the guards from the NPC Forge, one small file each
+const npcLightBox = (key, url) => raceRiders[key] ||= BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene).then(b => { b.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return b; });
+// The Castle Guard in a kit guard's place (a game's own: ctx.guard(node, o)): he stands in the node, idles, walks or runs by how
+// fast it goes. o.sit: on the cart's seat; o.spear: beside his hand; o.staff: a staff (along its own y) held in both fists; o.pace:
+// metres a second at which his walk is played as made. Returns { real } at once, real = true when he is there (till then the kit's).
+function castleGuard(node, o = {}) {
+  const V = BABYLON.Vector3, api = { real: false }, id = 'gameGuard' + (raceRiders.n = (raceRiders.n || 0) + 1) + '_', kit = node.getChildMeshes(false);
+  (async () => { try {
+    await npcForgedReady; const url = npcLightUrl('sher_guard', NPC_FORGED.sher_guard?.modelUrl); if (!url) return; const c = await npcLightBox('sher_guard', url); if (node.isDisposed()) return;
+    const e = c.instantiateModelsToScene(q => id + q, false, { doNotInstantiate: true }), root = new BABYLON.TransformNode(id + 'root', scene), N = {}, clips = {}, fist = []; root.parent = node; root.rotation.y = Math.PI; root.scaling.setAll(1.9); e.rootNodes.forEach(q => { q.parent = root; });
+    root.getDescendants(false).forEach(q => { N[q.name.slice(id.length).replace('mixamorig_', '')] = q; if (q.getTotalVertices) { q.isPickable = false; q.receiveShadows = false; q.alwaysSelectAsActiveMesh = true; q.metadata = { ...(q.metadata || {}), camSkip: true, visualOnly: true }; } });
+    for (const g of e.animationGroups) { clips[g.name.slice(id.length).split('_Armature')[0].split('.')[0]] = g; g.stop(); g.enableBlending = true; g.blendingSpeed = .12; }
+    for (const a of clips.run?.targetedAnimations || []) if (/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(a.target.name) && a.animation.targetProperty === 'rotationQuaternion') fist.push([a.target, a.animation.getKeys()[0].value.clone()]);
+    let spear = null; if (o.spear) { spear = new BABYLON.TransformNode(id + 'spear', scene); spear.parent = node; window.SamuraiKit.build(spear, 'sher_spear', scene, null, true); spear.getChildMeshes(false).forEach(m => { m.isPickable = false; }); }
+    kit.forEach(m => { m.isVisible = false; }); api.real = true; let now = 'idle', was = null, v = 0, last = performance.now(), drop = null; clips.idle?.start(true, .95);
+    const point = (b, k, w) => { const n = N[b], q = N[k]; if (!n || !q) return; const to = V.TransformNormal(w, n.parent.getWorldMatrix().clone().invert()).normalize(), r = n.rotationQuaternion ||= BABYLON.Quaternion.FromEulerVector(n.rotation), t = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(q.position.applyRotationQuaternion(r).normalize(), to, t); n.rotationQuaternion = t.multiply(r); n.computeWorldMatrix(true); q.computeWorldMatrix(true); };
+    const own = (x, y, z) => V.TransformNormal(new V(x, y, z), root.getWorldMatrix());
+    // an arm to a point: shoulder, elbow (kept low and out), and the palm on it
+    const reach = (s, T) => { const S = N[s + 'Arm'].getAbsolutePosition(), E = N[s + 'ForeArm'].getAbsolutePosition(), H = N[s + 'Hand'].getAbsolutePosition(), palm = N[s + 'HandMiddle1']?.getAbsolutePosition() || H, a = V.Distance(S, E), b = V.Distance(E, H) + V.Distance(H, palm) * .9, d = T.subtract(S), l = Math.min(d.length(), (a + b) * .985), u = d.normalize(), k = (a * a + l * l - b * b) / (2 * l), h = Math.sqrt(Math.max(0, a * a - k * k)), low = own(s === 'Left' ? .5 : -.5, -1, 0); low.subtractInPlace(u.scale(V.Dot(low, u))).normalize(); const el = S.add(u.scale(k)).addInPlace(low.scale(h)); point(s + 'Arm', s + 'ForeArm', el.subtract(S)); point(s + 'ForeArm', s + 'Hand', S.add(u.scale(l)).subtract(N[s + 'ForeArm'].getAbsolutePosition())); point(s + 'Hand', s + 'HandMiddle1', S.add(u.scale(l)).subtract(N[s + 'Hand'].getAbsolutePosition()).normalize().addInPlace(u.scale(.4))); };
+    const obs = scene.onAfterAnimationsObservable.add(() => {
+      if (!node.isEnabled()) { was = null; return; } const t = performance.now(), dt = Math.min(.1, (t - last) / 1000); last = t; root.computeWorldMatrix(true); const p = root.getAbsolutePosition(), sc = Math.abs(root.absoluteScaling?.x || 1.9) / 1.9;
+      if (!o.sit && !o.staff && !o.still) { if (was && dt > 0) { const w = Math.hypot(p.x - was.x, p.z - was.z) / dt; if (w < 14) v += (w - v) * Math.min(1, dt * 9); } was = p.clone(); const to = v > 4.6 * sc && clips.run ? 'run' : v > .25 ? 'walk' : 'idle'; if (to !== now) { clips[now]?.stop(); clips[to].start(true); now = to; } clips[now].speedRatio = now === 'idle' ? .95 : Math.max(.55, Math.min(1.9, v / ((now === 'run' ? 6 : o.pace || 2.6) * sc))); }
+      if (o.sit) { if (drop == null) { root.getDescendants(false).forEach(q => { if (!q.getTotalVertices) q.computeWorldMatrix(true); }); drop = V.TransformCoordinates(N.Hips.getAbsolutePosition(), node.getWorldMatrix().clone().invert()).y; root.position.y = .66 - drop; root.computeWorldMatrix(true); } for (const [b, k, d] of [['LeftUpLeg', 'LeftLeg', [-.12, -.12, 1]], ['RightUpLeg', 'RightLeg', [.12, -.12, 1]], ['LeftLeg', 'LeftFoot', [0, -1, .12]], ['RightLeg', 'RightFoot', [0, -1, .12]], ['LeftArm', 'LeftForeArm', [.05, -.9, .35]], ['RightArm', 'RightForeArm', [-.05, -.9, .35]], ['LeftForeArm', 'LeftHand', [.1, .05, 1]], ['RightForeArm', 'RightHand', [-.1, .05, 1]]]) point(b, k, own(...d)); }
+      if (o.staff) { root.getDescendants(false).forEach(q => { if (!q.getTotalVertices) q.computeWorldMatrix(true); }); o.staff.computeWorldMatrix(true); const M = o.staff.getWorldMatrix(), C = o.staff.getAbsolutePosition(), d = V.TransformNormal(V.Up(), M).normalize(), l = V.Dot(d, own(1, 0, 0)) >= 0 ? 1 : -1; const mid = N.LeftArm.getAbsolutePosition().add(N.RightArm.getAbsolutePosition()).scaleInPlace(.5); mid.y -= .45; const at = Math.max(-1.25, Math.min(1.25, V.Dot(mid.subtract(C), d))); reach('Left', C.add(d.scale(at + .38 * l))); reach('Right', C.add(d.scale(at - .38 * l))); } // (the fists where the staff passes his chest)
+      if (o.staff || o.sit) for (const [n, q] of fist) n.rotationQuaternion?.copyFrom(q);
+      const h = N.RightHandMiddle1 || N.RightHand; if (spear && h) { const w = V.TransformCoordinates(h.getAbsolutePosition(), node.getWorldMatrix().clone().invert()); spear.position.set(w.x, 0, w.z); }
+    });
+    root.onDisposeObservable.addOnce(() => { scene.onAfterAnimationsObservable.remove(obs); e.animationGroups.forEach(g => g.dispose()); e.skeletons.forEach(q => q.dispose()); });
+  } catch (err) { console.warn('castle guard', err?.message || err); delete raceRiders.sher_guard; } })();
+  return api;
+}
 const Ride = { on: null, obs: null, copies: new Map(), rope: null }, RIDE = { walk: 2.5, trot: 6.2, gallop: 12.5, seat: 2.5, wait: 14 };
 function rideFree() { return RIDE_IN.has(CURRENT_VILLAGE_ID) && petFree(); }
 // arms, legs and hips of a character, by the Mixamo names every rig has

@@ -19,8 +19,8 @@
       const own = t => { const n = ctx.kit(t); n.parent = null; n.metadata = n.metadata || {}; return n; };
       const cart = own('sher_cart'), wheels = [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]].map(([x, z, r]) => { const w = ctx.kit('sher_cart_wheel', cart); w.position.set(x, r, z); w.scaling.setAll(r); return [w, r]; });
       const team = ['sher_horse_grey', 'sher_horse_bay'].map(own); team.forEach(n => window.SamuraiKit.horseTack?.(n, scene));
-      const driver = ctx.kit('sher_guard_seat', cart); driver.position.set(0, 1.78, -1.5);
-      const guard = ctx.kit('sher_guard', cart); guard.position.set(0, BED, -.75); guard.scaling.setAll(.92);
+      const driver = ctx.kit('sher_guard_seat', cart); driver.position.set(0, 1.78, -1.5); ctx.guard?.(driver, { sit: true });
+      const guard = ctx.kit('sher_guard', cart); guard.position.set(0, BED, -.75); guard.scaling.setAll(.92); ctx.guard?.(guard, { spear: true, still: true });
       const mat = (k, c, a) => ctx.mat('cr_' + k, n => { const m = new B.StandardMaterial(n, scene); m.disableLighting = true; m.emissiveColor = new B.Color3(...c); m.alpha = a; m.alphaMode = B.Engine.ALPHA_ADD; m.backFaceCulling = false; return m; });
       const ring = B.MeshBuilder.CreateTorus('crRing', { diameter: 2.1, thickness: .13, tessellation: 32 }, scene); ctx.add(ring); ring.parent = cart; ring.position.set(0, BED + .08, BACK); ring.material = mat('gold', [1, .8, .3], .8);
       // his gaze: a red fan over the back of the cart while he looks
