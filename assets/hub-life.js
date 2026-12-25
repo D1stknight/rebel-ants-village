@@ -1,12 +1,12 @@
 // Life in the Hub and its night show (Hub refresh, step 6). window.HubLife.start(host), called by village.html in the Hub only.
-//  - villagers with something to do: shopping, carrying crates, sweeping; children chasing each other; cats asleep on roofs.
+//  - villagers with something to do: shopping, carrying crates, sweeping; children chasing each other.
 //    They are scenery: no names, no talk, nobody is held up by them (they stop and look when you stand in their way).
 //  - at sunset (the player's own clock) the lamps light in a wave from the great tree outward, about a minute; all night paper
 //    lanterns rise over the tree (in rain they wait under the shops' roofs), light runs up its roots into the blossoms, and the
 //    red dust of the story shows between them.
 // Everything of the night show is two draws: one cloud of cards moved by the graphics card, one mesh of veins.
 (function () {
-  const V3 = () => BABYLON.Vector3, HL = { on: false, folk: [], cats: [], wave: null };
+  const V3 = () => BABYLON.Vector3, HL = { on: false, folk: [], wave: null };
   let H = null, scene = null;
 
   // ── the people ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -20,7 +20,6 @@
     { who: 'kenshi', path: [[-86, 11, 9, [-94, 13]], [-80, 21, 8, [-86, 26]], [-76, 0, 5, [-96, 0]], [-83, -16, 9, [-90, -20]], [-76, 4]] }
   ];
   const KIDS = [{ who: 'sohei', at: 0 }, { who: 'buke', at: -2.7, lite: true }, { who: 'ashigaru', at: -5, lite: true }];
-  const CATS = [['ginger', 76.2, 8.6, .4], ['black', 87.4, -8.8, 2.1], ['grey', 101.8, 8.4, 4], ['ginger', -90.5, 17.5, 1.2], ['black', -133.5, 31.4, 3.3], ['grey', -4.5, -62.5, 5.2, true], ['ginger', 70.6, 4.95, 2.9, true]];
   const files = new Map(), file = who => { if (!files.has(who)) files.set(who, BABYLON.SceneLoader.LoadAssetContainerAsync('assets/npcs/crowd/', who + '.glb', scene).then(c => { c.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return c; })); return files.get(who); };
 
   async function person(spec, tall, kid) {
@@ -70,12 +69,6 @@
       arms.forEach((m, i) => { const A = at(m.a), B = at(m.b), C = at(m.c), la = V.Distance(A, B), lb = V.Distance(B, C), G = T[i], d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min((la + lb) * .97, d0), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x)), out = V.Dot(A.subtract(o), R) >= 0 ? 1 : -1, p = new V(0, -1, 0).addInPlace(R.scale(out * .6)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize(); turnJ(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(y))); turnJ(m.b, at(m.c), A.add(v.scale(d))); });
     }
   }
-  function placeCats() {
-    const ray = new BABYLON.Ray(new BABYLON.Vector3(), new BABYLON.Vector3(0, -1, 0), 60);
-    CATS.forEach(([c, x, z, a, low], i) => { const n = new BABYLON.TransformNode('hubCat' + i, scene); H.kit(n, 'hub_cat_' + c); n.getChildMeshes(false).forEach(m => { m.isPickable = false; });
-      let y = H.ground(x, z), tilt = null; if (!low || i === 6) { ray.origin.set(x, i === 6 ? 2.6 : 30, z); const hit = scene.pickWithRay(ray, m => m.isEnabled() && m.isVisible && /hub_street|hub_hall|hub_stable|hub_flat|roof/i.test(m.name + (m._editRoot?.metadata?.type || '') + (m.material?.name || ''))); if (hit?.hit) { y = hit.pickedPoint.y; const N = hit.getNormal(true); if (N && Math.abs(N.y) > .4 && N.y < .98 || N && N.y < -.4) tilt = N.scale(Math.sign(N.y)); } }
-      n.position.set(x, y - .02, z); n.scaling.setAll(1.25); n.rotationQuaternion = BABYLON.Quaternion.RotationAxis(BABYLON.Vector3.Up(), a); if (tilt) { const q = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(BABYLON.Vector3.Up(), tilt.normalize(), q); n.rotationQuaternion = q.multiply(n.rotationQuaternion); } HL.cats.push(n); });
-  }
 
   // ── the night ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   const WAVE = { secs: 60, reach: 190 }, TREE = [-2, -2];
@@ -117,7 +110,7 @@ void main() { vec2 p = vUV; float r = length(p); vec3 c = vC.rgb; float a;
   HL.start = host => {
     if (HL.on) return; HL.on = true; H = host; scene = host.scene; let last = 0, was = null, night = 0, nm = null, vm = null;
     const later = (f, ms) => setTimeout(() => { try { f(); } catch (e) { console.warn('[hub life]', e); } }, ms);
-    later(() => { nm = HL.night = cloud(); }, 900); later(placeCats, 1600); const vein = (n = 0) => later(() => { if (!H.bark().length && n < 30) return vein(n + 1); vm = HL.veins = veins(); }, n ? 1500 : 2600); vein();
+    later(() => { nm = HL.night = cloud(); }, 900); const vein = (n = 0) => later(() => { if (!H.bark().length && n < 30) return vein(n + 1); vm = HL.veins = veins(); }, n ? 1500 : 2600); vein();
     if (!H.calm) later(() => { const all = [...FOLK.filter(q => !H.lite || q.lite).map(q => () => person(q, 3.2)), ...KIDS.filter(q => !H.lite || q.lite).map(q => () => person(q, 1.85, true))]; all.reduce((p, f) => p.then(f).catch(e => console.warn('[hub life]', e)), Promise.resolve()).then(() => { HL.ready = true; }); scene.onAfterAnimationsObservable.add(armsPose); }, 3500);
     const petals = []; let leafAt = 0;
     scene.onBeforeRenderObservable.add(() => {
@@ -128,7 +121,7 @@ void main() { vec2 p = vUV; float r = length(p); vec3 c = vC.rgb; float a;
       if (nm) { if (nm.isEnabled(false) !== on) nm.setEnabled(on); if (on) { const m = nm.material; m.setFloat('time', T); m.setFloat('night', night); m.setFloat('front', f); m.setFloat('rain', H.wet() ? 1 : 0); m.setVector4('fogInfo', H.fog()); } }
       if (vm) { if (vm.isEnabled(false) !== on) vm.setEnabled(on); if (on) { const m = vm.material; m.setFloat('time', T); m.setFloat('night', night); m.setFloat('front', f); } }
       if (now - leafAt > 120) { leafAt = now; if (!petals.length) for (const m of H.blossoms()) { m.unfreeze?.(); petals.push(m); } const g = night * Math.min(1, Math.max(0, (f - 18) / 10)) * (.8 + .2 * Math.sin(T * 1.5)); for (const m of petals) m.emissiveColor?.set(.12 * g, .035 * g, .06 * g); }
-      if (HL.folk.length) { kidsStep(hid ? 0 : dt); folkStep(dt); } if (!hid) HL.cats.forEach((n, i) => { n.scaling.y = 1.25 * (1 + .025 * Math.sin(now / 900 + i * 2)); });
+      if (HL.folk.length) { kidsStep(hid ? 0 : dt); folkStep(dt); }
     });
   };
   window.HubLife = HL;

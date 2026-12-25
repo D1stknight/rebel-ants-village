@@ -2012,6 +2012,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/clip-recorder.js"></script>
 <script src="assets/village-touch.js"></script>
 <script src="assets/hub-life.js"></script>
+<script src="assets/village-animals.js"></script>
 <script src="assets/samurai-kit.js"></script>
 <script src="assets/walk-gen.js"></script>
 <script src="assets/forge-sfx.js"></script>
@@ -31538,7 +31539,6 @@ function hangTreeLanterns() {
     if (!i) { registerFakeLightMaterial(n, glow, { minFactor: .3 }); n.metadata._fakeLightMaterials[0].baseAlpha = null; }
   });
 }
-// the stream's koi: ten fish in one mesh of thin instances, idling round the ring; hidden in rooms
 // steam and smoke on the main street: the noodle pots, the tea, the fresh bread, the blacksmith's chimney (one small system)
 function startStreetSteam() {
   if (!scene.transformNodes.some(n => n.metadata?.type === 'hub_street')) return;
@@ -31549,20 +31549,15 @@ function startStreetSteam() {
   ps.startPositionFunction = (w, o) => { const a = AT[Math.random() * AT.length | 0]; o.set(a[0] + (Math.random() - .5) * a[3], a[1], a[2] + (Math.random() - .5) * a[3]); }; ps.startDirectionFunction = (w, o) => o.set((Math.random() - .5) * .25, .75 + Math.random() * .4, (Math.random() - .5) * .25); ps.minEmitPower = .8; ps.maxEmitPower = 1.1;
   let on = false; const far = LITE_GRAPHICS ? 45 : 75; setInterval(() => { const n = !!charMesh && !ActiveInterior && Math.hypot(charMesh.position.x - 84, charMesh.position.z) < far; if (n !== on) { on = n; n ? ps.start() : ps.stop(); } }, 800);
 }
-function startHubKoi(NT) {
-  const pool = CURRENT_VILLAGE_ID === 'hub' && NT?.recipe?.village?.pools?.[0]; if (!pool) return;
-  const m = new BABYLON.Mesh('hubKoi', scene), P = [], C = [], I = [], S = [[0, .02], [.12, .1], [.32, .17], [.58, .15], [.8, .07], [.92, .035]], ring = 6;
-  S.forEach(([t, r]) => { for (let j = 0; j < ring; j++) { const a = j / ring * Math.PI * 2; P.push(Math.cos(a) * r, Math.sin(a) * r * .8, .5 - t); C.push(1, 1, 1, 1); } });
-  for (let i = 0; i < S.length - 1; i++) for (let j = 0; j < ring; j++) { const a = i * ring + j, b = i * ring + (j + 1) % ring; I.push(a, a + ring, b, b, a + ring, b + ring); }
-  { const b = P.length / 3; P.push(0, 0, -.4, -.2, .02, -.68, .2, .02, -.68, .12, 0, .16, .34, -.03, 0, .1, 0, 0, -.12, 0, .16, -.34, -.03, 0, -.1, 0, 0); for (let k = 0; k < 9; k++) C.push(1, 1, 1, 1); I.push(b, b + 1, b + 2, b + 3, b + 4, b + 5, b + 6, b + 8, b + 7); }
-  const N = []; BABYLON.VertexData.ComputeNormals(P, I, N); const vd = new BABYLON.VertexData(); Object.assign(vd, { positions: P, indices: I, normals: N, colors: C }); vd.applyToMesh(m);
-  const mat = new BABYLON.StandardMaterial('hubKoiMat', scene); mat.backFaceCulling = false; mat.specularColor.set(.3, .3, .3); mat.emissiveColor.set(.12, .1, .09); m.material = mat; m.isPickable = false; m.metadata = { visualOnly: true, camSkip: true }; m.alwaysSelectAsActiveMesh = false;
-  const n = LITE_GRAPHICS ? 8 : 14, F = Array.from({ length: n }, (_, i) => ({ a: i * 6.283 / n + (i % 3) * .12, r: 51 + (i * 7 % 5) * .55, v: (i % 4 ? 1 : -1) * (.5 + (i * 3 % 5) * .1), s: 1.15 + (i * 5 % 4) * .18, p: i * 1.9 })), M4 = new Float32Array(n * 16), col = new Float32Array(n * 4), Q = [[.95, .32, .08], [.96, .93, .88], [.98, .62, .12], [.9, .2, .1], [.95, .8, .55]];
-  F.forEach((f, i) => col.set([...Q[i % 5], 1], i * 4)); m.thinInstanceSetBuffer('matrix', M4, 16, false); m.thinInstanceSetBuffer('color', col, 4, true);
-  const X = new BABYLON.Matrix(), q = new BABYLON.Quaternion(), sc = new BABYLON.Vector3(), pos = new BABYLON.Vector3(); let t = 0;
-  const swim = dt => { t += dt; F.forEach((f, i) => { f.a += f.v * dt / f.r; const r = f.r + Math.sin(t * .23 + f.p) * .7, w = Math.sin(t * 5 * Math.abs(f.v) + f.p) * .16, d = Math.sign(f.v); BABYLON.Quaternion.RotationYawPitchRollToRef(-f.a + (d > 0 ? 0 : Math.PI) + w, 0, 0, q); sc.setAll(f.s); pos.set(Math.cos(f.a) * r, pool.y - .1 - (i % 3) * .05, Math.sin(f.a) * r); BABYLON.Matrix.ComposeToRef(sc, q, pos, X); X.copyToArray(M4, i * 16); }); m.thinInstanceBufferUpdated('matrix'); };
-  swim(.01); m.thinInstanceRefreshBoundingInfo(false); m.freezeWorldMatrix();
-  scene.onBeforeRenderObservable.add(() => { const far = charMesh ? Math.abs(Math.hypot(charMesh.position.x, charMesh.position.z) - 52) > (LITE_GRAPHICS ? 30 : 60) : false, on = !ActiveInterior && !far; if (m.isEnabled(false) !== on) m.setEnabled(on); if (on) swim(Math.min(.05, scene.getEngine().getDeltaTime() / 1000)); });
+// The villages' cats and koi (assets/village-animals.js) and what it needs to know of the page
+function startVillageAnimals() {
+  if (!window.VillageAnimals || CRASH_LIGHT > 1) return;
+  const near = (list, x, z, r) => list.some(n => n && !n.isDisposed?.() && Math.hypot(n.position.x - x, n.position.z - z) < r);
+  VillageAnimals.start({
+    scene, village: CURRENT_VILLAGE_ID, lite: LITE_GRAPHICS, terrain: window._newTerrain, me: () => charMesh?.position, hidden: () => !!ActiveInterior, fed: () => !!MiniGames.on && MiniGames.def?.type === 'koi',
+    ground: (x, z) => getVillageBaseGroundHeightAt(x, z), placed: () => scene.transformNodes.filter(n => n.metadata?.type && n.metadata.isClone && !n.isDisposed() && n.isEnabled(false)).sort((a, b) => a.position.x - b.position.x || a.position.z - b.position.z),
+    free: (x, z) => !villagePointBlocked(x, z, .9) && !villageOnKitDeck(x, z) && !near(NPCManager.roots, x, z, 3.4) && !near(scene.transformNodes.filter(n => /quest_spot|collectible|chest|village_gate|interior_entrance/.test(n.metadata?.type || '')), x, z, 3.2)
+  });
 }
 
 // ── CHERRY BLOSSOM PETALS ─────────────────────
@@ -32789,6 +32784,7 @@ function villagePointBlocked(x, z, padding = VILLAGE_MANUAL_BLOCKER_COLLISION_PA
   if (villageSeaBlocks(x, z)) return true; // no wading into the sea
   if (saintsTrafficBlocks(x, z, padding)) return true; // the Saints' moving cars
   if (sherLifeBlocks(x, z, padding)) return true; // Sherwood's horses and cart
+  if (window.VillageAnimals?.blocks(x, z, padding, Number.isNaN(_villageWalkerY) ? null : charMesh?.position)) return true; // a cat asleep on the ground
   const cachedBlockerHit = villageCollisionBlockers.some(blocker => {
     if (blocker.kind === 'group') {
       const dx = x - blocker.x, dz = z - blocker.z, rr = blocker.r + padding;
@@ -34206,7 +34202,8 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(startPerfDiag, 500); // (dev previews: the film hand-over and reload reports)
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
-  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startHubKoi(window._newTerrain); startStreetSteam(); HallOfVillages.start(); startHubLife(); }
+  if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startStreetSteam(); HallOfVillages.start(); startHubLife(); }
+  schedulePostInteractiveStartupTask(startVillageAnimals, 1800); // cats and koi
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
@@ -40099,6 +40096,8 @@ function buildKitInteriorRoom(root, kitType) {
     pivot.rotation.y = part.ry || 0;
     window.SamuraiKit.build(pivot, part.type, scene, null, true);
     pivot.getChildMeshes(false).forEach(mesh => { mesh.metadata = { ...(mesh.metadata || {}), interiorRuntime:true, interiorGlbModel:true }; });
+    const koi = part.type.match(/^room_kenshi_koi_([abc])$/), VA = window.VillageAnimals; // the garden pond's koi: the sculpted one, once it has loaded
+    if (koi && VA) { VA.init({ scene, lite:LITE_GRAPHICS }); const old = pivot.getChildMeshes(false); VA.one('koi', { a:0, b:1, c:2 }[koi[1]], pivot, i * 2.2).then(m => { if (!m) return; m.position.set(0, -.02, { a:2.6, b:3.3, c:1.7 }[koi[1]]); m.rotation.y = Math.PI / 2; m.scaling.setAll(1.3); m.visibility = 1; m.metadata = { ...m.metadata, interiorRuntime:true, interiorGlbModel:true }; old.forEach(o => o.setEnabled(false)); }).catch(() => {}); }
     if (part.anim) anims.push({ node:pivot, a:part.anim, ph:i * 1.37, y0:pivot.position.y, ry0:pivot.rotation.y });
   });
   // the stools for Sherwood Rebels (spec stools: [x, z, facing, golden], the Comedy Club's): drawn here in the room's own

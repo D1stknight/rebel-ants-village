@@ -257,6 +257,12 @@ Read this first. It is the hand-off from the Cowork sessions (Sept–Oct 2026) s
 6. Older: domain DNS (Kev), production wallet tests.
 
 
+## The very last thing: real villagers and kids (Miguel, Dec 24: "just save for the last")
+- "we need to make real villagers as NPCs only for the Rebel Villages": today the shop owners (assets/npcs/shop/), the Hub's crowd and its kids (assets/npcs/crowd/, assets/hub-life.js) are the fighter Rebels, which "just doesn't look right".
+- Grown-ups: he still has the Sherwood villagers to forge (NPC Forge keys in "Sherwood village, step 6, part 1"); once they exist, maybe the same people can be the shop owners and the crowd.
+- Kids: his idea is the Sticker Hub's kids pictures (hub.rebelants.io, repo rebel-ants-sticker-hub), made into rigged characters. He may need to make new ones.
+- Do it after everything else in the Hub refresh, when he sends them; ask him then, don't start on our own.
+
 ## After launch (agreed with Miguel)
 - WebGPU as an automatic upgrade (Miguel, Oct 22: "put it on the after launch list"). Steps:
   - Rewrite the village's five custom shaders for WebGPU (WGSL), so no glslang / twgsl download is needed: terrainMat, terrainGrassMat, terrainFlowerMat and seaMat (CustomMaterial, assets/village-terrain.js), and the villagePortal ShaderMaterial (village.html).
@@ -2260,3 +2266,9 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - Building yards in the Hub had been off since step 3 (applyPads' terrace rule stopped every yard south of the terrace): the Comedy Club and the forest dojos stand on level ground again.
 - Petting: the horse lifts its head first (metadata.down = how low it is), the arms wait for it.
 - Speed (Hub, by day): arrival terrace 441 draws computer / 254 phone size, street 423 / 244, pictures 648 / 340 MB, 60 frames a second.
+
+## Dec 24: sculpted cats and koi in every village (dev)
+- Miguel: the first cats "look like a rock lol", he could step on them, "use higsfield again for the cats.. and use it for the fishes we can use this through out all the villages". Two Higgsfield pictures + two Tripo H3.1 sculpts (9 credits each).
+- tools/animals/sculpt-animal.py (Blender) thins a sculpt, gives it a new picture and four coats: assets/animals/cat|koi .bin (5,200 / 2,600 triangles), -lite.bin (phones, 2,200 / 1,000), .jpg (four coats, two by two).
+- assets/village-animals.js (VillageAnimals, startVillageAnimals in village.html): one draw for a village's cats, one for its koi; the shader bends the koi and lets the cats breathe. Koi in every pool of recipe.village.pools and the stream's pond (Hub, Samurai, Shogun, Buke, Sohei, Ashigaru); none in the sea, Kenshi's lake or Sherwood's river. VA.one = a single animal (the Koi Feeding game, the pond in Kenshi's Library of Forms).
+- Cats: the Hub's by hand (HUB_CATS), elsewhere worked out from the houses, always the same places: up to three on roofs, up to two on the ground (light coats; a black one on stones reads as a rock). Ground cats are solid (VillageAnimals.blocks). None in the second after-crash light mode.
