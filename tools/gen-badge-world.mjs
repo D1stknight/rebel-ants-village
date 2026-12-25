@@ -20,7 +20,7 @@ for (const [v, f] of files) {
   for (const o of arr) {
     const d = o?.interiorDefinition;
     if (o?.type === 'interior_entrance' && d) { const id = d.id || d.kit; if (id) { rooms.add(id); if (d.requiresQuestId) sealed.add(id); } }
-    if (o?.type === 'npc') { const id = o.npcId || o.metadata?.npcId; if (id && !/^hub-(shop|town)-/.test(id)) npcs.add(`${v}:${id}`); }
+    if (o?.type === 'npc') { const id = o.npcId || o.metadata?.npcId; if (id && !/^(hub-(shop|town)|[a-z]+-town)-/.test(id)) npcs.add(`${v}:${id}`); }
     if (o?.type === 'treasure_chest') chest(v, o.chestId || o.name, o.chestTier);
     if (o?.type === 'collectible' && o.collectibleId) {
       const key = `${v}:${o.collectibleId}`;   // as village.html keeps it (getCollectibleStateKey)

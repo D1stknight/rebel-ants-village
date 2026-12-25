@@ -2192,6 +2192,18 @@
       M.block('wood', 0, D / 2 - .3, 0, W - .4, .6, 1.6); for (let i = 0; i < 4; i++) M.cyl('plaster', [-1.8 + i * 1.2, D / 2 - .3, 1.6], .2, .3, 8);
       lantern(M, -W / 2 + .2, -D / 2 - .45, 2.65, .22); lantern(M, W / 2 - .2, -D / 2 - .45, 2.65, .22);
     },
+    // goods for a stall (Dec 25): set down on the stall's own place, turn and size; plums for Masumi, rice and rope for Genji
+    sam_goods_plums(M) {
+      const heap = (x, y, z, r, n, m) => { for (let k = 0; k < n; k++) { const q = k < n * .6 ? 1 : .45, a = k * 2.4; M.sphere(k % 4 === 3 ? 'hg_rose' : m, [x + Math.cos(a) * r * q * .62, y + Math.sin(a) * r * q * .62, z + (q < 1 ? .13 : 0)], .115, .95, 7, 5); } };
+      for (const x of [-1.1, -.05, 1.0]) { M.cyl('wood', [x, -1, 1.1], .2, .1, 10, .27); heap(x, -1, 1.27, .27, 9, 'hg_plum'); }
+      for (const [x, y, r] of [[-1.7, -2.15, .42], [-.75, -2.05, .36], [1.75, -2.15, .42]]) { M.cyl('wood', [x, y, 0], r * .8, .42, 12, r); M.cyl('hg_bun', [x, y, .4], r * 1.04, .05, 12); heap(x, y, .5, r, 14, 'hg_plum'); }
+    },
+    sam_goods_rice(M) {
+      const sack = (x, y, h, r) => { M.cyl('hg_cream', [x, y, 0], r * .92, h * .8, 9, r); M.cyl('hg_cream', [x, y, h * .8], r, h * .16, 9, r * .45); M.cyl('hg_crust', [x, y, h * .93], r * .47, .05, 8); M.cyl('hg_cream', [x, y, h * .96], r * .4, h * .13, 8, r * .56); M.box('hg_wine', [x, y - r * .93, h * .45], [r * .7, .05, r * .7]); };
+      for (const [x, y, h, r] of [[-1.85, -2.15, .85, .36], [-1.15, -2.2, .7, .32], [1.8, -2.15, .9, .37]]) sack(x, y, h, r);
+      for (let k = 0; k < 3; k++) M.cyl('hg_bun', [1.05, -2.15, k * .11], .3, .1, 12); M.cyl('hg_crust', [1.05, -2.15, .33], .13, .02, 10);   // a coil of rope
+      for (const x of [-1.05, 0, 1.0]) { M.cyl('hg_wine', [x, -1, 1.1], .15, .26, 9, .17); M.cyl('hg_bun', [x, -1, 1.36], .06, .1, 7); }   // jars of lamp oil
+    },
     sam_house(M) {
       const W = 9, D = 6.5;
       M.block('stone', 0, 0, 0, W + .8, D + .8, .5);
