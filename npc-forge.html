@@ -84,6 +84,29 @@ details.grp>.gbody{padding-top:8px}
 .kitbadge{display:inline-block;font-size:10px;font-weight:600;padding:1px 7px;border-radius:9px;background:#24163a;color:#cfa6ff;border:1px solid #5a3a7a}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1d2336;border:1px solid var(--teal);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 #toast.on{opacity:1}
+/* the viewer's own tools (Dec 25): pause and step, body parts, what is on screen for a screenshot */
+#playBar{position:absolute;left:10px;right:10px;bottom:10px;display:none;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
+#playBar.on{display:flex}#playBar>*{pointer-events:auto}
+#pauseBtn{min-width:92px;font-weight:600}#pauseBtn.on{border-color:var(--gold);color:var(--gold);background:#3a2f12}
+#scrub{flex:1;min-width:90px;max-width:420px;accent-color:var(--gold)}
+#frameTag{background:#000b;padding:5px 9px;border-radius:6px;font-weight:600;white-space:nowrap}
+#viewBar .seg button.on{border-color:var(--teal);color:var(--teal);z-index:1}
+#viewHint{background:#0009;padding:3px 8px;border-radius:6px;color:var(--dim);font-size:11px;flex-basis:auto}
+/* sections and cards that fold away */
+details.dsec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;user-select:none;min-height:26px}
+details.dsec>summary::-webkit-details-marker{display:none}
+details.dsec>summary::before{content:'▸';color:var(--gold);transition:transform .15s}
+details.dsec[open]>summary::before{transform:rotate(90deg)}
+details.dsec>summary h2{margin:0}
+details.dsec[open]>summary{margin-bottom:6px}
+@media(min-width:861px){#dock:has([data-k=checks]:not([open])){grid-template-columns:1fr auto}#dock:has([data-k=checks]:not([open])) #approveInfo{max-width:230px}}
+body.bigview3d #main{grid-template-rows:1fr!important}body.bigview3d #dock{display:none}
+.card.fold{padding:7px 8px;cursor:pointer;margin-bottom:6px}
+.card.fold .thumb,.fthumb{width:34px;height:34px}
+.card.fold b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.card.fold .row{flex-wrap:nowrap}.card.fold .state{white-space:nowrap}
+.chev{background:none;border:0;color:var(--gold);padding:4px 6px;font-size:13px;line-height:1}
+.chev:hover{color:var(--txt)}
 dialog{background:var(--panel);color:var(--txt);border:1px solid var(--teal);border-radius:10px;padding:16px;width:min(420px,92vw)}
 dialog::backdrop{background:#000a}
 dialog label{display:block;margin:8px 0 3px;color:var(--dim);font-size:11px}
@@ -111,6 +134,9 @@ small{color:var(--dim)}
   #viewBar{top:6px;left:6px;right:6px;gap:4px}
   #viewBar button{padding:6px 8px}
   #viewBar label{margin-left:0!important}
+  #viewHint{display:none}
+  #playBar{left:6px;right:6px;bottom:6px;gap:4px}#pauseBtn{min-width:80px}
+  body.bigview3d.mt-view #main{grid-template-columns:1fr}
   .hands label{width:100%}
   .hands input[type=range]{flex:1;width:auto}
   #qaBox{overflow-x:auto}
@@ -139,7 +165,7 @@ small{color:var(--dim)}
   <nav id="mtabs"><button id="mtList" class="on" onclick="mTab('list')">NPCs &amp; worker</button><button id="mtView" onclick="mTab('view')">Viewer</button></nav>
   <aside id="side">
     <h2>NPCs</h2>
-    <div class="row" style="margin-bottom:8px"><button class="gold" onclick="pickMany()" title="Pick many at once: a file named kid_pip_front.png goes into Pip's front box">Add pictures</button><button class="teal" id="forgeAllBtn" onclick="forgeAll()">Forge all ready</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="gold" onclick="pickMany()" title="Pick many at once: a file named kid_pip_front.png goes into Pip's front box">Add pictures</button><button class="teal" id="forgeAllBtn" onclick="forgeAll()">Forge all ready</button><span style="margin-left:auto"></span><button onclick="foldAll(false)" title="Every NPC as one line">Fold all</button><button onclick="foldAll(true)">Open all</button></div>
     <div id="npcList"></div>
     <h2>Approved (in the village)<a class="wtag both" href="admin.html#saving" title="Where changes go: one copy for both sites">Both sites</a></h2>
     <div id="approvedList" class="state">Loading...</div>
@@ -150,16 +176,20 @@ small{color:var(--dim)}
   </aside>
   <section id="main">
     <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a forged NPC to test its animations.</div>
-      <div id="viewBar"><button onclick="camView('front')">Front</button><button onclick="camView('side')">Side</button><button onclick="camView('back')">Back</button><button onclick="camView('three')">3/4</button><button onclick="camView('close')">Close-up</button>
+      <div id="viewBar"><span class="seg" id="angSeg"><button onclick="camView('front')">Front</button><button onclick="camView('side')">Side</button><button onclick="camView('back')">Back</button><button onclick="camView('three')">3/4</button></span>
+        <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The NPC's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The NPC's own right hand">R hand</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
         <label style="margin-left:auto;background:#0009;padding:4px 8px;border-radius:6px">Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.05" value="1" oninput="setSpeed(this.value)" style="width:90px;vertical-align:middle"></label>
-        <label style="background:#0009;padding:4px 8px;border-radius:6px"><input id="loopChk" type="checkbox" checked style="vertical-align:middle"> Loop</label></div>
+        <label style="background:#0009;padding:4px 8px;border-radius:6px"><input id="loopChk" type="checkbox" checked style="vertical-align:middle"> Loop</label>
+        <button id="bigBtn" onclick="bigView3d()" title="Hide the panel below, so the NPC fills the window">Bigger view</button>
+        <span id="viewHint">Scroll: zoom where the mouse points · right-drag: move · double-click: center there</span></div>
+      <div id="playBar"><button id="pauseBtn" onclick="togglePause()" title="Space">⏸ Pause</button><button onclick="stepFrame(-1)" title="One step back (←)">◂</button><button onclick="stepFrame(1)" title="One step on (→)">▸</button><input type="range" id="scrub" min="0" max="1000" value="0" oninput="scrubTo(this.value/1000)" title="Drag through the move"><span id="frameTag"></span><button onclick="savePicture()" title="Saves this exact view, with the name, move and time on it">Save picture</button></div>
     </div>
     <div id="dock">
-      <div><h2>Animations</h2><div class="clips" id="clips"><span class="state">No NPC loaded.</span></div>
-        <div class="row" style="margin-top:8px"><button onclick="stopClip()">Stop (rest pose)</button><span class="state" id="clipInfo"></span></div></div>
-      <div><h2>Checks</h2><div id="qaBox" class="state">The Forge Rigger checks every NPC for torn pieces, leftover parts, leaning or sitting, sinking into the floor, head snaps (every clip) and cuffs moving in the sleeve.</div>
+      <details class="dsec" data-k="anim" ontoggle="dockToggle(this)"><summary><h2>Animations</h2></summary><div class="clips" id="clips"><span class="state">No NPC loaded.</span></div>
+        <div class="row" style="margin-top:6px"><button onclick="stopClip()">Stop (rest pose)</button><span class="state" id="clipInfo"></span></div></details>
+      <div><details class="dsec" data-k="checks" ontoggle="dockToggle(this)"><summary><h2>Checks</h2><span id="qaSum" class="state"></span></summary><div id="qaBox" class="state">The Forge Rigger checks every NPC for torn pieces, leftover parts, leaning or sitting, sinking into the floor, head snaps (every clip) and cuffs moving in the sleeve.</div></details>
         <div class="row" style="margin-top:8px"><button class="gold" id="approveBtn" onclick="openApprove()" disabled>Approve → village</button><span class="info grow" id="approveInfo" style="margin-top:0"></span></div></div>
-      <div id="handsBox" style="grid-column:1/-1"><h2>Hands</h2>
+      <details class="dsec" data-k="hands" ontoggle="dockToggle(this)" id="handsBox" style="grid-column:1/-1"><summary><h2>Hands</h2></summary>
         <div class="state" id="handsMsg">Pick a forged NPC to fit its hands.</div>
         <div id="handsCtl" style="display:none">
           <div class="row hands" style="margin-top:6px">
@@ -180,7 +210,7 @@ small{color:var(--dim)}
           </div>
           <div class="state" style="margin-top:4px">The preview moves the gloves you see now; Apply hands re-rigs this NPC with them (about 5 minutes, no sculpt credits). One step is about half a centimetre.</div>
         </div>
-      </div>
+      </details>
     </div>
   </section>
 </div>
@@ -311,13 +341,13 @@ async function twice(fn) { const waits = [3000, 9000, 20000]; for (let k = 0; ; 
 /* ---------- NPC records ---------- */
 function addNPC(col = 'rebel') {
   const n = { id: 'n' + Date.now().toString(36), name: '', key: '', collection: col, factionId: '', role: 'villager', refs: {}, phase: 'draft' };
-  grpOpen[col] = true; st.npcs.unshift(n); save(); renderList(); select(n.id);
+  grpOpen[col] = true; st.npcs.unshift(n); cardOpen[n.id] = true; save(); saveFolds(); renderList(); select(n.id);
 }
 // a character whose name and key are already settled: its card, ready for the front picture
 function addKnown(col, key) {
   const had = st.npcs.find((n) => n.key === key); if (had) { select(had.id); return; }
   const n = { id: 'n' + Date.now().toString(36), name: COLLECTIONS[col].npcs[key], key, keyTouched: true, collection: col, factionId: '', role: /^vil_/.test(key) ? 'vendor' : /^kid_/.test(key) ? 'kid' : 'villager', refs: {}, phase: 'draft' };
-  grpOpen[col] = true; st.npcs.unshift(n); save(); renderList(); select(n.id);
+  grpOpen[col] = true; st.npcs.unshift(n); cardOpen[n.id] = true; save(); saveFolds(); renderList(); select(n.id);
 }
 // many pictures at once (Dec 25): each file's name says whose it is, kid_pip.png or kid_pip_front.png = Pip's front,
 // sher_captain_back.png = the Captain's back; a card is made for anyone who has none. Forged characters are left alone.
@@ -582,11 +612,26 @@ function renderList() {
   }).join('');
   paintStatus(); renderApproved();
 }
+// NPCs as one line each, opened with a tap (Dec 25): which ones are open is kept per browser; a new one starts open
+const CKEY = 'npcForge:cards';
+let cardOpen = (() => { try { return JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (e) { return {}; } })();
+function saveFolds() { try { localStorage.setItem(CKEY, JSON.stringify(Object.fromEntries(Object.entries(cardOpen).filter(([k, v]) => v && npc(k))))); } catch (e) {} }
+function foldCard(id, open) { cardOpen[id] = open === undefined ? !cardOpen[id] : open; saveFolds(); renderList(); }
+function foldAll(open) { st.npcs.forEach((n) => { cardOpen[n.id] = open; }); saveFolds(); renderList(); }
+function foldedCard(n) {
+  const qa = n.rig?.qa?.verdict, busy = running.has(n.id), I = jsq(n.id), pic = n.rig?.thumb || n.refs.front?.url || n.refs.front?.local, have = SLOTS.filter((s) => n.refs[s]?.url || n.refs[s]?.local).length;
+  const old = n.phase === 'done' && statusLines(n).some((l) => /re-rig|approve again/.test(l));
+  return `<div class="card fold ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('button'))foldCard(${I},true)">
+    <div class="row"><button class="chev" onclick="foldCard(${I},true)" title="Open" aria-label="Open">▸</button>${pic ? `<img class="thumb" src="${esc(viaSite(pic))}" alt="">` : '<span class="thumb"></span>'}<b class="grow">${esc(n.name || n.key || 'New NPC')}</b>
+      ${busy || n.phase !== 'done' ? `<span class="state">${n.phase === 'draft' ? `${have} of 4 pictures` : stateLine(n)}</span>` : ''}${old ? '<span class="state warn" title="Open it to see what is newer">newer waiting</span>' : ''}${qa ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}${n.phase === 'done' ? `<button class="teal" onclick="select(${I})">Test</button>` : ''}</div>
+    ${busy ? `<div class="bar"><i style="width:${pct(n)}%"></i></div>` : ''}${n.err ? `<div class="err" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.err)}</div>` : ''}</div>`;
+}
 function card(n) {
+  if (!cardOpen[n.id]) return foldedCard(n);
   const busy = running.has(n.id); const qa = n.rig?.qa?.verdict;
   const slots = SLOTS.map((s) => { const r = n.refs[s] || {}; const src = r.url || r.local; const up = r.uploading ? '<i class="up">uploading…</i>' : ''; return `<div class="slot" onclick="pick(${jsq(n.id)},${jsq(s)})" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropTo(event,${jsq(n.id)},${jsq(s)})">${src ? `<img src="${esc(viaSite(src))}" alt="">` : '+'}<b>${s}</b>${up}</div>`; }).join('');
   return `<div class="card ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('input,select,button,.slot'))select(${jsq(n.id)})">
-    <div class="row">${n.rig?.thumb ? `<img class="thumb" src="${esc(viaSite(n.rig.thumb))}" alt="">` : ''}<input class="grow" placeholder="Name (e.g. Samurai Villager)" value="${esc(n.name)}" onchange="setField(${jsq(n.id)},'name',this.value)" ${busy ? 'disabled' : ''}>
+    <div class="row"><button class="chev" onclick="foldCard(${jsq(n.id)},false)" title="Fold" aria-label="Fold">▾</button>${n.rig?.thumb ? `<img class="thumb" src="${esc(viaSite(n.rig.thumb))}" alt="">` : ''}<input class="grow" placeholder="Name (e.g. Samurai Villager)" value="${esc(n.name)}" onchange="setField(${jsq(n.id)},'name',this.value)" ${busy ? 'disabled' : ''}>
       ${qa ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}</div>
     <div class="row" style="margin-top:6px"><select onchange="setField(${jsq(n.id)},'collection',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Collection">${Object.entries(COLLECTIONS).map(([k, c]) => `<option value="${k}" ${k === (n.collection || 'rebel') ? 'selected' : ''}>${c.label}</option>`).join('')}</select><input class="grow" placeholder="library key" value="${esc(n.key)}" onchange="setField(${jsq(n.id)},'key',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Library key (samurai_villager replaces that villager's placeholder; chumpz_bartender replaces Big Chain)"></div>
     ${n.buildId || n.redraw?.drawn ? '' : `<div class="slots">${slots}</div>`}
@@ -673,12 +718,12 @@ async function viewKit(t) {
   if (!window.SamuraiKit.types.includes(t) || !window.SamuraiKit.build(holder, t, scene, null, true)) { holder.dispose(); $('#viewMsg').textContent = `The kit has no ${t} yet.`; return; }
   holder.getChildMeshes(false).forEach((m) => m.computeWorldMatrix(true)); const b = holder.getHierarchyBoundingVectors(true);
   Object.assign(view, { kit: holder, url: 'kit:' + t, H: Math.max(0.5, b.max.y - b.min.y) || 2 });
-  $('#viewMsg').style.display = 'none'; camView('front', true); kitDock(t);
+  $('#viewMsg').style.display = 'none'; view.part = 'all'; camView('front', true); kitDock(t);
 }
 function kitDock(t) {   // the dock for a kit character: its moves, no checks, nothing to approve, its own hands
   const c = t && CC_KIT[t];
   $('#clips').innerHTML = c ? `<span class="state">Kit characters move by code, all the time (no clips to pick): ${esc(c.moves)}.</span><button id="kitNightBtn" class="${kitNightOn ? 'on' : ''}" onclick="kitNight()">Night look</button>` : '<span class="state">Not built yet.</span>';
-  $('#clipInfo').textContent = '';
+  $('#clipInfo').textContent = $('#qaSum').textContent = '';
   $('#qaBox').innerHTML = `<span class="state">Kit-built: no sculpt and no rig, so no rig checks. ${c ? `The village draws this same model (${esc(c.where)}).` : 'Claude builds it in the kit from the art on its card.'}</span>`;
   $('#handsCtl').style.display = 'none'; $('#handsMsg').textContent = 'Kit characters keep the paws and hands drawn in the kit.';
   paintStatus();
@@ -770,7 +815,11 @@ async function fillRigInfo() {
 /* ---------- viewer: test every animation ---------- */
 const canvas = $('#cv'); const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true }); const scene = new BABYLON.Scene(engine);
 scene.clearColor = new BABYLON.Color4(0.08, 0.1, 0.15, 1);
-const cam = new BABYLON.ArcRotateCamera('cam', Math.PI / 2, 1.35, 5.2, new BABYLON.Vector3(0, 1.0, 0), scene); cam.attachControl(canvas, true); cam.lowerRadiusLimit = 0.5; cam.upperRadiusLimit = 14; cam.wheelPrecision = 60; cam.minZ = 0.05;
+const cam = new BABYLON.ArcRotateCamera('cam', Math.PI / 2, 1.35, 5.2, new BABYLON.Vector3(0, 1.0, 0), scene); cam.attachControl(canvas, true); cam.lowerRadiusLimit = 0.12; cam.upperRadiusLimit = 14; cam.minZ = 0.01;
+// zoom toward what the mouse points at (it always went to the middle: Miguel could not look at legs, feet or hands), a
+// step the same share of the distance near and far; the right button (or Ctrl) moves, the same on screen at every distance
+cam.wheelDeltaPercentage = 0.012; cam.pinchDeltaPercentage = 0.012; cam.zoomToMouseLocation = true; cam.panningInertia = 0.6; cam.inertia = 0.75;
+scene.onBeforeRenderObservable.add(() => { cam.panningSensibility = Math.max(60, 2600 / Math.max(0.1, cam.radius)); followPart(); });
 const hemi = new BABYLON.HemisphericLight('h', new BABYLON.Vector3(0.2, 1, 0.3), scene); hemi.intensity = 1.05; hemi.groundColor = new BABYLON.Color3(0.32, 0.32, 0.38);
 const sun = new BABYLON.DirectionalLight('d', new BABYLON.Vector3(-0.4, -1, 0.7), scene); sun.intensity = 1.2;
 const ground = BABYLON.MeshBuilder.CreateDisc('g', { radius: 3, tessellation: 64 }, scene); ground.rotation.x = Math.PI / 2; const gm = new BABYLON.StandardMaterial('gm', scene); gm.diffuseColor = new BABYLON.Color3(0.22, 0.24, 0.3); gm.specularColor = BABYLON.Color3.Black(); ground.material = gm;
@@ -782,6 +831,7 @@ addEventListener('resize', () => engine.resize());
 new ResizeObserver(() => engine.resize()).observe(canvas);
 const view = { root: null, groups: {}, cur: null, cloth: null, url: null, fit: null, H: 1.8 };   // fit: the hands the loaded rig was built with
 function clearViewer() {
+  setPaused(false); $('#playBar').classList.remove('on');
   try { view.cloth?.dispose(); } catch (e) {}
   try { view.hands?.dispose?.(); } catch (e) {}
   Object.values(view.groups).forEach((g) => { try { g.stop(); g.dispose(); } catch (e) {} });
@@ -808,7 +858,7 @@ async function showNPC(id) {
     Object.assign(view, { root, url: n.rig.url, fit: n.rig.handFit || null });
     try { view.hands = prepareHands(res.meshes); } catch (e) { console.warn('hands preview', e); view.hands = null; }
     root.computeWorldMatrix(true); const b = root.getHierarchyBoundingVectors(true); view.H = b.max.y - b.min.y || 1.8;
-    $('#viewMsg').style.display = 'none'; renderClips(); playClip('idle'); camView('front', true); renderHands();
+    $('#viewMsg').style.display = 'none'; renderClips(); playClip('idle'); view.part = 'all'; camView('front', true); renderHands();
   } catch (e) { $('#viewMsg').textContent = 'Could not load the rig: ' + (e.message || e); }
   $('#approveBtn').disabled = false;
 }
@@ -818,20 +868,94 @@ function renderClips() {
 }
 function playClip(name) {
   const g = view.groups[name]; if (!g) return;
+  setPaused(false); $('#playBar').classList.add('on');
   Object.values(view.groups).forEach((x) => { if (x !== g) x.stop(); });
   g.speedRatio = Number($('#speed').value || 1); g.start($('#loopChk').checked, g.speedRatio);
   view.cur = name; document.querySelectorAll('#clips button').forEach((b) => b.classList.toggle('on', b.dataset.clip === name));
   $('#clipInfo').textContent = `${name} · ${((g.to - g.from) / 30).toFixed(1)} s`;
 }
-function stopClip() { Object.values(view.groups).forEach((g) => g.stop()); view.cur = null; document.querySelectorAll('#clips button').forEach((b) => b.classList.remove('on')); const sk = scene.skeletons; sk.forEach((s) => s.returnToRest()); }
+function stopClip() { setPaused(false); $('#playBar').classList.remove('on'); Object.values(view.groups).forEach((g) => g.stop()); view.cur = null; document.querySelectorAll('#clips button').forEach((b) => b.classList.remove('on')); const sk = scene.skeletons; sk.forEach((s) => s.returnToRest()); }
 function setSpeed(v) { const g = view.groups[view.cur]; if (g) g.speedRatio = Number(v); }
+// pause, step and drag through a move: the pose stands still with its skirt and antennae, for a good look or a screenshot
+let paused = false, clothMasks = null;
+function holdCloth(on) {   // the cloth springs run after the animations: held with the pose
+  if (on && !clothMasks) clothMasks = scene.onAfterAnimationsObservable.observers.map((o) => [o, o.mask]);
+  if (clothMasks) clothMasks.forEach(([o, m]) => { o.mask = on ? 0 : m; });
+  if (!on) clothMasks = null;
+}
+function setPaused(on) {
+  const g = view?.groups?.[view.cur]; paused = !!on && !!g;
+  if (g) { if (paused) g.pause(); else { g.enableBlending = true; if (!g.isPlaying) g.play($('#loopChk').checked); } }
+  holdCloth(paused); const b = $('#pauseBtn'); b.classList.toggle('on', paused); b.textContent = paused ? '▶ Play' : '⏸ Pause';
+}
+function togglePause() { const g = view.groups[view.cur]; if (!g) { playClip('idle'); return; } if (!paused && !g.isPlaying) { playClip(view.cur); return; } setPaused(!paused); }
+const clipAt = () => { const g = view.groups[view.cur], a = g?.animatables?.[0]; return g ? { g, f: a ? Math.min(g.to, Math.max(g.from, a.masterFrame)) : g.from } : null; };
+function goTo(f) {
+  const c = clipAt(); if (!c) return; if (!c.g.animatables.length) { playClip(view.cur); }
+  if (!paused) setPaused(true);
+  c.g.enableBlending = false; c.g.goToFrame(Math.min(c.g.to, Math.max(c.g.from, f)));
+  // the cloth catches up with the new pose: 0.7 s of its own time at once (the springs go by performance.now)
+  holdCloth(false); const real = performance.now; let t = real.call(performance);
+  try { performance.now = () => t; for (let i = 0; i < 42; i++) { t += 16.7; scene.onAfterAnimationsObservable.notifyObservers(scene); } } finally { performance.now = real; }
+  holdCloth(true);
+}
+const clipFps = (g) => g.targetedAnimations[0]?.animation.framePerSecond || 60;
+function stepFrame(d) { const c = clipAt(); if (!c) return; const st = clipFps(c.g) / 30; let f = c.f + d * st; if (f > c.g.to) f = c.g.from; if (f < c.g.from) f = c.g.to; goTo(f); }
+function scrubTo(x) { const c = clipAt(); if (c) goTo(c.g.from + x * (c.g.to - c.g.from)); }
+function clipLabel() { const c = clipAt(); if (!c) return ''; const k = clipFps(c.g); return `${view.cur.replace(/_/g, ' ')} · ${((c.f - c.g.from) / k).toFixed(2)} of ${((c.g.to - c.g.from) / k).toFixed(2)} s`; }
+scene.onAfterRenderObservable.add(() => { const c = clipAt(); if (!c) return; const t = clipLabel(), e = $('#frameTag'); if (e.textContent !== t) e.textContent = t; const sc = $('#scrub'); if (document.activeElement !== sc || !paused) sc.value = Math.round((c.f - c.g.from) / Math.max(1e-6, c.g.to - c.g.from) * 1000); });
+function savePicture() {
+  scene.render(); const w = canvas.width, h = canvas.height, k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.drawImage(canvas, 0, 0);
+  const n = npc(selId), t = [n?.name || CC_KIT[selKit]?.name || 'NPC', clipLabel()].filter(Boolean).join(' · '), z = Math.max(16, Math.round(h / 34)); x.font = `600 ${z}px Inter, sans-serif`;
+  x.fillStyle = '#000b'; x.fillRect(z / 2, h - z * 2.3, x.measureText(t).width + z, z * 1.8); x.fillStyle = '#e8c56a'; x.fillText(t, z, h - z * 1.1);
+  const a = document.createElement('a'); a.download = `${t.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`; a.href = k.toDataURL('image/png'); a.click(); toast('Picture saved to your Downloads');
+}
+addEventListener('keydown', (e) => {
+  if (!view.cur || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.id !== 'scrub' && !['checkbox', 'range'].includes(e.target.type) || document.querySelector('dialog[open]')) return;
+  if (e.target.type === 'range' && e.key !== ' ') return;
+  if (e.key === ' ') { e.preventDefault(); if (e.target.blur) e.target.blur(); togglePause(); } else if (e.key === 'ArrowRight') { e.preventDefault(); stepFrame(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); stepFrame(-1); }
+});
+// the camera on one part of the body: it stays with that part while it moves; the angle buttons keep the part
+const PARTS = { head: { b: ['Head'], up: 0.09, r: 0.72 }, middle: { b: ['Hips', 'Spine1'], up: 0, r: 0.72 }, lhand: { b: ['LeftHand'], up: -0.03, r: 0.42 }, rhand: { b: ['RightHand'], up: -0.03, r: 0.42 }, legs: { b: ['LeftLeg', 'RightLeg'], up: 0.02, r: 0.78 }, feet: { b: ['LeftFoot', 'RightFoot'], up: 0, r: 0.52 } };
+function partPos(p) {
+  const d = PARTS[p]; if (!d || !view.root) return null; const at = d.b.map((k) => view.bones?.['mixamorig_' + k]).filter(Boolean); if (!at.length) return null;
+  const v = BABYLON.Vector3.Zero(); at.forEach((n) => { n.computeWorldMatrix(true); v.addInPlace(n.getAbsolutePosition()); }); v.scaleInPlace(1 / at.length); v.y += d.up * (view.H || 1.8); return v;
+}
+function followPart() { if (!view?.part || view.part === 'all') return; const v = partPos(view.part); if (!v) return; if (view.partAt) cam.target.addInPlace(v.subtract(view.partAt)); view.partAt = v; }
+function camPart(p) {
+  if (!view.bones || view.root !== view.bonesOf) { view.bones = {}; view.root?.getDescendants(false).forEach((n) => { if (/^mixamorig_/.test(n.name)) view.bones[n.name] = n; }); view.bonesOf = view.root; }
+  view.part = p !== 'all' && partPos(p) ? p : 'all'; camFrame();
+  if (p !== 'all' && view.part === 'all') toast('This one has no separate parts to look at');
+}
+function camFrame() {
+  const H = view.H || 1.8, v = view.part !== 'all' && partPos(view.part);
+  cam.inertialPanningX = cam.inertialPanningY = cam.inertialRadiusOffset = 0;
+  if (v) { cam.target.copyFrom(v); cam.radius = H * PARTS[view.part].r; view.partAt = v; } else { cam.target.copyFromFloats(0, H * 0.5, 0); cam.radius = H * 1.45; view.partAt = null; }
+  document.querySelectorAll('#partSeg button').forEach((b) => b.classList.toggle('on', b.dataset.part === view.part));
+}
 function camView(v, now) {
   // glTF models face +Z here: the front view looks from +Z. At 1.45 x height the NPC fills ~80% of the view (fov 0.8)
-  const H = view.H || 1.8; const t = { front: [Math.PI / 2, 1.38, H * 1.45, H * 0.5], side: [0, 1.38, H * 1.45, H * 0.5], back: [-Math.PI / 2, 1.38, H * 1.45, H * 0.5], three: [Math.PI / 3, 1.3, H * 1.45, H * 0.5], close: [Math.PI / 2, 1.42, H * 0.62, H * 0.74] }[v];
-  if (!t) return; cam.alpha = t[0]; cam.beta = t[1]; cam.radius = t[2]; cam.target.y = t[3];
+  if (!view.part) view.part = 'all';
+  const t = { front: [Math.PI / 2, 1.38], side: [view.part === 'lhand' ? Math.PI : 0, 1.38], back: [-Math.PI / 2, 1.38], three: [Math.PI / 3, 1.3] }[v]; if (!t) return;
+  cam.inertialAlphaOffset = cam.inertialBetaOffset = 0; cam.alpha = t[0]; cam.beta = t[1]; camFrame();
 }
+// double-click (or double-tap): the middle of the view goes to that spot
+canvas.addEventListener('dblclick', (e) => {
+  if (!view.root) return; const b = canvas.getBoundingClientRect(), ms = view.root.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
+  ms.forEach((m) => m.refreshBoundingInfo({ applySkeleton: true, updatePositionsArray: true }));
+  const h = scene.pick(e.clientX - b.left, e.clientY - b.top, (m) => ms.includes(m)); if (!h?.hit) return;
+  cam.target.copyFrom(h.pickedPoint); cam.radius = Math.min(cam.radius, (view.H || 1.8) * 0.8);
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+function bigView3d(on) { const b = document.body.classList.toggle('bigview3d', on); $('#bigBtn').textContent = b ? 'Show the panel' : 'Bigger view'; requestAnimationFrame(() => engine.resize()); }
+// the panel's sections fold; which ones is kept per browser. Checks and hands start folded, so the NPC gets the room; the checks' result stays in sight
+const DKEY = 'npcForge:dock';
+let dockOpen = (() => { try { return { anim: true, checks: false, hands: false, ...JSON.parse(localStorage.getItem(DKEY) || '{}') }; } catch (e) { return { anim: true, checks: false, hands: false }; } })();
+document.querySelectorAll('details.dsec').forEach((d) => { d.open = !!dockOpen[d.dataset.k]; });
+function dockToggle(d) { dockOpen[d.dataset.k] = d.open; try { localStorage.setItem(DKEY, JSON.stringify(dockOpen)); } catch (e) {} }
 function renderQA(n) {
-  const box = $('#qaBox'); const qa = n?.rig?.qa;
+  const box = $('#qaBox'); const qa = n?.rig?.qa, nr = qa?.reasons?.length || 0;
+  $('#qaSum').innerHTML = qa ? `<span class="verdict v-${esc(qa.verdict)}">${esc(qa.verdict)}</span> ${nr ? `${nr} note${nr > 1 ? 's' : ''}` : 'nothing found'}` : '';
   if (!qa) { box.innerHTML = n ? '<span class="state">Checks appear after rigging.</span>' : 'The Forge Rigger checks every NPC for arms fused to the body, torn pieces, leftover parts, leaning or sitting, sinking into the floor, head snaps (every clip) and cuffs moving in the sleeve.'; return; }
   const rows = Object.entries(qa.npc || {}).filter(([k, v]) => v && typeof v === 'object' && Array.isArray(v.lean)).map(([k, v]) => {
     const t = v.tear > 0.3 ? 'bad' : v.tear > 0.15 ? 'warn' : ''; const lim = { idle: 6, talking: 6, walk: 9 }[k]; const l = lim && Math.max(Math.abs(v.lean[0]), Math.abs(v.lean[1])) > lim ? 'warn' : ''; const f = v.floorCm < -3 ? 'warn' : ''; const h = v.headPop > 30 ? 'warn' : ''; const c = v.cuffCm > 1.5 ? 'warn' : '';
