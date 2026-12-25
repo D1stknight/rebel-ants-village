@@ -485,6 +485,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
   #toast{top:52px}
 }
 @media (prefers-reduced-motion:reduce){#grain{animation:none}}
+.rr-ver{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 0;font:700 14px Cinzel,serif;letter-spacing:.08em}.rr-chip{font:700 10.5px Cinzel,serif;letter-spacing:.08em;padding:3px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.3)}.rr-chip.ok{color:#7fe0a8;border-color:#7fe0a866}.rr-chip.new{color:#ffc861;border-color:#ffc86188}
 </style>
 </head>
 <body>
@@ -569,6 +570,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
 <script src="assets/site-files.js"></script>
 <script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.40.0/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
 <script src="assets/rebel-weapon.js"></script>
+<script src="assets/rigger-lines.js"></script><!-- which rigger change is for which characters (Dec 25) -->
 <script>
 (() => {
 'use strict';
@@ -3202,12 +3204,28 @@ const rrHasJaw = () => !!(state.assets?.builds || []).find((b) => b.buildId === 
 function m1BoxHTML() { return isM1() ? `<div class="gbox" id="rrBox"><div class="sep"></div><div class="eyebrow">ADMIN · #001 ON THE FORGE RIGGER</div><div id="rrIn"></div></div>` : ''; }
 // a rig of #001 started earlier (another tab, before a reload) is picked up on the summon card
 function m1PickUp() { const fr = state.assets?.master?.forgeRig; if (!RR.job && fr?.status === 'running') { RR.buildId = state.assets.master.buildId; RR.first = !m1Rigged(); rrGo(fr.progress, Date.parse(fr.startedAt) || Date.now()); rrPoll(); } }
+// Dec 25 (Miguel: "place what rig worker number whatever character I'm rigging is on and if there is a newer one"): the rigger
+// this rig was made with, against the changes that are for this character only (assets/rigger-lines.js)
+const RV = { of: {}, worker: undefined, asked: null };
+const rrRig = () => { const b = isM1() && !rrJawMode() ? state.assets?.master : (state.assets?.builds || []).find((x) => x.buildId === state.assets?.buildId); return b?.forgeRig?.workerCommit ? b.forgeRig : null; };
+async function rrVersions() {
+  const c = rrRig()?.workerCommit; if (!c || RV.of[c] || RV.asked === c) return; RV.asked = c;
+  try { const d = await api(`/api/forge-rig-worker?versions=${encodeURIComponent(c)}`); Object.assign(RV.of, d.versions || {}); RV.worker = d.worker?.version || null; if (!RR.job && !RR.wearing && RV.of[c]) rrBox(); } catch (e) { RV.asked = null; }
+}
+function rrVerHTML() {
+  const fr = rrRig(), v = fr && RV.of[fr.workerCommit]; if (!v) return '';
+  const L = RiggerLines, c = L.check(COL, state.token, { v, start: fr.startedAt, mended: !!fr.headsnap }), old = c.missing.length && RV.worker && L.num(c.missing[0].v) > L.num(RV.worker);
+  const chip = c.state === 'ok' ? '<span class="rr-chip ok">UP TO DATE ✓</span>' : `<span class="rr-chip${c.state === 'newer' ? ' new' : ''}">${c.state === 'newer' ? 'NEWER ONE WAITING' : 'SMALL UPDATE, OPTIONAL'}</span>`;
+  const later = RV.worker && L.num(RV.worker) > L.num(c.latest) ? ` The rig worker is on ${esc(RV.worker)}: what came after ${esc(c.latest)} is for other characters.` : '';
+  return `<div class="rr-ver"><b>RIGGER ${esc(v)}</b>${chip}</div><div class="note" style="margin:4px 0 8px">Newest for ${esc(c.label)}: <b>${esc(c.latest)}</b>.${c.missing.length ? ` A re-rig adds: ${c.missing.map((e) => `<b>${esc(e.v)}</b> ${esc(e.what)}`).join(' · ')}.` : ''}${old ? ' <b>Press Rebuild worker in the NPC Forge first.</b>' : later}</div>`;
+}
 function rrBox() {
   const el = $('#rrIn'); if (!el) return;
+  rrVersions();
   const jm = rrJawMode(), jaw = jm && rrHasJaw(), m1 = isM1() && !jm, first = m1 && !m1Rigged(), was1 = m1 && RR.first;   // (was1: the job shown is #001's first rig)
   el.innerHTML = RR.job || RR.wearing ? `<div class="rr-run"><div class="rr-row"><div class="note live" style="margin-top:0"><b>${was1 ? 'Rigging #001' : jm && RR.jaw ? 'Adding the jaw' : 'Re-rigging'}</b> · <span id="rrStage"></span></div><span class="rr-pct" id="rrPct">0%</span></div>
        <div class="bar"><i id="rrBar" style="width:${Math.floor(RR.pct || 0)}%"></i></div><div class="rr-eta" id="rrEta"></div></div>`
-    : `<div class="note" style="margin-top:0">${RR.err ? `<b>The ${was1 ? 'rig' : 're-rig'} stopped</b> · ${esc(RR.err)}. ` : RR.done ? `<b>${was1 ? 'Rigged' : 'Re-rigged'}</b> · ${esc(RR.done)} ✓ ` : ''}${first
+    : `${rrVerHTML()}<div class="note" style="margin-top:0">${RR.err ? `<b>The ${was1 ? 'rig' : 're-rig'} stopped</b> · ${esc(RR.err)}. ` : RR.done ? `<b>${was1 ? 'Rigged' : 'Re-rigged'}</b> · ${esc(RR.done)} ✓ ` : ''}${first
         ? `Rig #001's own body (the starter ant) on its own skeleton with the Forge Rigger: the same look, a full set of moves, no forge or points used. When it is done, Awaken it and MAKE THIS MY REBEL: #001 plays it in the lobby and the village.`
         : m1 ? `Re-rig #001 with the latest rigger: the same body and joints, no forge or points used. Its saved character follows the new rig.`
         : jm && !jaw ? `Give #001 a jaw: the cloth over his mouth opens when a voice turns it (the mixamorig_Jaw joint), every move stays as it is. A re-rig of this sculpt, no forge or points used; his saved character follows the new rig.`

@@ -170,6 +170,24 @@ export const riggerNum = (v) => { const m = /^(\d+)\.(\d+)$/.exec(String(v || ''
 export const GLOVE_ALIGN_FROM = 2046;
 export const gloveAlignEnv = (on) => ({ FORGE_GLOVE_ALIGN: on ? '1' : '0' });
 
+// the rigger version of each worker commit (forge-worker/manifest.json there), kept in Redis once read
+export async function riggerVersions(commits) {
+  const out = {}; if (!commits.length) return out;
+  const kept = await redis(commits.map((c) => ['GET', `forge:rigger-version:v1:${c}`]));
+  await Promise.all(commits.map(async (c, i) => {
+    let v = kept[i]?.result || null;
+    if (!v) {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${REPO}/${c}/forge-worker/manifest.json`, { signal: AbortSignal.timeout(4000) });
+        const m = r.ok ? (await r.json())?.version : null; v = typeof m === 'string' && /^\d+\.\d+$/.test(m) ? m : null;
+      } catch (e) { v = null; }
+      if (v) { try { await redis([['SET', `forge:rigger-version:v1:${c}`, v]]); } catch (e) {} }
+    }
+    out[c] = v;
+  }));
+  return out;
+}
+
 // the glove fit a rig was made with (forge-rig-start: the Rebel Forge's gloves, the NPC Forge's hands), as the job's env.
 // A pack made later gets it too, so its hand and finger joints sit where the rig's do.
 const srgb01 = (hex) => { const x = parseInt(hex.slice(1), 16); return [(x >> 16) & 255, (x >> 8) & 255, x & 255].map((c) => (c / 255).toFixed(3)).join(','); };

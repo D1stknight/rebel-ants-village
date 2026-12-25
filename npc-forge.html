@@ -34,7 +34,7 @@ header a{margin-left:auto;color:var(--teal);text-decoration:none;font-size:12px}
 h2{font:700 12px Cinzel,serif;letter-spacing:2px;color:var(--gold);margin:14px 0 8px;text-transform:uppercase}
 /* where a change goes (the Admin Hub's Where changes go page): this site only, or both sites at once */
 h2 .wtag{margin-left:8px;font:600 9px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;border-radius:999px;padding:2px 7px;border:1px solid;text-decoration:none;vertical-align:1px;white-space:nowrap}
-#workerNew{display:none;margin-left:8px;font:700 11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;border-radius:999px;padding:3px 9px;background:var(--amber);color:#1a1204;white-space:nowrap;vertical-align:1px}
+#workerNew{display:none;margin-left:8px;font:700 11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;border-radius:999px;padding:3px 9px;background:var(--amber);color:#1a1204;vertical-align:1px}
 #workerNew.busy{background:#2a2412;color:var(--amber)}
 h2 .wtag.live{color:#7fd67f;border-color:#1d4d24;background:#0b170c}
 h2 .wtag.both{color:#f5b46a;border-color:#5c4410;background:#1d1608}
@@ -162,6 +162,8 @@ small{color:var(--dim)}
   .hands input[type=range]{height:30px}
   details.grp>summary{padding:10px 12px}
 }
+.lines{margin:6px 0 8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 9px}.lines summary{cursor:pointer;font-weight:700;font-size:12px;color:var(--gold);padding:3px 0}
+.lrow{display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:12px;line-height:1.35}.lrow>span{grid-column:1/-1;color:var(--dim)}.lrow .lv{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -232,6 +234,7 @@ small{color:var(--dim)}
 <script src="assets/vendor/babylon/9.40.0/babylon.js"></script>
 <script src="assets/vendor/babylon/9.40.0/babylonjs.loaders.min.js"></script>
 <script src="assets/site-files.js"></script>
+<script src="assets/rigger-lines.js"></script><!-- which rigger change is for which characters (Dec 25) -->
 <script>if (window.BABYLON) BABYLON.Tools.ScriptBaseUrl = window.BABYLON_BASE = new URL('assets/vendor/babylon/9.40.0/', location.href).href; // Babylon's own extra downloads (Draco, ...) come from the same copy (tools/babylon-upgrade.mjs)</script>
 <script>
 'use strict';
@@ -625,9 +628,10 @@ function renderList() {
     const body = `<div class="row" style="margin-bottom:8px"><button class="gold" onclick="addNPC('${g}')">+ New ${esc(label)} NPC</button></div>`
       + (COLLECTIONS[g].style ? (() => { const left = Object.entries(COLLECTIONS[g].npcs).filter(([k]) => !st.npcs.some((n) => n.key === k) && !approved[k]); return left.length ? `<div class="info" style="margin:0 0 4px">Tap a name to start its card:</div><div class="known">${left.map(([k, nm]) => `<button onclick="addKnown('${g}','${k}')" title="${k}">${esc(nm)}</button>`).join('')}</div>` : ''; })() : '')
       + (list.length ? list.map(card).join('') : `<div class="state">No ${esc(label)} NPCs yet: + New, give it a name and drop your four renders (front, back, left, right).</div>`);
-    return grp(g, label, list.length, body);
+    const nw = { village: 'new', sherwood: 'new', rebel: 'npc-rebel', chumpz: 'npc-chumpz', saints: 'npc-saints' }[g], lv = nw && RiggerLines.latestOf(nw)?.v;
+    return grp(g, label, `${list.length}${lv ? ` · newest rigger ${lv}` : ''}`, body);
   }).join('');
-  paintStatus(); renderApproved();
+  paintStatus(); renderApproved(); paintLines(); loadRiggers();
 }
 // NPCs as one line each, opened with a tap (Dec 25): which ones are open is kept per browser; a new one starts open
 const CKEY = 'npcForge:cards';
@@ -640,8 +644,9 @@ function foldedCard(n) {
   // under the name: is this rig in the village, and since when (an approved one drops its "review": that is the checks' note, not a missing approval)
   const v = n.phase === 'done' && approvedLoaded && villageOf(n), inV = v && v.current, at = v && when(v.e.approvedAt);
   const under = n.phase !== 'done' || busy || !approvedLoaded ? '' : inV ? `<span class="ok">In the village ✓${at ? ` · approved ${at}` : ''}</span>` : v ? '<span class="warn">Newer rig: not approved yet</span>' : '<span class="warn">Not approved yet</span>';
+  const rc = rigCheck(n), rv = rc && rigVer(n), rchip = !rv || busy ? '' : rc.state === 'ok' ? `<span>Rigger ${esc(rv)} ✓</span>` : `<span class="${rc.state === 'newer' && !inV ? 'warn' : ''}">Rigger ${esc(rv)} · ${rc.state === 'small' || inV ? 'optional' : 'newer'}: ${esc(rc.missing[0].v)}</span>`;
   return `<div class="card fold ${n.id === selId ? 'sel' : ''}" onclick="if(!event.target.closest('button'))foldCard(${I},true)">
-    <div class="row"><button class="chev" onclick="foldCard(${I},true)" title="Open" aria-label="Open">▸</button>${pic ? `<img class="thumb" src="${esc(viaSite(pic))}" alt="">` : '<span class="thumb"></span>'}<span class="grow fname"><b>${esc(n.name || n.key || 'New NPC')}</b>${under}</span>
+    <div class="row"><button class="chev" onclick="foldCard(${I},true)" title="Open" aria-label="Open">▸</button>${pic ? `<img class="thumb" src="${esc(viaSite(pic))}" alt="">` : '<span class="thumb"></span>'}<span class="grow fname"><b>${esc(n.name || n.key || 'New NPC')}</b>${under}${rchip}</span>
       ${busy || n.phase !== 'done' ? `<span class="state">${n.phase === 'draft' ? `${have} of 4 pictures` : stateLine(n)}</span>` : ''}${qa && !(inV && qa !== 'fail') ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}${n.phase === 'done' ? `<button class="teal" onclick="select(${I})">Test</button>` : ''}</div>
     ${busy ? `<div class="bar"><i style="width:${pct(n)}%"></i></div>` : ''}${n.err ? `<div class="err" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.err)}</div>` : ''}</div>`;
 }
@@ -755,6 +760,24 @@ function kitNight(on = !kitNightOn) {   // the village is always night (22:30): 
 }
 
 /* ---------- what is done already: rig time + worker, hands applied, in the village since ---------- */
+// Dec 25 (Miguel: "every character says they need a new re-rig because it's on the older model"): the rigger version each rig
+// was made with, checked against the changes that are for that character only (assets/rigger-lines.js)
+const riggerOf = {}, riggerAsked = new Set();
+async function loadRiggers() {
+  const need = [...new Set(st.npcs.map((n) => n.rig?.worker).filter((c) => /^[0-9a-f]{7,40}$/.test(c || '') && !riggerOf[c] && !riggerAsked.has(c)))]; if (!need.length) return;
+  need.forEach((c) => riggerAsked.add(c));
+  try { const d = await api(`/api/forge-rig-worker?versions=${need.join(',')}`); Object.entries(d.versions || {}).forEach(([c, v]) => { if (v) riggerOf[c] = v; }); renderList(); } catch (e) { need.forEach((c) => riggerAsked.delete(c)); }
+}
+const rigVer = (n) => (n.rig?.worker ? riggerOf[n.rig.worker] || (n.rig.worker === workerCommit ? workerInfo?.version : null) || null : null);
+const rigCheck = (n) => (n.rig?.url ? RiggerLines.check('npc', n.key, { v: rigVer(n), start: n.rig.at }) : null);
+const lineWhat = (c) => c.missing.map((e) => `<b>${esc(e.v)}</b> ${esc(e.what)}`).join(' · ');
+function riggerLine(n) {   // on the card: its rigger, and what is newer for this character
+  const c = rigCheck(n), v = rigVer(n); if (!c || !v) return '';
+  const first = c.missing.length && workerInfo?.version && verNewer(c.missing[0].v, workerInfo.version) ? ' Press Rebuild worker first.' : '';
+  if (c.state === 'ok') return `Rigger <b>${esc(v)}</b> · <span class="ok">up to date for ${esc(c.label)} ✓</span>`;
+  const opt = c.state === 'small' || villageOf(n)?.current;
+  return `Rigger <b>${esc(v)}</b> · <span class="${opt ? '' : 'warn'}">${opt ? 'a re-rig is optional, it adds' : 're-rig to get'}: ${lineWhat(c)}.${first}</span>`;
+}
 let workerCommit = null;   // the commit the rig worker image was built from (a rig by another commit = an older worker)
 const sameNum = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 1e-6;
 function handsSame(a, b) {   // the same gloves (no fit = the rigger's automatic hands)
@@ -776,7 +799,8 @@ function villageLine(n) {
 }
 function statusLines(n) {
   const L = [], busy = running.has(n.id);
-  if (n.rig?.url && n.rig.at) L.push(`Rigged <b>${when(n.rig.at)}</b>${n.rig.worker && workerCommit ? (n.rig.worker === workerCommit ? ' · <span class="ok">current worker ✓</span>' : (villageOf(n)?.current ? ' · older worker (a re-rig is optional)' : ' · <span class="warn">older worker: re-rig</span>')) : ''}`);
+  if (n.rig?.url && n.rig.at) L.push(`Rigged <b>${when(n.rig.at)}</b>`);
+  const rl = riggerLine(n); if (rl) L.push(rl);
   if (busy && n.hands?.at && !n.hands.doneAt) L.push(`<span class="warn">Applying hands · started ${when(n.hands.at)}</span>`);
   else if (n.rig?.url) {
     if (!handsSame(n.handFit, n.rig.handFit)) L.push('<span class="warn">Hands changed: not applied yet</span>');
@@ -809,10 +833,10 @@ function paintStatus() {   // the selected NPC's Approve and Apply hands buttons
     hb.disabled = true; hb.textContent = 'Apply hands'; hs.innerHTML = 'Automatic hands: move a slider or pick a colour to change them';
   }
 }
-function reRig(id) {   // asks first when the rig is already from the current worker, with these hands
+function reRig(id) {   // asks first when nothing newer is for this character and it has these hands
   const n = npc(id); if (!n || running.has(id)) return;
-  if (n.rig?.worker && n.rig.worker === workerCommit && handsSame(n.handFit, n.rig.handFit)
-    && !confirm(`${n.name || 'This NPC'} was already rigged by the current worker (${when(n.rig.at)}) with these hands. Re-rig it again anyway? (about 5 minutes)`)) return;
+  if (rigCheck(n)?.state === 'ok' && handsSame(n.handFit, n.rig.handFit)
+    && !confirm(`${n.name || 'This NPC'} is up to date: rigger ${rigVer(n)} (${when(n.rig.at)}), nothing newer is for this character, and it has these hands. Re-rig it again anyway? (about 5 minutes)`)) return;
   forgeOne(id, { rerig: true });
 }
 // rigs made before the forge kept their time and worker: read them from the build's rig record (when it is this rig)
@@ -1287,7 +1311,7 @@ function paintSetup() {
 // Dec 25 (Miguel): the box's title says when a newer rigger waits, so it shows while the box is folded
 function paintWorkerNew() {
   const el = $('#workerNew'), w = workerInfo; if (!el || !w) return;
-  const t = workerBuilding ? `Rebuilding ${setupProgress(workerSetup || {}).pct}%` : siteRigger && (!w.snapshotId || (w.version && verNewer(siteRigger, w.version))) ? `New: ${siteRigger}` : w.setup?.status === 'failed' ? 'Rebuild failed' : '';
+  const t = workerBuilding ? `Rebuilding ${setupProgress(workerSetup || {}).pct}%` : siteRigger && (!w.snapshotId || (w.version && verNewer(siteRigger, w.version))) ? `New: ${siteRigger}${newFor(w.version)}` : w.setup?.status === 'failed' ? 'Rebuild failed' : '';
   if (el.textContent !== t) el.textContent = t;
   el.classList.toggle('busy', workerBuilding); el.style.display = t ? 'inline-block' : 'none'; el.title = /^New/.test(t) ? `Rigger ${siteRigger} is ready: open this box and press Rebuild worker` : '';
 }
@@ -1297,6 +1321,23 @@ setInterval(async () => {
   if (document.hidden || !workerInfo) return;
   const was = siteRigger; siteRigger = undefined; if (!(await loadSiteRigger())) siteRigger = was; if (siteRigger !== was) loadWorker();
 }, 60000);
+// who the changes since a version are for: " for Villagers, kids and Sherwood"
+const newFor = (v) => { const w = v ? [...new Set(RiggerLines.since(v).map((e) => RiggerLines.whoFor(e)))] : []; return w.length ? ` for ${w.length > 2 ? `${w.slice(0, 2).join(', ')} and others` : w.join(' and ')}` : ''; };
+// the Rig worker box: one worker for everybody, but each set of characters has its own newest change
+let linesOpen = false;
+function paintLines() {
+  const box = $('#linesBox'); if (!box) return;
+  const all = [...st.npcs.filter((n) => n.rig?.url && !isKit(n)).map((n) => { const c = rigCheck(n); return { name: n.name || n.key, v: rigVer(n), c: c.state === 'newer' && villageOf(n)?.current ? { ...c, state: 'small' } : c }; }),   // (approved ones: optional, as on their card)
+    ...(gamesList || []).map((r) => ({ name: r.name || `#${r.tokenId}`, v: r.rigger, c: RiggerLines.check(r.collectionKey, r.tokenId, { v: r.rigger, start: r.rigStart || r.rigAt, mended: !!r.mended }) }))];
+  const row = ([set, label]) => {
+    const e = RiggerLines.latestOf(set), mine = all.filter((x) => x.c.set === set); if (!e) return '';
+    const ok = mine.filter((x) => x.c.state === 'ok').length, names = (s) => mine.filter((x) => x.c.state === s).map((x) => x.name), nw = names('newer'), sm = names('small'), un = names('unknown');
+    const who = (l) => esc(l.length > 6 ? `${l.slice(0, 6).join(', ')} +${l.length - 6}` : l.join(', '));
+    return `<div class="lrow"><b>${esc(label)}</b><b class="lv">${esc(e.v)}</b><span>${esc(e.what)}</span>${mine.length ? `<span class="lc">${[ok ? `<span class="ok">${ok} up to date ✓</span>` : '', nw.length ? `<span class="warn">newer waiting: ${who(nw)}</span>` : '', sm.length ? `optional: ${who(sm)}` : '', un.length ? `version not known: ${who(un)}` : ''].filter(Boolean).join('<br>')}</span>` : ''}</div>`;
+  };
+  const html = `<details class="lines" ${linesOpen ? 'open' : ''} ontoggle="linesOpen=this.open"><summary>Newest rigger for each set of characters</summary><div class="state" style="margin:4px 0 6px">There is one worker for everybody. Most updates are for one set only, so a character needs a re-rig only when its own set got something newer.</div>${Object.entries(RiggerLines.SETS).sort((a, b) => RiggerLines.num(RiggerLines.latestOf(b[0])?.v) - RiggerLines.num(RiggerLines.latestOf(a[0])?.v)).map(row).join('')}</details>`;
+  if (box._h !== html) { box._h = html; box.innerHTML = html; }
+}
 async function loadWorker() {
   let d; try { [d] = await Promise.all([api('/api/forge-rig-worker'), loadSiteRigger()]); } catch (e) { $('#workerBox').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const w = d.worker || {}; const have = new Set(d.packPaths || []); const miss = NPC_PACK.filter((p) => !have.has(p)), gmiss = GAMES_PACK.filter((p) => !have.has(p)), amiss = ANTHONY_PACK.filter((p) => !have.has(p)); const s = w.setup || {};
@@ -1308,8 +1349,8 @@ async function loadWorker() {
   const wc = w.snapshotId ? w.commit || null : null; if (wc !== workerCommit) { workerCommit = wc; renderList(); }
   if (was && !building) toast(s.status === 'done' ? 'Rig worker rebuilt. New forges and re-rigs use it now.' : 'The rig worker rebuild failed (see the log in the Rig worker box).');
   const ver = w.snapshotId && w.version ? `<div style="font:700 14px Cinzel,serif;letter-spacing:1px;color:var(--gold)">Rigger ${esc(w.version)}</div>` : '';
-  const newer = siteRigger && (!w.snapshotId || (w.version && verNewer(siteRigger, w.version))) ? ` · <span class="warn">this site has rigger ${esc(siteRigger)}${w.snapshotId ? ': press Rebuild worker' : ''}</span>` : '';
-  $('#workerBox').innerHTML = `${ver}<div class="state">Worker image: ${w.snapshotId ? `built ${w.builtAt ? new Date(w.builtAt).toLocaleString() : ''} from ${esc(String(w.commit || '').slice(0, 7))}` : 'not built'}${s.status === 'failed' && !building ? ' · <span class="bad">last rebuild failed</span>' : ''}${newer}</div>
+  const newer = siteRigger && (!w.snapshotId || (w.version && verNewer(siteRigger, w.version))) ? ` · <span class="warn">this site has rigger ${esc(siteRigger)}${newFor(w.version)}${w.snapshotId ? ': press Rebuild worker' : ''}</span>` : '';
+  $('#workerBox').innerHTML = `${ver}<div id="linesBox"></div><div class="state">Worker image: ${w.snapshotId ? `built ${w.builtAt ? new Date(w.builtAt).toLocaleString() : ''} from ${esc(String(w.commit || '').slice(0, 7))}` : 'not built'}${s.status === 'failed' && !building ? ' · <span class="bad">last rebuild failed</span>' : ''}${newer}</div>
     ${building ? '<div id="workerProgress" style="margin-top:6px"></div>' : ''}
     <div class="state" style="margin-top:4px">NPC gesture pack: ${NPC_PACK.length - miss.length} of ${NPC_PACK.length} uploaded${miss.length ? ` · missing ${miss.map((m) => m.replace('mixamo/', '').replace('.npz', '')).join(', ')}` : ' ✓'}${inImage(w.npc, !miss.length, false)}</div>
     <div class="state" style="margin-top:2px">Games pack (Rebels): ${GAMES_PACK.length - gmiss.length} of ${GAMES_PACK.length} uploaded${gmiss.length ? ` · missing ${gmiss.map((m) => m.replace('mixamo/', '').replace('.npz', '')).join(', ')}` : ' ✓'}${inImage(w.games, !gmiss.length, true)}</div>
@@ -1318,7 +1359,7 @@ async function loadWorker() {
     <div class="state" style="margin-top:4px">Rebuild after uploading pack files or after a worker update (about a minute): jobs only use files uploaded before the last rebuild. NPC jobs need all ${NPC_PACK.length} gesture files in the worker.</div>
     ${s.logTail && (building || s.status === 'failed') ? `<pre style="white-space:pre-wrap;font-size:10px;color:${building ? 'var(--dim)' : 'var(--red)'};max-height:120px;overflow:auto">${esc(s.logTail)}</pre>` : ''}
     <div id="gamesBox" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px"></div>`;
-  paintSetup(); paintWorkerNew(); paintGames();
+  paintSetup(); paintWorkerNew(); paintGames(); paintLines();
   clearTimeout(workerPoll); if (building) workerPoll = setTimeout(loadWorker, 10000);
 }
 // Games packs for the Rebels in play (v2.24): each Rebel's active rig gets games.glb from a moves re-run on its own
