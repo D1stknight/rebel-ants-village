@@ -28435,9 +28435,11 @@ async function attachVillageWeapon(r) {
   try {
     const reb = window.activeRebel || {}; const tok = String(reb.tokenId || '');
     if (!window.RebelWeapon || !tok || tok === '1' || tok === '001') return;
-    if (reb.collectionKey && reb.collectionKey !== 'battle_for_colony') return; // friend collections: no Rebel weapons
+    // friend collections: no Rebel weapons. Dec 25 the book's characters (book_cast) are ants on a Rebel's rig: they wear the one
+    // picked for them in the Forge (their own choice, never the Rebel's with the same number, and no trait to fall back on)
+    const col = reb.collectionKey || 'battle_for_colony', book = col === 'book_cast'; if (col !== 'battle_for_colony' && !book) return;
     const tr = reb.traits || {}; const tv = Array.isArray(tr) ? (tr.find((x) => x.trait_type === 'Weapons') || {}).value : tr['Weapons'];
-    const pick = await RebelWeapon.resolve(tok, tv);
+    const pick = await RebelWeapon.resolve(tok, book ? null : tv, col);
     if (!pick) return;
     const body = r.meshes.filter((m) => m.getTotalVertices && m.getTotalVertices() > 0);
     const h = await RebelWeapon.attach({ scene, root: r.meshes[0], meshes: body, animationGroups: animGroups.filter(Boolean), weapon: pick.weapon, hilt: pick.hilt, onMaterial: capWeaponMaterial });

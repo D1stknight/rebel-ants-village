@@ -1284,6 +1284,13 @@ const UNIVERSE_PLAYABLES = [
   { id: 'universe_2', rebelId: 'universe_2', tokenId: '2', name: 'Elaria', image: 'assets/lobby/elaria.jpg', collectionKey: 'universe', free: true, named: true, keepArt: true, formLabel: 'Rebel Universe' },
   // Dec 22 the characters of the book (collection book_cast, tokens 101-111, forged by an admin from the Playground's models):
   // the same kind of card, with the rig's own portrait. The next ones: a line here and in the lists named BOOK / book_cast
+  { id: 'book_cast_101', rebelId: 'book_cast_101', tokenId: '101', name: 'Ronin', image: 'assets/forge/sources/book_ronin_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_102', rebelId: 'book_cast_102', tokenId: '102', name: 'Samurai', image: 'assets/forge/sources/book_samurai_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_103', rebelId: 'book_cast_103', tokenId: '103', name: 'Kenshi', image: 'assets/forge/sources/book_kenshi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_104', rebelId: 'book_cast_104', tokenId: '104', name: 'Shogun', image: 'assets/forge/sources/book_shogun_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_105', rebelId: 'book_cast_105', tokenId: '105', name: 'Ashigaru', image: 'assets/forge/sources/book_ashigaru_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_106', rebelId: 'book_cast_106', tokenId: '106', name: 'Sohei', image: 'assets/forge/sources/book_sohei_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
+  { id: 'book_cast_107', rebelId: 'book_cast_107', tokenId: '107', name: 'Wokou', image: 'https://vg8yazzy1wnobiup.public.blob.vercel-storage.com/forge/concepts/npc/wokou_villager/nmv1nxz5l_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
   { id: 'book_cast_108', rebelId: 'book_cast_108', tokenId: '108', name: 'Buke', image: 'assets/forge/sources/book_buke_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
   { id: 'book_cast_109', rebelId: 'book_cast_109', tokenId: '109', name: 'Bushi', image: 'assets/forge/sources/book_bushi_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
   { id: 'book_cast_110', rebelId: 'book_cast_110', tokenId: '110', name: 'Warrior', image: 'assets/forge/sources/book_warrior_front.png', collectionKey: 'book_cast', free: true, named: true, formLabel: 'Rebel Universe' },
@@ -1300,7 +1307,7 @@ const villageRigged = (rebel) => (sameCollection(rebel, {}) ? VILLAGE_RIGGED[Str
 // Oct 20 the Free to play roster (api/free-roster.mjs, ticked in the NPC Forge): forged characters anyone can play:
 // guests, wallets without a Rebel and holders whose own Rebels are not forged yet. An entry is a Rebel's number or, since
 // Oct 25, a Chumpz / Saint as '<collection>:<token>'. Never #001 (the starter card) nor the Racer (its own card).
-const FREE_NEVER = new Set(['1', 'chumpz:900001', 'universe:1', 'universe:2', 'book_cast:108', 'book_cast:109', 'book_cast:110', 'book_cast:111']);
+const FREE_NEVER = new Set(['1', 'chumpz:900001', 'universe:1', 'universe:2', 'book_cast:101', 'book_cast:102', 'book_cast:103', 'book_cast:104', 'book_cast:105', 'book_cast:106', 'book_cast:107', 'book_cast:108', 'book_cast:109', 'book_cast:110', 'book_cast:111']);
 const GUEST_START_TOKEN = '262', GUEST_START_KEY = 'rebelAntsGuestStart:v1';   // guests' first Rebel (Nov 2)
 const freeEntry = (e) => { const m = /^([a-z_]+):(\d+)$/.exec(String(e)); return m ? { col: m[1], tok: m[2] } : { col: 'battle_for_colony', tok: String(e) }; };
 const cardKey = (r) => `${r?.collectionKey || 'battle_for_colony'}:${r?.tokenId || ''}`;   // a Chumpz #5 is not Rebel #5
