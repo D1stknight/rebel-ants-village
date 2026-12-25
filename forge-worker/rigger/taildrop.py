@@ -82,24 +82,20 @@ hot = (high > .010) & (abs(x) < .17) & (z > R[lo_] - .03) & (z < R[hi_] + .02)
 M = np.zeros(N, bool); M[int(np.where(hot & (abs(x) < .05), d, -9).argmax())] = True; M = flood(M, hot); w = float(np.ptp(x[M]))
 if w > .30: done('too wide for a tail (a cape or a skirt?)', width=round(w, 3))
 L = np.linalg.norm(u[E[:, 0]] - u[E[:, 1]], axis=1).mean() / H; near = (d > base - .05) & (abs(x) < .19)
-for _ in range(max(3, int(round(.016 / L)))): M = grow(M, near)
+for _ in range(max(3, int(round(.022 / L)))): M = grow(M, near)
 O = ~M; lab = np.zeros(N, bool); lab[int(np.where(O, z, -9).argmax())] = True; M = ~flood(lab, O)   # islands inside the patch belong to it
 if M.mean() > .25: done('too much of the body', share=round(float(M.mean()), 3))
 
-# the skin pulled flat: every point of the patch in the middle of its neighbours, the edge held (conjugate gradient)
-ids = np.where(M)[0]; k = -np.ones(N, int); k[ids] = np.arange(len(ids)); e = E[M[E].any(1)]
-deg = np.bincount(np.r_[e[:, 0], e[:, 1]], minlength=N)[ids].astype(float); ii = e[M[e].all(1)]; p0, p1 = k[ii[:, 0]], k[ii[:, 1]]
-rhs = np.zeros((len(ids), 3)); new = u.astype(float).copy()
+# the hole closed the way the body bends: the patch carries on the slopes all round it (its curvature spread as evenly as can
+# be), so the back is round from side to side; pulled tight like a drum it looked like a board (v2.57, Miguel)
+ids = np.where(M)[0]; ring = grow(M); rows_ = np.where(ring)[0]; loc = -np.ones(N, int); wide_ = np.where(grow(ring))[0]; loc[wide_] = np.arange(len(wide_)); r_of = -np.ones(N, int); r_of[rows_] = np.arange(len(rows_))
+A_ = np.zeros((len(rows_), len(wide_))); A_[np.arange(len(rows_)), loc[rows_]] = 1; deg = np.bincount(E.ravel(), minlength=N)
 for s0, s1 in ((0, 1), (1, 0)):
-    q = e[M[e[:, s0]] & ~M[e[:, s1]]]
-    for c in range(3): rhs[:, c] += np.bincount(k[q[:, s0]], u[q[:, s1], c], len(ids))
-mul = lambda v: deg * v - np.bincount(p0, v[p1], len(ids)) - np.bincount(p1, v[p0], len(ids))
-for c in range(3):
-    v = u[ids, c].astype(float); r = rhs[:, c] - mul(v); y = r / deg; q = y.copy(); rz = r @ y
-    for _ in range(4000):
-        if np.abs(r).max() < 1e-7: break
-        h = mul(q); al = rz / (q @ h); v += al * q; r -= al * h; y = r / deg; t = r @ y; q = y + t / rz * q; rz = t
-    new[ids, c] = v
+    q = E[ring[E[:, s0]]]; A_[r_of[q[:, s0]], loc[q[:, s1]]] -= 1 / deg[q[:, s0]]
+if len(ids) > 9000: done('the patch is too big', points=len(ids))
+mine = loc[ids]; rest_ = np.setdiff1d(np.arange(len(wide_)), mine); new = u.astype(float).copy(); Ai = A_[:, mine]
+side_ = A_[:, rest_] @ u[wide_[rest_]].astype(float); round_ = np.linalg.solve(Ai.T @ Ai + 1e-9 * np.eye(len(ids)), -Ai.T @ side_)
+tight = np.linalg.solve(Ai[r_of[ids]], -side_[r_of[ids]]); new[ids] = .5 * round_ + .5 * tight   # halfway to tight: a straight, soft line from the side, as drawn
 P2 = new[inv].astype(np.float32); keep = ~M[inv]; P2[keep] = P[keep]
 
 # colours: the back as seen from behind without the bump, each row blended from the skin at its left to the skin at its right
@@ -132,11 +128,75 @@ pix = np.vstack(pix); px = np.clip(pix[:, :2].astype(int), 0, [W - 1, Ht - 1]); 
 ci = np.clip(((qz - gz[0]) / S).astype(int), 0, len(gz) - 1); cj = np.clip(((qx - gx[0]) / S).astype(int), 0, len(gx) - 1)
 inside = np.zeros(seen.shape[:2], bool); inside[ci, cj] = True
 
+# the weave: the clearest clean square of each cloth on the back (vest, trousers) lends its fine grain, mirrored on and on
+S2 = .0008; TL = 40; fx = np.arange(-.16, .16, S2); fz = np.arange(gz[0] - .14, gz[-1] + .16, S2); fn0 = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+face = -fn0[:, 2] / np.maximum(1e-12, np.linalg.norm(fn0, axis=1)); Q = T[(~hit) & (face > .6) & (abs(X[T]).max(1) < .16) & (Z[T].max(1) > fz[0]) & (Z[T].min(1) < fz[-1])]
+near_uv = np.full((len(fz), len(fx), 2), np.nan)
+for _ in range(12 if len(Q) else 0):
+    bw = rng.dirichlet((1, 1, 1), len(Q) * 20); q = np.repeat(Q, 20, 0); a = (X[q] * bw).sum(1); c = (Z[q] * bw).sum(1); ok = (abs(a) < .1595) & (c > fz[0]) & (c < fz[-1])
+    near_uv[((c[ok] - fz[0]) / S2).astype(int).clip(0, len(fz) - 1), ((a[ok] - fx[0]) / S2).astype(int).clip(0, len(fx) - 1)] = (UV[q] * bw[..., None]).sum(1)[ok]
+for _ in range(3):   # single cells the sampling missed
+    for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        g = np.isnan(near_uv[..., 0]); near_uv[g] = np.roll(near_uv, st, ax)[g]
+
+
+def look(J, t):   # the picture as it lies on one square
+    h, wd = J.shape[:2]; q = near_uv[t[0]:t[0] + TL, t[1]:t[1] + TL] % 1.0001; return J[np.clip((q[..., 1] * h).astype(int), 0, h - 1), np.clip((q[..., 0] * wd).astype(int), 0, wd - 1), :3]
+
+
+def grain(v):   # without the cloth's own colour and shading
+    pad = np.pad(v, ((7, 7), (7, 7), (0, 0)), 'reflect'); c = np.cumsum(np.cumsum(np.pad(pad, ((1, 0), (1, 0), (0, 0))), 0), 1); k = 15
+    return np.clip(v - (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / k ** 2, -40, 40)
+
+
+tiles = []; J0 = np.asarray(img(texs['base']).convert('RGB')).astype(float)
+for r0 in range(0, len(fz) - TL, 8):
+    for c0 in range(0, len(fx) - TL, 8):
+        sq = near_uv[r0:r0 + TL, c0:c0 + TL]
+        if np.isnan(sq).any(): continue
+        if max(np.abs(np.diff(sq, axis=0)).max(), np.abs(np.diff(sq, axis=1)).max()) > .006: continue   # a join of the picture runs through it
+        v = look(J0, (r0, c0)); f = v.reshape(4, TL // 4, 4, TL // 4, 3).mean((1, 3)).reshape(-1, 3); g = grain(v)
+        line = max(g.mean(0).std(), g.mean(1).std()) / max(.5, g.std())   # a stitch or a seam runs through it
+        tiles.append((r0, c0, np.median(v.reshape(-1, 3), 0), float(np.ptp(f, 0).max()), float(g.std()), float(line)))
+oz = np.abs(((qz - gz[0]) / S2).astype(int)) % (2 * TL - 2); oz = np.where(oz >= TL, 2 * TL - 2 - oz, oz); ox = np.abs(((qx + .3) / S2).astype(int)) % (2 * TL - 2); ox = np.where(ox >= TL, 2 * TL - 2 - ox, ox)
+cloth = np.full(len(pix), -1); squares = []   # which square each texel copies: found by paint('base'), the same one for every picture
+
+
+def choose(rows_):   # rows_ = the colour of each row of the patch; rows alike share a square
+    own = np.full(len(rows_), -1)
+    for i in range(len(rows_)):
+        for n_, t in enumerate(squares):
+            if np.abs(rows_[i] - t[2]).max() < 34: own[i] = n_; break
+        else:
+            good = [t for t in tiles if np.abs(rows_[i] - t[2]).max() < 22 and t[3] < 26]
+            if not good: continue
+            top_ = np.percentile([t[4] for t in good], 80); squares.append(min(good, key=lambda t: abs(t[4] - top_) / max(1, top_) + 6 * t[5] + t[3] / 40)); own[i] = len(squares) - 1
+    return own
+
+
+def weave(J):
+    out_ = np.zeros((len(pix), 3))
+    for n_, t in enumerate(squares): m = cloth == n_; out_[m] = grain(look(J, t))[oz[m], ox[m]]
+    return out_
+
+
+# texels just outside the patch that no other skin uses get its colour too, or a smaller picture shows them as dots
+used = np.zeros((Ht, W), bool); Q = T[~hit]
+for _ in range(20):
+    bw = rng.dirichlet((1, 1, 1), len(Q)); q = (UV[Q] * bw[..., None]).sum(1) % 1.0001 * [W, Ht]; used[np.clip(q[:, 1].astype(int), 0, Ht - 1), np.clip(q[:, 0].astype(int), 0, W - 1)] = True
+
+
+def spread(J, tx, h, wd):
+    done_ = np.zeros((h, wd), bool); done_[tx[:, 1], tx[:, 0]] = True; no = used if (h, wd) == (Ht, W) else np.asarray(Image.fromarray(used).resize((wd, h)))
+    for _ in range(6):
+        for ax, st in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            n_ = np.roll(done_, st, ax) & ~done_ & ~no; J[n_] = np.roll(J, st, ax)[n_]; done_ |= n_
+
 
 def paint(ix, flat=None):
     im = img(ix); J = np.asarray(im.convert('RGBA' if 'A' in im.mode else 'RGB')).astype(float).copy(); h, wd = J.shape[:2]
     tx = (px * [wd / W, h / Ht]).astype(int)
-    if flat is not None: J[tx[:, 1], tx[:, 0], :3] = flat
+    if flat is not None: J[tx[:, 1], tx[:, 0], :3] = np.array(flat) + weave(J)
     else:
         val = np.full(seen.shape[:2] + (J.shape[2],), np.nan); g = ~np.isnan(seen[..., 0])
         q = np.clip((seen[g] % 1.0001 * [wd, h]).astype(int), 0, [wd - 1, h - 1]); val[g] = J[q[:, 1], q[:, 0]]
@@ -154,7 +214,11 @@ def paint(ix, flat=None):
         for i in np.where(blank)[0]: full[i] = full[good[abs(good - i).argmin()]]
         full = np.median(np.stack([full[np.clip(np.arange(len(gz)) + q, 0, len(gz) - 1)] for q in (-2, -1, 0, 1, 2)]), 0)   # no streaks
         fz = np.clip((qz - gz[0]) / S - .5, 0, len(gz) - 1.001); i0 = fz.astype(int); t = (fz - i0)[:, None]
-        J[tx[:, 1], tx[:, 0]] = full[i0, cj] * (1 - t) + full[i0 + 1, cj] * t + rng.normal(0, 2.2, (len(tx), 1))
+        if ix == texs['base']: cloth[:] = choose(np.median(full[:, 40:80, :3], 1))[ci]
+        fine = weave(J)
+        J[tx[:, 1], tx[:, 0]] = full[i0, cj] * (1 - t) + full[i0 + 1, cj] * t 
+        J[tx[:, 1], tx[:, 0], :3] += fine
+    spread(J, tx, h, wd)
     o = io.BytesIO(); I = Image.fromarray(np.clip(J, 0, 255).astype(np.uint8)); jpg = 'jpeg' in j['images'][ix].get('mimeType', '').lower()
     I.convert('RGB' if jpg else I.mode).save(o, 'JPEG' if jpg else 'PNG', **({'quality': 95} if jpg else {})); return o.getvalue(), 'image/jpeg' if jpg else 'image/png'
 
