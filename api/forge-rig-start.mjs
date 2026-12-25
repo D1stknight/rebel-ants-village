@@ -301,7 +301,7 @@ export default async function handler(req, res) {
     // v2.46 a Rebel's gloves on its forearm's own line: every new rig and every re-rig on a 2.46+ worker (never NPCs,
     // friends or #001, whose gloves stay as they are)
     const align = !npc && !friend && !isMaster(rec) && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
-    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...chibiEnv(rec), ...(npc ? villagerEnv(rec, tailOff !== false) : {}), ...(npc ? {} : { ...anthonyEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...armClearEnv(rec), ...bookJointsEnv(rec) }), ...gloveAlignEnv(align) });
+    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...chibiEnv(rec), ...(npc ? villagerEnv(rec, tailOff !== false) : {}), ...(npc ? bookJointsEnv(rec) : { ...anthonyEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...armClearEnv(rec), ...bookJointsEnv(rec) }), ...gloveAlignEnv(align) });
     // Dec 17 an admin re-rig of a rigged player character keeps the rig it replaces (prev) until the new one is done: a job
     // that fails, times out or does not pass the rig checks (when the old rig did) puts it back (forge-rig-status), so a
     // character in play never loses a working rig
