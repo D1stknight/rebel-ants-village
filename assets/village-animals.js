@@ -9,7 +9,7 @@
   const CATS = ['ginger', 'black', 'grey', 'calico'], KOI = ['kohaku', 'sanke', 'ogon', 'showa'], files = {}, VA = { cats: [], koi: [], CATS, KOI };
   let H = null, V3, scene;
   // [coat, x, z, yaw, on a roof]
-  const HUB_CATS = [['ginger', 76.2, 8.6, .4, 1], ['black', 87.4, -8.8, 2.1, 1], ['grey', 101.8, 8.4, 4, 1], ['calico', -90.5, 17.5, 1.2, 1], ['black', -133.5, 31.4, 3.3, 1], ['grey', -14, -60, 5.2, 0], ['ginger', 70.2, 11, 2.9, 0], ['calico', 24, 63, .8, 0]];
+  const HUB_CATS = [['ginger', 76.2, 8.6, .4, 1], ['black', 87.4, -8.8, 2.1, 1], ['grey', 101.8, 8.4, 4, 1], ['calico', -90.5, 17.5, 1.2, 1], ['black', -133.5, 31.4, 3.3, 1], ['grey', -14, -60, 5.2, 0], ['ginger', 61, 9.5, 2.9, 0], ['calico', 24, 63, .8, 0]];
   // three coats for the roofs, two for the ground (the light ones: a black cat curled up on the stones reads as a rock)
   const COATS = { '': ['ginger', 'black', 'grey', 'calico', 'ginger'], 'cute-creepy': ['black', 'black', 'grey', 'grey', 'calico'], ronin: ['black', 'grey', 'black', 'calico', 'grey'], chumpz: ['ginger', 'grey', 'black', 'calico', 'ginger'], 'saints-la': ['grey', 'black', 'ginger', 'ginger', 'calico'] };
   const rng = s => () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; };
@@ -21,7 +21,7 @@
   function material(kind) {
     if (mats[kind]) return mats[kind]; const m = mats[kind] = new BABYLON.CustomMaterial('animal_' + kind, scene), koi = kind === 'koi', t = () => (performance.now() / 1000) % 3600;
     m.diffuseTexture = new BABYLON.Texture(`assets/animals/${kind}.jpg`, scene); m.diffuseTexture.anisotropicFilteringLevel = 4; m.emissiveColor.set(.1, .1, .1); m.metadata = { perfKeepLive: true }; m.maxSimultaneousLights = 4;
-    if (koi) { m.specularColor.set(.35, .35, .35); m.specularPower = 60; m.diffuseColor.set(.86, .97, .96); m.backFaceCulling = false; } else m.specularColor.set(.02, .02, .02);
+    if (koi) { m.specularColor.set(.35, .35, .35); m.specularPower = 60; m.diffuseColor.set(.86, .97, .96); m.forceDepthWrite = true; } else m.specularColor.set(.02, .02, .02);
     m.AddUniform('uTime', 'float', 0); m.AddAttribute('aAnim'); m.Vertex_Definitions('attribute vec4 aAnim;'); // aAnim: phase, pace, the coat's corner of the picture
     m.Vertex_Before_PositionUpdated((koi ? 'float kS = .5 - positionUpdated.z; positionUpdated.x += sin(uTime * aAnim.y + aAnim.x - kS * 4.4) * (.014 + .13 * kS * kS);'
       : 'positionUpdated.y *= 1. + .028 * sin(uTime * aAnim.y + aAnim.x) * smoothstep(.08, .3, positionUpdated.y);') + ' uvUpdated = (uvUpdated + aAnim.zw) * .5;');
@@ -33,7 +33,7 @@
     const m = new BABYLON.Mesh(name, scene), vd = new BABYLON.VertexData(), n = coats.length, M = new Float32Array(n * 16), A = new Float32Array(n * 4); vd.positions = F.P; vd.normals = F.N; vd.uvs = F.U; vd.indices = F.I; vd.applyToMesh(m);
     m.material = material(kind); m.isPickable = false; m.metadata = { visualOnly: true, camSkip: true }; coats.forEach((c, i) => { BABYLON.Matrix.IdentityReadOnly.copyToArray(M, i * 16); A.set([i * 2.4, kind === 'koi' ? 4.6 + (i % 4) * .7 : 1.25 + (i % 3) * .15, c % 2, c >> 1], i * 4); });
     m.thinInstanceSetBuffer('matrix', M, 16, false); m.thinInstanceRegisterAttribute('aAnim', 4); m.thinInstanceSetBuffer('aAnim', A, 4, false);
-    if (kind === 'koi') { m.visibility = .9; m.alphaIndex = 11; } // seen through the water: drawn after it, a little faint
+    if (kind === 'koi') { m.visibility = .95; m.alphaIndex = 11; } // seen through the water: drawn after it, a little faint
     return { m, M, A };
   }
   // a single animal under a node (the Koi Feeding game, the Kenshi garden room)
