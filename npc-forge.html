@@ -101,6 +101,7 @@ details.dsec>summary::before{content:'▸';color:var(--gold);transition:transfor
 details.dsec[open]>summary::before{transform:rotate(90deg)}
 details.dsec>summary h2{margin:0}
 details.dsec[open]>summary{margin-bottom:6px}
+details.dsec.side{margin:10px 0}
 @media(min-width:861px){#dock:has([data-k=checks]:not([open])){grid-template-columns:1fr auto}#dock:has([data-k=checks]:not([open])) #approveInfo{max-width:230px}}
 body.bigview3d #main{grid-template-rows:1fr!important}body.bigview3d #dock{display:none}
 .card.fold{padding:7px 8px;cursor:pointer;margin-bottom:6px}
@@ -170,12 +171,9 @@ small{color:var(--dim)}
     <h2>NPCs</h2>
     <div class="row" style="margin-bottom:8px"><button class="gold" onclick="pickMany()" title="Pick many at once: a file named kid_pip_front.png goes into Pip's front box">Add pictures</button><button class="teal" id="forgeAllBtn" onclick="forgeAll()">Forge all ready</button><span style="margin-left:auto"></span><button onclick="foldAll(false)" title="Every NPC as one line">Fold all</button><button onclick="foldAll(true)">Open all</button></div>
     <div id="npcList"></div>
-    <h2>Approved (in the village)<a class="wtag both" href="admin.html#saving" title="Where changes go: one copy for both sites">Both sites</a></h2>
-    <div id="approvedList" class="state">Loading...</div>
-    <h2 id="freeHead">Free to play (lobby)<a class="wtag live" href="admin.html#saving" title="Where changes go: this site's own list">This site only</a></h2>
-    <div class="card" id="freeBox"><div class="state">Loading...</div></div>
-    <h2>Rig worker<a class="wtag both" href="admin.html#saving" title="Where changes go: one worker for both sites">Both sites</a></h2>
-    <div class="card" id="workerBox"><div class="state">Loading...</div></div>
+    <details class="dsec side" data-k="approved" ontoggle="dockToggle(this)"><summary><h2>Approved (in the village)<a class="wtag both" href="admin.html#saving" title="Where changes go: one copy for both sites">Both sites</a></h2></summary><div id="approvedList" class="state">Loading...</div></details>
+    <details class="dsec side" data-k="free" id="freeHead" ontoggle="dockToggle(this)"><summary><h2>Free to play (lobby)<a class="wtag live" href="admin.html#saving" title="Where changes go: this site's own list">This site only</a></h2></summary><div class="card" id="freeBox"><div class="state">Loading...</div></div></details>
+    <details class="dsec side" data-k="worker" ontoggle="dockToggle(this)"><summary><h2>Rig worker<a class="wtag both" href="admin.html#saving" title="Where changes go: one worker for both sites">Both sites</a></h2></summary><div class="card" id="workerBox"><div class="state">Loading...</div></div></details>
   </aside>
   <section id="main">
     <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a forged NPC to test its animations.</div>
@@ -968,7 +966,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 function bigView3d(on) { const b = document.body.classList.toggle('bigview3d', on); $('#bigBtn').textContent = b ? 'Show the panel' : 'Bigger view'; requestAnimationFrame(() => engine.resize()); }
 // the panel's sections fold; which ones is kept per browser. Checks and hands start folded, so the NPC gets the room; the checks' result stays in sight
 const DKEY = 'npcForge:dock';
-let dockOpen = (() => { try { return { anim: true, checks: false, hands: false, ...JSON.parse(localStorage.getItem(DKEY) || '{}') }; } catch (e) { return { anim: true, checks: false, hands: false }; } })();
+let dockOpen = (() => { try { return { approved: false, free: false, worker: true, anim: true, checks: false, hands: false, ...JSON.parse(localStorage.getItem(DKEY) || '{}') }; } catch (e) { return { approved: false, free: false, worker: true, anim: true, checks: false, hands: false }; } })();
 document.querySelectorAll('details.dsec').forEach((d) => { d.open = !!dockOpen[d.dataset.k]; });
 function dockToggle(d) { dockOpen[d.dataset.k] = d.open; try { localStorage.setItem(DKEY, JSON.stringify(dockOpen)); } catch (e) {} }
 function renderQA(n) {
@@ -1379,7 +1377,7 @@ function toggleBuiltin(key, on) {
   setFreeRoster({ tokens: [...freeRoster.tokens], hidden: next }, () => { freeRoster.hidden = was; });
 }
 function resetFree() { if (confirm('Put the Free to play roster back to the lobby\'s own showcase list?')) setFreeRoster({ reset: true }); }
-function showFreeBox() { mTab('list'); $('#freeHead').scrollIntoView({ behavior: 'smooth', block: 'start' }); const b = $('#freeBox'); b.classList.add('sel'); setTimeout(() => b.classList.remove('sel'), 1600); }
+function showFreeBox() { mTab('list'); $('#freeHead').open = true; $('#freeHead').scrollIntoView({ behavior: 'smooth', block: 'start' }); const b = $('#freeBox'); b.classList.add('sel'); setTimeout(() => b.classList.remove('sel'), 1600); }
 function paintFree() {
   const box = $('#freeBox'); if (!box) return;
   if (!gamesList || !freeRoster) {
