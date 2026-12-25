@@ -11938,7 +11938,7 @@ function updateInteractionPrompt() {
   if (walkMode && document.getElementById('panel')?.classList.contains('on')) { setInteractionPrompt('', false); return; } // a sign / reading card is open (O closes it)
 
   if (Seat.on) { setInteractionPrompt(window.VillageTouch?.on ? 'Press O to Stand up' : 'Seated \u00b7 1 Clap \u00b7 2 Laugh \u00b7 E More \u00b7 O Stand up', true); return; }
-  if (ActiveInterior && getNearestInteriorExitInRange()) {
+  if (ActiveInterior && interiorExitWins()) {
     setInteractionPrompt('Exit', true);
     return;
   }
@@ -19044,7 +19044,7 @@ function hubJourneyJournalCard() {
   const pathDone = done.has('hub-tutorial-complete') || (ProgressionState.completedQuests || []).includes('hub-tutorial-complete');
   const steps = [
     ['hub-first-step', 'Talk to the Hub Guide'], ['hub-red-dust', 'The red dust at the roots'], ['hub-read-warning', 'Read The Warning in the Library'],
-    ['hub-through-gate', 'Through the village gate'], ['hub-world-larger', 'Back to the Hub'], ['hub-tutorial-complete', 'The Hub Guide again']
+    ['hub-through-gate', 'Through a gate in the Hall of Villages'], ['hub-world-larger', 'Back to the Hub'], ['hub-tutorial-complete', 'The Hub Guide again']
   ];
   const tick = ok => `<span class="hj-tick ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '&#10003;' : ''}</span>`;
   const path = steps.map(([id, label]) => {
@@ -31274,7 +31274,7 @@ document.addEventListener('keydown', async e => {
     enterInterior(selectedObject);
     return;
   }
-  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || HallOfVillages.use() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
+  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && interiorExitWins() && returnToVillageFromInterior()) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || HallOfVillages.use() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
     e.preventDefault();
     return;
   }
@@ -40630,6 +40630,13 @@ function getNearestInteriorExitInRange() {
   const dx = pos.x - charMesh.position.x;
   const dz = pos.z - charMesh.position.z;
   return dx * dx + dz * dz <= 14 ? exit : null;
+}
+
+// by a room's door: the way out, unless something else to press O at is nearer (the prompt and O ask the same question)
+function interiorExitWins() {
+  const exit = getNearestInteriorExitInRange(); if (!exit) return false;
+  const d = n => { const q = n.getAbsolutePosition(); return Math.hypot(q.x - charMesh.position.x, q.z - charMesh.position.z); }, own = d(exit);
+  return [getNearestInteriorNftFrameInRange(), getNearestInteriorHotspotInRange(), getNearestInteriorVideoScreenInRange(), getNearestInteriorDisplayInRange()].every(n => !n?.getAbsolutePosition || d(n) >= own);
 }
 
 function tryAutoExitInteriorFromTouch() {
