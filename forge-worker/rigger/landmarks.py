@@ -183,7 +183,14 @@ def detect(V,F,VC=None):
         shoulder = neck + int(np.argmax(ext[neck:crotch] > 2.1 * cw[neck])) + int(rows * 0.01)
     # arm/torso gap rows (3+ runs) above crotch
     n3=np.array([len(runs(M[r]))>=3 for r in range(rows)])
-    gtop=next(r for r in range(shoulder,crotch) if n3[r:r+4].all())   # armpit: 4 rows in a row with arm, torso, arm
+    gtop=next((r for r in range(shoulder,crotch) if n3[r:r+4].all()),None)   # armpit: 4 rows in a row with arm, torso, arm
+    if gtop is None:
+        # v2.67 a hood as wide as the head and a cape over the shoulders have no neck to find: the narrowest row was the waist, and
+        # the search ended below the arms (Sage). Then the arms come first: the armpit is where they part from the body, and the
+        # neck the narrowest row between the face and there.
+        gtop=next(r for r in range(top+int(0.25*Hb),crotch) if n3[r:r+4].all())
+        a_,b_=top+int(0.18*Hb),max(top+int(0.22*Hb),gtop-int(0.06*Hb)); neck=a_+int(np.argmin(cw[a_:b_])); shoulder=neck+int(0.06*Hb)
+        print(f'landmarks: no neck under a hood: arms from row {gtop}, neck at row {neck} (head top {top}, crotch {crotch})')
     # v1.4: a narrow neck makes the chest pass the 2.1x test, which puts the "shoulder" at the armpit (#4998 v3).
     # When that happens, place the shoulder a fixed fraction below the neck instead.
     if gtop - shoulder < 0.05 * Hb:
