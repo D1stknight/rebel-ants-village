@@ -64,6 +64,10 @@ step download;   curl -fsSL --retry 3 "$SRC_URL" -o "$JOB/src.glb"
 if [ -n "${FORGE_DROP_LOOSE:-}" ]; then
 step looseparts; if run "$R/looseparts.py" "$JOB/src.glb" "$JOB/src_whole.glb"; then mv "$JOB/src_whole.glb" "$JOB/src.glb"; else echo "looseparts failed (non-fatal)" >> "$JOB/log"; fi
 fi
+# v2.57 the ball the sculptor puts on an ant's behind goes (FORGE_TAIL_OFF: the NPC Forge's new villagers). Optional too.
+if [ -n "${FORGE_TAIL_OFF:-}" ]; then
+step taildrop; if run "$R/taildrop.py" "$JOB/src.glb" "$JOB/src_flat.glb"; then mv "$JOB/src_flat.glb" "$JOB/src.glb"; else echo "taildrop failed (non-fatal)" >> "$JOB/log"; fi
+fi
 # v1.9: part-built characters. SRC is the body alone; a separately generated armour set (FORGE_ARMOR_URL, pieces fitted
 # with per-piece 2D anchors from FORGE_ANCHORS_URL) is put on before the head
 if [ -n "${FORGE_ARMOR_URL:-}" ]; then

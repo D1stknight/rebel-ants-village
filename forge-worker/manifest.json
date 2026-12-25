@@ -1,5 +1,5 @@
 {
- "version": "2.56",
+ "version": "2.57",
  "files": [
   "anim/bvhfk.py",
   "anim/clips_anthony.json",
@@ -45,6 +45,7 @@
   "rigger/jaw.py",
   "rigger/landmarks.py",
   "rigger/looseparts.py",
+  "rigger/taildrop.py",
   "rigger/layerfix.py",
   "rigger/master.py",
   "rigger/mkw.py",

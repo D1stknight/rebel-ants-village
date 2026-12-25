@@ -532,7 +532,7 @@ async function forgeOne(id, opts = {}) {
     // 5. Forge Rigger, NPC mode (NPC clips, NPC checks)
     if (!n.rig?.url) {
       n.phase = 'rigging'; n.rig = { p: 0, step: 'starting' }; save(); renderList();
-      await twice(() => api('/api/forge-rig-start', { buildId: n.buildId, npc: true, species: colOf(n).rig || colOf(n).species, ...(opts.rerig ? { force: true } : {}), ...(n.handFit ? { handFit: n.handFit } : {}) }));
+      await twice(() => api('/api/forge-rig-start', { buildId: n.buildId, npc: true, species: colOf(n).rig || colOf(n).species, ...(opts.rerig ? { force: true } : {}), ...(n.handFit ? { handFit: n.handFit } : {}), ...(n.keepTail ? { tailOff: false } : {}) }));
       for (;;) {
         await sleep(6000);
         let d; try { d = await api(`/api/forge-rig-status?buildId=${encodeURIComponent(n.buildId)}`); } catch (e) { continue; }
@@ -592,7 +592,7 @@ function card(n) {
     ${n.buildId || n.redraw?.drawn ? '' : `<div class="slots">${slots}</div>`}
     ${canDraw(n) && (colOf(n).style || !SLOTS.every((s) => n.refs[s]?.url)) ? `<div class="row" style="margin-top:8px"><button class="teal" onclick="drawViews(${jsq(n.id)})" ${busy || !n.name || !n.key ? 'disabled' : ''}>${SLOTS.every((s) => n.refs[s]?.url) ? 'Draw all four with the arms lowered' : 'Draw back, left and right'}</button>${colOf(n).style ? `<label class="info" style="margin:0;${SLOTS.every((s) => n.refs[s]?.url) ? 'display:none' : ''}"><input type="checkbox" id="arms_${esc(n.id)}" checked> lower the arms first</label>` : ''}</div>` : ''}
     ${n.buildId || n.refs.front || n.redraw ? '' : `<div class="info">One picture is enough: drop the front, then press Draw back, left and right. Or drop all four yourself.</div>`}
-    ${colOf(n).style ? `<div class="row" style="margin-top:6px"><span class="info" style="margin:0">Height in the village</span><select onchange="setField(${jsq(n.id)},'size',this.value)">${Object.entries(SIZES).map(([k, z]) => `<option value="${k}" ${k === sizeOf(n) ? 'selected' : ''}>${z.label}</option>`).join('')}</select></div>` : ''}
+    ${colOf(n).style ? `<div class="row" style="margin-top:6px"><span class="info" style="margin:0">Height in the village</span><select onchange="setField(${jsq(n.id)},'size',this.value)">${Object.entries(SIZES).map(([k, z]) => `<option value="${k}" ${k === sizeOf(n) ? 'selected' : ''}>${z.label}</option>`).join('')}</select></div><label class="info" style="display:block;margin:6px 0 0" title="The sculptor sometimes puts a ball on an ant's behind that isn't in the drawings. Untick to keep it."><input type="checkbox" ${n.keepTail ? '' : 'checked'} onchange="setField(${jsq(n.id)},'keepTail',!this.checked)"> No tail (takes a ball off the back)</label>` : ''}
     ${n.buildId || colOf(n).species === 'ant' ? '' : `<div class="info">Renders for ${colOf(n).label}: A-pose, a clear gap between each arm and the body all the way down (background showing under the armpits) and the hands open, away from the hips. Arms or hands touching the body are fused in the sculpt and tear when they move.</div>`}
     ${redrawStrip(n)}
     <div class="state">${stateLine(n)}</div><div class="bar"><i style="width:${pct(n)}%"></i></div>

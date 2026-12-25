@@ -21,7 +21,7 @@ import { getToken } from './_nft.mjs';
 import { getCollection } from './_collections.mjs';
 import { requireForgeStep, walletOf, holderOf, TOKEN_ID } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
-import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, neckCutEnv, dropLooseEnv, capeEnv, bookJointsEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
+import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, villagerEnv, neckCutEnv, dropLooseEnv, capeEnv, bookJointsEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
 
 const SOURCE_OK = /^https:\/\/(raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.glb|[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[\w./-]+\.glb)$/;
 const ANCHORS_OK = /^https:\/\/raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.json$/;
@@ -232,7 +232,7 @@ async function startRebel001(req, res, { force, rec }) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
-  const { buildId, force, sourceUrl, skirtfix, headUp, headUrl, armorUrl, anchorsUrl, cutBridges, headScale, npc, handFit, species, gloves, rebel001, jaw } = body(req);
+  const { buildId, force, sourceUrl, skirtfix, headUp, headUrl, armorUrl, anchorsUrl, cutBridges, headScale, npc, handFit, species, gloves, rebel001, jaw, tailOff } = body(req);
   if (rebel001 === true) {
     try { return await startRebel001(req, res, { force: !!force }); } catch (err) { return res.status(500).json({ ok: false, error: err?.message || String(err) }); }
   }
@@ -297,7 +297,7 @@ export default async function handler(req, res) {
     // v2.46 a Rebel's gloves on its forearm's own line: every new rig and every re-rig on a 2.46+ worker (never NPCs,
     // friends or #001, whose gloves stay as they are)
     const align = !npc && !friend && !isMaster(rec) && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
-    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...chibiEnv(rec), ...(npc ? {} : { ...anthonyEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...bookJointsEnv(rec) }), ...gloveAlignEnv(align) });
+    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...chibiEnv(rec), ...(npc ? villagerEnv(rec, tailOff !== false) : {}), ...(npc ? {} : { ...anthonyEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...bookJointsEnv(rec) }), ...gloveAlignEnv(align) });
     // Dec 17 an admin re-rig of a rigged player character keeps the rig it replaces (prev) until the new one is done: a job
     // that fails, times out or does not pass the rig checks (when the old rig did) puts it back (forge-rig-status), so a
     // character in play never loses a working rig
@@ -311,7 +311,7 @@ export default async function handler(req, res) {
       cmdId: cmd.cmdId,
       workerCommit: worker.commit || null,
       sourceGlbUrl: src,
-      options: { skirtfix: eSkirt, headUp: up || 0, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, headScale: hs, headAuto, npc: !!npc, handFit: hf, species: npcSpecies || null, friend: friend || null, gloveAlign: align, ...(withJaw ? { jaw: true } : {}) },
+      options: { skirtfix: eSkirt, headUp: up || 0, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, headScale: hs, headAuto, npc: !!npc, handFit: hf, species: npcSpecies || null, friend: friend || null, gloveAlign: align, ...(npc && villagerEnv(rec).FORGE_NO_SPINE_ALIGN ? { tailOff: tailOff !== false } : {}), ...(withJaw ? { jaw: true } : {}) },
       // #001 (and, Nov 3, any admin re-rig of a player character: rigger 2.44's head / neck fix): the rig a re-rig replaces
       // leads to the new one (forge-rig-status links rigHistory), so saved characters follow it. NPCs keep their own
       // approvals (the NPC Forge approves a new rig).
