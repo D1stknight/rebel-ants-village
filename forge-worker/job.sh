@@ -216,6 +216,12 @@ fi
 if [ -n "$GAMES" ]; then
 step gamespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_GAME_CLIPS" "$JOB/games.glb"
 fi
+# v2.56 hands outside the body (FORGE_ARM_CLEAR, set by the API for the builds that need it only: the book's Yamabushi, a wide
+# coat and a big hood): every clip of the three files, in place on copies. Optional: if it fails, the moves stay as they are.
+if [ -n "${FORGE_ARM_CLEAR:-}" ]; then
+step armclear;   mkdir -p "$JOB/ac"; AC=""; for f in rig moves games; do if [ -f "$JOB/$f.glb" ]; then cp "$JOB/$f.glb" "$JOB/ac/$f.glb"; AC="$AC $JOB/ac/$f.glb"; fi; done
+                 if run "$R/armclear.py" $AC; then mv "$JOB"/ac/*.glb "$JOB/"; else echo "armclear failed (non-fatal)" >> "$JOB/log"; fi; rm -rf "$JOB/ac"
+fi
 step qa;         run "$FW/qa_job.py" -- "$O/anim6_ff.blend" "$JOB/rig.glb" "$JOB/qa.json" "$JOB/log"
 step thumb;      "$PY" "$FW/thumb.py" -- "$JOB/rig.glb" "$JOB/thumb.jpg" 640 >> "$JOB/log" 2>&1 || echo "thumb failed (non-fatal)" >> "$JOB/log"
 SECS=$(( $(date +%s) - T0 ))

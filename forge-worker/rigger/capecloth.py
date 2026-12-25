@@ -71,7 +71,7 @@ def main(src, dst, report=None):
         g.write(p['attributes']['JOINTS_0'], J[off[i]:off[i + 1]].astype(np.uint8)); g.write(p['attributes']['WEIGHTS_0'], W[off[i]:off[i + 1]].astype(np.float32))
     try:                                                                       # v2.55 the sewn edge: no step under a raised arm, no slits by the hood
         import copy, capeseam
-        keep = (copy.deepcopy(g.j), bytearray(g.bin)); capeseam.seam(g); capeseam.close(g)
+        keep = (copy.deepcopy(g.j), bytearray(g.bin)); capeseam.seam(g); capeseam.close(g); capeseam.calm(g)
     except Exception as e: g.j, g.bin = keep; print('capeseam failed (non-fatal)', e)
     return out({'cape': int(best.sum()), 'chains': COLS, 'top': round(float(top), 3), 'hem': round(float(hem), 3), 'width': round(float(np.ptp(q[:, 0])), 3)})
 

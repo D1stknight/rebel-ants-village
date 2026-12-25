@@ -87,4 +87,29 @@ def close(g, log=True):
         p['indices'] = g.append(np.concatenate([T.ravel(), n0 + np.arange(len(new) * 3)]).astype(np.uint32), 5125, 'SCALAR')
     if log: print('capeseam: closed', loops, 'holes with', len(new), 'faces')
 
-if __name__ == '__main__': g = Glb(sys.argv[1]); seam(g); close(g); g.save(sys.argv[2])
+SWAY = 0.3
+def calm(g, k=SWAY):
+    """A cape that follows its springs whole flies about at every step and hangs open while he stands. Part of every point
+    stays with the back, so it sways."""
+    j = g.j; nodes = j['nodes']; par = {c: i for i, n in enumerate(nodes) for c in n.get('children', [])}; joints = j['skins'][0]['joints']; sp = next(q for q, i in enumerate(joints) if nodes[i]['name'] == 'mixamorig_Spine2'); cj = set()
+    for q, i in enumerate(joints):
+        u = i
+        while nodes[u].get('name', '').startswith('cloth_flap_'): u = par[u]
+        if u != i and nodes[u]['name'] == 'mixamorig_Spine2': cj.add(q)
+    if j.get('asset', {}).get('extras', {}).get('capeCalm'): return
+    for m in j['meshes']:
+        for p in m['primitives']:
+            a = p['attributes']; J = g.view(a['JOINTS_0'])[0].astype(int); W = g.view(a['WEIGHTS_0'])[0].astype(float); W /= W.sum(1, keepdims=True); C = np.isin(J, list(cj)) & (W > 0)
+            for v in np.where(C.any(1))[0]:
+                w = {}
+                for q in range(4):
+                    if W[v, q] > 0: f = k if C[v, q] else 1; w[J[v, q]] = w.get(J[v, q], 0) + W[v, q] * f; w[sp] = w.get(sp, 0) + W[v, q] * (1 - f)
+                t = sorted(w.items(), key=lambda t: -t[1])[:4]; S = sum(b for _, b in t); J[v] = [t[i][0] if i < len(t) else 0 for i in range(4)]; W[v] = [t[i][1] / S if i < len(t) else 0 for i in range(4)]
+            g.write(a['JOINTS_0'], J.astype(np.uint8)); g.write(a['WEIGHTS_0'], W.astype(np.float32))
+    j.setdefault('asset', {}).setdefault('extras', {})['capeCalm'] = k
+
+if __name__ == '__main__':
+    g = Glb(sys.argv[1])
+    if '--calm' in sys.argv: calm(g)
+    else: seam(g); close(g); calm(g)
+    g.save(sys.argv[2])

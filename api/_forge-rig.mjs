@@ -147,7 +147,7 @@ const DROP_LOOSE_FOR = new Set(['110']);
 export const dropLooseEnv = (rec) => (rec?.collectionKey === 'book_cast' && DROP_LOOSE_FOR.has(String(rec.tokenId)) ? { FORGE_DROP_LOOSE: '1' } : {});
 // v2.53 the book's Yamabushi (111): his cape swings on its own spring chains instead of riding his shoulders.
 const CAPE_FOR = new Set(['111']);
-export const capeEnv = (rec) => (rec?.collectionKey === 'book_cast' && CAPE_FOR.has(String(rec.tokenId)) ? { FORGE_CAPE: '1' } : {});
+export const capeEnv = (rec) => (rec?.collectionKey === 'book_cast' && CAPE_FOR.has(String(rec.tokenId)) ? { FORGE_CAPE: '1', FORGE_ARM_CLEAR: '1' } : {});   // v2.56 and his hands stay outside his coat and off his mask
 // v2.54 the book's Yamabushi: his big shoulder armour hid the shoulders from the landmarks (the joints came out half way down
 // the upper arm, a 29 cm arm: fists on his chest in the fight stance). This one sculpt gets its shoulders, collar bones and
 // elbows by hand; every other joint is the one landmarks found. Another sculpt of him goes back to landmarks.
