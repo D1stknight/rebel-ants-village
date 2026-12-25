@@ -227,6 +227,7 @@ Read this first. It is the hand-off from the Cowork sessions (Sept–Oct 2026) s
 - Dec 25: the Playground chat's patch (book-cards-and-weapon): lobby cards for book_cast 101-107 once rigged, and the book's characters wear the weapon picked for them in the Forge.
 - Dec 25: Finn, Sage and Fennick approved and in the Hub's fish, herb and book shops (light copies in assets/npcs/shop).
 - Dec 25: which rigger change is for which characters: assets/rigger-lines.js (Miguel: "every character says they need a new re-rig because it's on the older model"). EVERY NEW RIGGER VERSION NEEDS A LINE THERE (or a line with `at` for a change of the API only), in plain words, with the sets it is for. The NPC Forge (each card, each group, "Newest rigger for each set of characters" in the Rig worker box, the New badge) and the Rebel Forge's ADMIN · RIGGER box read it; a rig's version = its worker's commit (GET /api/forge-rig-worker?versions=).
+- Dec 25: the Hub's jewel shop (Opal, vil_opal) across from Corwin's stall, before the west arch: the 15th shop of hub_street (HUB_ST.shops, f = its own front line). A shop guard (hub-shop-jewels, shogun.glb) minds it until Opal is approved: then her light copy and lines go on that NPC.
 ## Standing rules (from Miguel)
 - 001 is the master and needs no fixing; don't change Forge characters/rigs that are "perfect". (Oct 26: Miguel's yes to #001's own body on the Forge Rigger; its starter files stay the master clips and the fallback.)
 - One change at a time, each its own commit, verified (headless render + checks) before reporting.
