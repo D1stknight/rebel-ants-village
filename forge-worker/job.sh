@@ -239,6 +239,7 @@ step rideon;     cp "$JOB/rig.glb" "$JOB/rig_ro.glb"; if run "$R/rideon.py" "$JO
 step collarfree; cp "$JOB/rig.glb" "$JOB/rig_co.glb"; if run "$R/collarfree.py" "$JOB/rig_co.glb"; then mv "$JOB/rig_co.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_co.glb"; echo "collarfree failed (non-fatal)" >> "$JOB/log"; fi   # v2.70 a collar out on the shoulders does not follow the head
 step underlayer; cp "$JOB/rig.glb" "$JOB/rig_ul.glb"; if run "$R/underlayer.py" "$JOB/rig_ul.glb"; then mv "$JOB/rig_ul.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_ul.glb"; echo "underlayer failed (non-fatal)" >> "$JOB/log"; fi
 step hemsmooth;  cp "$JOB/rig.glb" "$JOB/rig_hs.glb"; if run "$R/hemsmooth.py" "$JOB/rig_hs.glb"; then mv "$JOB/rig_hs.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_hs.glb"; echo "hemsmooth failed (non-fatal)" >> "$JOB/log"; fi   # v2.71 a skirt's hem does not tear between the legs
+step sleevefree; cp "$JOB/rig.glb" "$JOB/rig_sf.glb"; if run "$R/sleevefree.py" "$JOB/rig_sf.glb"; then mv "$JOB/rig_sf.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_sf.glb"; echo "sleevefree failed (non-fatal)" >> "$JOB/log"; fi   # v2.77 what is inside a sleeve follows the arm
 fi
 # v2.56 hands outside the body (FORGE_ARM_CLEAR, set by the API for the builds that need it only: the book's Yamabushi, a wide
 # coat and a big hood): every clip of the three files, in place on copies. Optional: if it fails, the moves stay as they are.
