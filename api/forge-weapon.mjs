@@ -6,6 +6,7 @@
 //   GET ?action=catalog                       -> the approved weapons (id, name, glbUrl, mount) for the Forge + village
 //   GET ?action=choice&tokenId=N              -> the holder's pick for this Rebel (or null = use the NFT trait)
 //   POST {action:'choose', tokenId, weaponId} -> holder (or admin) picks the Rebel's weapon ('none' allowed)
+//   POST {action:'cloth', tokenId, on}        -> holder (or admin) turns the character's cloth springs on or off (GET choice: cloth)
 // Admin (weapon studio, spends image + Meshy credits):
 //   POST {action:'ref', weaponId, tokenIds[], notes?}  -> reference image of the weapon alone (from NFT art)
 //   POST {action:'mesh', weaponId, imageUrl}           -> Meshy image-to-3D
@@ -47,6 +48,7 @@ const ALL = { ...WEAPONS, ...PROPS };
 
 const K = (id) => `forge:weapon:v1:${id}`;
 const CK = (c, t) => `forge:weapon-choice:v1:${c}:${t}`;
+const LK = (c, t) => `forge:cloth:v1:${c}:${t}`;   // 'off' = the cloth springs are switched off (Dec 25)
 const DEFAULT_MOUNT = { bone: 'Spine2', pos: [0, -0.02, -0.16], rot: [0, 0, 38], scale: 1 };   // behind the upper back, hilt over a shoulder
 
 async function getRec(id) { const [r] = await redis([['GET', K(id)]]); try { return r?.result ? JSON.parse(r.result) : null; } catch (e) { return null; } }
@@ -119,9 +121,20 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'choice') {
       const t = String(req.query?.tokenId || ''), c = String(req.query?.collectionKey || 'battle_for_colony');
       if (!TOKEN_ID.test(t)) return res.status(400).json({ ok: false, error: 'Missing tokenId' });
-      const [r] = await redis([['GET', CK(c, t)]]);
+      const [r, k] = await redis([['GET', CK(c, t)], ['GET', LK(c, t)]]);
       let v = null; try { v = r?.result ? JSON.parse(r.result) : null; } catch (e) {}
-      return res.status(200).json({ ok: true, choice: v });
+      return res.status(200).json({ ok: true, choice: v, cloth: k?.result !== 'off' });
+    }
+    if (req.method === 'POST' && action === 'cloth') {
+      if (!(await enforceRateLimit(req, res, 'weapon-choose', 60, 3600, 'changes'))) return;
+      const t = String(b.tokenId || ''), c = String(b.collectionKey || 'battle_for_colony');
+      if (!TOKEN_ID.test(t) || typeof b.on !== 'boolean') return res.status(400).json({ ok: false, error: 'Missing tokenId or on' });
+      if (!admin) {
+        const wallet = walletOf(req); if (!wallet) return res.status(401).json({ ok: false, error: 'Sign in with your wallet first', code: 'wallet_required' });
+        const h = await holderOf(c, t, wallet, { fresh: true }); if (!h.holder) return res.status(403).json({ ok: false, error: 'Only the wallet that holds it (or its delegate.xyz delegate) can change this', code: 'not_owner' });
+      }
+      await redis([b.on ? ['DEL', LK(c, t)] : ['SET', LK(c, t), 'off']]);
+      return res.status(200).json({ ok: true, cloth: b.on });
     }
     if (req.method === 'POST' && action === 'choose') {
       if (!(await enforceRateLimit(req, res, 'weapon-choose', 60, 3600, 'weapon changes'))) return;

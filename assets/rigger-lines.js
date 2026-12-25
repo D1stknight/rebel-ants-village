@@ -15,6 +15,9 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
+    { v: '2.80', for: ['book:104', 'book:106'], what: 'the whole face turns with the head' },
+    { v: '2.80', for: ['book:105'], what: 'stands straight' },
+    { v: '2.80', for: ['book:107'], what: 'the whole face turns with the head, stands straight, his own knees' },
     { v: '2.79', for: ['npc:sher_captain'], what: 'the cape starts under his hood' },
     { v: '2.77', for: ['npc:sher_keeper'], what: 'no spike at the wrists, purple wrist bands' },
     { v: '2.76', for: ['npc:sher_guard', 'npc:sher_captain'], what: 'a cape of his own' },

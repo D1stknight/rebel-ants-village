@@ -241,6 +241,12 @@ step underlayer; cp "$JOB/rig.glb" "$JOB/rig_ul.glb"; if run "$R/underlayer.py" 
 step hemsmooth;  cp "$JOB/rig.glb" "$JOB/rig_hs.glb"; if run "$R/hemsmooth.py" "$JOB/rig_hs.glb"; then mv "$JOB/rig_hs.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_hs.glb"; echo "hemsmooth failed (non-fatal)" >> "$JOB/log"; fi   # v2.71 a skirt's hem does not tear between the legs
 step sleevefree; cp "$JOB/rig.glb" "$JOB/rig_sf.glb"; if run "$R/sleevefree.py" "$JOB/rig_sf.glb"; then mv "$JOB/rig_sf.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_sf.glb"; echo "sleevefree failed (non-fatal)" >> "$JOB/log"; fi   # v2.77 what is inside a sleeve follows the arm
 fi
+# v2.80 the book's Shogun, Ashigaru, Sohei, Wokou (FORGE_BOOK_FIX=<token>, only those four): the face turns with the head as one piece, a
+# straighter stand. All three files, in place on copies, before the hands are cleared. Optional.
+if [ -n "${FORGE_BOOK_FIX:-}" ]; then
+step bookfix;    mkdir -p "$JOB/bf"; BF=""; for f in rig moves games; do if [ -f "$JOB/$f.glb" ]; then cp "$JOB/$f.glb" "$JOB/bf/$f.glb"; BF="$BF $JOB/bf/$f.glb"; fi; done
+                 if run "$R/bookfix.py" "$FORGE_BOOK_FIX" $BF; then mv "$JOB"/bf/*.glb "$JOB/"; else echo "bookfix failed (non-fatal)" >> "$JOB/log"; fi; rm -rf "$JOB/bf"
+fi
 # v2.56 hands outside the body (FORGE_ARM_CLEAR, set by the API for the builds that need it only: the book's Yamabushi, a wide
 # coat and a big hood): every clip of the three files, in place on copies. Optional: if it fails, the moves stay as they are.
 if [ -n "${FORGE_ARM_CLEAR:-}" ]; then

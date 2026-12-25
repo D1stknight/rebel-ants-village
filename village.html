@@ -28720,6 +28720,10 @@ function rigFallbackToStarter(err) {
     stripForgeClothTracks(r.animationGroups);
     try { if (window._forgeCloth) window._forgeCloth.dispose(); } catch (e) {}
     window._forgeCloth = new URLSearchParams(window.location.search).get('cloth') === '0' ? null : createForgeClothSprings(scene, playerRoot);
+    { // Dec 25 its springs may be switched off in the Forge
+      const _fc = window._forgeCloth, _rb = window.activeRebel || {};
+      if (_fc && _rb.tokenId) fetch(`/api/forge-weapon?action=choice&collectionKey=${encodeURIComponent(_rb.collectionKey || 'battle_for_colony')}&tokenId=${encodeURIComponent(_rb.tokenId)}`, { cache: 'no-store' }).then((x) => x.json()).then((x) => { if (x && x.cloth === false) _fc.enabled = false; }).catch(() => {});
+    }
     window.forgeRigBundleInfo = { bundleId: activeCharacter.bundleId, file: _forgeSingleGlb, scale: _ps, groups: r.animationGroups.map(g => g.name), clothBones: window._forgeCloth ? window._forgeCloth.segs : 0 };
     console.log('Forge Rigger bundle loaded as playable:', window.forgeRigBundleInfo);
     if (animGroups[0]) { animState = 0; animGroups[0].play(true); }

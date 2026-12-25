@@ -1165,9 +1165,20 @@ const wpn = { cur: null, pick: null, gen: 0 };
 function traitWeapon() { return window.RebelWeapon ? RebelWeapon.fromTrait(traitVal('Weapons')) : null; }
 async function initialWeapon() {
   let choice = null;
-  try { choice = (await api(`/api/forge-weapon?action=choice&collectionKey=${COL}&tokenId=${encodeURIComponent(state.token)}`)).choice; } catch (e) {}
+  try { const j = await api(`/api/forge-weapon?action=choice&collectionKey=${COL}&tokenId=${encodeURIComponent(state.token)}`); choice = j.choice; if (rebel.cloth) { rebel.cloth.enabled = j.cloth !== false; renderClothChips(); } } catch (e) {}
   await wearWeapon(choice || traitWeapon());
   if ($('#wpnChips')) renderWeaponChips();
+}
+// Dec 25 the cloth springs (robes, armour skirts, tails), on or off: saved with the character, the village reads it too
+function renderClothChips() {
+  const el = $('#clothChips'); if (!el) return;
+  if (!rebel.cloth) { el.closest('.wbox')?.remove(); return; }
+  const on = rebel.cloth.enabled; el.innerHTML = [[true, 'On · it swings'], [false, 'Off · it stays still']].map(([v, n]) => `<button class="chip${on === v ? ' on' : ''}" data-on="${v}">${n}</button>`).join('');
+  el.onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b || !rebel.cloth) return; const v = b.dataset.on === 'true'; rebel.cloth.enabled = v; renderClothChips();
+    if (!canForge()) { toast('Preview · its holder decides'); return; }
+    try { await api('/api/forge-weapon', { action: 'cloth', collectionKey: COL, tokenId: String(state.token), on: v }); toast(v ? 'Springs on · saved' : 'Springs off · saved'); } catch (x) { toast(x.message || 'Could not save it'); }
+  };
 }
 async function wearWeapon(pick) {
   const my = ++wpn.gen;
@@ -2821,13 +2832,14 @@ function showAwakened(instant) {
     <div class="sep"></div>
     <div class="traits">${(state.meta?.traits || []).slice(0, 6).map((t) => `<div class="trait locked"><span class="tt"><i></i>${esc(t.trait_type)}</span><span class="tv">${esc(t.value)}</span></div>`).join('')}</div>
     ${FRIEND || glMaster() ? '' : `<div class="wbox"><div class="sep"></div><div class="eyebrow">WEAPON · WORN ON THE BACK${canForge() ? '' : ' · PREVIEW'}</div><div class="chips wchips" id="wpnChips"></div></div>`}
+    <div class="wbox"><div class="sep"></div><div class="eyebrow">SPRINGS · CLOTH AND SKIRTS</div><div class="chips wchips" id="clothChips"></div></div>
     ${glBoxHTML()}${rrBoxHTML()}
     <div class="cta">${canForge() ? `<button class="btn shu wide" id="makeMine">MAKE THIS MY ${NOUN.toUpperCase()}</button>` : ''}<button class="btn${canForge() ? '' : ' fire wide'}" id="enterV">ENTER VILLAGE →</button></div>
     ${canForge() ? '' : `<div class="note">Only the wallet that holds this ${NOUN} can make it its character. You can walk the village with it.</div>`}
     <div class="note keys">Keys: ← → moves · Space pause · L loop · S speed · K perform all kata</div>
   `);
   if ($('#makeMine')) $('#makeMine').onclick = makeMine;
-  renderWeaponChips(); glBox(); glCheck(); rrBox();
+  renderWeaponChips(); renderClothChips(); glBox(); glCheck(); rrBox();
   // Enter Village: for the holder this Rebel becomes their character (same as Make this my Rebel); anyone else walks
   // in with it for this visit. Either way the village opens with this Rebel.
   $('#enterV').onclick = async () => { const b = $('#enterV'); b.disabled = true; b.textContent = 'ENTERING…'; if (canForge()) { if (!state.mine) await makeMine(); } else rememberSelected(null); location.href = `/village.html`; };

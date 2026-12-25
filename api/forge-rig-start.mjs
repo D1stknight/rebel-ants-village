@@ -21,7 +21,7 @@ import { getToken } from './_nft.mjs';
 import { getCollection } from './_collections.mjs';
 import { requireForgeStep, walletOf, holderOf, TOKEN_ID } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
-import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, villagerEnv, cuffEnv, neckCutEnv, dropLooseEnv, capeEnv, armClearEnv, bookJointsEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
+import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, villagerEnv, cuffEnv, neckCutEnv, dropLooseEnv, capeEnv, armClearEnv, bookFixEnv, bookJointsEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
 
 const SOURCE_OK = /^https:\/\/(raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.glb|[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[\w./-]+\.glb)$/;
 // sculpts mended by hand (free, no new sculpt): every rig of that build is made from the mended file in this repo. A Re-sculpt
@@ -138,7 +138,7 @@ async function startGloves(req, res, rec, buildId, admin, gloves) {
     // card's preview is what the holder gets (an admin re-rig puts an old rig's gloves on the forearm line)
     const align = !friend && !!o.gloveAlign && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
     const { sandbox, cmd } = await runJob(worker, buildId, src, `rebel${sanitize(rec.tokenId || rec.rebelId, 'x')}`,
-      { ...optionEnv({ skirtfix: o.skirtfix, up, headUrl: o.headUrl, armorUrl: o.armorUrl, anchorsUrl: o.anchorsUrl, cutBridges: o.cutBridges, hs, headAuto, npc: false, npcSpecies: '', friend, hf }), ...chibiEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...armClearEnv(rec), ...bookJointsEnv(rec), ...gloveAlignEnv(align) });
+      { ...optionEnv({ skirtfix: o.skirtfix, up, headUrl: o.headUrl, armorUrl: o.armorUrl, anchorsUrl: o.anchorsUrl, cutBridges: o.cutBridges, hs, headAuto, npc: false, npcSpecies: '', friend, hf }), ...chibiEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...armClearEnv(rec), ...bookFixEnv(rec), ...bookJointsEnv(rec), ...gloveAlignEnv(align) });
     // prev: the rig as it is, put back if the job fails; rigHistory: every rig this build had, linked to the new one when
     // it is done (saved characters keep the URL they were saved with)
     const prev = { ...cur }; delete prev.gloves;
@@ -301,7 +301,7 @@ export default async function handler(req, res) {
     // v2.46 a Rebel's gloves on its forearm's own line: every new rig and every re-rig on a 2.46+ worker (never NPCs,
     // friends or #001, whose gloves stay as they are)
     const align = !npc && !friend && !isMaster(rec) && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;
-    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...cuffEnv(rec), ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...chibiEnv(rec), ...(npc ? villagerEnv(rec, tailOff !== false) : {}), ...(npc ? bookJointsEnv(rec) : { ...anthonyEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...armClearEnv(rec), ...bookJointsEnv(rec) }), ...gloveAlignEnv(align) });
+    const { sandbox, cmd } = await runJob(worker, buildId, src, name, { ...cuffEnv(rec), ...optionEnv({ skirtfix: eSkirt, up, headUrl: eHeadUrl, armorUrl: eArmor, anchorsUrl: eAnchors, cutBridges: eCut, hs, headAuto, npc, npcSpecies, friend, hf }), ...(withJaw ? { FORGE_JAW: '1' } : {}), ...chibiEnv(rec), ...(npc ? villagerEnv(rec, tailOff !== false) : {}), ...(npc ? bookJointsEnv(rec) : { ...anthonyEnv(rec), ...neckCutEnv(rec), ...dropLooseEnv(rec), ...capeEnv(rec), ...armClearEnv(rec), ...bookFixEnv(rec), ...bookJointsEnv(rec) }), ...gloveAlignEnv(align) });
     // Dec 17 an admin re-rig of a rigged player character keeps the rig it replaces (prev) until the new one is done: a job
     // that fails, times out or does not pass the rig checks (when the old rig did) puts it back (forge-rig-status), so a
     // character in play never loses a working rig
