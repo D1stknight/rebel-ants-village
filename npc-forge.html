@@ -34,6 +34,8 @@ header a{margin-left:auto;color:var(--teal);text-decoration:none;font-size:12px}
 h2{font:700 12px Cinzel,serif;letter-spacing:2px;color:var(--gold);margin:14px 0 8px;text-transform:uppercase}
 /* where a change goes (the Admin Hub's Where changes go page): this site only, or both sites at once */
 h2 .wtag{margin-left:8px;font:600 9px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;border-radius:999px;padding:2px 7px;border:1px solid;text-decoration:none;vertical-align:1px;white-space:nowrap}
+#workerNew{display:none;margin-left:8px;font:700 11px Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;border-radius:999px;padding:3px 9px;background:var(--amber);color:#1a1204;white-space:nowrap;vertical-align:1px}
+#workerNew.busy{background:#2a2412;color:var(--amber)}
 h2 .wtag.live{color:#7fd67f;border-color:#1d4d24;background:#0b170c}
 h2 .wtag.both{color:#f5b46a;border-color:#5c4410;background:#1d1608}
 h2:first-child{margin-top:0}
@@ -173,7 +175,7 @@ small{color:var(--dim)}
     <div id="npcList"></div>
     <details class="dsec side" data-k="approved" ontoggle="dockToggle(this)"><summary><h2>Approved (in the village)<a class="wtag both" href="admin.html#saving" title="Where changes go: one copy for both sites">Both sites</a></h2></summary><div id="approvedList" class="state">Loading...</div></details>
     <details class="dsec side" data-k="free" id="freeHead" ontoggle="dockToggle(this)"><summary><h2>Free to play (lobby)<a class="wtag live" href="admin.html#saving" title="Where changes go: this site's own list">This site only</a></h2></summary><div class="card" id="freeBox"><div class="state">Loading...</div></div></details>
-    <details class="dsec side" data-k="worker" ontoggle="dockToggle(this)"><summary><h2>Rig worker<a class="wtag both" href="admin.html#saving" title="Where changes go: one worker for both sites">Both sites</a></h2></summary><div class="card" id="workerBox"><div class="state">Loading...</div></div></details>
+    <details class="dsec side" data-k="worker" ontoggle="dockToggle(this)"><summary><h2>Rig worker<a class="wtag both" href="admin.html#saving" title="Where changes go: one worker for both sites">Both sites</a><span id="workerNew" role="status"></span></h2></summary><div class="card" id="workerBox"><div class="state">Loading...</div></div></details>
   </aside>
   <section id="main">
     <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a forged NPC to test its animations.</div>
@@ -1282,7 +1284,19 @@ function paintSetup() {
   const box = $('#workerProgress');
   if (box) box.innerHTML = `<div class="state"><b style="color:var(--amber)">Rebuilding the rig worker${siteRigger ? ` (rigger ${esc(siteRigger)})` : ''}</b> · ${esc(p.label)} · ${mmss(p.secs)} (about a minute)</div><div class="bar"><i style="width:${p.pct}%"></i></div><div class="state" style="margin-top:4px">Forges and re-rigs started now still use the old worker. Keep this page open (or come back later): it finishes the rebuild when it checks in.</div>`;
 }
-setInterval(paintSetup, 1000);
+// Dec 25 (Miguel): the box's title says when a newer rigger waits, so it shows while the box is folded
+function paintWorkerNew() {
+  const el = $('#workerNew'), w = workerInfo; if (!el || !w) return;
+  const t = workerBuilding ? `Rebuilding ${setupProgress(workerSetup || {}).pct}%` : siteRigger && (!w.snapshotId || (w.version && verNewer(siteRigger, w.version))) ? `New: ${siteRigger}` : w.setup?.status === 'failed' ? 'Rebuild failed' : '';
+  if (el.textContent !== t) el.textContent = t;
+  el.classList.toggle('busy', workerBuilding); el.style.display = t ? 'inline-block' : 'none'; el.title = /^New/.test(t) ? `Rigger ${siteRigger} is ready: open this box and press Rebuild worker` : '';
+}
+setInterval(() => { paintSetup(); paintWorkerNew(); }, 1000);
+// a page left open hears of a newer rigger too (this site's manifest, once a minute while it is on screen)
+setInterval(async () => {
+  if (document.hidden || !workerInfo) return;
+  const was = siteRigger; siteRigger = undefined; if (!(await loadSiteRigger())) siteRigger = was; if (siteRigger !== was) loadWorker();
+}, 60000);
 async function loadWorker() {
   let d; try { [d] = await Promise.all([api('/api/forge-rig-worker'), loadSiteRigger()]); } catch (e) { $('#workerBox').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const w = d.worker || {}; const have = new Set(d.packPaths || []); const miss = NPC_PACK.filter((p) => !have.has(p)), gmiss = GAMES_PACK.filter((p) => !have.has(p)), amiss = ANTHONY_PACK.filter((p) => !have.has(p)); const s = w.setup || {};
@@ -1304,7 +1318,7 @@ async function loadWorker() {
     <div class="state" style="margin-top:4px">Rebuild after uploading pack files or after a worker update (about a minute): jobs only use files uploaded before the last rebuild. NPC jobs need all ${NPC_PACK.length} gesture files in the worker.</div>
     ${s.logTail && (building || s.status === 'failed') ? `<pre style="white-space:pre-wrap;font-size:10px;color:${building ? 'var(--dim)' : 'var(--red)'};max-height:120px;overflow:auto">${esc(s.logTail)}</pre>` : ''}
     <div id="gamesBox" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px"></div>`;
-  paintSetup(); paintGames();
+  paintSetup(); paintWorkerNew(); paintGames();
   clearTimeout(workerPoll); if (building) workerPoll = setTimeout(loadWorker, 10000);
 }
 // Games packs for the Rebels in play (v2.24): each Rebel's active rig gets games.glb from a moves re-run on its own
