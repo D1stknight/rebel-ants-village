@@ -280,6 +280,10 @@ p.lead{color:#e4ddcf;font-size:14px;line-height:1.6}
 
 /* move dock */
 /* (left of the card on the right: it used to sit over the card's lower part in windows under ~1440 px) */
+#views{position:fixed;z-index:14;top:50%;right:auto;transform:translateY(-50%);display:none;flex-direction:column;gap:8px}
+#views.show{display:flex}
+#views button{font:600 11px Inter,sans-serif;letter-spacing:.12em;color:var(--washi);background:rgba(12,16,28,.72);border:1px solid rgba(120,170,255,.28);border-radius:12px;padding:10px 12px;min-width:58px;cursor:pointer}
+#views button:hover{border-color:rgba(120,190,255,.7);color:#fff}
 #dock{position:fixed;z-index:16;--free:calc(100vw - 64px - min(400px,34vw));left:calc(20px + (var(--free) - min(980px,var(--free))) / 2);bottom:20px;transform:translateY(140%);width:min(980px,var(--free));background:linear-gradient(145deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 50%,rgba(90,150,255,.035)),rgba(6,10,22,.25);backdrop-filter:blur(2.5px) saturate(1.35);-webkit-backdrop-filter:blur(2.5px) saturate(1.35);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 30px 70px -24px rgba(0,0,0,.75);border-radius:22px;padding:12px 14px 12px;transition:transform .9s var(--ease)}
 #dock.show{transform:translateY(0)}
 @media (min-width:901px){body:has(#dock.show) #trail{bottom:calc(var(--dockH,140px) + 36px)}}   /* step 5 above the moves, not under them */
@@ -408,6 +412,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
   body:has(#dock.show) #panel{bottom:calc(var(--dockH,140px) + 14px + env(safe-area-inset-bottom,0px));max-height:calc(62vh - var(--dockH,140px))}   /* the card above the moves */
   body:has(#dock.show) #panel .card{border-radius:22px;border-bottom:1px solid rgba(255,255,255,.16);margin:0 8px;padding-bottom:14px}
   #awakenBtn{top:calc((var(--ft,102px) + var(--fb,100vh)) / 2);bottom:auto;margin-top:-69px}
+  #views{right:8px;top:calc((var(--ft,102px) + var(--fb,100vh)) / 2)}
   .nowplaying{bottom:calc(var(--fbb,30vh) + 10px)}
   .nowplaying b{font-size:26px}
   .card>.cta{position:sticky;bottom:0;z-index:3;margin-left:-16px;margin-right:-16px;padding:12px 16px 2px;background:linear-gradient(180deg,rgba(6,9,20,0),rgba(6,9,20,.94) 22%)}
@@ -463,6 +468,8 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
   #reveal{left:calc((var(--fl,56px) + var(--fr,60vw)) / 2);top:46px}
   #reveal .nm{font-size:22px}
   #reveal .mei{display:none}
+  #views{left:auto;right:calc(100vw - var(--fr,60vw) + 6px);top:calc((var(--ft,48px) + var(--fb,100vh)) / 2);gap:5px}
+  #views button{padding:8px 9px;min-width:50px}
   #awakenBtn{left:calc((var(--fl,56px) + var(--fr,60vw)) / 2);top:calc((var(--ft,48px) + var(--fb,100vh)) / 2);bottom:auto;width:116px;height:116px;margin-top:-58px}
   #dock{left:64px;right:calc(min(380px,44vw) + 22px);bottom:8px;width:auto;padding:8px 10px 6px}
   .dtop{margin-bottom:6px}
@@ -519,6 +526,7 @@ body.cmp-on #chooser .chT,body.cmp-on #chooser .chS,body.cmp-on #chooser .chAlt,
   <div class="lbl"><div><b>AWAKEN</b><small>HOLD</small></div></div>
 </button>
 
+<div id="views" aria-label="Views"><button data-v="full">FULL</button><button data-v="head">HEAD</button><button data-v="legs">LEGS</button></div>
 <div class="nowplaying" id="nowPlaying"><b id="npN">FIGHT STANCE</b></div>
 
 <section id="chooser" aria-label="Choose your version">
@@ -953,6 +961,11 @@ function createForgeClothSprings(scene, root, opts) {
   opts = Object.assign({ stiffness: 2.2, drag: 0.18, gravity: 2.0, hitRadius: 0.02, legRadius: 0.085, hipRadius: 0.13, legFollow: 0.6, maxSwing: 1.0 }, opts || {});
   // v4 (rigger 2.12): head cloth — skully-wrap knot flaps and bandana tails (cloth_flap_<k>_<s>, under Head)
   const flapOpts = Object.assign({ stiffness: 2.4, drag: 0.12, gravity: 2.4, maxSwing: 0.75 }, opts.flap || {});
+  // v5 (rigger 2.53) a cape: flap chains that hang from the chest. The bandana spring never comes to rest on something that
+  // long (the hem swung 17 cm four times a second on a standing man). Heavy and well damped: it is carried along whole and trails
+  // from his smoothed speed (raw steps made it shiver when frames stutter).
+  const capeOpts = Object.assign({ stiffness: 2.2, drag: 0.62, gravity: 0.5, maxSwing: 0.1, trail: 0.12 }, opts.cape || {});
+  let capeNode = null, capeLast = null, capeDt = 0; const capeV = new BABYLON.Vector3(0, 0, 0);
   const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion;
   const nodes = root.getDescendants(false).filter(n => n.getClassName && n.getClassName() === 'TransformNode');
   const byName = {}; nodes.forEach(n => { byName[n.name] = n; });
@@ -968,8 +981,8 @@ function createForgeClothSprings(scene, root, opts) {
       const node = c[i], child = (j + 1 < ids.length) ? c[ids[j + 1]] : c.end; if (!node || !child) return;
       if (!node.rotationQuaternion) node.rotationQuaternion = Q.FromEulerVector(node.rotation);
       const off = child.position.clone(); const len = off.length(); if (len < 1e-6) return;
-      const flap = k.startsWith('flap_');
-      segs.push({ node, child, restRot: node.rotationQuaternion.clone(), axis: off.scale(1 / len), len, tail: null, prev: null, first: j === 0, flap, o: flap ? flapOpts : opts });
+      const flap = k.startsWith('flap_'), cape = flap && /Spine2$/.test(c[ids[0]]?.parent?.name || ''); if (cape) capeNode = c[ids[0]].parent;
+      segs.push({ node, child, restRot: node.rotationQuaternion.clone(), axis: off.scale(1 / len), len, tail: null, prev: null, first: j === 0, flap, cape, o: cape ? capeOpts : flap ? flapOpts : opts });
     });
   });
   if (!segs.length) return null;
@@ -1003,7 +1016,7 @@ function createForgeClothSprings(scene, root, opts) {
     if (!g.flap) return;
     g.node.computeWorldMatrix(true); g.child.computeWorldMatrix(true);
     const s0 = worldScale(); const pts = [g.node.getAbsolutePosition().clone(), g.child.getAbsolutePosition().clone()];
-    g.cols = bodyCols.map(n => { n.computeWorldMatrix(true); const c = n.getAbsolutePosition(); return { n, r: 0.92 * Math.min(...pts.map(p => V3.Distance(p, c))) / s0 }; }).filter(c => c.r > 0.01);
+    g.cols = (g.cape ? bodyCols.filter(n => /Spine2$/.test(n.name)) : bodyCols).map(n => { n.computeWorldMatrix(true); const c = n.getAbsolutePosition(); return { n, r: 0.92 * Math.min(...pts.map(p => V3.Distance(p, c))) / s0 }; }).filter(c => c.r > 0.01);
   });
   function swingOf(t) {
     const cur = hipsLocalDir(t); const ax = V3.Cross(t.rest, cur); const sn = ax.length();
@@ -1022,6 +1035,10 @@ function createForgeClothSprings(scene, root, opts) {
     });
     if (hips) cols.push({ c: hips.getAbsolutePosition().clone(), r: opts.hipRadius * s });
     const sw = (thighs.length === 2 && thighs[0].rest && opts.legFollow > 0) ? thighs.map(swingOf) : null;
+    if (capeNode) capeNode.computeWorldMatrix(true);
+    const capeP = capeNode ? capeNode.getAbsolutePosition().clone() : null, capeD = capeP && capeLast ? capeP.subtract(capeLast) : null; capeLast = capeP;
+    if (capeD) capeV.addInPlace(capeD.scale(1 / dt).subtract(capeV).scale(1 - Math.exp(-dt * 5)));
+    const capeK = capeDt ? dt / capeDt : 1; capeDt = dt;   // uneven frames: last step's motion, for this step's time
     segs.forEach(g => {
       const o = g.o;
       if (sw && g.legW) {
@@ -1035,7 +1052,9 @@ function createForgeClothSprings(scene, root, opts) {
       const restTail = V3.TransformCoordinates(g.axis.scale(g.len), wm);
       const L = g.len * s;
       if (!g.tail) { g.tail = restTail.clone(); g.prev = restTail.clone(); }
-      const vel = g.tail.subtract(g.prev).scale(1 - o.drag);
+      if (g.cape && capeD) { g.tail = g.tail.add(capeD); g.prev = g.prev.add(capeD); }   // carried along
+      const vel = g.tail.subtract(g.prev).scale(g.cape ? Math.pow(1 - o.drag, dt * 60) * capeK : 1 - o.drag);
+      if (g.cape) vel.subtractInPlace(capeV.scale(o.trail * dt));
       const toRest = restTail.subtract(g.tail).scale(Math.min(1, o.stiffness * dt * 4));
       const grav = new V3(0, -o.gravity * dt * dt * s, 0);
       let next = g.tail.add(vel).add(toRest).add(grav);
@@ -1380,7 +1399,10 @@ async function loadOwn(t = state.token) {
 // Oct 20: a forge costs Rebel Points (api/_forge-charge.mjs): taken when it begins, given back if it ends without a
 // character. Admin forges are free.
 const fmtPts = (v) => Number(v || 0).toLocaleString('en-US');
-const forgePrice = () => (state.own && !state.own.admin && !state.own.error ? Number(state.own.price) || 0 : 0);
+// Dec 23: a free redo the Rebel Ants team gave this holder (api/_forge-redo.mjs): the next forge costs nothing and uses
+// none of the forges left
+const redoReady = () => !!(state.own && !state.own.admin && !state.own.error && state.own.isOwner && state.own.redo);
+const forgePrice = () => (state.own && !state.own.admin && !state.own.error && !redoReady() ? Number(state.own.price) || 0 : 0);
 // this wallet's forge for the Rebel is still open (24 h from its start): carry on in it, nothing more to pay
 const openMine = () => !!(state.own && !state.own.admin && state.own.open?.mine);
 const openUntil = () => new Date(Date.parse(state.own.open.startedAt) + 24 * 3600e3).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1486,6 +1508,7 @@ const canForge = () => !!(state.own && (state.own.admin || state.own.isOwner));
 function allowanceNote() {
   const o = state.own || {};
   if (o.admin) return `Admin: your forges are free and do not use the ${NOUN}'s allowance${Number(o.price) ? `; players pay ${fmtPts(o.price)} Rebel Points (test it with Pay as a player)` : ''}.`;
+  if (o.isOwner && redoReady() && !openMine()) return `Your free redo costs nothing and uses none of your forges. It keeps forging if you close the page.`;
   if (o.isOwner) return (o.left > 0 ? `${o.left} of ${o.limit} forges left for you on this ${NOUN}. It keeps forging if you close the page.` : `You have used all ${o.limit} of your forges for this ${NOUN}.`) + pointsNote();
   if (o.wallet) return `Only the wallet that holds this ${NOUN} can forge it. You can still awaken and watch its forged form.`;
   return `Forging needs the wallet that holds this ${NOUN}.`;
@@ -2263,6 +2286,9 @@ function artNoteHTML() {
   return `<div class="note artnote">ADMIN · ${a ? `painting from <b>${esc(a.path.split('/').pop())}</b>, ${COL === 'universe' ? 'grown to normal proportions (not chibi)' : 'not the NFT picture or its traits'}${a.gang ? ` · costume: ${esc(a.gang)}` : ''}` : 'painting from the NFT'}${leave.length ? ` · leaving out: ${esc(leave.join(', '))}` : ''}</div>`;
 }
 
+function redoNoteHTML() {
+  return `<div class="warnbox redobox"><b>A FREE REDO FOR YOU</b><span>${esc(state.own.redo.note || `The Rebel Ants team looked at your forge and thinks your ${NOUN} deserves another try.`)}</span><span>${state.assets?.glb ? `You keep the ${NOUN} you have until you pick the new one.` : 'It costs nothing.'}</span></div>`;
+}
 /* ---- 1. SUMMON 召 ---- */
 function renderSummon(prev, quiet) {
   if (!quiet) { hideAwaken(); gsap.to(U, { uMorph: 0, uScatter: 0, uAlpha: 1, uProgress: 0, uChaos: 1, duration: 1 }); if (!state.summoned) gsap.to(U, { uBuild: 0, duration: 0.6 }); }
@@ -2281,11 +2307,12 @@ function renderSummon(prev, quiet) {
   else if (!state.summoned) cta = `<button class="btn fire wide" id="summonBtn">SUMMON YOUR ${NOUN.toUpperCase()}</button>`;
   else if (!canForge()) cta = state.own?.wallet ? '' : `<button class="btn fire wide" id="signBtn">${window.ethereum ? 'SIGN IN WITH YOUR WALLET TO FORGE' : 'CONNECT YOUR WALLET IN THE LOBBY'}</button>`;
   else if (openMine()) cta = `<button class="btn fire wide" id="beginBtn"><span>CONTINUE YOUR FORGE</span><small>OPEN UNTIL ${openUntil()}</small></button>`;
-  else if (!state.own.admin && state.own.left <= 0) cta = '';
+  else if (!state.own.admin && state.own.left <= 0 && !redoReady()) cta = '';
   else if (restingNow()) cta = `<div class="warnbox"><b>THE FORGE IS RESTING</b><span>New forges open again soon, so come back in a little while. Nothing is charged while it rests.</span></div><button class="btn wide quiet" id="restAgain">CHECK AGAIN</button>`;
   else if (forgePrice() && !state.own.acct?.signedIn) cta = `<button class="btn fire wide" id="payInBtn"><span>SIGN IN TO PAY FOR THE FORGE</span><small>${fmtPts(forgePrice())} POINTS</small></button>`;
   else if (forgePrice() && pointsHave() != null && pointsHave() < forgePrice()) cta = `<button class="btn fire wide" id="getPtsBtn"><span>GET REBEL POINTS</span><small>YOU HAVE ${fmtPts(pointsHave())} OF ${fmtPts(forgePrice())}</small></button>`;
-  else cta = `<button class="btn fire wide" id="beginBtn"><span>${forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
+  else cta = `<button class="btn fire wide" id="beginBtn"><span>${redoReady() ? 'START YOUR FREE REDO' : forged ? 'FORGE A NEW VERSION' : 'BEGIN THE FORGE'}</span><small>${redoReady() ? 'FREE' : forgePrice() ? `${fmtPts(forgePrice())} POINTS` : `ABOUT ${Math.round(total / 60)} MIN`}</small></button>`;
+  if (redoReady() && !active() && !openMine()) cta = redoNoteHTML() + cta;
   if (forged && !active()) cta += `<button class="btn shu wide" id="awakenOld">AWAKEN MY FORGED ${NOUN.toUpperCase()}</button>`;
   if (state.summoned && !active() && state.own?.admin && state.own.resting) cta += `<div class="note">ADMIN · Players see the Forge resting right now: Meshy credits are low. Your admin forges still run.</div>`;
   if (state.summoned && !active() && (asPlayer || (state.own?.admin && Number(state.own.price)))) cta += `<button class="btn wide quiet" id="asPlayerBtn">${asPlayer ? 'BACK TO THE FREE ADMIN FORGE' : `ADMIN · PAY AS A PLAYER (${fmtPts(state.own.price)} POINTS)`}</button>`;
@@ -2380,6 +2407,7 @@ async function beginForge() {
   // Phase 2: the server checks the wallet holds this Rebel and uses one of its forges (and takes its price); a forge this
   // wallet still has open for the Rebel just carries on
   const carry = openMine();
+  const redo = !carry && redoReady();
   opening = true; const bb = $('#beginBtn'); if (bb) { bb.disabled = true; bb.textContent = forgePrice() && !carry ? 'TAKING THE POINTS…' : 'OPENING THE FORGE…'; }
   if (!carry) {
     try {
@@ -2392,7 +2420,7 @@ async function beginForge() {
       let chargeId = await quote(), d = null;
       if (forgePrice() && !chargeId) throw new Error('Sign in to your Rebel Ants account to pay for the forge');
       for (let tries = 0; ; tries++) {
-        try { d = await api('/api/forge-start', { tokenId: String(state.token), collectionKey: COL, chargeId, ...(asPlayer ? { asPlayer: true } : {}) }); break; }
+        try { d = await api('/api/forge-start', { tokenId: String(state.token), collectionKey: COL, chargeId, ...(redo ? { redo: true } : {}), ...(asPlayer ? { asPlayer: true } : {}) }); break; }
         catch (e) {
           if ((e.code === 'econ_retry' || e.status === 408) && chargeId && tries < 3) { await new Promise((r) => setTimeout(r, 1500 * (tries + 1))); continue; }
           if (e.code === 'quote_expired' && tries < 1) { chargeId = await quote(); continue; }
@@ -2400,6 +2428,7 @@ async function beginForge() {
         }
       }
       if (state.own && !d.admin) Object.assign(state.own, { used: d.used, left: d.left });
+      if (redo && !d.already) { state.own.redo = null; toast('Your free redo has started'); }
       if (d.charged) { if (state.own?.acct && d.balance != null) state.own.acct.balance = d.balance; renderPtsPill(); toast(`${fmtPts(d.charged)} Rebel Points taken${d.balance != null ? ` · ${fmtPts(d.balance)} left` : ''}`); }
     } catch (e) {
       opening = false;
@@ -2692,7 +2721,7 @@ function renderAwaken() {
   btn.onpointerdown = start; btn.onpointerup = stop; btn.onpointerleave = stop;
   btn.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); }; btn.onkeyup = stop;
 }
-function hideAwaken() { $('#awakenBtn').style.display = 'none'; $('#dock').classList.remove('show'); gsap.to('#reveal', { opacity: 0, duration: 0.3 }); $('#nowPlaying').style.opacity = 0; rebel.meshes.forEach((m) => { gsap.to(m, { visibility: 0, duration: 0.4 }); }); }
+function hideAwaken() { stageViews(false); $('#awakenBtn').style.display = 'none'; $('#dock').classList.remove('show'); gsap.to('#reveal', { opacity: 0, duration: 0.3 }); $('#nowPlaying').style.opacity = 0; rebel.meshes.forEach((m) => { gsap.to(m, { visibility: 0, duration: 0.4 }); }); }
 function awaken() {
   state.awakened = true; const btn = $('#awakenBtn');
   gsap.to(btn, { opacity: 0, scale: 1.3, duration: 0.4, onComplete: () => { btn.style.display = 'none'; gsap.set('#awRing', { attr: { 'stroke-dashoffset': 389.6 } }); } });
@@ -2709,24 +2738,71 @@ function awaken() {
 // only half the screen: HOOLIGAN #1998 wrapped to two lines and hung over the character's head)
 function fitReveal() {
   const nm = $('#rvName'), mei = $('#rvMei'); nm.style.fontSize = ''; mei.style.fontSize = '';
-  const cx = innerWidth / 2, p = $('#panel').getBoundingClientRect();
+  const cx = stageMid(), p = $('#panel').getBoundingClientRect();
+  $('#reveal').style.left = SIDEWAYS.matches ? '' : Math.round(cx) + 'px';
+  $('#nowPlaying').style.left = SIDEWAYS.matches ? '' : Math.round(cx) + 'px';
   const f = SIDEWAYS.matches ? layoutFree() : null;
-  const room = f ? f.fr - f.fl - 24 : 2 * (innerWidth > 900 && p.width && p.left > cx ? p.left - cx - 18 : innerWidth * 0.46);
+  const room = f ? f.fr - f.fl - 24 : 2 * (innerWidth > 900 && p.width && p.left > cx ? Math.min(p.left - cx - 18, cx - 24) : innerWidth * 0.46);
   for (const el of [nm, mei]) { const w = el.scrollWidth; if (w > room) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * room / w).toFixed(1) + 'px'; }
 }
+// the middle of the stage the character stands on: between the left edge and the card on computers (over the middle of the
+// moves bar), the middle of the window on upright phones (sideways the 3D view itself sits between the steps and the card)
+function stageMid() {
+  if (PORTRAIT.matches || SIDEWAYS.matches) return innerWidth / 2;
+  const p = $('#panel').getBoundingClientRect();
+  return p.width > 0 && getComputedStyle(panelEl).display !== 'none' && p.left > innerWidth / 2 ? p.left / 2 : innerWidth / 2;
+}
+// the awakened character stays on that middle at every zoom, and a zoom goes to the part under the pointer (or between the
+// fingers): zooming on the legs shows the legs, zooming out brings the whole body back
+const STG = { px: 0, py: null, at: 0, r: 0 };
+function stageOn() { return state.step === 4 && state.awakened && !CMP.side; }
+canvas.addEventListener('wheel', (e) => { STG.py = e.clientY; STG.at = performance.now(); }, { passive: true });
+canvas.addEventListener('touchmove', (e) => { if (e.touches.length === 2) { STG.py = (e.touches[0].clientY + e.touches[1].clientY) / 2; STG.at = performance.now(); } }, { passive: true });
+scene.onBeforeRenderObservable.add(() => {
+  const r = cam.radius, r0 = STG.r || r, tf = Math.tan(cam.fov / 2), cv = canvas.getBoundingClientRect(), H = cv.height || innerHeight;
+  STG.r = r;
+  const want = stageOn() ? stageMid() - (cv.left + cv.width / 2) : 0;
+  if (want || Math.abs(STG.px) > 0.5) {
+    STG.px += (want - STG.px) * Math.min(1, engine.getDeltaTime() / 220);
+    if (!CMP.side) cam.targetScreenOffset.x = STG.px * 2 * r * tf / H;
+  }
+  if (!stageOn() || GL.open || STG.py == null || performance.now() - STG.at > 700 || Math.abs(r - r0) < 1e-5) return;
+  const t = cam.target;
+  if (r < r0) {
+    const h = Math.min(1.85, Math.max(0.05, t.y - (STG.py - cv.top - H / 2) * 2 * r0 * tf / H));   // the height under the pointer
+    t.y = Math.min(1.75, Math.max(-0.8, h + (t.y - h) * r / r0));
+    if (h < 0.6) {   // the legs: the front foot (a stride nearer the camera) never slides behind the moves bar
+      const fy = (y) => { const c = y + r * Math.cos(cam.beta), a = Math.atan(-c / Math.max(0.3, r * Math.sin(cam.beta) - 0.4)) + Math.PI / 2 - cam.beta; return cv.top + H / 2 * (1 - Math.tan(a) / tf); };
+      const lim = layoutFree().fb - 14; for (let i = 0; i < 40 && fy(t.y) > lim && t.y > -0.8; i++) t.y -= 0.02;
+    }
+  } else { const b = awakenCam(); if (b.r > r0) t.y += (b.y - t.y) * Math.min(1, (r - r0) / (b.r - r0)); }
+});
+// FULL / HEAD / LEGS beside the character
+function partCam(part) {
+  if (part === 'full') return awakenCam();
+  const [lo, hi] = part === 'head' ? [1.2, 1.98] : [-0.04, 0.92], f = layoutFree(), cv = canvas.getBoundingClientRect(), H = cv.height || innerHeight, tf = Math.tan(cam.fov / 2);
+  const R = $('#reveal'), y0 = Math.max(f.ft, R.offsetHeight ? R.offsetTop + R.offsetHeight : 0) + 10 - cv.top, y1 = Math.min(H, f.fb - cv.top) - 8;
+  const r = Math.min(8, Math.max(cam.lowerRadiusLimit, (hi - lo) * H / (2 * tf * Math.max(80, y1 - y0)) + 0.3)), s = 2 * r * tf / H;
+  return { a: cam.alpha, b: 1.5, r, y: (lo + hi) / 2 + ((y0 + y1) / 2 - H / 2) * s };
+}
+function stageViews(on) {
+  const v = $('#views'); v.classList.toggle('show', !!on);
+  if (on) v.style.left = PORTRAIT.matches || SIDEWAYS.matches ? '' : Math.round(Math.min(innerWidth - 80, $('#panel').getBoundingClientRect().left - v.offsetWidth - 16)) + 'px';
+}
+$('#views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Snd.play('select'); STG.at = 0; camTo(partCam(b.dataset.v), 0.9); });
 // the awakened framing: the camera aims a little higher, or backs off, until the character's head (the top of its
-// 1.9 m) is under the name title, feet still on screen (they may stand behind the glass of the moves dock, as before)
+// 1.9 m) is under the name title, feet above the moves bar
 function awakenCam() {
   const b = STEPS[4].cam, H = innerHeight, tf = Math.tan(cam.fov / 2);
   const R = $('#reveal'), top = (R.offsetHeight ? R.offsetTop + R.offsetHeight : 64) + 14;   // offsets: the fade-in's translate left out
-  const bot = PORTRAIT.matches || SIDEWAYS.matches ? Math.min(H - 12, layoutFree().fb - 6) : H - 12;   // phones: the feet above the card and the moves
+  const bot = Math.min(H - 12, layoutFree().fb - 6);   // the feet above the moves bar (phones: and above the card)
   const Y = (h, r, ty) => { const c = ty + r * Math.cos(b.b), a = Math.atan((h - c) / (r * Math.sin(b.b))) + Math.PI / 2 - b.b; return H / 2 * (1 - Math.tan(a) / tf); };   // screen y of height h
   const at = (h, want, r) => { let lo = -2, hi = 4; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (Y(h, r, m) < want) lo = m; else hi = m; } return lo; };   // the aim height that puts h at want
   const rMax = cam.upperRadiusLimit || 8;
-  for (let r = b.r; r <= rMax; r += 0.05) { const t1 = at(1.9, top, r), t2 = at(0, bot, r); if (t1 <= t2) return { ...b, r, y: Math.min(Math.max(b.y, t1), t2) }; }
+  for (let r = b.r; r <= rMax; r += 0.05) { const t1 = at(1.9, top, r), t2 = at(-0.08, bot, r); if (t1 <= t2) return { ...b, r, y: Math.min(Math.max(b.y, t1), t2) }; }
   return { ...b, r: rMax, y: at(1.9, top, rMax) };   // no room for all of it (a short phone): as far back as it goes, the head under the name
 }
-addEventListener('resize', () => { if (state.step !== 4) return; fitReveal(); if (!GL.open) camTo(awakenCam(), 0.6); });
+addEventListener('resize', () => { if (state.step !== 4) return; fitReveal(); if ($('#views').classList.contains('show')) stageViews(true); if (!GL.open) camTo(awakenCam(), 0.6); });
 function showAwakened(instant) {
   $('#panel').classList.remove('hidden');
   rebel.meshes.forEach((m) => { m.visibility = 1; }); U.uMorph = 1; U.uScatter = 1; if (instant) U.uAlpha = 0;
@@ -2753,6 +2829,7 @@ function showAwakened(instant) {
   // in with it for this visit. Either way the village opens with this Rebel.
   $('#enterV').onclick = async () => { const b = $('#enterV'); b.disabled = true; b.textContent = 'ENTERING…'; if (canForge()) { if (!state.mine) await makeMine(); } else rememberSelected(null); location.href = `/village.html`; };
   buildDock(); $('#dock').classList.add('show'); sheetReset();
+  cam.lowerRadiusLimit = 1.2; stageViews(true);
   camTo(awakenCam(), instant ? 0.8 : 2.2);   // v4 HD: frame the awakened Rebel close (he fills the view), clear of the title
   cam.useAutoRotationBehavior = true; cam.autoRotationBehavior.idleRotationSpeed = 0.18; cam.autoRotationBehavior.idleRotationWaitTime = 4000;
 }
@@ -3201,7 +3278,7 @@ function glOpen() {
   if (!glReady()) { toast(rebel.ready ? 'This rig has no gloves to fit' : 'The body is still cooling…'); return; }
   GL.open = true; GL.buildId = state.assets?.buildId || GL.buildId;
   if (!GL.fit) { GL.fit = glFull(GL.built); GL.fitFor = GL.buildId; }
-  cam.useAutoRotationBehavior = false; cam.lowerRadiusLimit = 0.9;
+  cam.useAutoRotationBehavior = false; cam.lowerRadiusLimit = 0.9; stageViews(false);
   $('#dock').classList.remove('show'); gsap.to('#reveal', { opacity: 0, duration: 0.5 });   // the hands get the stage (poses are on the card)
   Snd.play('swish_light');
   if (!rebel.cur || !['idle', 'fight_idle'].includes(rebel.cur.name)) glPose('idle');
@@ -3212,7 +3289,7 @@ function glClose() {
   GL.open = false; clearTimeout(GL.cmp);
   if (!GL.job) glPreview(glFull(GL.built), true);   // the viewer shows the gloves as forged again (the sliders are kept for next time)
   gsap.to('#reveal', { opacity: 1, duration: 0.6 });
-  cam.lowerRadiusLimit = 2.2;
+  cam.lowerRadiusLimit = 1.2;
   gsap.to(cam.target, { x: 0, z: 0, duration: 1.2, ease: 'power3.inOut' });
   showAwakened(true);
 }

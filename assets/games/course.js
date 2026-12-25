@@ -4,6 +4,7 @@
 // your best run comes back as a ghost (a soft light running your best line) and each gate shows your time against it.
 // def: { gates: [[x, z], ...] world points in order (the last is the finish), start: [x, z, yaw], radius (3 m),
 // medals: [gold, silver, bronze] seconds, limit (seconds, default bronze x 2.2), style: 'gate' | 'brazier',
+// a gate's third number = its floor's height and start[3] the start's (a run up in the trees); style 'hoop' = leafy hoops;
 // cloth: [r, g, b] (the gate cloth), text (a line before the start), mist: { delay, speed } (Before the Mist: the mist
 // follows the route behind you; caught = the run ends) }
 (function () {
@@ -16,7 +17,7 @@
     title: 'Village Run', roam: true,
     start(ctx) {
       const B = ctx.B, H = ctx.HUD, scene = ctx.scene, def = ctx.def, V3 = B.Vector3;
-      const gates = (def.gates || []).map(p => ({ x: +p[0], z: +p[1], y: 0, parts: [], passed: false }));
+      const gates = (def.gates || []).map(p => ({ x: +p[0], z: +p[1], y: 0, h: p[2] == null ? null : +p[2], parts: [], passed: false }));
       const R = def.radius || 3, med = def.medals || [30, 40, 55], [gold, silver, bronze] = med, limit = def.limit || Math.round(bronze * 2.2);
       const st = { phase: 'count', t: 3.4, el: 0, next: 0, said: '', sampleT: 0, track: [], splits: [], caught: false };
       const start = def.start || [gates[0].x, gates[0].z - 6, 0];
@@ -31,14 +32,14 @@
       const flameM = mat('flame', n => { const m = new B.StandardMaterial(n, scene); m.disableLighting = true; m.emissiveColor = new B.Color3(1, .55, .14); m.alpha = .85; m.alphaMode = B.Engine.ALPHA_ADD; m.backFaceCulling = false; return m; });
       // the route: the start, then each gate (for facing the gates along the way); the mist follows def.path (the walkable
       // line between the gates) when there is one
-      gates.forEach(g => { g.y = ctx.ground(g.x, g.z); });
+      gates.forEach(g => { g.y = g.h ?? ctx.ground(g.x, g.z); });
       const pts = [{ x: start[0], z: start[1] }, ...gates];
       const way = def.path?.length ? [{ x: start[0], z: start[1] }, ...def.path.map(p => ({ x: +p[0], z: +p[1] }))] : pts, cum = [0];
       for (let i = 1; i < way.length; i++) cum.push(cum[i - 1] + Math.hypot(way[i].x - way[i - 1].x, way[i].z - way[i - 1].z));
       // the parts, one hidden source each; every gate is a set of copies
       const src = {};
       const source = (k, make, m) => { if (src[k]) return src[k]; const s = keep(make()); s.material = m; s.isVisible = false; return (src[k] = s); };
-      const brazier = def.style === 'brazier';
+      const brazier = def.style === 'brazier', hoop = def.style === 'hoop';
       gates.forEach((g, i) => {
         const a = pts[i], b = pts[Math.min(pts.length - 1, i + 2)] || g, dx = b.x - a.x, dz = b.z - a.z;
         g.yaw = Math.atan2(dx, dz) || 0;
@@ -49,6 +50,9 @@
           add('bowl', () => B.MeshBuilder.CreateCylinder('crBowl', { height: .5, diameterTop: 1.5, diameterBottom: .8, tessellation: 16 }, scene), std('iron', [.16, .15, .14], [.02, .02, .02]), 0, 1.85, 0);
           g.flame = add('flame', () => B.MeshBuilder.CreateCylinder('crFlame', { height: 1.6, diameterTop: 0, diameterBottom: 1.1, tessellation: 12 }, scene), flameM, 0, 2.85, 0);
           g.flame.setEnabled(false);
+        } else if (hoop) {
+          const h = add('hoop', () => B.MeshBuilder.CreateTorus('crHoop', { diameter: 2 * R + .3, thickness: .3, tessellation: 22 }, scene), std('hoop', [.16, .36, .1], [.03, .08, .02]), 0, 2.15, 0); h.rotation.x = Math.PI / 2;
+          for (let k = 0; k < 9; k++) { const q = k / 9 * 6.283 + .3, l = add('leaf', () => B.MeshBuilder.CreateSphere('crLeaf', { diameterX: .62, diameterY: .34, diameterZ: .3, segments: 5 }, scene), std('leaf' + (i === gates.length - 1 ? 'G' : ''), i === gates.length - 1 ? [.9, .68, .2] : [.3, .55, .16], [.06, .1, .03]), Math.cos(q) * (R + .15), 2.15 + Math.sin(q) * (R + .15), 0); l.rotation.z = q * 2; }
         } else {
           const w = R - .35, last = i === gates.length - 1;
           for (const s of [-1, 1]) add('post', () => B.MeshBuilder.CreateCylinder('crPost', { height: 4.8, diameter: .36, tessellation: 10 }, scene), woodM, s * w, 2.4, 0);
@@ -126,7 +130,7 @@
         const t = st.el, medal = done ? medalOf(t) : null, lines = `Gold ${gold} s · silver ${silver} s · bronze ${bronze} s.`;
         if (done) {
           const prev = ctx.best(), better = !prev || t < prev;
-          if (better && st.track.length >= 4) saveGhost(def.id, { p: st.track, splits: st.splits, time: +t.toFixed(2) });
+          if (better && st.track.length >= 4) saveGhost(def.id, { ...(st.high ? { h: st.high } : {}), p: st.track, splits: st.splits, time: +t.toFixed(2) });
           H.msg(medal ? medal + '!' : 'Finished', 1600, fmt(t) + ' s');
           ctx.finish({ time: t, finished: true, passed: !!medal, kicker: medal ? medal + ' medal' : 'Finished', extra: (medal === 'Gold' ? 'The fastest line. ' : medal ? `${medal === 'Silver' ? 'Gold' : 'Silver'} is ${(medal === 'Silver' ? gold : silver)} s. ` : `Bronze is ${bronze} s: hold R to run. `) + lines });
         } else {
@@ -136,10 +140,10 @@
       }
       // the start: on the line facing the first gate, held for the countdown
       const g0 = gates[0], yaw0 = start[2] != null ? start[2] : Math.atan2(g0.x - start[0], g0.z - start[1]);
-      ctx.player.placeWorld(start[0], start[1], yaw0);
+      ctx.player.placeWorld(start[0], start[1], yaw0, start[3]);
       ctx.player.hold(true);
       H.title(def.title || 'Village Run'); H.score('0.0'); H.info(`${gates.length} gates · gold ${gold} s`);
-      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}Hold <kbd>R</kbd> to run · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> steer · the gold light marks the next gate`);
+      H.hint(`${def.text ? ctx.util.esc(def.text) + ' · ' : ''}${window.VillageTouch?.on ? 'Push the stick all the way to run' : 'Hold <kbd>R</kbd> to run · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> steer'} · the gold light marks the next gate`);
       showNext();
       return {
         update(dt) {
@@ -165,10 +169,10 @@
             const n = ghost.p.length / 2, f = st.el / SAMPLE, i = Math.floor(f);
             if (i >= n - 1) ghostNode.setEnabled(false);
             else { const u = f - i, x = (ghost.p[i * 2] + (ghost.p[i * 2 + 2] - ghost.p[i * 2]) * u) / 10, z = (ghost.p[i * 2 + 1] + (ghost.p[i * 2 + 3] - ghost.p[i * 2 + 1]) * u) / 10;
-              ghostNode.position.set(x, ctx.ground(x, z) + 1.7 + .12 * Math.sin(t * 5), z); }
+              const gh = ghost.h ? (ghost.h[i] + (ghost.h[i + 1] - ghost.h[i]) * u) / 10 : ctx.ground(x, z); ghostNode.position.set(x, gh + 1.7 + .12 * Math.sin(t * 5), z); }
           }
           // your line, for next time's ghost
-          if ((st.sampleT -= dt) <= 0) { st.sampleT += SAMPLE; st.track.push(Math.round(p.x * 10), Math.round(p.z * 10)); }
+          if ((st.sampleT -= dt) <= 0) { st.sampleT += SAMPLE; st.track.push(Math.round(p.x * 10), Math.round(p.z * 10)); if (start[3] != null) (st.high ||= []).push(Math.round(p.y * 10)); }
           const g = gates[st.next];
           if (g && Math.hypot(p.x - g.x, p.z - g.z) < R && Math.abs(p.y - g.y) < 5) passGate();
           if (st.phase !== 'run') return;

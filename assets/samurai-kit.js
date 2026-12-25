@@ -465,6 +465,40 @@
       c.lineWidth = 7; c.beginPath(); c.arc(cx, cy + 4, 36, .25, Math.PI - .25); c.stroke();
     }),
     // Ant-Thony's house (Hub, Nov 2): his name plate by the door, the river at night through his window, the note over his bed
+/*HUB5T*/    // the Hall of Villages: fifteen banners with their emblems, the name boards, the title
+    hub_hall: cv => { const t = cv('hub_hall', 1024, 1024, (c, W) => {
+      c.fillStyle = '#24160e'; c.fillRect(0, 0, W, W); c.textAlign = 'center'; c.textBaseline = 'middle';
+      { const X = 768, Y = 768; c.fillStyle = '#331d10'; c.fillRect(X, Y, 256, 64); c.strokeStyle = '#d9a94e'; c.lineWidth = 3; c.strokeRect(X + 5, Y + 5, 246, 54); c.font = '900 40px Georgia, serif'; c.fillStyle = '#ffdf94'; c.fillText('STABLE', X + 128, Y + 34); }
+      HUB_HALL.slots.forEach((q, i) => { const x = i % 8 * 128, y = (i >> 3) * 288; c.fillStyle = q.cloth; c.fillRect(x, y, 128, 288); c.fillStyle = 'rgba(0,0,0,.16)'; for (let k = 0; k < 4; k++) c.fillRect(x + 12 + k * 32, y, 7, 288); c.strokeStyle = q.mark; c.lineWidth = 5; c.strokeRect(x + 7, y + 7, 114, 274); c.fillStyle = q.mark; for (const v of [34, 254]) c.fillRect(x + 18, y + v, 92, 4);
+        const X = i % 4 * 256, Y = 576 + (i >> 2) * 64; c.fillStyle = '#331d10'; c.fillRect(X, Y, 256, 64); c.strokeStyle = '#d9a94e'; c.lineWidth = 3; c.strokeRect(X + 5, Y + 5, 246, 54); let f = 38; do c.font = `900 ${f--}px Georgia, serif`; while (c.measureText(q.name).width > 222); c.fillStyle = q.id === 'sherwood' ? '#8a8272' : '#ffdf94'; c.fillText(q.name, X + 128, Y + 34);
+        if (i > 10) { c.save(); c.translate(x + 64, y + 144); c.fillStyle = c.strokeStyle = q.mark; c.lineWidth = 7; c.lineCap = 'round'; const E = (a, b, r, s = r) => { c.beginPath(); c.ellipse(a, b, r, s, 0, 0, 7); c.fill(); };
+          if (i === 11) { E(-20, 8, 22, 28); E(20, 8, 22, 28); E(0, 8, 22, 31); c.fillRect(-5, -38, 10, 18); c.fillStyle = q.cloth; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 8, 4); c.lineTo(s * 24, 4); c.lineTo(s * 16, -10); c.fill(); } c.beginPath(); c.moveTo(-22, 16); c.lineTo(22, 16); c.lineTo(10, 28); c.lineTo(0, 20); c.lineTo(-10, 28); c.fill(); }
+          if (i === 12) { c.beginPath(); c.ellipse(0, -30, 32, 11, 0, 0, 7); c.stroke(); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(s * 8, 0 + k * 12); c.quadraticCurveTo(s * 34, -14 + k * 14, s * (50 - k * 9), 2 + k * 14); c.stroke(); } E(0, 14, 9, 22); }
+          if (i === 13) { c.lineWidth = 20; c.beginPath(); c.arc(6, -22, 44, .55, 2.5); c.stroke(); c.lineWidth = 9; c.beginPath(); c.moveTo(46, 0); c.lineTo(52, -16); c.stroke(); }
+          if (i === 14) { E(0, 14, 24, 30); c.fillStyle = q.cloth; c.fillRect(-30, -10, 60, 6); c.fillStyle = q.mark; c.beginPath(); c.ellipse(0, -14, 29, 15, 0, Math.PI, 0); c.fill(); c.beginPath(); c.moveTo(0, -26); c.lineTo(5, -42); c.stroke(); } c.restore(); } });
+      const g = c.createLinearGradient(0, 832, 0, 992); g.addColorStop(0, '#6d1512'); g.addColorStop(1, '#430b0a'); c.fillStyle = g; c.fillRect(0, 832, 1024, 160); c.strokeStyle = '#d9a94e'; c.lineWidth = 8; c.strokeRect(12, 844, 1000, 136); c.font = '900 92px Georgia, serif'; c.fillStyle = '#1a0605'; c.fillText('HALL OF VILLAGES', 516, 918); c.fillStyle = '#ffdf94'; c.fillText('HALL OF VILLAGES', 512, 913, 950);
+    }), c = t.getContext(); HUB_HALL.slots.slice(0, 11).forEach((q, i) => logoMask(q.id, img => { const k = document.createElement('canvas'); k.width = k.height = 104; const d = k.getContext('2d'); d.drawImage(img, 0, 0, 104, 104); d.globalCompositeOperation = 'source-in'; d.fillStyle = q.mark; d.fillRect(0, 0, 104, 104); c.drawImage(k, i % 8 * 128 + 12, (i >> 3) * 288 + 92); t.update(); })); return t; },
+/*HUB5TZ*/
+/*HUB4T*/    // the main street's signs, all on one picture (hubSignUV)
+    hub_signs: cv => cv('hub_signs', 1024, 1024, (c, W) => {
+      const N = HUB_ST.shops, css = k => { const q = MAT[k].col; return `rgb(${q.map(v => Math.round(255 * Math.min(1, v * 1.15))).join(',')})`; }; c.fillStyle = '#2a1a10'; c.fillRect(0, 0, W, W); c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let i = 0; i < 15; i++) { const x = i % 4 * 256, y = (i / 4 | 0) * 96, g = c.createLinearGradient(0, y, 0, y + 96); g.addColorStop(0, i === 14 ? '#6d1512' : '#4a2d18'); g.addColorStop(1, i === 14 ? '#4d0d0c' : '#2f1b0e'); c.fillStyle = g; c.fillRect(x, y, 256, 96); c.strokeStyle = '#d9a94e'; c.lineWidth = 4; c.strokeRect(x + 7, y + 7, 242, 82);
+        const t = i === 14 ? 'MAIN STREET' : N[i].name; let f = 46; do c.font = `900 ${f--}px Georgia, serif`; while (c.measureText(t).width > 214); c.fillStyle = '#120804'; c.fillText(t, x + 130, y + 53); c.fillStyle = '#ffdf94'; c.fillText(t, x + 128, y + 50); }
+      const mark = (i, x, y, r, col) => { const k = document.createElement('canvas'); k.width = k.height = 128; const q = k.getContext('2d'); q.fillStyle = q.strokeStyle = col; hubIcon(q, i, 64, 64, r); c.drawImage(k, x - 64, y - 64); };
+      for (let i = 0; i < 14; i++) { const x = i % 4 * 256, y = 384 + (i / 4 | 0) * 96; c.fillStyle = css(N[i].col); c.fillRect(x, y, 256, 96); c.fillStyle = 'rgba(255,245,225,.85)'; c.fillRect(x, y + 84, 256, 5); for (const k of [0, 1, 2, 3]) mark(i, x + 32 + k * 64, y + 44, k % 3 ? 27 : 0.01, '#fff4df'); }
+      for (let i = 0; i < 14; i++) { const x = i % 8 * 128, y = 768 + (i / 8 | 0) * 128; c.fillStyle = '#3a2314'; c.fillRect(x, y, 128, 128); c.fillStyle = css(N[i].col); c.beginPath(); c.arc(x + 64, y + 64, 55, 0, 7); c.fill(); c.strokeStyle = '#d9a94e'; c.lineWidth = 5; c.stroke(); mark(i, x + 64, y + 64, 36, '#fff4df'); }
+    }),
+/*HUB4TZ*/
+    // the plaque on the Knight statues (Hub, the grand entrance): gold letters raised on dark stone
+    knight_plaque: cv => cv('knight_plaque', 1024, 296, (c, W, H) => {
+      c.fillStyle = '#1b1513'; c.fillRect(0, 0, W, H); const r = rng(5); for (let k = 0; k < 2600; k++) { c.fillStyle = r() < .5 ? 'rgba(255,225,190,.035)' : 'rgba(0,0,0,.12)'; c.fillRect(r() * W, r() * H, 2 + r() * 3, 2 + r() * 2); }
+      const frame = (o, q) => { c.beginPath(); c.moveTo(o + q, o); c.lineTo(W - o - q, o); c.quadraticCurveTo(W - o - q, o + q, W - o, o + q); c.lineTo(W - o, H - o - q); c.quadraticCurveTo(W - o - q, H - o - q, W - o - q, H - o); c.lineTo(o + q, H - o); c.quadraticCurveTo(o + q, H - o - q, o, H - o - q); c.lineTo(o, o + q); c.quadraticCurveTo(o + q, o + q, o + q, o); c.closePath(); };
+      frame(10, 26); c.lineWidth = 13; c.strokeStyle = '#6b4518'; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#e0a951'; c.stroke();
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      const gold = (t, x, y, f, sp) => { c.font = f; try { c.letterSpacing = sp; } catch (e) {} c.fillStyle = '#080504'; c.fillText(t, x + 3, y + 4); const g = c.createLinearGradient(0, y - 60, 0, y + 8); g.addColorStop(0, '#ffdf9a'); g.addColorStop(.55, '#dfa550'); g.addColorStop(1, '#a86f2a'); c.fillStyle = g; c.fillText(t, x, y); };
+      gold('KNIGHT', W / 2, 120, '700 104px Georgia, serif', '10px');
+      gold('Our creator built a world where', W / 2, 188, '700 51px Georgia, serif', '1px'); gold('the little guys stand as giants.', W / 2, 247, '700 51px Georgia, serif', '1px');
+    }),
     sign_anthony_home: cv => cv('sign_anthony_home', 512, 160, (c, W, H) => {
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a2414'); g.addColorStop(1, '#22140a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
       c.strokeStyle = '#c9a452'; c.lineWidth = 6; c.strokeRect(8, 8, W - 16, H - 16);
@@ -1057,6 +1091,8 @@
   const MAT = {
     roof: { tex: 'roof' }, wood: { tex: 'wood' }, darkwood: { tex: 'darkwood' }, plaster: { tex: 'plaster' }, stone: { tex: 'stone' },
     thatch: { tex: 'thatch' }, bark: { tex: 'bark' }, earth: { tex: 'earth' }, shoji: { tex: 'shoji', em: [.5, .38, .2] },
+    hub_cap: { tex: 'stone', tint: [.62, .62, .6] }, hub_guard: { tex: 'plaster_old', tint: [.84, .85, .86], live: true }, hub_slab: { tex: 'plaster_old', tint: [.74, .72, .68], live: true }, hub_slab2: { tex: 'plaster_old', tint: [.66, .64, .61], live: true }, hub_step: { tex: 'stone', live: true }, hub_deck: { tex: 'wood', live: true }, hub_paper: { col: [.95, .95, .92], em: [.4, .4, .38] },
+    hub_azalea: { col: [.78, .2, .42] }, hub_azalea_pale: { col: [.93, .6, .72] }, hub_root: { tex: 'bark', tint: [1.25, .62, .5] },
     red: { col: [.55, .06, .05] }, gold: { col: [.85, .62, .22], spec: [.9, .75, .4], power: 40 }, dark: { col: [.03, .02, .015] },
     interior: { col: [.1, .06, .03], em: [.45, .25, .1] }, lantern: { col: [.9, .25, .08], em: [.95, .3, .1] }, fire: { col: [1, .5, .1], em: [1, .45, .08] },
     cloth: { col: [.6, .09, .07] }, rope: { col: [.62, .5, .32] }, iron: { col: [.12, .12, .13], spec: [.5, .5, .55], power: 48 }, water: { col: [.05, .12, .14], spec: [.8, .8, .8], power: 90 },
@@ -1178,7 +1214,7 @@
     bulb: { col: [1, .9, .62], em: [1, .8, .45] }, popcorn: { col: [.98, .86, .48], em: [.16, .12, .04] }, candle_glass: { col: [.86, .26, .2], em: [.72, .2, .12], alpha: .8 }, shaft_spot: { shaft: [1, .84, .58], alpha: .1 },
     poster_neon: { img: 'assets/interiors/antthony/neon-sign.webp', em: [.3, .3, .3] }, poster_micdrop: { img: 'assets/interiors/antthony/mic-drop.webp', em: [.3, .3, .3] },
     // Ant-Thony's house (Hub, Nov 2)
-    futon: { col: [.92, .89, .82] }, quilt: { tex: 'seigaiha', tint: [.74, .52, 1] }, sign_anthony_home: { tex: 'sign_anthony_home', em: [.2, .16, .09] }, marquee_anthony: { tex: 'marquee_anthony', self: true }, star_anthony: { tex: 'star_anthony', em: [.06, .05, .05] }, antfarm: { tex: 'antfarm', em: [.16, .14, .1] }, plaque_antfarm: { tex: 'plaque_antfarm', em: [.12, .1, .05] }, plastic_green: { col: [.12, .5, .18], spec: [.6, .7, .6], power: 45 }, river_night: { tex: 'river_night', self: true },
+    futon: { col: [.92, .89, .82] }, quilt: { tex: 'seigaiha', tint: [.74, .52, 1] }, knight_plaque: { tex: 'knight_plaque', em: [.5, .46, .4] }, knight_stone: { tex: 'plaster_old', tint: [.27, .25, .26], live: true }, knight_edge: { tex: 'plaster_old', tint: [.4, .37, .36], live: true }, sign_anthony_home: { tex: 'sign_anthony_home', em: [.2, .16, .09] }, marquee_anthony: { tex: 'marquee_anthony', self: true }, star_anthony: { tex: 'star_anthony', em: [.06, .05, .05] }, antfarm: { tex: 'antfarm', em: [.16, .14, .1] }, plaque_antfarm: { tex: 'plaque_antfarm', em: [.12, .1, .05] }, plastic_green: { col: [.12, .5, .18], spec: [.6, .7, .6], power: 45 }, river_night: { tex: 'river_night', self: true },
     note_anthony: { tex: 'note_anthony', em: [.22, .21, .19] }, poster_spotlight: { img: 'assets/interiors/antthony/spotlight.webp', em: [.3, .3, .3] },
     poster_letcook: { img: 'assets/interiors/antthony/let-him-cook.webp', em: [.3, .3, .3] }, poster_receipts: { img: 'assets/interiors/antthony/receipts.webp', em: [.3, .3, .3] },
     poster_touchgrass: { img: 'assets/interiors/antthony/touch-grass.webp', em: [.3, .3, .3] },
@@ -1227,7 +1263,7 @@
     if (d.glow) {
       const m = new BABYLON.StandardMaterial('samKit_' + name, scene), tx = glowTex(scene);
       m.diffuseColor = BABYLON.Color3.Black(); m.specularColor = BABYLON.Color3.Black(); m.disableLighting = true;
-      m.emissiveColor = new BABYLON.Color3(...d.glow); m.emissiveTexture = tx; m.opacityTexture = tx;
+      m.emissiveColor = new BABYLON.Color3(...d.glow); if (!d.pure) m.emissiveTexture = tx; m.opacityTexture = tx; // (the picture is added to the colour: a glow turns white in the middle; pure keeps its colour)
       m.alphaMode = BABYLON.Engine.ALPHA_ADD; m.alpha = 0; m.backFaceCulling = false; m.zOffset = -2; m.disableDepthWrite = true;
       if (room) { m.alpha = .5; MATS[name] = m; return m; }
       m.metadata = { kitGlow: true };
@@ -1242,7 +1278,8 @@
     if (d.self) { m.emissiveTexture = m.diffuseTexture; m.disableLighting = true; }
     m.backFaceCulling = false; m.twoSidedLighting = true; m.maxSimultaneousLights = room ? 6 : 4;
     if (room) { MATS[name] = m; return m; } // lit by the room's own lights (added after the village froze its materials)
-    if (d.em) m.metadata = { kitBaseEmissive: m.emissiveColor.clone() }; // brightened at night: left unfrozen
+    if (d.live) m.metadata = { perfKeepLive: true }; // walked on at night: keeps every light, the player's own too (the optimizer cuts others to two)
+    else if (d.em) m.metadata = { kitBaseEmissive: m.emissiveColor.clone() }; // brightened at night: left unfrozen
     else m.freeze();
     MATS[name] = m; if (d.em) setLightFactor(); return m;
   }
@@ -1943,6 +1980,10 @@
     for (const x of [-2.6, 2.6]) M.rod('wood', [x, .36, 3.4], [x, 2.6, -.2], .12, 6);
     if (withBanner) { M.cyl('darkwood', [0, .55, 0], .1, 7.8, 8); M.box('darkwood', [0, .5, 7.5], [1.8, .1, .1]); M.quad('banner_warrior', [[-.8, .46, 4.9], [.8, .46, 4.9], [.8, .46, 7.45], [-.8, .46, 7.45]]); M.quad('banner_warrior', [[.8, .44, 4.9], [-.8, .44, 4.9], [-.8, .44, 7.45], [.8, .44, 7.45]], [[1, 0], [0, 0], [0, 1], [1, 1]]); M.cyl('gold', [0, .55, 7.8], .1, .3, 6, .02); }
   }
+  // the Hub's red bridges: length, half the walking width, and the arch's height along it
+  const HUB_BR = { L: 12.4, W: 2.5, H: 1.35, r: 52 }, hubArch = y => .06 + HUB_BR.H * Math.cos(Math.max(-1, Math.min(1, y / (HUB_BR.L / 2))) * Math.PI / 2);
+  // the Hub's grand stairs: rise, half width, half width of the terrace's face, whole run, each flight's run
+  const HUB_GS = { H: 6, W: 7, X: 26, D: 13, run: 5.2 };
   function steps(M, cx, yEdge, zTop, width, n, tread = .45) { for (let i = 0; i < n; i++) M.block('stone', cx, yEdge - (i + .5) * tread, 0, width, tread, zTop - i * zTop / n); }
 
   // ── Chumpz apes: low-poly, rigged. Each part's geometry is authored in the rest pose (Blender coords, front -y) and
@@ -2495,6 +2536,191 @@
     // eave (bulbs round it), a marquee canopy over the doors, a purple noren with the mic crest, two of Miguel's Antthony
     // pictures as posters, purple lanterns under the eaves, stone lanterns by the steps; front faces -y (the room's door is a
     // layout door in front of the recess)
+    // ── The Hub's square (Hub refresh, step 2): the stone of the steps down to the great tree and of the stream's banks
+    //    (village-terrain.js hub.village digs the ground), four red bridges, gardens, stepping stones, roots ──
+    hub_square(M) {
+      const ring = (mat, r0, r1, z, th, n, gaps, slope = 0) => { for (let k = 0; k < n; k++) { const a = k * 360 / n, m = a + 180 / n; if (gaps && [0, 90, 180, 270].some(g => Math.abs(((m - g + 540) % 360) - 180) < gaps)) continue; arcSlab(M, mat, a + .03, a + 360 / n - .03, r0, r1, z, z + slope, th); } };
+      [[43, 0, 120], [33, -.45, 96], [23, -.9, 72]].forEach(([r, z, n]) => { ring('hub_step', r - .45, r + .45, z + .035, .3, n); ring('hub_step', r - 1.25, r - .46, z - .15, .4, n); });
+      ring('hub_step', 55.75, 56.55, .16, .75, 144, 2.9); ring('hub_step', 47.45, 48.25, .16, .75, 120, 3.4);
+      // boulders, reeds and lilies along the water; a line of stepping stones over it at two corners
+      const at = (r, a) => spol(r, a, 0);
+      for (let k = 0; k < 26; k++) { const a = k * 13.85 + (k % 3) * 2.1; if ([0, 90, 180, 270].some(g => Math.abs(((a - g + 540) % 360) - 180) < 6) || [45, 225].some(g => Math.abs(((a - g + 540) % 360) - 180) < 4)) continue;
+        const out = k % 2, [x, y] = at(out ? 54.6 : 49.3, a), q = .45 + (k * 7 % 5) * .09; blob(M, 'granite', [x, y, -.35], q * 1.3, q, q * .8, { amp: .2, seed: k * 3.1, segs: 9, rings: 5, flat: .3 });
+        if (k % 3 === 0) { const [rx, ry] = at(out ? 53.9 : 50, a + 1.6); for (let i = 0; i < 7; i++) M.rod('needles', [rx + Math.cos(i * 2.4) * .3, ry + Math.sin(i * 2.4) * .3, -.9], [rx + Math.cos(i * 2.4) * .55, ry + Math.sin(i * 2.4) * .55, .5 + (i % 3) * .25], .035, 3); }
+        if (k % 3 === 1) for (let i = 0; i < 4; i++) { const [lx, ly] = at(51 + i * .75, a + 2 + i * .9); M.cyl('lily', [lx, ly, -.42], .42 - i * .05, .03, 9); if (i === 1) for (let f = 0; f < 6; f++) M.sphere('flower_pink', [lx + Math.cos(f) * .13, ly + Math.sin(f) * .13, -.3], .12, .8, 5, 4); } }
+      for (const g of [45, 225]) for (let i = 0; i < 6; i++) { const [x, y] = at(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5)); M.cyl('stone', [x, y, -1.2], .62, 1.12, 9); }
+    },
+    // The grand entrance (Hub refresh, step 3): stairs from the square (their foot at -y) up to the arrival terrace, 6 m,
+    // between sloped walls, the terrace's stone face either side with its parapet, wings, and the paving on top
+    hub_grand_stairs(M) {
+      const { H, W, X, D, run } = HUB_GS, st = 10, tr = run / st, ri = H / 2 / st;
+      for (const [y0, z0] of [[-D, 0], [-run, H / 2]]) for (let i = 0; i < st; i++) { M.block('hub_step', 0, y0 + (i + .5) * tr, z0 - .6, W * 2, tr + .02, (i + 1) * ri + .6); M.box('hub_cap', [0, y0 + i * tr + .05, z0 + (i + 1) * ri - .03], [W * 2 + .02, .14, .09]); }
+      M.block('hub_step', 0, -D / 2, -.6, W * 2, D - run * 2 + .04, H / 2 + .6);
+      // the walls beside the stairs, in four falling lengths with posts and caps
+      for (const s of [-1, 1]) { const x = s * (W + .7), P = [[-D - .5, 0], [-D + run, H / 2], [-run, H / 2], [.3, H]];
+        for (let i = 0; i < 3; i++) { const [ya, za] = P[i], [yb, zb] = P[i + 1], L = Math.hypot(yb - ya, zb - za), t = Math.atan2(zb - za, yb - ya);
+          M.poly('stone', [[x - s * .6, ya, -.8], [x - s * .6, yb, -.8], [x - s * .6, yb, zb + .75], [x - s * .6, ya, za + .75]].slice()[s > 0 ? 'reverse' : 'slice']()); M.poly('stone', [[x + s * .6, ya, -.8], [x + s * .6, yb, -.8], [x + s * .6, yb, zb + .75], [x + s * .6, ya, za + .75]][s > 0 ? 'slice' : 'reverse']());
+          M.box('hub_cap', [x, (ya + yb) / 2, (za + zb) / 2 + .84], [1.44, L + .1, .2], 0, t); }
+        for (const [y, z, h] of [[-D - .5, 0, 1.9], [-D / 2, H / 2, 1.7], [.3, H, 1.9]]) { M.block('stone', x, y, -.8, 1.7, 1.7, z + h + .8); M.block('hub_cap', x, y, z + h, 2, 2, .22); M.block('hub_cap', x, y, z + h + .22, 1.5, 1.5, .14); }
+        // the terrace's face: courses of stone that lean back, buttresses, the parapet
+        const a = s * (W + 1.5), b = s * X, m = (a + b) / 2, L = Math.abs(b - a);
+        M.poly('stone', [[a, -.75, -.8], [b, -.75, -.8], [b, -.15, H], [a, -.15, H]][s > 0 ? 'slice' : 'reverse']());
+        M.block('hub_cap', m, -.72, -.8, L, .5, 1.15); M.block('stone', m, .2, H - .5, L, .8, 1.35); M.block('hub_cap', m, .2, H + .85, L + .1, 1.1, .2);
+        for (let i = 0; i < 4; i++) { const x1 = a + (b - a) * (i + .5) / 4; M.block('stone', x1, -.62, -.8, 1.3, .75, H + 1.15); M.block('hub_cap', x1, -.5, H + .35, 1.6, 1, .2); }
+        // the wing: from the terrace's corner forward, falling with the bank behind it
+        for (let i = 0; i < 6; i++) { const y = -1 - i * 1.75, h = Math.max(.9, H * (1 - ((i + .3) / 6) ** 1.25)); M.block('stone', b, y - .3, -.8, 1.2, 1.78, h + 1.5); M.block('hub_cap', b, y - .3, h + .7, 1.5, 1.8, .18); }
+        M.block('stone', b, .1, -.8, 2, 2, H + 2.6); M.block('hub_cap', b, .1, H + 1.8, 2.4, 2.4, .24);
+        // planting at the wall's foot
+        for (let i = 0; i < 7; i++) { const x1 = a + (b - a) * (.1 + i * .135), q = .75 + (i * 3 % 4) * .15; blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][(i + (s > 0 ? 1 : 0)) % 4], [x1, -2.2 - (i % 3) * .7, q * .5], q * 1.3, q * 1.1, q * .85, { amp: .2, freq: 2.2, seed: i * 7.7 + s, segs: 10, rings: 6, flat: .5 }); }
+      }
+      // paving on the terrace: big slabs with dark joints, a round emblem ring where players arrive
+      M.block('hub_cap', 0, 7.2, H - .3, 25.6, 15, .33);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) M.block((i + j) % 3 ? 'hub_slab' : 'hub_slab2', -11.2 + i * 3.2, 1.3 + j * 3, H - .1, 3.1, 2.9, .16);
+      for (let k = 0; k < 40; k++) { const p = (r, a) => [r * Math.cos(a), 8.5 + r * Math.sin(a), H + .075], u = k / 40 * Math.PI * 2, v = (k + 1) / 40 * Math.PI * 2; M.poly('red', [p(3.3, u), p(3.7, u), p(3.7, v), p(3.3, v)]); M.poly('gold', [p(3.85, u), p(3.95, u), p(3.95, v), p(3.85, v)]); }
+    },
+    // the great torii over the stairs, 14 m
+    hub_grand_torii(M) {
+      const X = 8.7, H = 14;
+      for (const s of [-1, 1]) { M.cyl('stone', [s * X, 0, -.3], 1.5, .9, 14, 1.35); M.cyl('dark', [s * X, 0, .6], 1.02, 1.5, 14, 1); M.tube('red', [s * X, 0, 2], [s * (X - .45), 0, H - 1.2], .9, .74, 16); M.cyl('gold', [s * X, 0, 2.05], 1, .16, 14); M.block('red', s * (X + 1.35), 0, H - 4.2, 1.1, .7, .9); M.block('gold', s * (X + 1.93), 0, H - 4.2, .1, .74, .94); }
+      M.box('red', [0, 0, H - 3.75], [X * 2 + 1.4, .7, .9]);
+      // the curved roof beam, in one sweep: red below, black tiles, a gold edge
+      const zc = x => H - .95 + (Math.abs(x) / 11) ** 2.4 * 1.5, sweep = (mat, z0, z1, d, X1) => { const n = 20; for (let i = 0; i < n; i++) { const x0 = -X1 + i * 2 * X1 / n, x1 = x0 + 2 * X1 / n, a = zc(x0), b = zc(x1);
+        M.poly(mat, [[x0, -d, a + z0], [x1, -d, b + z0], [x1, -d, b + z1], [x0, -d, a + z1]]); M.poly(mat, [[x1, d, b + z0], [x0, d, a + z0], [x0, d, a + z1], [x1, d, b + z1]]); M.poly(mat, [[x0, -d, a + z1], [x1, -d, b + z1], [x1, d, b + z1], [x0, d, a + z1]]); M.poly(mat, [[x1, -d, b + z0], [x0, -d, a + z0], [x0, d, a + z0], [x1, d, b + z0]]); }
+        for (const q of [-1, 1]) { const x = q * X1, a = zc(x); M.poly(mat, [[x, -d, a + z0], [x, d, a + z0], [x, d, a + z1], [x, -d, a + z1]][q > 0 ? 'slice' : 'reverse']()); } };
+      sweep('red', -.35, .5, .55, 10.6); sweep('gold', .5, .6, .8, 10.9); sweep('dark', .6, 1.05, .95, 11.2);
+      M.box('dark', [0, -.45, H - 2.2], [2.5, .16, 2.3]); M.box('gold', [0, -.54, H - 2.2], [2.2, .06, 2]); M.box('red', [0, -.58, H - 2.2], [1.9, .05, 1.7]);
+      for (const s of [-1, 1]) { M.box('dark', [0, s * .45, H - 2.2], [2.5, .16, 2.3]); M.box('gold', [0, s * .54, H - 2.2], [2.2, .06, 2]); M.box('red', [0, s * .58, H - 2.2], [1.9, .05, 1.7]); M.sphere('gold', [0, s * .6, H - 2.05], .5, 1, 10, 6); for (const q of [-1, 1]) M.rod('gold', [q * .15, s * .66, H - 1.7], [q * .6, s * .68, H - 1.35], .06, 5); }
+      // the straw rope and its paper streamers
+      const R = []; for (let i = 0; i <= 8; i++) { const u = i / 8 * 2 - 1; R.push([u * (X - .9), 0, H - 4.5 - (1 - u * u) * 1.5]); }
+      curveTube(M, 'thatch', R, [.16, .26, .34, .26, .16], { segs: 8, n: 3, ridge: .18, k: 3, twist: 3, bump: .03 });
+      for (const u of [-.7, -.35, 0, .35, .7]) { const x = u * (X - .9), z = H - 4.8 - (1 - u * u) * 1.5; for (let k = 0; k < 3; k++) for (const f of [1, -1]) M.poly('hub_paper', [[x - .16 + (k % 2) * .16, f * .02, z - k * .42], [x + .16 + (k % 2) * .16, f * .02, z - k * .42], [x + .16 + (k % 2) * .16, f * .02, z - .42 - k * .42], [x - .16 + (k % 2) * .16, f * .02, z - .42 - k * .42]][f > 0 ? 'slice' : 'reverse']()); }
+    },
+    // the base of a Knight statue (his figure is the model hub_knight): stepped dark stone, sloped sides, gold chevrons,
+    // the plaque on the front; the top is 3.9 m up
+    hub_knight_base(M) {
+      const slab = (z0, z1, w0, d0, w1, d1, mat) => { const p = (w, d, z) => [[-w, -d, z], [w, -d, z], [w, d, z], [-w, d, z]], a = p(w0, d0, z0), b = p(w1, d1, z1); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; M.poly(mat, [a[i], a[j], b[j], b[i]]); } M.poly(mat, b); };
+      slab(-.5, .5, 6.5, 4.4, 6.5, 4.4, 'knight_stone'); slab(.5, .66, 6.5, 4.4, 6.3, 4.2, 'knight_edge'); slab(.66, .95, 6.1, 4, 6.1, 4, 'knight_stone'); slab(.95, 1.08, 6.1, 4, 5.9, 3.8, 'knight_edge');
+      slab(1.08, 3.2, 5.75, 3.65, 5.3, 3.3, 'knight_stone'); slab(3.2, 3.32, 5.5, 3.5, 5.5, 3.5, 'knight_edge'); slab(3.32, 3.72, 5.5, 3.5, 5.2, 3.2, 'knight_stone'); slab(3.72, 3.9, 5.2, 3.2, 5.05, 3.05, 'knight_edge');
+      const y = z => -3.65 + (z - 1.08) * .165, W = 3.75, a = 1.13, b = 3.16; // the plaque leans with the face
+      M.quad('knight_plaque', [[-W, y(a) - .09, a], [W, y(a) - .09, a], [W, y(b) - .09, b], [-W, y(b) - .09, b]]);
+      for (const s of [-1, 1]) for (const z0 of [1.75, 2.2]) for (const q of [-1, 1]) { const x = s * 4.55, u = [x + q * .55, y(z0) - .06, z0], v = [x, y(z0 + .34) - .06, z0 + .34]; M.rod('gold', u, v, .07, 5); }
+    },
+    // a red arched bridge, 12.4 m over the stream, wide enough for horses: gold caps, stone feet
+    hub_red_bridge(M) {
+      const L = HUB_BR.L, W = HUB_BR.W * 2, n = 18, zAt = y => hubArch(y);
+      for (let i = 0; i < n; i++) { const y0 = -L / 2 + i * L / n, y1 = y0 + L / n, z0 = zAt(y0), z1 = zAt(y1), t = Math.atan2(z1 - z0, L / n), h = Math.hypot(L / n, z1 - z0) + .03; M.box('hub_deck', [0, (y0 + y1) / 2, (z0 + z1) / 2 - .09], [W, h, .18], 0, t);
+        for (const sd of [-1, 1]) M.box('red', [sd * (W / 2 + .06), (y0 + y1) / 2, (z0 + z1) / 2 - .16], [.24, h, .5], 0, t); }
+      for (const sd of [-1, 1]) { const x = sd * (W / 2 + .06);
+        for (let i = 0; i <= 6; i++) { const y = -L / 2 + .25 + i * (L - .5) / 6, z = zAt(y), e = i === 0 || i === 6; M.block('red', x, y, z - .3, e ? .3 : .2, e ? .3 : .2, e ? 1.75 : 1.4); if (e) { M.cyl('gold', [x, y, z + 1.45], .2, .1, 8); M.sphere('gold', [x, y, z + 1.68], .19, 1.15, 8, 5); } else M.box('gold', [x, y, z + 1.12], [.24, .24, .06]); }
+        for (let i = 0; i < 14; i++) { const y0 = -L / 2 + .25 + i * (L - .5) / 14, y1 = y0 + (L - .5) / 14; M.rod('red', [x, y0, zAt(y0) + 1.02], [x, y1, zAt(y1) + 1.02], .1, 6); M.rod('red', [x, y0, zAt(y0) + .55], [x, y1, zAt(y1) + .55], .055, 4); }
+        for (const y of [-3.1, 3.1]) M.block('stone_dark', sd * (W / 2 - .5), y, -1.3, .7, .7, zAt(y) + 1.15); }
+      for (const sd of [-1, 1]) M.block('stone', 0, sd * (L / 2 + .3), -.5, W + .9, .8, .56);
+    },
+    // planting for a round garden bed (about 10 m): clipped shrubs, pink azaleas, rocks, a stone edge
+    hub_garden(M) {
+      for (let k = 0; k < 24; k++) { const a = k * 15; arcSlab(M, 'stone', a + .5, a + 14.5, 10.7, 11.2, .14, .14, .4); }
+      for (let k = 0; k < 13; k++) { const a = k * 27.7, r = 6.4 + (k * 5 % 4) * .9, q = .7 + (k * 3 % 4) * .16, [x, y] = spol(r, a, 0); blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][k % 4], [x, y, q * .55], q * 1.25, q * 1.15, q * .85, { amp: .2, freq: 2.2, seed: k * 7.3, segs: 10, rings: 6, flat: .5 }); }
+      for (const [a, r, q, k] of [[40, 8.4, .9, 1], [52, 7.1, .55, 2], [200, 8.6, .8, 3], [310, 5.2, .6, 4]]) { const [x, y] = spol(r, a, 0); blob(M, 'granite', [x, y, q * .3], q * 1.3, q, q * .85, { amp: .22, seed: k * 5.3, segs: 10, rings: 6, flat: .3 }); }
+    },
+/*HUB6A*/
+    // Life in the Hub (Hub refresh, step 6). The stable by the west gate, open to -y: four stalls under one roof, a fenced yard
+    // with its gate in the middle. Origin = the middle of it all (the ground is levelled round it, village.html).
+    hub_stable(M) {
+      const X = 8, F = 2.6, B = 8.4, H = 4.5, Rz = 7.1, ym = (F + B) / 2;
+      M.block('stone', 0, ym, 0, X * 2 + .8, B - F + .8, .12); M.block('hg_bun', 0, ym + .2, .12, X * 2 - .5, B - F - .5, .06);
+      for (let k = 0; k <= 4; k++) { const x = -X + k * X / 2; for (const y of [F, B]) { M.cyl('red', [x, y, .1], .22, H, 10, .2); M.cyl('darkwood', [x, y, .1], .3, .5, 10); } M.box('wood', [x, ym, H - .1], [.26, B - F + .6, .3]); if (k) { const m = x - X / 4; M.block('hub_wood', m, B - .1, .1, X / 2 - .3, .14, H - .2); }
+        if (k > 0 && k < 4) { M.block('hub_wood', x, ym + .5, .1, .12, B - F - 1, 1.7); M.block('darkwood', x, ym + .5, 1.8, .2, B - F - .9, .12); } }
+      for (const e of [-1, 1]) { M.block('hub_wood', e * X, ym, .1, .14, B - F, H - .2); M.block('darkwood', e * X, ym, 2.2, .2, B - F, .14); }
+      M.box('red', [0, F, H + .1], [X * 2 + .8, .34, .36]); M.box('red', [0, B, H + .1], [X * 2 + .8, .34, .36]);
+      for (const e of [-1, 1]) { const y0 = e < 0 ? F - 1.5 : B + 1.2; M.quad('roof', e < 0 ? [[-X - 1.1, y0, H - .15], [X + 1.1, y0, H - .15], [X + .8, ym, Rz], [-X - .8, ym, Rz]] : [[X + 1.1, y0, H - .15], [-X - 1.1, y0, H - .15], [-X - .8, ym, Rz], [X + .8, ym, Rz]], [[0, 0], [12, 0], [12, 3], [0, 3]]); M.box('wood', [0, y0, H - .16], [X * 2 + 2.2, .16, .22]); }
+      M.quad('darkwood', [[-X - 1, F - 1.4, H - .2], [-X - 1, B + 1.1, H - .2], [X + 1, B + 1.1, H - .2], [X + 1, F - 1.4, H - .2]]); M.box('darkwood', [0, ym, Rz + .08], [X * 2 + 1.9, .5, .36]);
+      for (const e of [-1, 1]) { M.poly('plaster_old', [[e * (X + .12), F - .2, H + .1], [e * (X + .12), B + .2, H + .1], [e * (X + .12), ym, Rz - .15]]); M.poly('plaster_old', [[e * (X + .1), F - .2, H + .1], [e * (X + .1), ym, Rz - .15], [e * (X + .1), B + .2, H + .1]]); M.cyl('gold', [e * (X + .9), ym, Rz + .2], .15, .7, 6, .04); }
+      M.box('darkwood', [0, F - 1.62, H + .62], [4.5, .14, 1.24]); M.quad('hub_hall', [[-2.1, F - 1.71, H + .1], [2.1, F - 1.71, H + .1], [2.1, F - 1.71, H + 1.15], [-2.1, F - 1.71, H + 1.15]], hubHallUV('name', 15)); for (const e of [-1, 1]) M.rod('wood', [e * 1.9, F - 1.55, H + .9], [e * 1.9, F - .5, H + 1.05], .05, 5);
+      for (let k = 0; k < 4; k++) { const x = -6 + k * 4; M.block('hub_wood', x, B - .75, .16, 2.6, .8, .9); for (let j = 0; j < 9; j++) M.sphere('hg_bun', [x - 1.05 + j * .26, B - .75 + (j % 2) * .16, 1.12 + (j % 3) * .06], .24, .7, 6, 4); M.block('hg_bun', x + .4 * (k % 2 ? 1 : -1), ym, .17, 2.4, 2.6, .1); }
+      for (const x of [-X / 2, 0, X / 2].filter(v => v)) lantern(M, x, F - .35, H - .5, .26);
+      // hay, sacks, a barrow and tools along the wall outside
+      for (const [x, y, z, a] of [[X + 1.2, 5.6, .5, .05], [X + 1.3, 7.1, .5, -.08], [X + 1.2, 6.4, 1.5, .1]]) { M.box('hg_bun', [x, y, z], [1.5, 1.3, .95], a); for (const d of [-.36, .36]) M.box('hg_crust', [x, y + d, z], [1.54, .07, .98], a); }
+      for (const [x, y] of [[-X - .9, 4.2], [-X - .85, 5]]) { M.sphere('hg_cream', [x, y, .45], .46, 1.05, 8, 6); M.cyl('hg_crust', [x, y, .86], .14, .16, 6); }
+      M.rod('wood', [-X - .3, 6.2, 0], [-X - .16, 6.5, 2.7], .05, 5); for (const d of [-.2, 0, .2]) M.rod('iron', [-X - .16 + d * .1, 6.5 + d, 2.7], [-X - .15 + d * .1, 6.52 + d, 3.2], .025, 4);
+      // the yard: rails on posts, the gate posts with a beam, a trough and a rack of hay
+      const Y = -8.6, W = 8.6, run = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 2.2); for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; M.block('wood', x, y, -.6, .24, .24, 2.1); M.block('darkwood', x, y, 1.5, .32, .32, .1); } for (const z of [.6, 1.2]) M.rod('hub_wood', [a[0], a[1], z], [b[0], b[1], z], .09, 6); };
+      run([-W, F], [-W, Y]); run([W, F], [W, Y]); run([-W, Y], [-2.4, Y]); run([2.4, Y], [W, Y]);
+      for (const e of [-1, 1]) { M.cyl('red', [e * 2.4, Y, -.6], .26, 6.9, 10, .22); M.cyl('darkwood', [e * 2.4, Y, -.6], .36, 1.3, 10); lantern(M, e * 1.75, Y, 5.35, .24); } M.box('red', [0, Y, 6.1], [6.4, .34, .34]); M.box('darkwood', [0, Y, 6.42], [7, .56, .24]);
+      M.block('hub_wood', -W + 1, -3, 0, .9, 2.6, .8); M.quad('hg_sky', [[-W + .65, -4.2, .74], [-W + 1.35, -4.2, .74], [-W + 1.35, -1.8, .74], [-W + .65, -1.8, .74]]);
+      for (const [x, y, a] of [[W - 1.1, -2.6, .1], [W - 1.2, -4.3, -.15]]) { M.box('hg_bun', [x, y, .45], [1.2, 1.5, .9], a); }
+    },
+    hub_broom(M) { M.rod('wood', [0, 0, .5], [0, 0, 2.5], .045, 6); M.tube('hg_bun', [0, 0, 0], [0, 0, .62], .2, .07, 8); M.cyl('hg_crust', [0, 0, .52], .09, .12, 8); },
+    hub_crate(M) { M.box('hub_wood', [0, 0, .36], [1.15, .8, .7]); for (const e of [-1, 1]) { M.box('wood', [e * .54, 0, .37], [.1, .86, .78]); M.box('wood', [0, e * .4, .66], [1.2, .08, .12]); } for (let k = 0; k < 10; k++) M.sphere(k % 3 ? 'hg_orange' : 'hg_leaf', [-.42 + (k % 5) * .21, -.16 + (k > 4 ? .3 : 0), .76], .14, 1, 7, 5); },
+/*HUB6Z*/
+/*HUB5A*/
+    // The Hall of Villages (Hub refresh, step 5): a half-moon of fifteen gates round the west bridge's landing, a tiled eave over
+    // them all, the west road running out under the tall arch in the middle. Origin = the half-moon's centre at (-60, 0, 0).
+    // The lights in the gates and the travelling are village.html's (HallOfVillages); the places are HUB_HALL.
+    hub_hall(M) {
+      const { R, half, slots } = HUB_HALL, at = (r, a, z) => [-r * Math.cos(a), r * Math.sin(a), z], rz = a => Math.atan2(Math.cos(a), Math.sin(a)), B4 = (m, r, a, z0, sx, sy, sz, ry = 0) => { const q = at(r, a, 0); M.box(m, [q[0], q[1], z0 + sz / 2], [sx, sy, sz], rz(a), 0, ry); };
+      const strip = (m, r0, z0, r1, z1, a0, a1, n, tu = 1.6) => { for (let k = 0; k < n; k++) { const a = a0 + (a1 - a0) * k / n, b = a0 + (a1 - a0) * (k + 1) / n, u0 = a * R / tu, u1 = b * R / tu, v = Math.hypot(r1 - r0, z1 - z0) / 1.4; M.poly(m, [at(r0, a, z0), at(r0, b, z0), at(r1, b, z1), at(r1, a, z1)], [[u0, 0], [u1, 0], [u1, v], [u0, v]]); } };
+      const N = slots.filter(q => q.a > 0), S = slots.filter(q => q.a < 0), ends = [[Math.min(...N.map(q => q.a)) - half, Math.max(...N.map(q => q.a)) + half], [Math.min(...S.map(q => q.a)) - half, Math.max(...S.map(q => q.a)) + half]];
+      for (const [a0, a1] of ends) { const n = Math.round((a1 - a0) / .05);
+        strip('hub_slab', R - 2.6, .1, R + 1.7, .1, a0 - .02, a1 + .02, n, 3); strip('stone', R - 2.6, -.1, R - 2.6, .1, a0 - .02, a1 + .02, n); // the floor under the eave
+        strip('roof', R - 2.3, 6.3, R, 7.7, a0 - .03, a1 + .03, n); strip('roof', R + 2.0, 6.3, R, 7.7, a0 - .03, a1 + .03, n); strip('wood', R - 2.3, 6.04, R - 2.3, 6.3, a0 - .03, a1 + .03, n); strip('wood', R + 2.0, 6.04, R + 2.0, 6.3, a0 - .03, a1 + .03, n); strip('darkwood', R - 2.3, 6.05, R + 2.0, 6.05, a0 - .03, a1 + .03, n);
+        for (const a of [a0 - .03, a1 + .03]) M.poly('darkwood', [at(R - 2.3, a, 6.1), at(R + 2, a, 6.1), at(R, a, 7.6)]);
+        for (let k = 0; k < n; k++) { const a = a0 + (a1 - a0) * (k + .5) / n; B4('darkwood', R, a, 7.6, (a1 - a0) / n * R + .06, .5, .34); }
+        for (const [r, z, h, m] of [[R, 5.0, .3, 'red'], [R, 5.95, .22, 'red'], [R - 1.6, 5.75, .26, 'wood']]) strip(m, r - .16, z, r - .16, z + h, a0, a1, n), strip(m, r + .16, z, r + .16, z + h, a0, a1, n), strip(m, r - .16, z, r + .16, z, a0, a1, n);
+        for (const a of [a0, a1]) M.cyl('gold', at(R, a, 7.9), .16, .7, 6, .04);
+      }
+      const posts = new Set(); slots.forEach(q => { for (const e of [-1, 1]) posts.add((q.a + e * half).toFixed(4)); });
+      for (const k of posts) { const a = +k, q = at(R, a, 0), f = at(R - 1.6, a, 0); M.cyl('red', [q[0], q[1], .1], .3, 5.9, 12, .27); M.cyl('darkwood', [q[0], q[1], .1], .42, .7, 12); M.cyl('gold', [q[0], q[1], 4.7], .33, .12, 12); M.cyl('wood', [f[0], f[1], .1], .17, 5.7, 8); M.cyl('stone', [f[0], f[1], .05], .32, .3, 8); lantern(M, ...at(R - 2.0, a, 5.6), .22); }
+      slots.forEach((q, i) => {
+        const a = q.a, t = [Math.sin(a), Math.cos(a)], P = (r, u, z) => { const c = at(r, a, z); return [c[0] + t[0] * u, c[1] + t[1] * u, z]; }, uv = hubHallUV;
+        for (const sd of [-1, 1]) { const w = 1.76; M.poly('red', [P(R - .14, sd * w, .1), P(R - .14, sd * (w + .22), .1), P(R - .14, sd * (w + .22), 5), P(R - .14, sd * w, 5)]); }
+        M.quad('hub_hall', [P(R - .3, -1.5, 5.08), P(R - .3, 1.5, 5.08), P(R - .3, 1.5, 5.86), P(R - .3, -1.5, 5.86)], uv('name', i)); B4('darkwood', R - .2, a, 5.0, 3.16, .1, .94);
+        for (const sd of [-1, 1]) { const u = sd * 1.98; M.quad('hub_hall', [P(R - 1.82, u - .42 + (sd > 0 ? -.02 : .02), 3.5), P(R - 1.82, u + .42, 3.5), P(R - 1.82, u + .42, 5.5), P(R - 1.82, u - .42, 5.5)], uv('flag', i)); }
+        M.poly(q.id === 'sherwood' ? 'hg_black' : 'hub_h_' + i, [P(R - 2.2, -1.5, .115), P(R - 2.2, 1.5, .115), P(R - .35, 1.5, .115), P(R - .35, -1.5, .115)]);
+        if (q.id === 'sherwood') { // sealed: a dark doorway behind two crossed planks, a chain, ivy coming through
+          M.poly('hg_black', [P(R - .02, -1.74, .1), P(R - .02, 1.74, .1), P(R - .02, 1.74, 5), P(R - .02, -1.74, 5)]); const c = at(R - .2, a, 0); for (const e of [-1, 1]) M.box('wood', [c[0], c[1], 2.5], [4.6, .12, .5], rz(a), 0, e * .85); M.sphere('iron', P(R - .36, 0, 2.5), .3, 1, 8, 6);
+          for (let k = 0; k < 90; k++) { const e = k % 2 ? 1 : -1, h = .2 + (k * 37 % 90) / 90 * 4.75, w = 1.72 - (k * 13 % 11) * .055 * (1 + (h > 3.6 ? 1.6 : 0) + (h < 1 ? 1 : 0)); M.sphere(['hg_leaf', 'hg_moss', 'hg_leaf', 'hg_lime'][k % 7 === 6 ? 3 : k % 3], P(R - .28 - (k % 5) * .06, e * w, h), .1 + (k % 4) * .035, .75, 6, 4); }
+        }
+      });
+      // the road's arch in the middle
+      const a = HUB_HALL.gap, g = R * Math.sin(a), x = -R * Math.cos(a); for (const y of [-g, g]) { M.cyl('red', [x, y, 0], .42, 8.6, 12, .36); M.cyl('darkwood', [x, y, 0], .56, 1, 12); M.cyl('gold', [x, y, 7.2], .42, .16, 12); }
+      M.box('red', [x, 0, 7.75], [.5, 2 * g + 1.8, .5]); M.box('red', [x, 0, 6.3], [.36, 2 * g + .4, .4]); M.box('darkwood', [x, 0, 7.05], [.2, 6.9, 1.12]); for (const f of [-1, 1]) M.quad('hub_hall', [[x + f * .12, f * -3.3, 6.55], [x + f * .12, f * 3.3, 6.55], [x + f * .12, f * 3.3, 7.55], [x + f * .12, f * -3.3, 7.55]], hubHallUV('title'));
+      for (const e of [-1, 1]) M.quad('roof', [[x + e * 1.9, -g - 1.6, 8.2], [x + e * 1.9, g + 1.6, 8.2], [x, g + 1.2, 9.6], [x, -g - 1.2, 9.6]], [[0, 0], [8, 0], [8, 1.7], [0, 1.7]]); M.box('darkwood', [x, 0, 9.66], [.5, 2 * g + 2.8, .4]); M.box('darkwood', [x, 0, 8.16], [3.7, 2 * g + 3.1, .14]); for (const y of [-g - 1.25, g + 1.25]) { M.poly('darkwood', [[x - 1.8, y, 8.2], [x + 1.8, y, 8.2], [x, y, 9.55]]); M.cyl('gold', [x, y, 9.8], .2, .9, 6, .05); }
+      for (const y of [-g + 1.5, g - 1.5]) lantern(M, x, y, 6.0, .34);
+    },
+/*HUB5Z*/
+/*HUB4A*/
+    // The main street (Hub refresh, step 4): fourteen open shop fronts along the east road, seven a side, as one piece so
+    // the whole street is a handful of draws. Origin = the road's middle at world (89, 0, 0); north shops at +y, south at -y.
+    // Each shop is built facing -y at its own origin (front line y 0, 5.6 wide, 7 deep) and set down by put().
+    hub_street(M) {
+      const put = (x, side, draw) => { const K = new Kit(); draw(K); const s = side; // north faces the road as built, south is turned round
+        for (const [m, P] of Object.entries(K.parts)) { const T = M.part(m), b = T.p.length / 3; for (let i = 0; i < P.p.length; i += 3) { T.p.push(P.p[i] * s + x, P.p[i + 1], (P.p[i + 2] + HUB_ST.F) * s); T.n.push(P.n[i] * s, P.n[i + 1], P.n[i + 2] * s); } for (const u of P.uv) T.uv.push(u); for (const k of P.i) T.i.push(k + b); } };
+      HUB_ST.shops.forEach((q, i) => put(q.x - 89, q.side, K => hubShop(K, i, q)));
+      // the road: a band of pale slabs with dark kerbs
+      for (let k = 0; k < 14; k++) for (const [a, b] of [[-2.2, 0], [0, 2.2]]) { const x0 = -21.2 + k * 3.03 + (a ? 0 : 1.5), x1 = Math.min(x0 + 2.97, 21.2); M.quad('hub_slab', [[x0, a + .03, .075], [x1, a + .03, .075], [x1, b - .03, .075], [x0, b - .03, .075]], [[x0 / 3, a / 3], [x1 / 3, a / 3], [x1 / 3, b / 3], [x0 / 3, b / 3]]); }
+      for (const y of [-2.36, 2.36]) M.box('stone', [0, y, .05], [42.4, .26, .14]);
+      // strings of lanterns across the road, and the street's own arch at each end
+      [-19.2, -13.4, -7.6, .8, 6.4, 13.2, 19.2].forEach((x, k) => {
+        const Y = HUB_ST.F + .2, H = 6.7, sag = .95, z = u => H - sag * (1 - u * u); let a = [x, -Y, H]; for (let j = 1; j <= 8; j++) { const u = -1 + j / 4, b = [x + .5 * Math.sin(j * 2.1 + k) * (1 - u * u), u * Y, z(u)]; M.rod('rope', a, b, .025, 4); a = b; }
+        for (let j = 1; j < 8; j++) { const u = -1 + j / 4, px = x + .5 * Math.sin(j * 2.1 + k) * (1 - u * u), py = u * Y, pz = z(u) - .12, m = (j + k) % 2 ? 'hub_lamp' : 'lantern'; M.cyl('darkwood', [px, py, pz - .06], .13, .06, 6); M.sphere(m, [px, py, pz - .36], .27, 1.15, 8, 5); M.cyl('darkwood', [px, py, pz - .7], .11, .05, 6); }
+      });
+      for (const s of [-1, 1]) {
+        const x = s * 22.2; for (const y of [-6.4, 6.4]) { M.cyl('red', [x, y, 0], .27, 6.6, 10, .23); M.cyl('darkwood', [x, y, 0], .36, .7, 10); M.cyl('gold', [x, y, 5.5], .28, .12, 10); }
+        M.box('red', [x, 0, 6.35], [.34, 14.6, .4]); M.box('darkwood', [x, 0, 6.78], [.7, 15.4, .2]); M.box('red', [x, 0, 5.3], [.2, 12.8, .26]);
+        M.box('darkwood', [x, 0, 5.85], [.2, 4.5, .92]); for (const f of [-1, 1]) M.quad('hub_signs', f < 0 ? [[x - .12, 2.15, 5.47], [x - .12, -2.15, 5.47], [x - .12, -2.15, 6.23], [x - .12, 2.15, 6.23]] : [[x + .12, -2.15, 5.47], [x + .12, 2.15, 5.47], [x + .12, 2.15, 6.23], [x + .12, -2.15, 6.23]], hubSignUV('board', 14));
+        for (const y of [-4.2, 4.2]) lantern(M, x, y, 5.1, .3);
+      }
+      for (let k = 0; k < 5; k++) for (const y of [-4.6, 4.6]) { const x = -17 + k * 8.5; M.quad('hub_pool', [[x - 4.2, y - 2.6, .1], [x + 4.2, y - 2.6, .1], [x + 4.2, y + 2.6, .1], [x - 4.2, y + 2.6, .1]]); }
+    },
+/*HUB4Z*/
+    // the great tree's roots, spread over the lowest step
+    hub_roots(M) {
+      HUB_ROOT_AT.forEach(([a, L, r], k) => {
+        const P = []; for (let i = 0; i <= 6; i++) { const t = i / 6, q = spol(2.4 + (L - 2.4) * t, a + Math.sin(t * 5 + k * 1.7) * 9 * t, 0); P.push([q[0], q[1], .35 * (1 - t) ** 1.3 * r - .24 - t * .1]); }
+        curveTube(M, 'hub_root', P, [r * 1.1, r * .72, r * .54, r * .42, r * .32, r * .2], { segs: 9, n: 4, ridge: .07, bump: .16, seed: k * 4.7 });
+        const m = P[3], q = spol(5.5 + (L - 5.5) * .82, a + (k % 2 ? 17 : -17), 0); curveTube(M, 'hub_root', [[m[0], m[1], m[2]], [(m[0] + q[0]) / 2 + .3, (m[1] + q[1]) / 2, m[2] - .02], [q[0], q[1], -.42]], [r * .42, r * .3, r * .1], { segs: 7, n: 4, ridge: .06, bump: .15, seed: k * 9.1 });
+      });
+    },
     hub_comedy_club(M) {
       const W = 20, D = 14, Z = .9, WH = 5.4, wy = .6, yF = wy - (D - 3) / 2, yB = -(D + 1.6) / 2; // yF: the front wall, yB: the base's front edge
       M.block('stone', 0, 0, 0, W + 1.6, D + 1.6, Z);
@@ -4073,10 +4299,978 @@
     return true;
   }
 
+  // ── Sherwood: the treehouse village (Dec 2026; brief and pictures: Colony-site notes/sherwood_village) ──────────
+  // One giant oak (its trunk's middle at the piece's origin) with a stair winding up it past three round decks, a house on
+  // each, and a rope bridge to a lookout on an old stump. SHER holds the sizes every piece shares (angles in degrees, from
+  // Babylon +x toward +z; kit y = Babylon z): IN..OUT the stair's inner and outer radius, DC how far a deck's middle stands
+  // from the trunk's, DR its radius, LAND half of the landing's arc, houses { angle, height }, BR the bridge out of house A
+  // (world angle, length, half width, sag), RH the rails' height (a Rebel stands 3.4 m).
+  // The leaves are solid cut-out shapes, never see-through pictures: overlapping see-through leaves are what slows a phone.
+  const SHER = { IN: 4.3, OUT: 7.6, DC: 11, DR: 7, LAND: 27, START: 76, RH: 1.5,
+    A: { th: 228, h: 7 }, B: { th: 338, h: 10 }, C: { th: 448, h: 13 }, BR: { th: 150, L: 15, hw: 1.15, sag: 1.1 }, LR: 3.7 };
+  const RAD = Math.PI / 180, spol = (r, a, z = 0) => [r * Math.cos(a * RAD), r * Math.sin(a * RAD), z];
+  const SHER_FLIGHTS = [[SHER.START, SHER.A.th - SHER.LAND, 0, SHER.A.h], [SHER.A.th + SHER.LAND, SHER.B.th - SHER.LAND, SHER.A.h, SHER.B.h], [SHER.B.th + SHER.LAND, SHER.C.th - SHER.LAND, SHER.B.h, SHER.C.h]];
+  const SHER_LANDS = [SHER.A, SHER.B, SHER.C].map(p => [p.th - SHER.LAND, p.th + SHER.LAND, p.h]);
+  const sherYaw = th => Math.atan2(-Math.cos(th * RAD), -Math.sin(th * RAD)); // a house's turn: its back to the trunk
+  // the treetops (step 4): two more house oaks and the Feast deck, joined to the great oak and its lookout in one loop of rope
+  // bridges. World places [x, z], h = the deck's height, R its radius; ladder = the angle its ladder stands at
+  const SHT = { B: { x: 10.199, z: -40.121, h: 10, R: 7 }, L: { x: -29.617, z: -31.325, h: 7, R: 3.7 },
+    O2: { x: 36, z: -71, h: 9, R: 10.2, ladder: 173 }, O3: { x: 9, z: -91, h: 8, R: 10.2, ladder: 95 }, F: { x: -30, z: -71, h: 6.5, R: 11, ladder: 122 } };
+  const shtAng = (a, b) => Math.atan2(b.z - a.z, b.x - a.x) / RAD;
+  const SHT_SPANS = [['B', 'O2'], ['O2', 'O3'], ['O3', 'F'], ['F', 'L']].map(([p, q], i) => { const a = SHT[p], b = SHT[q], d = Math.hypot(b.x - a.x, b.z - a.z), L = d - a.R - b.R, u = [(b.x - a.x) / d, (b.z - a.z) / d];
+    return { type: 'sher_span_' + (i + 1), ends: [a, b], L, dh: b.h - a.h, sag: L / 15, x: a.x + u[0] * a.R, y: a.h, z: a.z + u[1] * a.R, ry: Math.atan2(u[0], u[1]) }; });
+  const SHT_FEAST_IN = 222; // where the mushroom steps come up onto the Feast deck
+  const SHER_GAP_A = SHER.BR.th + sherYaw(SHER.A.th) / RAD; // where the bridge leaves deck A, in the deck's own frame
+  const sherOnDeck = (x, y, z, pad = 0) => [SHER.A, SHER.B, SHER.C].some(p => { const c = spol(SHER.DC, p.th); return Math.abs(z - p.h) < 1.2 && Math.hypot(x - c[0], y - c[1]) < SHER.DR + pad; });
+  Object.assign(TILE, { sher_shingle: [2.6, 2.6], sher_iron: [4.4, 4.8], sher_crag: [5, 5], sher_turf: [3, 3], sher_wood: [1.6, 1.6], sher_timber: [1.6, 1.6], sher_beam: [1.6, 1.6] });
+  Object.assign(MAT, {
+    // (names matter to the walk camera: it passes through what is called beam, leaves, rope, banner or glow, CAM_OCC_SKIP: posts and rails are beam, house walls timber)
+    sher_bark: { tex: 'sher_bark' }, sher_shingle: { tex: 'sher_shingle' }, sher_wood: { tex: 'wood', tint: [1.5, 1.62, 1.75] }, sher_timber: { tex: 'wood', tint: [.92, .98, 1.02] }, sher_beam: { tex: 'wood', tint: [.92, .98, 1.02] }, sher_stone: { tex: 'stone', tint: [1.02, .94, .82] },
+    sher_plaster: { tex: 'plaster', tint: [1, .93, .76] }, sher_rope: { col: [.7, .56, .35] }, sher_moss: { tex: 'moss', tint: [1.7, 1.9, 1.1] },
+    sher_leaves: { col: [.31, .41, .16] }, sher_leaves_lt: { col: [.41, .5, .2] }, sher_leaves_dk: { col: [.2, .3, .11] }, sher_acorn: { col: [.4, .24, .12], spec: [.2, .15, .1], power: 24 },
+    sher_glow: { glow: [.95, .5, .16], pure: true }, sher_leaves_crown: { tex: 'sher_leaves_crown' }, sher_white: { col: [.95, .95, .9] }, sher_cloth: { col: [.12, .27, .13] }, sher_cloth_lt: { col: [.2, .38, .18] }, sher_cloth_gold: { col: [.72, .54, .2] }, sher_roast: { col: [.45, .2, .08], spec: [.3, .2, .1], power: 30 }, sher_bread: { col: [.68, .43, .18] }, sher_apple: { col: [.7, .08, .06], spec: [.3, .3, .3], power: 40 }, sher_rope_flat: { col: [1, 1, 1], spec: [.07, .06, .05], power: 24 }, sher_crag: { tex: 'sher_crag' }, sher_turf: { tex: 'moss', tint: [1.1, 1.35, .75] }, sher_frond: { col: [.13, .23, .06] }, sher_frond_lt: { col: [.19, .3, .08] }, sher_iron: { tex: 'sher_iron', tint: [1.05, .98, .88], spec: [.3, .28, .24], power: 30 }, sher_tent: { tex: 'sher_tent' }, sher_rings: { tex: 'sher_rings' }, sher_red: { col: [.36, .04, .035], spec: [.25, .12, .1], power: 24 }, sher_cap: { col: [.42, .05, .03], spec: [.25, .2, .2], power: 30 }, sher_drape_plain: { col: [.1, .27, .13] }, sher_teal: { glow: [.12, .62, .54], pure: true }, sher_stem: { col: [.72, .66, .52] }, sher_glowcap: { col: [.12, .4, .36], em: [.07, .36, .32] },
+    sher_owl: { col: [.3, .22, .13] }, sher_owl_dk: { col: [.17, .12, .07] }, sher_owl_lt: { col: [.62, .54, .38] }, sher_leaf_wood: { col: [.11, .17, .05] }, sher_bell: { col: [.27, .19, .6] }, sher_drape: { tex: 'sher_drape' }, sher_amber: { col: [1, .72, .28], em: [.95, .56, .16] }
+  });
+  const tiled = t => { t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE; return t; };
+  Object.assign(ROOM_TEX, { // drawn on first use: the other villages never make them
+    sher_bark: cv => tiled(cv('sher_bark', 512, 512, (c, W, H) => {
+      const r = rng(71); c.fillStyle = '#5d452f'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 420; i++) { // long furrows that wrap round both edges
+        const x = r() * W, y = r() * H, L = 60 + r() * 190, w = 2 + r() * 7, d = r(); c.strokeStyle = d < .5 ? `rgba(38,26,17,${.35 + r() * .4})` : `rgba(142,110,76,${.2 + r() * .35})`; c.lineWidth = w; c.lineCap = 'round';
+        for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.beginPath(); c.moveTo(x + ox, y + oy); c.bezierCurveTo(x + ox + 14, y + oy + L * .3, x + ox - 14, y + oy + L * .7, x + ox + 4, y + oy + L); c.stroke(); }
+      }
+      for (let i = 0; i < 150; i++) { const x = r() * W, y = r() * H, q = 4 + r() * 18; c.fillStyle = `rgba(${74 + r() * 40},${104 + r() * 36},${34 + r() * 20},${.14 + r() * .24})`; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.beginPath(); c.ellipse(x + ox, y + oy, q * .7, q * 1.3, 0, 0, 7); c.fill(); } }
+    })),
+    sher_shingle: cv => tiled(cv('sher_shingle', 512, 512, (c, W, H) => {
+      const r = rng(83), rows = 8, cols = 9, h = H / rows, w = W / cols; c.fillStyle = '#2b2a17'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < rows; i++) for (let j = -1; j <= cols; j++) {
+        const k = (j + cols) % cols, s = Math.sin(i * 37.7 + k * 91.3) * .5 + .5, m = Math.sin(i * 13.1 + k * 47.9) * .5 + .5, x = (j + (i % 2) * .5) * w, y = i * h;
+        c.fillStyle = m > .3 ? `rgb(${72 + s * 38},${90 + s * 40},${36 + s * 16})` : `rgb(${100 + s * 34},${80 + s * 24},${52 + s * 14})`;
+        c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + w - 2, y); c.lineTo(x + w - 2, y + h - 12); c.quadraticCurveTo(x + w / 2, y + h + 4, x + 2, y + h - 12); c.fill();
+        c.fillStyle = 'rgba(12,14,6,.35)'; c.fillRect(x + 2, y, w - 4, 9);
+      }
+      for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${96 + r() * 50},${126 + r() * 50},${42 + r() * 20},${.2 + r() * .3})`; c.beginPath(); c.arc(r() * W, r() * H, 2 + r() * 8, 0, 7); c.fill(); }
+    })),
+    sher_leaves_crown: cv => tiled(cv('sher_leaves_crown', 512, 512, (c, W, H) => { // leaves over leaves, for the parts of a crown nobody touches
+      const r = rng(47); c.fillStyle = '#27380f'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 560; i++) { const x = r() * W, y = r() * H, s = 44 + r() * 26, a = Math.PI + (r() - .5) * 1.5, q = i / 560 * .7 + r() * .3; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { if (x + ox < -80 || x + ox > W + 80 || y + oy < -80 || y + oy > H + 80) continue;
+        c.save(); c.translate(x + ox, y + oy); c.rotate(a); c.fillStyle = `rgb(${46 + q * 62},${66 + q * 74},${22 + q * 28})`; c.beginPath(); OAK_RIM.forEach(([p, t], n) => (n ? c.lineTo(p * s, -t * s) : c.moveTo(p * s, -t * s))); c.fill(); c.strokeStyle = 'rgba(20,30,6,.45)'; c.lineWidth = 2; c.stroke(); c.restore(); } }
+    })),
+    sher_crag: cv => tiled(cv('sher_crag', 512, 512, (c, W, H) => { // pale weathered rock: slanting beds, cracks, lichen
+      const r = rng(59), wrap = f => { for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.save(); c.translate(ox, oy); f(); c.restore(); } }; c.fillStyle = '#8c8574'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 260; i++) { const x = r() * W, y = r() * H, q = 14 + r() * 60, d = r(); c.fillStyle = d < .5 ? `rgba(70,64,54,${.05 + r() * .12})` : `rgba(190,180,156,${.05 + r() * .13})`; const a = -.25 + r() * .2, k = .25 + r() * .3; wrap(() => { c.beginPath(); c.ellipse(x, y, q, q * k, a, 0, 7); c.fill(); }); }
+      for (let i = 0; i < 34; i++) { const x = r() * W, y = r() * H, L = 50 + r() * 130, up = r() < .4, P = [[x, y]]; for (let k = 1; k < 5; k++) P.push([x + (up ? (r() - .5) * 26 : L * k / 4), y + (up ? L * k / 4 : -L * k / 18 + (r() - .5) * 14)]); c.lineWidth = 1.5 + r() * 3; c.strokeStyle = `rgba(48,42,34,${.3 + r() * .35})`; wrap(() => { c.beginPath(); P.forEach((p, n) => (n ? c.lineTo(...p) : c.moveTo(...p))); c.stroke(); }); }
+      for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, q = 4 + r() * 15; c.fillStyle = `rgba(${96 + r() * 30},${112 + r() * 26},${58 + r() * 20},${.12 + r() * .22})`; wrap(() => { c.beginPath(); c.ellipse(x, y, q, q * .6, r(), 0, 7); c.fill(); }); }
+    })),
+    sher_iron: cv => cv('sher_iron', 256, 256, (c, W, H) => { // old iron: dents, rust running down
+      const r = rng(97); c.fillStyle = '#5d574d'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 240; i++) { const x = r() * W, y = r() * H, q = 4 + r() * 26, d = r(); c.fillStyle = d < .45 ? `rgba(128,72,34,${.05 + r() * .16})` : d < .75 ? `rgba(24,26,26,${.06 + r() * .16})` : `rgba(140,146,140,${.04 + r() * .1})`; c.beginPath(); c.ellipse(x, y, q * .6, q, 0, 0, 7); c.fill(); }
+      for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(120,62,26,${.1 + r() * .2})`; c.fillRect(r() * W, r() * H, 1 + r() * 3, 20 + r() * 70); }
+    }),
+    sher_tent: cv => cv('sher_tent', 256, 512, (c, W, H) => { // one great leaf: a pale rib down the middle, veins to the edge
+      const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#27521c'); g.addColorStop(.5, '#4f7d2b'); g.addColorStop(1, '#27521c'); c.fillStyle = g; c.fillRect(0, 0, W, H); const r = rng(13);
+      for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(${r() < .5 ? '20,50,14' : '120,150,60'},${.05 + r() * .1})`; c.beginPath(); c.ellipse(r() * W, r() * H, 6 + r() * 20, 3 + r() * 9, r() * 3, 0, 7); c.fill(); }
+      c.strokeStyle = 'rgba(168,190,104,.75)'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke();
+      for (let k = 0; k < 11; k++) for (const s of [-1, 1]) { const y = 20 + k * 48; c.lineWidth = 4; c.beginPath(); c.moveTo(W / 2, y); c.quadraticCurveTo(W / 2 + s * 60, y + 14, W / 2 + s * W / 2, y + 62); c.stroke(); }
+    }),
+    sher_rings: cv => cv('sher_rings', 256, 256, (c, W, H) => { c.fillStyle = '#a67c49'; c.fillRect(0, 0, W, H); const r = rng(3); for (let k = 1; k < 15; k++) { c.strokeStyle = `rgba(84,52,24,${.3 + r() * .35})`; c.lineWidth = 1.5 + r() * 3; c.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.2832, q = k * 8.4 + Math.sin(a * 3 + k) * 2; c.lineTo(W / 2 + Math.cos(a) * q, H / 2 + Math.sin(a) * q); } c.stroke(); } c.strokeStyle = 'rgba(60,36,16,.7)'; c.lineWidth = 3; for (const a of [.4, 2.3, 4.4]) { c.beginPath(); c.moveTo(W / 2, H / 2); c.lineTo(W / 2 + Math.cos(a) * 112, H / 2 + Math.sin(a) * 112); c.stroke(); } }),
+    sher_drape: cv => cv('sher_drape', 256, 512, (c, W, H) => { // a gold arrow and an oak leaf on forest green
+      c.fillStyle = '#2f6f3a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#d6b04c'; c.fillStyle = '#d6b04c'; c.lineWidth = 9; c.strokeRect(16, 16, W - 32, H + 40);
+      c.save(); c.translate(W / 2, 210); c.rotate(.6); c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 100); c.lineTo(0, -92); c.stroke(); c.beginPath(); c.moveTo(0, -132); c.lineTo(27, -78); c.lineTo(-27, -78); c.fill();
+      for (const y of [64, 84, 104]) for (const s of [-1, 1]) { c.beginPath(); c.moveTo(0, y); c.lineTo(s * 25, y + 23); c.stroke(); } c.restore();
+    })
+  });
+  // an oak leaf: flat, lobed, from its stem at c along u (width along v), facing n; shaded with N (a clump's outward side)
+  const OAK_LEAF = [[0, .05], [.17, .16], [.12, .27], [.31, .4], [.2, .5], [.36, .67], [.2, .74], [.2, .9], [0, 1]];
+  const OAK_RIM = [...OAK_LEAF, ...OAK_LEAF.slice(1, -1).reverse().map(([a, b]) => [-a, b])];
+  function oakLeaf(M, m, c, u, n, s, N = n) {
+    const v = cross(u, n), P = M.part(m), base = P.p.length / 3, put = (a, b, up) => { P.p.push(c[0] + (v[0] * a + u[0] * b + n[0] * up) * s, c[2] + (v[2] * a + u[2] * b + n[2] * up) * s, c[1] + (v[1] * a + u[1] * b + n[1] * up) * s); P.n.push(N[0], N[2], N[1]); P.uv.push(a, b); };
+    put(0, .5, .08); for (const [a, b] of OAK_RIM) put(a, b, 0);
+    const k = OAK_RIM.length; for (let i = 0; i < k; i++) P.i.push(base, base + 1 + i, base + 1 + (i + 1) % k);
+  }
+  // a clump of foliage: a dark lumpy core with leaves lying over it like tiles
+  function oakClump(M, c, rx, ry, rz, count, size, seed) {
+    const r = rng(seed * 131 + 7); blob(M, 'sher_leaves_crown', c, rx * .93, ry * .93, rz * .93, { segs: 12, rings: 8, amp: .16, freq: 1.5, seed, uvs: Math.max(1, Math.round(rx * .9)) });
+    for (let i = 0; i < count; i++) {
+      const z = 1 - 2 * (i + .5) / count, a = i * 2.39996 + r() * .5, q = Math.sqrt(1 - z * z), d = [q * Math.cos(a), q * Math.sin(a), z]; if (z < -.75 && r() < .5) continue;
+      const k = .94 + r() * .16, p = [c[0] + d[0] * rx * k, c[1] + d[1] * ry * k, c[2] + d[2] * rz * k], N = norm([d[0] / rx, d[1] / ry, d[2] / rz + .02]);
+      const down = norm(sub([(r() - .5) * 1.3, (r() - .5) * 1.3, -1], N.map(v => v * (N[0] * (r() - .5) * 1.3 - N[2])))), n = norm([N[0] + (r() - .5) * .7, N[1] + (r() - .5) * .7, N[2] + (r() - .5) * .7 + .25]);
+      const dt = down[0] * n[0] + down[1] * n[1] + down[2] * n[2], u = norm(sub(down, n.map(v => v * dt)));
+      const lift = r() * .5 + .12, uu = norm([u[0] + N[0] * lift, u[1] + N[1] * lift, u[2] + N[2] * lift]), dn = uu[0] * n[0] + uu[1] * n[1] + uu[2] * n[2], nn = norm(sub(n, uu.map(v => v * dn)));
+      oakLeaf(M, (z > 0 ? r() < .55 : r() < .2) ? 'sher_leaves_lt' : 'sher_leaves', p, uu, nn, size * (.75 + r() * .5), N);
+    }
+  }
+  // ivy: small leaves over a patch; at(a, b) gives a point and its outward side for a, b in 0..1
+  function ivy(M, at, count, size, seed) {
+    const r = rng(seed * 77 + 3);
+    for (let i = 0; i < count; i++) { const b = r(), [p, n] = at((r() - .5) * (1 - b * .55) + .5, b), a = Math.PI + (r() - .5) * 2, t = norm(cross([0, 0, 1], n)), w = cross(n, t); oakLeaf(M, r() < .3 ? 'sher_leaves_lt' : 'sher_leaves', p, norm(t.map((v, k) => v * Math.sin(a) + w[k] * Math.cos(a) + n[k] * .3)), n, size * (.6 + r() * .7)); }
+  }
+  // part of a ring: angles a0..a1, radii r0..r1, the top from z0 (at a0) to z1 (at a1), th thick
+  function arcSlab(M, m, a0, a1, r0, r1, z0, z1, th) {
+    const p = (r, a, z) => spol(r, a, z), A = p(r0, a0, z0), Bq = p(r1, a0, z0), C = p(r1, a1, z1), D = p(r0, a1, z1), dn = q => [q[0], q[1], q[2] - th], uv = (r, k) => [k, r / 1.6], w = (a1 - a0) * RAD * (r0 + r1) / 3.2;
+    M.poly(m, [A, Bq, C, D], [uv(r0, 0), uv(r1, 0), uv(r1, w), uv(r0, w)]); M.poly(m, [dn(D), dn(C), dn(Bq), dn(A)], [uv(r0, w), uv(r1, w), uv(r1, 0), uv(r0, 0)]);
+    M.poly(m, [Bq, dn(Bq), dn(C), C].reverse()); M.poly(m, [dn(A), A, D, dn(D)].reverse()); M.poly(m, [A, dn(A), dn(Bq), Bq].reverse()); M.poly(m, [D, C, dn(C), dn(D)].reverse());
+  }
+  // a rope from a to b that sags in the middle
+  function sagRope(M, a, b, sag, r = .06, n = 4) { let q = a; for (let i = 1; i <= n; i++) { const t = i / n, p = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t); p[2] -= sag * 4 * t * (1 - t); M.tube('sher_rope', q, p, r, r, 5, false); q = p; } }
+  function railPost(M, p, h = SHER.RH) { M.cyl('sher_beam', [p[0], p[1], p[2] - .3], .19, h + .45, 7, .17); M.sphere('sher_beam', [p[0], p[1], p[2] + h + .15], .17, .4, 7, 3); for (const z of [h - .1, h * .5]) M.cyl('sher_rope', [p[0], p[1], p[2] + z - .1], .235, .2, 7); }
+  function railRun(M, pts) { pts.forEach((p, i) => { railPost(M, p); if (i) for (const z of [SHER.RH - .02, SHER.RH * .5]) { const q = pts[i - 1]; sagRope(M, [q[0], q[1], q[2] + z], [p[0], p[1], p[2] + z], .14, z > 1 ? .075 : .055, 3); } }); }
+  // an acorn lantern hanging from p: a scaled cap, amber glass between iron ribs, the acorn's point
+  function acornLamp(M, p, s = 1) {
+    const [x, y, z] = p; M.rod('iron', p, [x, y, z - .3 * s], .025 * s, 4);
+    lathe(M, 'sher_acorn', [[.02, z - .26 * s], [.2 * s, z - .32 * s], [.34 * s, z - .46 * s], [.38 * s, z - .62 * s], [.3 * s, z - .66 * s]], 10);
+    lathe(M, 'sher_amber', [[.27 * s, z - .64 * s], [.29 * s, z - .82 * s], [.24 * s, z - 1.06 * s]], 8);
+    for (let k = 0; k < 4; k++) { const c = Math.cos(k * Math.PI / 2 + .4) * s, n = Math.sin(k * Math.PI / 2 + .4) * s; M.rod('sher_acorn', [x + c * .3, y + n * .3, z - .64 * s], [x + c * .26, y + n * .26, z - 1.08 * s], .025 * s, 4); }
+    lathe(M, 'sher_acorn', [[.28 * s, z - 1.05 * s], [.2 * s, z - 1.17 * s], [.02, z - 1.34 * s]], 8);
+  }
+  const at0 = (M, x, y, f) => { const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length; f(); for (const k in M.parts) { const P = M.parts[k].p; for (let i = n[k] || 0; i < P.length; i += 3) { P[i] += x; P[i + 2] += y; } } }; // draws f round (x, y): lathe turns round the origin only
+  const lamp = (M, x, y, z, s) => at0(M, x, y, () => acornLamp(M, [0, 0, z], s));
+  // a round deck of boards, its middle at the origin and its top at z 0; gaps: [angle, half width] with no rail
+  function sherDeck(M, R, gaps, skip, exact) { // exact: a post on each side of every gap, evenly spaced between
+    const n = Math.round(R * 2 / .5), w = R * 2 / n;
+    for (let i = 0; i < n; i++) { const y = -R + (i + .5) * w, L = Math.sqrt(Math.max(.5, R * R - (Math.abs(y) + w / 2) ** 2)); M.box('sher_wood', [0, y, -.08], [L * 2, w - .05, .16]); }
+    for (let k = 0; k < 28; k++) arcSlab(M, 'sher_beam', k * 360 / 28, (k + 1) * 360 / 28, R - .45, R + .1, -.004, -.004, .46);
+    if (exact) { const g = gaps.map(([a, h]) => [((a % 360) + 360) % 360, h]).sort((a, b) => a[0] - b[0]);
+      g.forEach(([a, h], i) => { const [b, k] = g[(i + 1) % g.length], a0 = a + h, a1 = b - k + (i === g.length - 1 ? 360 : 0), m = Math.max(1, Math.round((a1 - a0) * RAD * R / 2.4)); railRun(M, Array.from({ length: m + 1 }, (_, j) => spol(R - .2, a0 + (a1 - a0) * j / m))); }); return n; }
+    const N = Math.round(R * 2.6), runs = [[]];
+    for (let k = 0; k <= N; k++) { const a = gaps[0][0] + gaps[0][1] + k * (360 - 2 * gaps[0][1]) / N, p = spol(R - .2, a); const cut = skip?.(p[0], p[1]) || gaps.slice(1).some(([g, h]) => Math.abs(((a - g + 540) % 360) - 180) < h); if (cut) runs.push([]); else runs[runs.length - 1].push(p); }
+    runs.forEach(run => railRun(M, run));
+    return n;
+  }
+  // timber braces from the trunk (its middle at local (0, DC)) out to the deck's underside, and the beams they carry
+  function sherBraces(M) {
+    for (const x of [-3.6, 0, 3.6]) M.box('sher_beam', [x, .3, -.4], [.42, 12, .45]);
+    for (const y of [-3.6, .6]) M.box('sher_beam', [0, y, -.72], [9.4, .42, .4]);
+    for (const [x0, x1, y1, z0] of [[-2, -3.6, -3.4, -6], [2, 3.6, -3.4, -6], [-.7, 0, -1.2, -4.6], [-2.8, -4.4, .8, -4], [2.8, 4.4, .8, -4]]) curveTube(M, 'sher_beam', [[x0, 7.7, z0], [(x0 + x1) / 2, (7.7 + y1) / 2 + .8, z0 * .55 - .6], [x1, y1, -.75]], [.36, .3, .26], { segs: 7, n: 3, ridge: .04, bump: .08, seed: x0 + 9 });
+  }
+  // a swooping mossy gable roof: ridge along y from y0 to y1 at height zr, hw half width, H the drop; eaves flare out
+  function sherRoof(M, x0, y0, y1, zr, hw, H, o = {}) {
+    const nu = 8, nv = 8, prof = u => zr - H * (1 - (1 - u) ** 1.75), lift = v => (o.lift ?? .55) * Math.abs(v * 2 - 1) ** 2.2, L = y1 - y0;
+    for (const s of [-1, 1]) for (const [m, d] of [[o.mat || 'sher_shingle', 0], ['sher_timber', -.24]]) {
+      const G = [], U = []; for (let i = 0; i <= nu; i++) { const u = i / nu, row = [], ur = []; for (let j = 0; j <= nv; j++) { const v = j / nv; row.push([x0 + s * u * hw, y0 + v * L + (v * 2 - 1) * .35 * (1 - u), prof(u) + lift(v) + d]); ur.push([v * L / 2.6 * s, -u * Math.hypot(hw, H) / 2.6]); } G.push(row); U.push(ur); }
+      smoothGrid(M, m, G, U, false);
+    }
+    for (const [v, y] of [[0, y0], [1, y1]]) for (const s of [-1, 1]) for (let i = 0; i < nu; i++) { // the curved barge boards
+      const a = i / nu, b = (i + 1) / nu, yy = u => y + (v * 2 - 1) * (.35 * (1 - u) + .04), f = v ? .1 : -.1, q = [[x0 + s * a * hw, yy(a), prof(a) + lift(v) + .1], [x0 + s * b * hw, yy(b), prof(b) + lift(v) + .1]], e = q.map(p => [p[0], p[1], p[2] - .5]);
+      M.quad('sher_timber', [q[0], q[1], e[1], e[0]]); M.quad('sher_timber', [q[0], q[1], [q[1][0], q[1][1] - f * 1.6, q[1][2]], [q[0][0], q[0][1] - f * 1.6, q[0][2]]]);
+    }
+    for (let j = 0; j < nv; j++) { const p = v => [x0, y0 + v * L + (v * 2 - 1) * .35, zr + lift(v) + .03]; M.tube('sher_moss', p(j / nv), p((j + 1) / nv), .24, .24, 6, j === 0 || j === nv - 1); }
+  }
+  // a wall piece's half timbering: posts, rails and slanting braces on the face at y (outward -y) or x
+  function sherFrame(M, ax, c, f, L, z0, h, door = 0) {
+    const put = (u, z, w, hh, tilt = 0) => (ax === 'x' ? M.box('sher_timber', [u, c + f * .08, z], [w, .22, hh], 0, 0, tilt) : M.box('sher_timber', [c + f * .08, u, z], [.22, w, hh], 0, tilt, 0));
+    for (const z of [z0 + .16, z0 + h - .16]) if (z > z0 + 1 || !door) put(0, z, L + .3, .34); else for (const s of [-1, 1]) put(s * (L / 4 + door / 4), z, L / 2 - door / 2, .34);
+    for (const s of [-1, 1]) { put(s * L / 2, z0 + h / 2, .42, h); if (door) put(s * (door / 2 + .2), z0 + h / 2, .3, h); const w = L / 2 - door / 2 - .5; if (w > .9) put(s * (L / 2 - w / 2 - .2), z0 + h * .24, .2, Math.min(w, h * .45) * 1.25, s * .8 * (ax === 'x' ? 1 : -1)); }
+  }
+  // a round amber window with a lattice, on a face pointing along f of axis ax
+  function sherWindow(M, ax, u, c, f, z, r) {
+    const P = (a, q, d) => ax === 'x' ? [u + Math.cos(a) * q, c + f * d, z + Math.sin(a) * q] : [c + f * d, u + Math.cos(a) * q, z + Math.sin(a) * q], n = 14, ring = [];
+    for (let k = 0; k < n; k++) ring.push(P(k / n * 6.2832, r, .2)); M.poly('window_glow', ring);
+    for (let k = 0; k < n; k++) M.tube('sher_timber', P(k / n * 6.2832, r, .2), P((k + 1) / n * 6.2832, r, .2), .15, .15, 5, false);
+    for (const o of [-.38, .38]) for (const t of [.785, 2.356]) { const l = Math.sqrt(1 - o * o) * r, cx = Math.cos(t + 1.571) * o * r, cz = Math.sin(t + 1.571) * o * r, e = s => ax === 'x' ? [u + cx + s * Math.cos(t) * l, c + f * .24, z + cz + s * Math.sin(t) * l] : [c + f * .24, u + cx + s * Math.cos(t) * l, z + cz + s * Math.sin(t) * l]; M.rod('sher_timber', e(-1), e(1), .035, 4); }
+  }
+  // an arched plank door on the front (-y), w wide, h high to the arch's top, with a stone step and iron hinges
+  function sherDoor(M, x, y, w, h) {
+    const r = w / 2, zc = h - r, pts = [[x - r, y - .16, 0], [x + r, y - .16, 0]]; for (let k = 0; k <= 10; k++) pts.push([x + Math.cos(k / 10 * Math.PI) * r, y - .16, zc + Math.sin(k / 10 * Math.PI) * r]);
+    M.poly('sher_wood', pts, pts.map(p => [p[2] / 1.6, p[0] / 1.6]));
+    const arch = [[x - r - .1, 0], ...Array.from({ length: 11 }, (_, k) => [x - Math.cos(k / 10 * Math.PI) * (r + .1), zc + Math.sin(k / 10 * Math.PI) * (r + .1)]), [x + r + .1, 0]];
+    for (let k = 1; k < arch.length; k++) M.tube('sher_timber', [arch[k - 1][0], y - .2, arch[k - 1][1]], [arch[k][0], y - .2, arch[k][1]], .22, .22, 6);
+    for (const z of [.9, zc]) M.box('iron', [x - r * .35, y - .2, z], [w * .6, .06, .14]); M.sphere('gold', [x + r * .62, y - .26, h * .42], .11, 1, 7, 4);
+    M.box('sher_stone', [x, y - .55, .06], [w + .7, .9, .14]);
+  }
+  function sherChimney(M, x, y, z0, z1) {
+    const n = 5; for (let k = 0; k < n; k++) { const s = 1.5 - k * .1; M.block('sher_stone', x + .05 * Math.sin(k * 2), y, z0 + k * (z1 - z0) / n, s, s, (z1 - z0) / n + .02); }
+    M.block('sher_stone', x, y, z1, 1.45, 1.45, .28); M.cyl('sher_acorn', [x, y, z1 + .28], .32, .55, 8, .26);
+  }
+  function sherFlag(M, x, y, zt, w, h) { // a swallow-tailed banner facing -y
+    M.poly('sher_drape', [[x - w / 2, y, zt - h], [x, y, zt - h * .8], [x, y, zt], [x - w / 2, y, zt]], [[0, 0], [.5, .2], [.5, 1], [0, 1]]); M.poly('sher_drape', [[x, y, zt - h * .8], [x + w / 2, y, zt - h], [x + w / 2, y, zt], [x, y, zt]], [[.5, .2], [1, 0], [1, 1], [.5, 1]]);
+    M.rod('sher_timber', [x - w / 2 - .18, y, zt], [x + w / 2 + .18, y, zt], .07, 6);
+  }
+  // one gabled house body: w wide, y0..y1 deep, walls h, the gable filled with plaster up under the roof
+  function sherBody(M, w, y0, y1, h, zr, hw, H, door) {
+    const d = y1 - y0, cy = (y0 + y1) / 2; M.block('sher_plaster', 0, cy, 0, w, d, h);
+    for (const [y, f] of [[y0, -1], [y1, 1]]) { // the gable follows the roof's own curve
+      const top = u => zr - .3 - H * (1 - (1 - Math.abs(u)) ** 1.75), um = w / 2 / hw, pts = [[-w / 2, y, h]]; for (let k = -6; k <= 6; k++) { const u = k / 6; pts.push([u * w / 2, y, Math.max(h, top(u * um))]); } pts.push([w / 2, y, h]); for (let k = 1; k < pts.length - 2; k++) M.poly('sher_plaster', f < 0 ? [[0, y, h], pts[k + 1], pts[k]] : [[0, y, h], pts[k], pts[k + 1]]);
+      sherFrame(M, 'x', y, f, w, 0, h, f < 0 ? door : 0); M.box('sher_timber', [0, y + f * .08, (h + zr) / 2 - .3], [.26, .2, zr - h - .8]);
+    }
+    for (const s of [-1, 1]) sherFrameSide(M, s, w, cy, d, h);
+    for (const s of [-1, 1]) curveTube(M, 'sher_timber', [[s * (w / 2 - .1), y0 - .1, h - 1.6], [s * (w / 2 - .2), y0 - .9, h - .5], [s * (w / 2 - .5), y0 - 1.3, h + .3]], [.17, .15, .13], { segs: 6, n: 3, ridge: 0, bump: .05 });
+  }
+  function sherFrameSide(M, s, w, cy, d, h) { const c = s * w / 2; M.box('sher_timber', [c + s * .08, cy, .16], [.22, d + .3, .34]); M.box('sher_timber', [c + s * .08, cy, h - .16], [.22, d + .3, .34]); for (const y of [-d / 2, 0, d / 2]) M.box('sher_timber', [c + s * .08, cy + y, h / 2], [.22, .4, h]); for (const q of [-1, 1]) M.box('sher_timber', [c + s * .08, cy + q * d / 4, .95], [.18, .2, 2.2], 0, q * .8, 0); }
+  const sherTrunkSide = (x, y) => Math.hypot(x, y - SHER.DC) < SHER.OUT + .35; // where the stair and its landing meet a deck
+  // the gnarled oak: trunk, roots that grip the ground, limbs that fork out over the houses, the crown
+  // broken rock: rings of corners pushed in and out, every face flat; hs / rs = the rings' heights and widths
+  function sherRock(M, c, r, hs, rs, n, seed, top0 = 'sher_turf') { // top0: what lies on the faces that look up
+    const q = rng(seed * 131 + 7), a0 = q() * 6.28, sid = Array.from({ length: n }, () => [.78 + q() * .4, (q() - .5) * .5]);
+    const ring = hs.map((h, i) => sid.map(([k, da], j) => { const a = a0 + (j + da) / n * Math.PI * 2, w = r * rs[i] * k * (.93 + q() * .14); return [c[0] + Math.cos(a) * w, c[1] + Math.sin(a) * w, h + (i ? (q() - .5) * .12 * r : 0)]; }));
+    const mid = [c[0], c[1]], face = p => { const u = p[1].map((v, k) => v - p[0][k]), w = p[2].map((v, k) => v - p[0][k]); let N = norm([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]);
+      const g = [(p[0][0] + p[1][0] + p[2][0]) / 3 - mid[0], (p[0][1] + p[1][1] + p[2][1]) / 3 - mid[1]]; if (N[2] < -.3 || (Math.abs(N[2]) < .97 && N[0] * g[0] + N[1] * g[1] < 0)) { p = [p[0], p[2], p[1]]; N = N.map(v => -v); } M.poly(N[2] > .8 ? top0 : 'sher_crag', p, null, N); };
+    for (let i = 0; i < hs.length - 1; i++) for (let j = 0; j < n; j++) { const k = (j + 1) % n; face([ring[i][j], ring[i][k], ring[i + 1][k]]); face([ring[i][j], ring[i + 1][k], ring[i + 1][j]]); }
+    const T = ring[hs.length - 1], top = [c[0], c[1], hs[hs.length - 1] + r * .12]; for (let j = 0; j < n; j++) face([T[j], T[(j + 1) % n], top]);
+  }
+  // (between 312 and 40 degrees the vault's root arch, between it and the stair's foot at 76 the glowing door)
+  const SHER_STUMP = 1.25; // the book stump's height
+  function sherMushrooms(M, cap, dots, seed) {
+    const r = rng(seed); for (let k = 0; k < 6; k++) { const a = r() * 360, d = k ? .4 + r() * .75 : 0, s = k ? .35 + r() * .5 : 1, [x, y] = spol(d, a), h = .75 * s, q = .42 * s, tx = (r() - .5) * .16 * s;
+      M.tube('sher_stem', [x, y, -.08], [x + tx, y, h], .13 * s, .085 * s, 7); at0(M, x + tx, y, () => lathe(M, cap, [[q * .35, h - .05 * s], [q, h - .03 * s], [q * .92, h + .12 * s], [q * .62, h + .26 * s], [.02, h + .34 * s]], 11));
+      if (dots) for (let i = 0; i < 6; i++) { const b = i * 60 + r() * 30, u = i % 2 ? .62 : .9, p = spol(q * u, b, h + (i % 2 ? .27 : .12) * s); M.sphere('sher_white', [p[0] + x + tx, p[1] + y, p[2]], .055 * s, .7, 5, 3); } }
+  }
+  // a rope bridge along +y from (0, 0): planks on two ropes, hand ropes with ties, stout posts at both ends; dh = how much
+  // higher its far end is
+  function sherSpan(M, L, hw, sag, dh) {
+    const n = Math.round(L * 2.27), z = t => dh * t - sag * 4 * t * (1 - t), m = Math.round(L * 1.07), g = Math.max(12, Math.round(L * .8));
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, r = Math.sin(i * 12.9) * .5; M.box('sher_wood', [r * .08, t * L, z(t) - .07], [hw * 2 + .1 + r * .16, L / n - .06, .13], r * .03, Math.atan((dh - sag * 4 * (1 - 2 * t)) / L)); }
+    for (const s of [-1, 1]) {
+      const at = (t, h) => [s * (hw + (h ? .12 : -.1)), t * L, z(t) + (h ? h + .35 * (2 * t - 1) ** 2 : -.18)];
+      for (const [h, r] of [[0, .09], [.75, .055], [1.4, .085]]) for (let i = 0; i < g; i++) M.tube('sher_rope', at(i / g, h), at((i + 1) / g, h), r, r, 5, false);
+      for (let i = 1; i < m; i++) M.tube('sher_rope', at(i / m, 0), at(i / m, 1.4), .04, .04, 4, false);
+      for (const [y, b] of [[-.05, 0], [L + .05, dh]]) { M.cyl('sher_beam', [s * (hw + .16), y, b - .6], .27, 2.75, 9, .24); M.sphere('sher_beam', [s * (hw + .16), y, b + 2.15], .24, .4, 9, 3); for (const q of [.72, 1.72]) M.cyl('sher_rope', [s * (hw + .16), y, b + q - .14], .33, .28, 9); }
+    }
+  }
+  // the treetops' round decks stand round their tree: struts from the bark out to the rim
+  function sherRing(M, R, gaps, r0, seed) {
+    sherDeck(M, R, gaps, null, true);
+    for (let k = 0; k < 10; k++) { const a = k * 36 + 11; curveTube(M, 'sher_beam', [spol(r0, a, -4.6 - (k % 2) * .8), spol(R * .52, a + 1, -2.5), spol(R * .84, a, -.45)], [.36, .3, .24], { segs: 7, n: 3, ridge: .04, bump: .08, seed: seed + k }); M.tube('sher_beam', spol(r0 - .3, a, -.42), spol(R - .4, a, -.42), .2, .2, 6); }
+    for (let k = 0; k < 20; k++) arcSlab(M, 'sher_beam', k * 18, k * 18 + 18, R * .55, R * .55 + .3, -.16, -.16, .34);
+    for (let k = 0; k < 5; k++) { const a = gaps[0][0] + 30 + k * 72; if (gaps.every(([g]) => Math.abs(((a - g + 540) % 360) - 180) > 12)) lamp(M, ...spol(R + .05, a).slice(0, 2), -.4, .8); } // lanterns under the rim
+  }
+  const shtCloth = (M, m, p) => { M.poly(m, p); M.poly(m, [...p].reverse().map(q => [q[0], q[1], q[2] - .03])); }; // seen from both sides
+  const SHER_ROOTS = [[128, 1.1, 10.5], [160, .95, 9], [196, 1.2, 11], [232, 1, 9.5], [266, 1.15, 10.5], [284, .95, 9], [312, 1.1, 10.4]];
+  Object.assign(B, {
+    sher_oak(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [0, 0, 3], [.1, .1, 8], [0, 0, 14], [-.2, .1, 19], [.1, 0, 23.5], [.2, .2, 28]], [5.5, 4.55, 4.05, 3.85, 3.7, 3, 1.4], { segs: 30, n: 5, ridge: .055, bump: .11, seed: 5, k: 9, twist: .05 });
+      SHER_ROOTS.forEach(([a, r, L], k) => { const w = (k % 2 ? 1 : -1) * 9; curveTube(M, 'sher_bark', [spol(3.5, a, 3.6), spol(5.2, a + w * .2, 1.9), spol(L * .72, a + w * .6, .6), spol(L, a + w, .05), spol(L + 2.4, a + w * 1.5, -.55)], [r * 1.25, r, r * .72, r * .5, .16], { segs: 10, n: 4, ridge: .08, bump: .14, seed: k * 3, k: 4 }); });
+      const limb = (a, z0, L, z1, r, bend, k) => curveTube(M, 'sher_bark', [spol(1.6, a, z0), spol(L * .34, a + bend * .3, z0 + (z1 - z0) * .3), spol(L * .7, a + bend, z0 + (z1 - z0) * .62), spol(L, a + bend * .6, z1)], [r * 1.35, r, r * .62, r * .26], { segs: 11, n: 5, ridge: .07, bump: .16, seed: 20 + k, k: 5 });
+      [[32, 16.5, 17.5, 24.5, 1.5, 10], [160, 15.8, 18, 23.5, 1.5, -10], [284, 16, 17, 24, 1.45, 9], [88, 20.5, 14.5, 30, 1.25, 12], [215, 20, 15, 29.5, 1.25, -12], [340, 20.5, 15, 30, 1.2, 10], [128, 23, 10, 33, .95, 10], [255, 23, 10, 34, .95, -9], [15, 23, 9, 34, .9, 9]].forEach((q, k) => limb(...q, k));
+      const cl = [[0, 38, 0, 7.2, 5]]; // [radius, height, angle, size, flatness]: crown top, upper ring, wide ring, low limbs' ends
+      for (let k = 0; k < 6; k++) cl.push([8.6, 34 + (k % 2) * 1.4, k * 60 + 20, 6.3, 4.6]);
+      for (let k = 0; k < 9; k++) cl.push([15, 29.2 + ((k * 2) % 3) * .9, k * 40 + 8, 5.9, 4.1]);
+      for (const [a, z] of [[36, 25], [14, 26.6], [156, 24], [178, 26.4], [288, 24.5], [306, 26.6], [128, 26.8], [62, 27.4], [262, 26.8]]) cl.push([18.2, z, a, 4.7, 3.2]);
+      cl.forEach(([r, z, a, s, f], k) => oakClump(M, spol(r, a, z), s, s * .95, f, Math.round(s * s * (window._liteGraphics ? 6.5 : 12)), window._liteGraphics ? 1.85 : 1.5, k + 1));
+      for (const [a0, w, z0, z1, n, sd] of [[110, 34, 1, 13, 170, 3], [20, 40, 2, 17, 190, 8], [290, 30, .5, 9, 120, 5]]) ivy(M, (p, q) => { const a = a0 + (p - .5) * w * 2 + Math.sin(q * 7) * 6, z = z0 + (z1 - z0) * q, rr = 5.35 - Math.min(1, z / 8) * 1.05 + .16; return [spol(rr, a, z), spol(1, a, 0)]; }, n, .6, sd);
+    },
+    // the stair: treads round the trunk with an outer beam, rope rails, struts into the bark, and the three landings
+    sher_stairs(M) {
+      SHER_FLIGHTS.forEach(([a0, a1, z0, z1], f) => {
+        const n = Math.round((z1 - z0) / .3), da = (a1 - a0) / n, dz = (z1 - z0) / n, pts = [];
+        for (let i = 0; i < n; i++) {
+          const z = z0 + (i + 1) * dz, a = a0 + i * da; arcSlab(M, 'sher_wood', a - .35, a + da + .2, SHER.IN - .5, SHER.OUT, z, z, .14);
+          arcSlab(M, 'sher_beam', a, a + da, SHER.OUT - .5, SHER.OUT - .22, z - .13 - dz, z - .13, .42); arcSlab(M, 'sher_beam', a, a + da, SHER.IN + .35, SHER.IN + .6, z - .13 - dz, z - .13, .36);
+          if (z > 1.6 && i % 3 === 1) { const am = a + da / 2; M.tube('sher_beam', spol(4.1, am, z - 2.5), spol(SHER.OUT - .4, am, z - .5), .2, .16, 6); }
+          if (i % 2 === 0 || i === n - 1) { const p = spol(SHER.OUT - .16, a + da / 2, z); if (!sherOnDeck(p[0], p[1], z, -.1)) pts.push(p); }
+        }
+        if (f === 0) M.block('sher_stone', ...spol(6, a0 - 5).slice(0, 2), -.1, 3.6, 1.6, .22, a0 * RAD);
+        railRun(M, pts);
+      });
+      for (const [a0, a1, z] of SHER_LANDS) for (let k = 0; k < 14; k++) { const d = (a1 - a0) / 14; arcSlab(M, 'sher_wood', a0 + k * d + .2, a0 + (k + 1) * d - .2, SHER.IN - .5, SHER.OUT, z + .012, z + .012, .15); }
+    },
+    // house A, the cottage: a steep gable, a stone chimney, the bridge leaves from its side
+    sher_house_a(M) {
+      sherDeck(M, SHER.DR, [[SHER_GAP_A, 10.5]], sherTrunkSide); sherBraces(M);
+      sherBody(M, 6.8, -3.4, 2.4, 3.9, 8.35, 4.65, 4.7, 2.2); sherRoof(M, 0, -4.7, 3.1, 8.35, 4.65, 4.7, { seed: 3 }); sherDoor(M, 0, -3.4, 2.1, 3.5);
+      sherWindow(M, 'x', -2.35, -3.4, -1, 2.35, .62); sherWindow(M, 'x', 2.35, -3.4, -1, 2.35, .62); sherWindow(M, 'x', 0, -3.4, -1, 5.25, .75);
+      for (const s of [-1, 1]) { sherWindow(M, 'y', -.5, s * 3.4, s, 2.2, .85); }
+      sherChimney(M, 2.6, 1.2, 3.6, 9); lamp(M, -1.75, -4.35, 4, .95); lamp(M, 1.75, -4.35, 4, .95);
+      ivy(M, (p, q) => [[3.6, -3 + p * 4.4, q * 3.6], [1, 0, 0]], 90, .45, 4); M.quad('sher_glow', [[-3, -6.6, .03], [3, -6.6, .03], [3, -3.6, .03], [-3, -3.6, .03]]);
+      for (const x of [-3.1, 3.1]) { M.cyl('sher_acorn', [x, -4.2, 0], .42, .6, 9, .5); oakClump(M, [x, -4.2, .9], .6, .6, .5, 26, .42, x + 9); }
+    },
+    // house B, the round tower: plaster drum, tall cone of shingles with a bent tip
+    sher_house_b(M) {
+      sherDeck(M, SHER.DR, [[90, 1], [shtAng(SHT.B, SHT.O2) + sherYaw(SHER.B.th) / RAD, 10.5]], sherTrunkSide); sherBraces(M); const R = 3.3, cy = -.5, h = 4.7;
+      at0(M, 0, cy, () => {
+        lathe(M, 'sher_plaster', [[R, 0], [R, h]], 20); for (let k = 0; k < 10; k++) { const a = k * 36 + 18; M.box('sher_timber', spol(R + .06, a, h / 2), [.24, .36, h], a * RAD); }
+        for (const z of [.18, 1.5, h - .15]) for (let k = 0; k < 20; k++) if (z !== 1.5 && !(z < 1 && k * 18 > 250 && k * 18 < 285)) arcSlab(M, 'sher_timber', k * 18, k * 18 + 18, R - .05, R + .2, z + .16, z + .16, .32);
+        const G = [], U = [], prof = [[5, 3.7], [4.35, 4.3], [3.3, 5.35], [2.25, 6.9], [1.35, 8.7], [.62, 10.5], [.12, 12]]; prof.forEach(([r, z], i) => { const row = [], ur = [], bx = i > 3 ? (i - 3) ** 2 * .1 : 0; for (let j = 0; j <= 20; j++) { const a = (j % 20) * 18; row.push([r * Math.cos(a * RAD) + bx, r * Math.sin(a * RAD), z + (i === 0 ? .16 * Math.sin(a * RAD * 5) : 0)]); ur.push([j / 20 * 11 * (i > 3 ? .5 : 1), -i * .62]); } G.push(row); U.push(ur); });
+        smoothGrid(M, 'sher_shingle', G, U, true); lathe(M, 'sher_timber', [[4.95, 3.62], [3.2, 4.6]], 20); for (let k = 0; k < 20; k++) arcSlab(M, 'sher_timber', k * 18, k * 18 + 18, 4.8, 5.02, 3.76, 3.76, .22);
+        M.sphere('gold', [.95, 0, 12.1], .2, 1, 8, 5);
+      });
+      sherDoor(M, 0, cy - R - .02, 1.9, 3.35); for (const s of [-1, 1]) { sherWindow(M, 'y', cy, s * R, s, 2.7, .8); lamp(M, s * 1.6, cy - R - 1, 3.7, .85); }
+      ivy(M, (p, q) => { const a = 25 + p * 65; const v = spol(R + .22, a, q * 4); return [[v[0], v[1] + cy, v[2]], spol(1, a)]; }, 80, .45, 7); M.quad('sher_glow', [[-3, -6.6, .03], [3, -6.6, .03], [3, -3.6, .03], [-3, -3.6, .03]]);
+      M.cyl('sher_acorn', [-3.9, -3.1, 0], .5, 1.1, 10, .46); for (const z of [.2, .8]) M.cyl('iron', [-3.9, -3.1, z], .52, .1, 10);
+    },
+    // house C, the tall one: two floors, the upper one jutting out over the door, banners each side
+    sher_house_c(M) {
+      sherDeck(M, SHER.DR, [[90, 1]], sherTrunkSide); sherBraces(M);
+      M.block('sher_plaster', 0, -.4, 0, 6, 5.4, 4); sherFrame(M, 'x', -3.1, -1, 6, 0, 4, 2.2); sherFrame(M, 'x', 2.3, 1, 6, 0, 4); for (const s of [-1, 1]) sherFrameSide(M, s, 6, -.4, 5.4, 4);
+      for (const x of [-2.9, -1.45, 0, 1.45, 2.9]) M.box('sher_timber', [x, -.5, 3.95], [.3, 6.9, .34]);
+      const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length;
+      sherBody(M, 6.9, -3.8, 2.6, 2.9, 7.2, 4.75, 4.5, 0); sherRoof(M, 0, -5.1, 3.3, 7.2, 4.75, 4.5, { seed: 8, lift: .7 }); sherWindow(M, 'x', 0, -3.8, -1, 2.3, 1.05); for (const s of [-1, 1]) { sherWindow(M, 'x', s * 2.35, -3.8, -1, 1.5, .55); sherWindow(M, 'y', -.7, s * 3.45, s, 1.5, .7); }
+      sherChimney(M, -2.5, 1.3, 2.6, 7.6);
+      for (const k in M.parts) { const P = M.parts[k].p; for (let i = n[k] || 0; i < P.length; i += 3) P[i + 1] += 4.1; }
+      sherDoor(M, 0, -3.1, 2.1, 3.45); for (const s of [-1, 1]) { sherWindow(M, 'y', -.4, s * 3, s, 2.2, .75); lamp(M, s * 1.65, -3.55, 3.75, .85); sherFlag(M, s * 2.4, -4.02, 4.1, 1, 2.3); }
+      ivy(M, (p, q) => [[-3.2, -2.8 + p * 4.6, q * 3.8], [-1, 0, 0]], 100, .45, 11); M.quad('sher_glow', [[-3, -6.6, .03], [3, -6.6, .03], [3, -3.3, .03], [-3, -3.3, .03]]);
+    },
+    // the rope bridge, along +y from (0, 0): planks on two ropes, hand ropes with ties, stout posts at both ends
+    sher_rope_bridge(M) { sherSpan(M, SHER.BR.L, SHER.BR.hw, SHER.BR.sag, 0); },
+    // the lookout at the bridge's far end: a round deck on an old broken oak, a lantern and a bench
+    sher_lookout(M) {
+      const H = SHER.A.h; const n = {}; sherDeck(M, SHER.LR, [[-90, 21], [shtAng(SHT.L, SHT.F) - 60, 21]], null, true);
+      for (const s of [-1, 1]) for (const y of [-1.6, 1.6]) curveTube(M, 'sher_beam', [[s * 1.7, y, -3.4], [s * 2.3, y * 1.25, -1.6], [s * 2.7, y * 1.3, -.3]], [.26, .22, .2], { segs: 7, n: 3, ridge: .03 });
+      for (const k in M.parts) { const P = M.parts[k].p; for (let i = 0; i < P.length; i += 3) P[i + 1] += H; }
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 1.4], [0, .1, 4], [0, 0, H - .2]], [3, 2.25, 1.95, 2.1], { segs: 20, n: 5, ridge: .08, bump: .14, seed: 61, k: 7 });
+      for (let k = 0; k < 6; k++) curveTube(M, 'sher_bark', [spol(1.7, k * 60 + 10, 1.8), spol(3, k * 60 + 14, .7), spol(4.8, k * 60 + 22, -.4)], [.7, .5, .14], { segs: 8, n: 4, seed: 70 + k });
+      ivy(M, (p, q) => [spol(2.4 - q * .15, 20 + p * 130, q * 6), spol(1, 20 + p * 130)], 90, .5, 12);
+      curveTube(M, 'sher_beam', [[2.2, 2, H], [2.25, 2.05, H + 2.6], [2, 1.9, H + 4], [1.3, 1.3, H + 4.4], [.9, .95, H + 4.1]], [.2, .17, .14, .11, .07], { segs: 7, n: 4, ridge: .03 }); lamp(M, .9, .95, H + 4.1, 1.15);
+      M.box('sher_wood', [-1.3, 2.1, H + .82], [2.3, .7, .14], .5); for (const s of [-1, 1]) M.box('sher_beam', [-1.3 + s * .8, 2.1 + s * .44, H + .4], [.2, .55, .8], .5); M.quad('sher_glow', [[-1.6, -1.4, H + .03], [3, -1.4, H + .03], [3, 3, H + .03], [-1.6, 3, H + .03]]);
+    },
+    // the treetops: a house oak (its crown starts over the roofs), and the decks, huts, ladder and jumps round it
+    sher_oak_mid(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [0, .1, 3], [.15, 0, 9], [-.1, .1, 16], [.1, 0, 22], [0, 0, 26]], [3.7, 2.75, 2.35, 2.1, 1.5, .7], { segs: 22, n: 5, ridge: .06, bump: .12, seed: 41, k: 8, twist: .06 });
+      [20, 78, 131, 190, 246, 305].forEach((a, k) => curveTube(M, 'sher_bark', [spol(2.1, a, 2.6), spol(3.7, a + 6, 1.1), spol(6 + k % 2, a + 14, .1), spol(7.6 + k % 2, a + 18, -.5)], [.95, .72, .42, .12], { segs: 8, n: 4, ridge: .08, bump: .14, seed: 50 + k, k: 4 }));
+      [[10, 14, 9, 21, .95], [100, 15, 9.5, 21.5, .9], [195, 14.4, 9, 20.6, .95], [285, 15.4, 9.4, 21.6, .9], [55, 18, 7, 25, .7], [235, 18, 7, 25.4, .7]].forEach(([a, z0, L, z1, r], k) => curveTube(M, 'sher_bark', [spol(.8, a, z0), spol(L * .36, a + 4, z0 + (z1 - z0) * .3), spol(L * .7, a + 9, z0 + (z1 - z0) * .65), spol(L, a + 5, z1)], [r * 1.3, r, r * .62, r * .26], { segs: 8, n: 4, ridge: .07, bump: .16, seed: 90 + k, k: 5, cap: false }));
+      const cl = [[0, 29.6, 0, 5.6, 4]]; for (let k = 0; k < 5; k++) cl.push([6.6, 27 + (k % 2) * 1.1, k * 72 + 12, 5.1, 3.7]); for (let k = 0; k < 7; k++) cl.push([10.4, 23.4 + ((k * 2) % 3) * .8, k * 51.4 + 34, 4.5, 3.1]);
+      cl.forEach(([r, z, a, q, f], k) => oakClump(M, spol(r, a, z), q, q * .95, f, Math.round(q * q * (window._liteGraphics ? 5 : 9)), window._liteGraphics ? 1.9 : 1.6, k + 31));
+      ivy(M, (p, q) => { const a = 200 + p * 90 + Math.sin(q * 7) * 6, z = 1 + 6.4 * q; return [spol(3.3 - Math.min(1, z / 5) * .75 + .14, a, z), spol(1, a)]; }, 110, .55, 21);
+    },
+    sher_ring_2(M) { const o = SHT.O2; sherRing(M, o.R, [[shtAng(o, SHT.B), 7.4], [shtAng(o, SHT.O3), 7.4], [o.ladder, 5]], 2.3, 3); },
+    sher_ring_3(M) { const o = SHT.O3; sherRing(M, o.R, [[shtAng(o, SHT.O2), 7.4], [shtAng(o, SHT.F), 7.4], [o.ladder, 5]], 2.3, 17); },
+    // the Feast deck: broad, low and open, on a great old stump
+    sher_feast_deck(M) {
+      const o = SHT.F; sherRing(M, o.R, [[shtAng(o, SHT.L), 7], [shtAng(o, SHT.O3), 7], [o.ladder, 4.7], [SHT_FEAST_IN, 6]], 2.9, 29);
+      curveTube(M, 'sher_bark', [[0, 0, -8.5], [0, 0, -5.6], [.1, 0, -2.6], [0, 0, -.2]], [4.6, 3.4, 3, 3.5], { segs: 24, n: 5, ridge: .08, bump: .13, seed: 71, k: 8 });
+      for (let k = 0; k < 7; k++) { const a = k * 51.4 + 8; curveTube(M, 'sher_bark', [spol(2.7, a, -3.9), spol(4.5, a + 5, -5.4), spol(7, a + 12, -6.6), spol(8.6, a + 16, -7.2)], [1, .8, .45, .14], { segs: 8, n: 4, ridge: .08, bump: .14, seed: 120 + k }); }
+      ivy(M, (p, q) => { const a = 60 + p * 120; return [spol(3.55 - q * .3, a, -6.3 + q * 5.6), spol(1, a)]; }, 110, .5, 33);
+      for (let k = 0; k < 14; k++) arcSlab(M, 'sher_stone', k * 360 / 14 + .6, (k + 1) * 360 / 14 - .6, 0, 2.05, .1, .1, .1); // the hearth
+    },
+    // its green tent: eight posts, a striped canopy open at the peak for the smoke, scallops, lanterns
+    sher_feast_tent(M) {
+      const n = 16, r1 = 8.1, z1 = 4.25, r2 = 1.05, z2 = 8.1, prof = t => z1 + (z2 - z1) * (.62 * t + .38 * t * t), rad = t => r1 + (r2 - r1) * t;
+      for (let k = 0; k < n; k++) { const a0 = k * 360 / n, a1 = a0 + 360 / n, m = k % 2 ? 'sher_cloth_lt' : 'sher_cloth';
+        for (let i = 0; i < 4; i++) { const t0 = i / 4, t1 = (i + 1) / 4; shtCloth(M, m, [spol(rad(t0), a0, prof(t0)), spol(rad(t0), a1, prof(t0)), spol(rad(t1), a1, prof(t1)), spol(rad(t1), a0, prof(t1))]); }
+        const sc = [spol(r1, a0, z1), spol(r1 + .06, a0, z1 - .42), spol(r1 + .08, a0 + 360 / n * .28, z1 - .74), spol(r1 + .08, a0 + 360 / n * .5, z1 - .84), spol(r1 + .08, a0 + 360 / n * .72, z1 - .74), spol(r1 + .06, a1, z1 - .42), spol(r1, a1, z1)]; shtCloth(M, k % 2 ? 'sher_cloth' : 'sher_cloth_gold', sc); }
+      for (let k = 0; k < 8; k++) { const a = k * 45 + 11.25, p = spol(r1 - .15, a, 0); M.cyl('sher_beam', p, .17, z1 + .02, 8, .14); M.sphere('gold', [p[0], p[1], z1 + .14], .16, 1, 7, 5); for (const z of [.5, 2.6]) M.cyl('sher_rope', [p[0], p[1], z], .215, .2, 8); M.tube('sher_beam', p.map((v, i) => i === 2 ? z1 : v), spol(r2, a, z2 - .1), .08, .07, 5); if (k % 2) lamp(M, ...spol(r1 - 1.1, a).slice(0, 2), z1 + .3, .85); }
+      for (let k = 0; k < 14; k++) arcSlab(M, 'sher_beam', k * 360 / 14, (k + 1) * 360 / 14, r2 - .12, r2 + .1, z2 + .06, z2 + .06, .22);
+      for (const a of [40, 160, 280]) { const p = spol(r2, a, z2), q = spol(r2 + .3, a, z2 + 1.5); M.tube('sher_beam', p, q, .06, .04, 5); shtCloth(M, 'sher_cloth_gold', [q, [q[0], q[1], q[2] - .5], [q[0] + Math.cos((a + 60) * RAD) * 1.1, q[1] + Math.sin((a + 60) * RAD) * 1.1, q[2] - .28]]); }
+    },
+    // a long table along x laid for a feast, a bench on each side (seat top .48)
+    sher_feast_table(M) {
+      M.box('sher_wood', [0, 0, 1.02], [5, 1.3, .13]); for (const x of [-1.9, 1.9]) { M.box('sher_beam', [x, 0, .5], [.2, .9, .95]); M.box('sher_beam', [x, 0, .08], [.3, 1.25, .14]); } M.box('sher_beam', [0, 0, .42], [3.8, .12, .2]);
+      for (const y of [-1.35, 1.35]) { M.box('sher_wood', [0, y, .42], [4.6, .56, .12]); for (const x of [-1.7, 1.7]) M.box('sher_beam', [x, y, .18], [.16, .46, .38]); }
+      shtCloth(M, 'sher_cloth', [[-.75, -.66, 1.1], [.75, -.66, 1.1], [.75, .66, 1.1], [-.75, .66, 1.1]]);
+      for (const f of [-1, 1]) M.poly('sher_cloth_gold', f < 0 ? [[-.75, -.67, .72], [.75, -.67, .72], [.75, -.67, 1.09], [-.75, -.67, 1.09]] : [[.75, .67, .72], [-.75, .67, .72], [-.75, .67, 1.09], [.75, .67, 1.09]]);
+      at0(M, 0, 0, () => { lathe(M, 'sher_white', [[.02, 1.13], [.5, 1.15], [.58, 1.2]], 14); }); blob(M, 'sher_roast', [0, 0, 1.36], .38, .27, .23, { segs: 10, rings: 7, amp: .12, freq: 2, seed: 4 }); for (const x of [-.36, .36]) M.tube('sher_white', [x * .8, .05, 1.36], [x * 1.45, .05, 1.42], .04, .05, 5);
+      const r = rng(17); for (const x of [-1.9, -1, 1, 1.9]) for (const y of [-.4, .4]) { at0(M, x, y, () => lathe(M, 'sher_acorn', [[.02, 1.1], [.2, 1.1], [.24, 1.14]], 10)); at0(M, x + .32, y * .8, () => lathe(M, 'gold', [[.09, 1.09], [.03, 1.13], [.03, 1.22], [.1, 1.27], [.11, 1.42]], 8)); if (r() < .6) blob(M, 'sher_bread', [x, y, 1.2], .15, .1, .09, { segs: 7, rings: 5, amp: .1, freq: 2, seed: x * 10 }); }
+      for (const x of [-1.45, 1.45]) { M.cyl('sher_white', [x, 0, 1.08], .05, .32, 7); M.sphere('sher_glow', [x, 0, 1.45], .05, 1.7, 6, 4); } for (let k = 0; k < 7; k++) M.sphere('sher_apple', [2.25 + (r() - .5) * .3, (r() - .5) * .35, 1.16 + (k > 4 ? .12 : 0)], .085, 1, 7, 5);
+    },
+    // the treetop houses: a round one under an acorn's cap, and a narrow steep-roofed loft
+    sher_hut_acorn(M) {
+      const R = 2.3, h = 3.75; lathe(M, 'sher_plaster', [[R, 0], [R, h]], 18); for (let k = 0; k < 9; k++) { const a = k * 40 + 10; if (a !== 250 && a !== 290) M.box('sher_timber', spol(R + .05, a, h / 2), [.2, .3, h], a * RAD); }
+      for (let k = 0; k < 18; k++) { const a = k * 20; for (const z of [.16, h - .12]) if (z > 1 || a < 235 || a > 290) arcSlab(M, 'sher_timber', a, a + 20, R - .05, R + .17, z + .16, z + .16, .32); arcSlab(M, 'sher_acorn', a, a + 20, 3.15, 3.42, 3.62, 3.62, .3); }
+      const G = [], U = []; [[3.4, 3.5], [3.36, 4], [3, 4.9], [2.3, 5.75], [1.35, 6.35], [.4, 6.6]].forEach(([r, z], i) => { const row = [], ur = []; for (let j = 0; j <= 18; j++) { const a = (j % 18) * 20; row.push([r * Math.cos(a * RAD), r * Math.sin(a * RAD), z]); ur.push([j / 18 * 8 * (i > 3 ? .5 : 1), -i * .42]); } G.push(row); U.push(ur); }); smoothGrid(M, 'sher_shingle', G, U, true);
+      curveTube(M, 'sher_acorn', [[0, 0, 6.4], [.05, 0, 7], [.3, .1, 7.55]], [.32, .2, .16], { segs: 7, n: 3, ridge: .04 }); lathe(M, 'sher_timber', [[3.3, 3.45], [2.2, 3.8]], 18);
+      sherDoor(M, 0, -R - .02, 1.7, 3.2); for (const f of [-1, 1]) sherWindow(M, 'y', 0, f * R, f, 2.2, .62); lamp(M, 1.35, -R - .75, 3.5, .8);
+      ivy(M, (p, q) => { const a = 100 + p * 60; return [spol(R + .2, a, q * 3.4), spol(1, a)]; }, 45, .42, 27); M.quad('sher_glow', [[-1.6, -4.4, .03], [1.6, -4.4, .03], [1.6, -2.4, .03], [-1.6, -2.4, .03]]);
+    },
+    sher_hut_loft(M) {
+      sherBody(M, 4.3, -2, 1.9, 3.6, 7.9, 3.25, 4.6, 1.9); sherRoof(M, 0, -3, 2.5, 7.9, 3.25, 4.6, { seed: 5, lift: .6 }); sherDoor(M, 0, -2, 1.75, 3.2); sherWindow(M, 'x', 0, -2, -1, 4.9, .66);
+      for (const f of [-1, 1]) sherWindow(M, 'y', -.1, f * 2.15, f, 2, .6); lamp(M, -1.5, -2.7, 3.6, .8); sherFlag(M, 1.65, -2.32, 3.4, .7, 1.6); sherChimney(M, -1.5, 1.1, 3.4, 7.6);
+      ivy(M, (p, q) => [[2.32, -1.7 + p * 3.2, q * 3.2], [1, 0, 0]], 45, .42, 39); M.quad('sher_glow', [[-1.6, -4, .03], [1.6, -4, .03], [1.6, -2.1, .03], [-1.6, -2.1, .03]]);
+    },
+    // stores by the rail: a barrel, a crate, a basket of apples, arrows in a tub
+    sher_stores(M) {
+      at0(M, -.8, 0, () => lathe(M, 'sher_wood', [[.42, 0], [.52, .55], [.42, 1.1], [.02, 1.08]], 12)); for (const z of [.2, .82]) M.cyl('iron', [-.8, 0, z], .515, .08, 12);
+      M.box('sher_wood', [.35, .1, .4], [.85, .8, .8], .2); for (const z of [.08, .72]) M.box('sher_beam', [.35, .1, z], [.93, .88, .12], .2);
+      at0(M, .35, .1, () => lathe(M, 'sher_rope', [[.24, .8], [.34, 1.1], [.28, 1.06]], 11)); const r = rng(8); for (let k = 0; k < 8; k++) M.sphere('sher_apple', [.35 + (r() - .5) * .38, .1 + (r() - .5) * .38, 1.12 + (k > 5 ? .1 : 0)], .1, 1, 7, 5);
+      at0(M, 1.35, -.1, () => lathe(M, 'sher_acorn', [[.22, 0], [.26, .7], [.2, .68]], 9)); for (let k = 0; k < 6; k++) { const a = k * 60, p = spol(.12, a), q = spol(.26, a, 1.5 + (k % 2) * .12); M.rod('sher_wood', [1.35 + p[0], -.1 + p[1], .3], [1.35 + q[0], -.1 + q[1], q[2]], .022, 4); M.box(k % 2 ? 'sher_apple' : 'sher_white', [1.35 + q[0], -.1 + q[1], q[2] - .1], [.1, .02, .22], a * RAD); }
+    },
+    // a ladder up to a deck: its top rung level with z 0, its feet in the ground wherever that is; climbed from -y
+    sher_ladder(M) {
+      for (const x of [-.62, .62]) { M.tube('sher_beam', [x, 0, -10], [x, 0, 1.35], .11, .095, 7); M.sphere('sher_beam', [x, 0, 1.38], .12, .6, 7, 3); for (let z = -9; z < .5; z += 2) M.cyl('sher_rope', [x, 0, z], .15, .16, 7); }
+      for (let z = 0; z > -10; z -= .5) M.rod('sher_wood', [-.6, 0, z], [.6, 0, z], .055, 6);
+    },
+    // the jumps: giant mushrooms, tall broken trunks and the crow's nest they lead to; the top is z 0, the stem goes down
+    // into the ground however high it stands
+    sher_shroom(M) {
+      curveTube(M, 'sher_stem', [[.25, .1, -8], [.12, 0, -4], [0, 0, -.35]], [.62, .46, .4], { segs: 10, n: 4, ridge: .03, bump: .05, seed: 3 }); const G = [], U = [];
+      [[.42, -.5], [1.2, -.72], [1.8, -.86], [1.98, -.66], [1.82, -.3], [1.35, -.06], [.02, 0]].forEach(([r, z], i) => { const row = [], ur = []; for (let j = 0; j <= 18; j++) { const a = (j % 18) * 20, w = r * (1 + .035 * Math.sin(a * RAD * 3 + 1)); row.push([w * Math.cos(a * RAD), w * Math.sin(a * RAD), z]); ur.push([j / 3, i]); } G.push(row); U.push(ur); });
+      smoothGrid(M, 'sher_stem', G.slice(0, 3), U.slice(0, 3), true); smoothGrid(M, 'sher_cap', G.slice(2), U.slice(2), true);
+      for (let k = 0; k < 11; k++) { const a = k * 32.7 + 9, r = k % 2 ? 1.72 : 1.1; M.sphere('sher_white', spol(r, a, k % 2 ? -.24 : -.03), .13 + (k % 3) * .04, .35, 7, 4); }
+      at0(M, 0, 0, () => lathe(M, 'sher_white', [[.5, -1.05], [.62, -1.3], [.44, -1.1]], 12));
+    },
+    sher_snag(M) {
+      curveTube(M, 'sher_bark', [[.5, .2, -15], [.2, .1, -8], [0, 0, -3], [0, 0, -.1]], [1.35, .95, .78, .95], { segs: 14, n: 5, ridge: .09, bump: .16, seed: 15, k: 6 }); M.cyl('sher_rings', [0, 0, -.14], .98, .14, 14, .98);
+      for (let k = 0; k < 5; k++) { const p = spol(1, k * 72 + 20); M.sphere('sher_moss', [p[0], p[1], -.1], .3 + (k % 2) * .12, .4, 7, 4); } [[70, -2.6, 1.5], [215, -4.6, 1.9], [320, -7.5, 1.6]].forEach(([a, z, L], k) => { curveTube(M, 'sher_bark', [spol(.5, a, z), spol(L * .7, a + 6, z + .5), spol(L + .5, a, z + 1.3)], [.3, .2, .07], { segs: 6, n: 3, seed: k }); oakClump(M, spol(L + .5, a, z + 1.5), .75, .7, .5, 14, .6, k + 60); });
+    },
+    sher_nest(M) {
+      sherDeck(M, 2.7, [[0, .1]]); curveTube(M, 'sher_bark', [[.6, .2, -17], [.2, .2, -9], [0, 0, -3], [0, 0, -.2]], [1.6, 1.1, .85, .9], { segs: 16, n: 5, ridge: .09, bump: .15, seed: 25, k: 6 });
+      for (let k = 0; k < 5; k++) curveTube(M, 'sher_beam', [spol(.7, k * 72, -2.6), spol(1.5, k * 72, -1.4), spol(2.3, k * 72, -.3)], [.2, .18, .15], { segs: 6, n: 3, ridge: .03 });
+      M.cyl('sher_beam', [0, 2.1, -.4], .13, 6, 8, .09); M.sphere('gold', [0, 2.1, 5.7], .17, 1, 8, 5); shtCloth(M, 'sher_cloth', [[.08, 2.1, 5.4], [2.3, 2.1, 5.1], [1.7, 2.1, 4.6], [2.3, 2.1, 4.1], [.08, 2.1, 3.9]].reverse()); shtCloth(M, 'sher_cloth_gold', [[.08, 2.08, 4.8], [1.5, 2.08, 4.72], [1.5, 2.08, 4.5], [.08, 2.08, 4.5]].reverse());
+      lamp(M, -2.5, 0, -.3, .85); M.box('sher_wood', [1.25, -1.1, .34], [.95, .7, .68], .7); for (const z of [.08, .62]) M.box('iron', [1.25, -1.1, z], [.98, .73, .07], .7);
+    },
+    sher_span_1(M) { const o = SHT_SPANS[0]; sherSpan(M, o.L, SHER.BR.hw, o.sag, o.dh); },
+    sher_span_2(M) { const o = SHT_SPANS[1]; sherSpan(M, o.L, SHER.BR.hw, o.sag, o.dh); },
+    sher_span_3(M) { const o = SHT_SPANS[2]; sherSpan(M, o.L, SHER.BR.hw, o.sag, o.dh); },
+    sher_span_4(M) { const o = SHT_SPANS[3]; sherSpan(M, o.L, SHER.BR.hw, o.sag, o.dh); },
+    // the wood all round: a simple oak, the same few shapes for every one of them (thin instances, village-terrain.js)
+    sher_tree(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 2.5], [-.1, .1, 6], [.1, 0, 9.5]], [1.25, .72, .6, .3], { segs: 8, n: 3, ridge: .08, bump: .12, seed: 4, cap: false });
+      [[20, 4.6, 8.4], [150, 4.2, 9], [265, 4.4, 8]].forEach(([a, r, z], k) => curveTube(M, 'sher_bark', [spol(.1, a, 5), spol(r * .5, a, 6.8), spol(r, a, z)], [.36, .25, .1], { segs: 5, n: 2, seed: k, cap: false }));
+      [[0, 0, 13.2, 3.4], [3.1, 20, 11, 3.2], [3.3, 145, 11.4, 3], [3.2, 265, 10.6, 3.3], [5.2, 75, 9.4, 2.3], [5.1, 205, 9.6, 2.4], [5.4, 325, 9.2, 2.3]].forEach(([r, a, z, s], k) => { blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .74, { segs: 9, rings: 6, amp: .3, freq: 1.8, seed: k + 2, uvs: 3 }); });
+      const r = rng(91); for (let k = 0; k < 44; k++) { const a = r() * 360, q = 2 + r() * 5, z = 14.6 - q * .62 + r() * .8 - (q > 5 ? .6 : 0); oakLeaf(M, 'sher_leaf_wood', spol(q, a, z), norm([Math.cos(a * RAD), Math.sin(a * RAD), -.55]), norm([Math.cos(a * RAD) * .5, Math.sin(a * RAD) * .5, .9]), 1.5); }
+    },
+    // a boulder, 2 m across: flat broken faces, moss on what faces up
+    sher_rock(M) { sherRock(M, [0, 0], 1, [-.5, .12, .55, .92], [1.02, 1.08, .86, .4], 8, 5); },
+    // a stretch of cliff, 16 m tall and about 12 wide, its face to -y: broken columns side by side, ledges, grass on their tops
+    sher_cliff(M) { [[-4.8, .6, 4, 11.5, 3], [.6, 0, 4.7, 16, 11], [5.4, .5, 3.9, 13.4, 19], [2.6, -3.1, 3, 7.4, 35], [-3.2, -2.6, 2.8, 5, 43], [6.4, -2.6, 2.2, 3.2, 51]].forEach(([x, y, r, h, sd]) => sherRock(M, [x, y], r, [0, .22, .27, .55, .6, .88, 1].map((t, k) => t * h + (k % 6 ? Math.sin(sd + k * 2.1) * .5 : 0)), [1.3, 1.14, 1, 1.05, .84, .8, .42], 6, sd)); },
+    // the same oak from afar: the hills and the Sheriff's side (about a fifth of the shapes)
+    // the old oak whose bough hangs over the wood road (Rob the Cart): its bough runs out to the front, 4.5 m and more
+    sher_bough(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.08, .1, 3], [0, 0, 6], [.1, .5, 10]], [1.25, .82, .74, .3], { segs: 9, n: 3, ridge: .06, seed: 9, cap: false });
+      curveTube(M, 'sher_bark', [[0, 0, 5.5], [0, -1.4, 6.35], [.05, -3.4, 6.42], [.1, -5.6, 6.5], [.3, -7.4, 7.1]], [.52, .42, .36, .27, .1], { segs: 8, n: 3, ridge: .05, seed: 4, cap: false });
+      curveTube(M, 'sher_bark', [[0, 0, 6.4], [-1.6, .5, 8], [-2.8, .9, 9.6]], [.4, .28, .1], { segs: 6, n: 2, ridge: .05, seed: 6, cap: false });
+      [[0, .8, 12.2, 3.1], [-3, 1, 10.6, 2.5], [2.6, 1.6, 11, 2.7], [.2, 3.2, 10.4, 2.5]].forEach(([x, y, z, s], i) => blob(M, 'sher_leaves_crown', [x, y, z], s, s, s * .72, { segs: 9, rings: 6, amp: .28, freq: 1.8, seed: i + 21, uvs: 3 }));
+      [[.4, -7.6, 7.5, .95], [-.7, -6.6, 7.4, .7]].forEach(([x, y, z, s], i) => blob(M, 'sher_leaves_crown', [x, y, z], s, s, s * .7, { segs: 7, rings: 5, amp: .3, freq: 2, seed: i + 31, uvs: 2 }));
+    },
+    sher_paddle(M) { // a paddle off the mill's wheel, washed up on the bank
+      M.box('sher_wood', [0, 0, .3], [1.9, 1.05, .12], .18, .16, .3); for (const s of [-.62, .62]) M.box('sher_dk', [s, s * .18, .37 + s * .12], [.14, 1.1, .05], .18, .16, .3);
+    },
+    // the fallen oak over the river: a bridge for the brave, and the Staff Fight's ring (its top .72 m over the banks)
+    sher_river_log(M) {
+      const n = 11, P = [], W = []; for (let i = 0; i < n; i++) { const x = -10.6 + 21.2 * i / (n - 1); P.push([x, .05 * Math.sin(x * .7), .1]); W.push(.66 - .008 * i); } curveTube(M, 'sher_bark', P, W, { segs: 12, n: 3, ridge: .035, seed: 12, cap: true });
+      for (const [x, a, l] of [[-7.2, .7, 1.3], [6.8, -.9, 1.6], [8.8, .5, 1]]) curveTube(M, 'sher_bark', [[x, 0, .2], [x + .4, Math.sin(a) * l * .6, .4], [x + .9, Math.sin(a) * l, .75]], [.24, .17, .1], { segs: 6, n: 2, ridge: .04, seed: x + 20, cap: true });
+      for (const [x, y, q] of [[-9, .25, .6], [-4.5, -.35, .5], [3.6, .38, .55], [9.4, -.2, .7]]) blob(M, 'sher_turf', [x, y, .56], q, q * .55, .16, { segs: 9, rings: 4, amp: .15, seed: x + 30 });
+      for (const s of [-1, 1]) { blob(M, 'sher_crag', [s * 9.6, s * .9, -.2], 1, .7, .6, { segs: 8, rings: 5, amp: .2, seed: s + 5 }); blob(M, 'sher_crag', [s * 11.3, 0, -.12], .95, 1.05, .42, { segs: 9, rings: 5, amp: .1, seed: s + 8 }); }
+    },
+    sher_rune_stone(M) { // a leaning slab with the vault's old wheel cut into it
+      const y = -.3; M.poly('sher_crag', [[-.7, y, 0], [.7, y, 0], [.62, y + .06, 1.5], [.25, y + .1, 1.95], [-.35, y + .1, 1.9], [-.66, y + .06, 1.35]]); blob(M, 'sher_crag', [0, .12, .85], .82, .44, 1.12, { segs: 11, rings: 8, amp: .1, seed: 14 }); blob(M, 'sher_turf', [0, .1, .06], 1, .7, .22, { segs: 9, rings: 4, amp: .2, seed: 15 });
+      const c = 1.08, f = y - .06; for (const [r, w] of [[.5, .05], [.2, .045]]) for (let i = 0; i < 20; i++) { const p = i / 20 * 6.2832, q = (i + 1) / 20 * 6.2832; M.tube('sher_gilt', [Math.cos(p) * r, f, c + Math.sin(p) * r], [Math.cos(q) * r, f, c + Math.sin(q) * r], w * .6, w * .6, 5); } for (let i = 0; i < 6; i++) { const p = i / 6 * 6.2832; M.tube('sher_gilt', [Math.cos(p) * .2, f, c + Math.sin(p) * .2], [Math.cos(p) * .5, f, c + Math.sin(p) * .5], .026, .026, 5); }
+    },
+    sher_tree_far(M) {
+      curveTube(M, 'sher_bark', [[0, 0, -.8], [.1, 0, 3], [0, 0, 9]], [1.1, .66, .35], { segs: 6, n: 2, ridge: .06, seed: 4, cap: false });
+      [[0, 0, 12.6, 3.9], [3.5, 40, 10.4, 3.4], [3.6, 160, 10.8, 3.3], [3.5, 280, 10, 3.5]].forEach(([r, a, z, s], k) => blob(M, 'sher_leaves_crown', spol(r, a, z), s, s, s * .76, { segs: 7, rings: 5, amp: .3, freq: 1.8, seed: k + 5, uvs: 3 }));
+    },
+    sher_bells(M) { // a clump of bluebells: bent stalks, hanging violet bells, a few long leaves
+      const r = rng(37); for (let k = 0; k < 11; k++) { const a = r() * 360, d = r() * .9, h = .55 + r() * .4, g = spol(d, a), t = spol(d + .22, a, h), q = [t[0], t[1], 0]; M.poly('sher_leaves', [[g[0] - .03, g[1], 0], [g[0] + .03, g[1], 0], t], null, [0, 0, 1]);
+        for (let i = 0; i < 3; i++) { const p = spol(d + .1 + i * .09, a + i * 6, h - .02 - (2 - i) * .13), w = .085; for (const u of [0, 90]) { const e = spol(w, a + u); M.poly('sher_bell', [[p[0] - e[0], p[1] - e[1], p[2] - .17], [p[0] + e[0], p[1] + e[1], p[2] - .17], p], null, [0, 0, 1]); } }
+        const e = spol(.05, a + 90), o = spol(d + .5, a + 40, .32); M.poly('sher_leaves_lt', [[q[0] - e[0], q[1] - e[1], 0], [q[0] + e[0], q[1] + e[1], 0], o], null, [0, 0, 1]); }
+    },
+    // ── the clearing (step 3): the NFT's little forest, at a Rebel's size ──
+    // the glowing door in the great oak, the round window over it and the owl's branch: stands at the oak's middle, front to -y
+    sher_oak_door(M) {
+      const y = -5.72, r = 1.22, zc = 3.2, arch = (q, d) => { const p = [[-q, y - d, 0]]; for (let k = 0; k <= 14; k++) p.push([-Math.cos(k / 14 * Math.PI) * q, y - d, zc + Math.sin(k / 14 * Math.PI) * q]); p.push([q, y - d, 0]); return p; };
+      M.poly('window_glow', arch(r, 0)); const rim = arch(r, .06); for (let k = 1; k < rim.length; k++) M.tube('sher_timber', rim[k - 1], rim[k], .17, .17, 6, false);
+      M.box('sher_timber', [0, y - .06, 2.3], [.13, .1, 4.6]); for (const z of [1.25, 2.5, 3.7]) M.box('sher_timber', [0, y - .06, z], [z > 3.5 ? 2.2 : 2.4, .1, .12]); M.sphere('gold', [.34, y - .16, 1.9], .12, 1, 9, 6);
+      for (const [q, d, w, s] of [[1.62, .1, .4, 5], [1.85, -.75, .55, 9]]) curveTube(M, 'sher_bark', [[-q * 1.4, y - d - .5, -.6], [-q * 1.02, y - d, 1.5], [-q * .82, y - d + .15, 3.7], [0, y - d + .5, 5.2 + (w - .6) * 2], [q * .82, y - d + .15, 3.7], [q * 1.02, y - d, 1.5], [q * 1.06, y - d - .2, -.6]], [w * 1.2, w, w * .85, w * .8, w * .85, w, w], { segs: 9, n: 4, ridge: .09, bump: .14, seed: s, k: 4 });
+      for (const [x, z, q] of [[-1.35, 4.75, .55], [-.3, 5.35, .7], [1.1, 5, .6]]) blob(M, 'sher_turf', [x, y + .3, z], q * 1.1, q * .75, q * .6, { segs: 9, rings: 5, seed: x + 7 });
+      sherRock(M, [0, y - 1.15], 1.6, [-.3, .05, .16], [1.25, 1.2, 1], 9, 4, 'sher_crag'); sherWindow(M, 'x', 1.15, -4.42, -1, 7.9, .95);
+      lamp(M, -2.05, y - .95, 4.5, .95); M.rod('sher_beam', [-1.7, y + .1, 4.55], [-2.1, y - 1.05, 4.6], .08, 6);
+      M.quad('sher_glow', [[-3.4, y - 6.2, .06], [3.4, y - 6.2, .06], [3.4, y - .3, .06], [-3.4, y - .3, .06]]);
+      curveTube(M, 'sher_bark', [[-1.8, -2.6, 6.6], [-3.4, -4.7, 7.5], [-4.7, -6.8, 7.75], [-6, -8.8, 8.5]], [.75, .42, .27, .1], { segs: 9, n: 5, ridge: .08, bump: .12, seed: 77, k: 5 }); M.rod('sher_bark', [-5.2, -7.6, 8], [-5.9, -7.3, 8.9], .07, 5);
+      for (const [x, q, z] of [[-6, -8.9, 8.6], [-5.9, -7.3, 9]]) oakClump(M, [x, q, z], .9, .9, .55, 26, .75, z);
+    },
+    // the owl that lives on that branch, 1.7 m tall, face to -y
+    sher_owl(M) {
+      blob(M, 'sher_owl', [0, 0, .72], .46, .42, .72, { segs: 12, rings: 8, amp: .05, freq: 3, seed: 2 }); blob(M, 'sher_owl_lt', [0, -.17, .7], .34, .32, .56, { segs: 10, rings: 7, amp: .06, freq: 4, seed: 5 }); blob(M, 'sher_owl', [0, -.02, 1.42], .41, .37, .36, { segs: 12, rings: 7, amp: .04, freq: 3, seed: 3 });
+      for (const s of [-1, 1]) {
+        blob(M, 'sher_owl_dk', [s * .41, .04, .74], .14, .34, .6, { segs: 8, rings: 6, amp: .08, freq: 3, seed: s + 4 }); for (let k = 0; k < 3; k++) M.rod('gold', [s * .16 + (k - 1) * .07, -.12, .06], [s * .16 + (k - 1) * .1, -.32, .01], .035, 4);
+        M.tube('sher_owl_lt', [s * .17, -.3, 1.45], [s * .185, -.385, 1.45], .2, .17, 12); M.sphere('sher_amber', [s * .18, -.37, 1.47], .1, 1, 10, 7); M.sphere('lacquer_black', [s * .183, -.44, 1.47], .055, 1, 8, 6);
+        M.tube('sher_owl_dk', [s * .07, -.33, 1.6], [s * .42, -.12, 1.98], .07, .015, 5);
+      }
+      M.tube('lacquer_black', [0, -.36, 1.38], [0, -.5, 1.27], .055, .01, 5); M.box('sher_owl_dk', [0, .4, .25], [.42, .1, .62], 0, -.45);
+    },
+    // the same owl in the air: no folded wings (they are sher_owl_wing_l / _r, flapped by the village), a spread tail
+    sher_owl_fly(M) {
+      blob(M, 'sher_owl', [0, 0, .72], .46, .42, .72, { segs: 12, rings: 8, amp: .05, freq: 3, seed: 2 }); blob(M, 'sher_owl_lt', [0, -.17, .7], .34, .32, .56, { segs: 10, rings: 7, amp: .06, freq: 4, seed: 5 }); blob(M, 'sher_owl', [0, -.02, 1.42], .41, .37, .36, { segs: 12, rings: 7, amp: .04, freq: 3, seed: 3 });
+      for (const s of [-1, 1]) {
+        for (let k = 0; k < 3; k++) M.rod('gold', [s * .16 + (k - 1) * .07, -.12, .06], [s * .16 + (k - 1) * .1, -.32, .01], .035, 4);
+        M.tube('sher_owl_lt', [s * .17, -.3, 1.45], [s * .185, -.385, 1.45], .2, .17, 12); M.sphere('sher_amber', [s * .18, -.37, 1.47], .1, 1, 10, 7); M.sphere('lacquer_black', [s * .183, -.44, 1.47], .055, 1, 8, 6);
+        M.tube('sher_owl_dk', [s * .07, -.33, 1.6], [s * .42, -.12, 1.98], .07, .015, 5);
+      }
+      M.tube('lacquer_black', [0, -.36, 1.38], [0, -.5, 1.27], .055, .01, 5); M.box('sher_owl_dk', [0, .4, .25], [.42, .1, .62], 0, -.45);
+      for (let k = -2; k <= 2; k++) M.quad('sher_owl_dk', [[k * .1 - .07, .3, .3], [k * .1 + .07, .3, .3], [k * .22 + .1, .42, -.42], [k * .22 - .1, .42, -.42]]), M.quad('sher_owl_dk', [[k * .1 + .07, .3, .3], [k * .1 - .07, .3, .3], [k * .22 - .1, .42, -.42], [k * .22 + .1, .42, -.42]]);
+    },
+    sher_owl_wing_l(M) { sherOwlWing(M, -1); }, sher_owl_wing_r(M) { sherOwlWing(M, 1); },
+    // a dead, broken trunk by the fire: the owl's other perch (its top at 4.3 m)
+    sher_owl_stump(M) {
+      curveTube(M, 'sher_bark_flat', [[0, 0, -.3], [.12, .05, 1.4], [-.06, 0, 2.9], [.02, 0, 4.25]], [.62, .42, .36, .33], { segs: 9, n: 7, ridge: .06, bump: .05 }); M.cyl('sher_leaf_wood', [.02, 0, 4.24], .3, .1, 9, .33);
+      for (const [a, z, l, u] of [[.5, 2.5, 1.5, .7], [2.7, 3.2, 1.2, .8], [4.4, 1.9, .9, .35]]) { const c = Math.cos(a), q = Math.sin(a); curveTube(M, 'sher_bark_flat', [[c * .25, q * .25, z], [c * l * .6, q * l * .6, z + u * .35], [c * l, q * l, z + u]], [.16, .1, .035], { segs: 6, n: 4, ridge: .03, bump: .02 }); }
+      for (let k = 0; k < 6; k++) { const a = k * 1.05 + .3; curveTube(M, 'sher_bark_flat', [[Math.cos(a) * .4, Math.sin(a) * .4, .5], [Math.cos(a) * .85, Math.sin(a) * .85, .12], [Math.cos(a) * 1.25, Math.sin(a) * 1.25, -.2]], [.2, .14, .06], { segs: 6, n: 4, ridge: .02, bump: .02 }); }
+      blob(M, 'sher_leaf_wood', [.3, -.28, 1.7], .16, .14, .3, { segs: 8, rings: 5, seed: 6 }); blob(M, 'sher_leaf_wood', [-.3, .2, .8], .18, .16, .34, { segs: 8, rings: 5, seed: 8 });
+    },
+    // the Sheriff's vault in the oak's roots: an iron door under a mossy arch of roots, a crack running through it
+    sher_vault(M, open) { // (open: The Heist 19, sher_vault_open)
+      const y = -7.3, w = 3.9, h = 4.5; M.block('sher_crag', 0, -5.3, -.4, 5.6, 3.4, 5.4);
+      for (const [q, d, r, z, s] of [[2.85, .15, .85, 5.5, 3], [3.35, -1.4, 1.1, 6.9, 7], [3.5, -2.6, 1.05, 8, 11]]) curveTube(M, 'sher_bark', [[-q * 1.45, y - d - .9, -.9], [-q * 1.06, y - d, 1.4], [-q * .84, y - d + .2, z * .7], [0, y - d + .7, z], [q * .84, y - d + .2, z * .7], [q * 1.06, y - d, 1.4], [q * 1.45, y - d - .9, -.9]], [r * 1.15, r, r * .9, r * .85, r * .9, r, r * 1.15], { segs: 11, n: 5, ridge: .08, bump: .15, seed: s, k: 5 });
+      for (const [x, d, z, q] of [[-1.9, .3, 4.95, .9], [-.4, .75, 6, 1.1], [1.1, .7, 5.75, 1], [2.3, .4, 4.7, .8], [-2.7, 1.9, 6, 1], [-.6, 2.6, 7.6, 1.35], [1.9, 2.2, 6.9, 1.15], [3.5, 1.4, 4.6, .8]]) blob(M, 'sher_turf', [x, y + d, z], q * 1.15, q * .95, q * .7, { segs: 10, rings: 5, amp: .12, seed: x + 9 });
+      if (!open) M.box('sher_iron', [0, y, h / 2 + .1], [w, .4, h]); for (const [a, b, c, d] of [[0, h + .02, w + .2, .34], [0, .16, w + .2, .34]]) M.box('sher_iron', [a, y - .12, b], [c, .42, d]); for (const s of [-1, 1]) M.box('sher_iron', [s * (w / 2), y - .12, h / 2 + .1], [.36, .42, h]);
+      if (!open) {
+      for (let k = 0; k < 7; k++) for (const s of [-1, 1]) { M.sphere('steel', [s * (w / 2), y - .34, .4 + k * .68], .075, .7, 7, 4); if (k < 6) M.sphere('steel', [-1.55 + k * .62, y - .34, s < 0 ? .16 : h + .02], .075, .7, 7, 4); }
+      for (const s of [-1, 1]) for (const z of [.95, 3.7]) { M.box('iron', [s * 1.3, y - .24, z], [1.15, .1, .3]); M.cyl('iron', [s * 2.02, y - .36, z - .32], .16, .64, 9); for (const q of [.95, 1.5]) M.sphere('steel', [s * q, y - .31, z], .06, 1, 6, 4); }
+      const n = 12, gear = []; for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * 6.2832, q = k % 2 ? .5 : .62; gear.push([Math.cos(a) * q, y - .27, 2.55 + Math.sin(a) * q]); } M.poly('lacquer_black', [...Array(18)].map((_, k) => [Math.cos(k / 18 * 6.2832) * .78, y - .22, 2.55 + Math.sin(k / 18 * 6.2832) * .78])); M.poly('steel', gear); M.poly('iron', [...Array(12)].map((_, k) => [Math.cos(k / 12 * 6.2832) * .2, y - .29, 2.55 + Math.sin(k / 12 * 6.2832) * .2]));
+      M.box('sher_acorn', [.1, y - .36, 3.15], [2.3, .07, .42], 0, 0, .42); for (const s of [-1, 1]) M.sphere('gold', [.1 + s * .95, y - .42, 3.15 - s * .42], .07, 1, 7, 5);
+      M.rod('steel', [-.75, y - .5, 1.62], [.35, y - .5, 1.62], .1, 9); M.sphere('steel', [.42, y - .5, 1.62], .2, 1, 10, 7); M.rod('steel', [.42, y - .2, 1.62], [.42, y - .5, 1.62], .13, 9);
+      const crack = [[-1.75, 4.5], [-1.3, 3.75], [-1.5, 3.2], [-.95, 2.6], [-1.2, 1.95], [-.6, 1.2], [-.85, .35]]; for (const [mat, q, d] of [['lacquer_black', .1, .215], ['sher_amber', .035, .225]]) for (let k = 1; k < crack.length; k++) { const [a, b] = [crack[k - 1], crack[k]], f = q * (1.3 - k * .13); M.quad(mat, [[a[0] - f * 1.1, y - d, a[1]], [b[0] - f, y - d, b[1]], [b[0] + f, y - d, b[1]], [a[0] + f * 1.1, y - d, a[1]]]); }
+      } else { // the leaf swung right out on its hinges (to the side away from the path), a hollow of gold light, the forest's things in heaps
+        const X = -(w / 2 + .25); M.box('sher_iron', [X, y - 2, h / 2 + .1], [.4, 3.9, h]); for (let k = 0; k < 7; k++) for (const d of [.25, 3.75]) M.sphere('steel', [X + .23, y - d, .4 + k * .68], .075, .7, 7, 4); for (const z of [.95, 3.7]) { M.cyl('iron', [X + .15, y - .2, z - .32], .16, .64, 9); M.box('iron', [X + .22, y - 1.1, z], [.06, 1.5, .3]); }
+        M.quad('lacquer_black', [[-w / 2, y + .1, .1], [w / 2, y + .1, .1], [w / 2, y + .1, h], [-w / 2, y + .1, h]]); M.quad('sher_glow', [[-w / 2, y - .1, -1.6], [w / 2, y - .1, -1.6], [w / 2, y - .1, h + .2], [-w / 2, y - .1, h + .2]]); M.quad('sher_glow', [[-2.6, y - 4.6, .32], [2.6, y - 4.6, .32], [2.6, y - .2, .32], [-2.6, y - .2, .32]]);
+        blob(M, 'sher_gilt', [-.35, y + .1, .7], 1.75, .62, 1.75, { segs: 14, rings: 9, amp: .1, freq: 3, seed: 61 }); blob(M, 'sher_gilt', [1, y - .05, .5], 1.05, .6, 1.2, { segs: 12, rings: 8, amp: .12, freq: 3, seed: 62 });
+        for (let i = 0; i < 46; i++) { const a = i * 2.399, q = Math.sqrt(i / 46), x = -.3 + Math.cos(a) * q * 1.6, z = .7 + Math.abs(Math.sin(a)) * q * 1.6; M.sphere(i % 6 ? 'gold' : 'sher_amber', [x, y - .5 + .42 * q * q, z], i % 6 ? .085 : .06, .8, 7, 4); }
+        M.box('sher_timber', [-.75, y - .42, 2.05], [.16, .16, 1.15], .3, .3); M.sphere('sher_acorn', [.55, y - .3, 2.45], .24, 1.15, 10, 7); M.cyl('sher_beam', [.55, y - .3, 1.9], .2, .35, 9);
+        const r = rng(44); for (const [x, d, s] of [[-1, .35, .8], [.2, .15, 1], [1.05, .45, .7], [-.3, .9, .6]]) blob(M, 'sher_gilt', [x, y - d, .12], s, s * .7, s * .62, { segs: 10, rings: 5, amp: .12, seed: x + 40 });
+        for (let i = 0; i < 26; i++) { const x = -1.7 + r() * 3.4, d = .5 + r() * 2.2, z = .16 + r() * .1; M.cyl('gold', [x, y - d, z], .13, .05, 8); }
+        for (const [x, d, q] of [[-1.35, 1.25, .5], [1.15, 1.5, .42]]) { M.block('sher_timber', x, y - d, .1, 1.1 * q * 2, .8 * q * 2, .7 * q * 2); M.block('sher_dk', x, y - d, .1 + .7 * q * 2, 1.14 * q * 2, .84 * q * 2, .08); blob(M, 'sher_gilt', [x, y - d, .2 + 1.4 * q], .5 * q * 2, .36 * q * 2, .2, { segs: 8, rings: 4, amp: .1, seed: x + 50 }); }
+      }
+      sherRock(M, [0, y - 1.5], 2.1, [-.3, .1, .24], [1.2, 1.15, 1], 9, 8, 'sher_crag'); sherRock(M, [.4, y - 3.3], 1.7, [-.3, .02, .12], [1.2, 1.15, 1], 8, 15, 'sher_crag'); lamp(M, 2.75, y - 1.35, 4.3, 1);
+      M.rod('sher_beam', [2.5, y, 4.3], [2.8, y - 1.45, 4.4], .09, 6); M.quad('sher_glow', [[-2.6, y - 5, .3], [4.4, y - 5, .3], [4.4, y - .6, .3], [-2.6, y - .6, .3]]);
+    },
+    sher_vault_open(M) { B.sher_vault(M, true); },
+    // the campfire: a ring of stones, charred wood, the glow round it (its flames: sher_fire_flame, flickering)
+    sher_campfire(M) {
+      const r = rng(21); for (let k = 0; k < 11; k++) { const a = k / 11 * 360; sherRock(M, spol(1.35, a).slice(0, 2), .3 + r() * .12, [-.1, .1, .3, .42], [1, 1.05, .8, .4], 6, k + 2); }
+      M.cyl('dark', [0, 0, 0], 1.1, .05, 16); for (let k = 0; k < 6; k++) { const a = k * 60 + 12; M.tube('bark', spol(1.05, a, .1), spol(.1, a + 160, .85), .13, .1, 7); } for (let k = 0; k < 10; k++) M.sphere('fire', spol(.25 + (k % 3) * .22, k * 137, .13), .1, .6, 5, 3);
+      M.quad('sher_glow', [[-7, -7, .07], [7, -7, .07], [7, 7, .07], [-7, 7, .07]]);
+    },
+    sher_fire_flame(M) { flame(M, 0, 0, 0, 1.35); flame(M, .32, .18, 0, .85); flame(M, -.28, -.22, 0, .95); flame(M, -.1, .34, 0, .7); },
+    // a sitting log, 4.4 m long along x, its flat top at a Rebel's seat height (.48), its front to -y
+    sher_log(M) {
+      const n = 14, R = .5, ring = (x, k) => { const a = -.32 + (Math.PI + .64) * k / n, q = R * (1 + .05 * Math.sin(k * 2.3 + x * 2)); return [x, -Math.cos(a) * q * 1.05, .33 - Math.sin(a) * q]; }, xs = [-2.2, -1.1, 0, 1.1, 2.2];
+      for (let i = 1; i < xs.length; i++) for (let k = 0; k < n; k++) M.quad('sher_bark', [ring(xs[i - 1], k), ring(xs[i], k), ring(xs[i], k + 1), ring(xs[i - 1], k + 1)].reverse(), [[xs[i - 1] / 2, k / 7], [xs[i] / 2, k / 7], [xs[i] / 2, (k + 1) / 7], [xs[i - 1] / 2, (k + 1) / 7]]);
+      M.box('sher_wood', [0, 0, .455], [4.4, .98, .05]); for (const s of [-1, 1]) { const P = Array.from({ length: n + 1 }, (_, k) => ring(s * 2.205, k)); M.poly('sher_rings', s > 0 ? P : P.slice().reverse(), (s > 0 ? P : P.slice().reverse()).map(p => [.5 + p[1], .5 + (p[2] - .2)])); }
+      blob(M, 'sher_moss', [-1.75, .4, .3], .5, .22, .22, { segs: 8, rings: 5, seed: 3 }); blob(M, 'sher_moss', [1.2, .45, .2], .7, .2, .2, { segs: 8, rings: 5, seed: 6 });
+    },
+    // the leaf tent: two great leaves over a ridge pole, a bed of ferns inside, a lantern; its mouth to -y
+    sher_leaf_tent(M) {
+      const H = 4.5, W = 3.2, D = 3, nu = 9, nv = 10;
+      for (const s of [-1, 1]) for (const [y0, y1, lift] of [[-D - .5, .5, .1], [-.5, D + .3, 0]]) { // each side: two leaves, one lying over the other
+        const G = [], U = []; for (let i = 0; i <= nu; i++) { const u = i / nu, row = [], ur = []; for (let j = 0; j <= nv; j++) { const v = j / nv, e = Math.abs(v * 2 - 1), z = H * (1 - u) + lift + .22 * Math.sin(u * 3.1) - .12 * e * e + (u > .93 ? .06 * Math.sin(v * 19) : 0); row.push([s * (u * W + .12 * Math.sin(u * 3.14)), y0 + (y1 - y0) * (.5 + (v - .5) * (1 - .22 * Math.max(0, u - .55) / .45 * e)), Math.max(-.05, z)]); ur.push([v, 1 - u]); } G.push(row); U.push(ur); }
+        smoothGrid(M, 'sher_tent', G, U, false); smoothGrid(M, 'sher_tent', G.map(q => q.slice().reverse()), U.map(q => q.slice().reverse()), false);
+      }
+      M.tube('sher_beam', [0, -D - 1.1, H + .02], [0, D + .8, H + .02], .14, .12, 7); for (const y of [-D - .35, D]) for (const s of [-1, 1]) M.tube('sher_beam', [s * (W + .1), y, -.3], [-s * .45, y, H + .7], .14, .1, 7);
+      for (const y of [-D - .35, D]) M.cyl('sher_rope', [0, y, H - .12], .27, .34, 8);
+      M.box('sher_wood', [0, .9, .1], [2.5, 3.9, .16]); blob(M, 'sher_moss', [0, .9, .28], 1.25, 1.95, .22, { segs: 12, rings: 6, seed: 4 }); M.box('sher_red', [0, .35, .44], [2.1, 2.3, .1]); M.box('gold', [0, -.75, .46], [2.1, .1, .1]); blob(M, 'sher_white', [0, 2.25, .55], .75, .4, .2, { segs: 9, rings: 5, seed: 8 });
+      lamp(M, 0, -D + .3, H - .1, .9); M.quad('sher_glow', [[-2.6, -D - 3, .06], [2.6, -D - 3, .06], [2.6, 1, .06], [-2.6, 1, .06]]); for (const [x, y] of [[-1.9, -2.6], [1.95, -2.4]]) { M.cyl('sher_acorn', [x, y, 0], .38, .55, 9, .44); M.cyl('sher_acorn', [x, y, .55], .48, .1, 9, .42); }
+    },
+    // the stump the red book lies on, and the book
+    sher_book_stump(M) { const c = SHER_STUMP; curveTube(M, 'sher_bark', [[0, 0, -.4], [0, 0, .5], [0, 0, c - .02]], [1.05, .82, .76], { segs: 14, n: 3, ridge: .07, bump: .1, seed: 31, cap: false }); M.poly('sher_rings', [...Array(16)].map((_, k) => spol(.78, k * 22.5, c)), [...Array(16)].map((_, k) => [.5 + Math.cos(k * 22.5 * RAD) * .47, .5 + Math.sin(k * 22.5 * RAD) * .47]));
+      for (let k = 0; k < 5; k++) curveTube(M, 'sher_bark', [spol(.6, k * 72, .5), spol(1.1, k * 72 + 6, .16), spol(1.8, k * 72 + 14, -.25)], [.3, .2, .06], { segs: 6, n: 3, seed: k }); blob(M, 'sher_moss', [.62, .3, .75], .35, .3, .4, { segs: 8, rings: 5, seed: 2 }); M.quad('sher_glow', [[-2, -2, .06], [2, -2, .06], [2, 2, .06], [-2, 2, .06]]); },
+    sher_red_book(M) { for (const z of [.03, .25]) M.box('sher_red', [0, 0, z], [.92, 1.2, .05]); M.box('sher_red', [-.45, 0, .14], [.06, 1.2, .26]); M.box('sher_white', [.01, 0, .14], [.84, 1.12, .17]); for (const [x, y] of [[-.38, -.52], [.38, -.52], [.38, .52], [-.38, .52]]) M.box('gold', [x, y, .28], [.15, .15, .02]); M.cyl('gold', [0, 0, .275], .2, .015, 16); M.poly('sher_red', [[0, .13, .292], [-.09, -.02, .292], [0, -.12, .292], [.09, -.02, .292]].reverse()); },
+    // toadstools with white spots; and the ones that glow at night
+    sher_toadstools(M) { sherMushrooms(M, 'sher_cap', true, 9); },
+    sher_glowcaps(M) { sherMushrooms(M, 'sher_glowcap', false, 23); M.quad('sher_teal', [[-1.4, -1.4, .05], [1.4, -1.4, .05], [1.4, 1.4, .05], [-1.4, 1.4, .05]]); },
+    sher_post_lamp(M) { // an acorn lantern on a crooked post
+      curveTube(M, 'sher_beam', [[0, 0, -.3], [.05, 0, 2.4], [-.05, 0, 4.2], [.45, 0, 4.95], [1.1, 0, 4.85], [1.2, 0, 4.5]], [.24, .2, .18, .15, .11, .06], { segs: 8, n: 4, ridge: .03 }); for (const z of [2.6, 3.9]) M.cyl('sher_rope', [0, 0, z], .27, .26, 8);
+      lamp(M, 1.2, 0, 4.55, 1.35); blob(M, 'sher_moss', [0, 0, 0], .7, .6, .22, { segs: 9, rings: 4, seed: 3 }); M.quad('sher_glow', [[-2, -3.2, .05], [4.4, -3.2, .05], [4.4, 3.2, .05], [-2, 3.2, .05]]);
+    },
+    sher_pennon(M) { M.cyl('sher_beam', [0, 0, -.3], .16, 6.4, 8, .11); M.sphere('gold', [0, 0, 6.2], .2, 1, 8, 5); M.rod('sher_beam', [0, 0, 5.7], [1.9, 0, 5.7], .07, 6); sherFlag(M, 1.05, 0, 5.62, 1.5, 3.2); for (const z of [1.4, 5.6]) M.cyl('sher_rope', [0, 0, z], .2, .22, 8); },
+    sher_fern(M) {
+      const r = rng(17); for (let k = 0; k < 10; k++) { const a = k * 36 + r() * 16, L = 1.5 + r() * .7, h = .75 + r() * .5, m = k % 3 ? 'sher_frond' : 'sher_frond_lt', P = t => spol(L * t, a, h * Math.sin(t * 2.5) * 1.15 + .04), sd = spol(1, a + 90);
+        for (let i = 1; i < 11; i++) { const t = i / 11, p = P(t), q = P(t + .1), w = .4 * Math.sin((1 - t) * 2.4 + .35); for (const s of [-1, 1]) M.poly(m, s > 0 ? [p, [p[0] + sd[0] * w * s + (q[0] - p[0]) * 1.3, p[1] + sd[1] * w * s + (q[1] - p[1]) * 1.3, p[2] - .07], q].reverse() : [p, [p[0] + sd[0] * w * s + (q[0] - p[0]) * 1.3, p[1] + sd[1] * w * s + (q[1] - p[1]) * 1.3, p[2] - .07], q], null, norm([Math.cos(a * RAD) * .3, Math.sin(a * RAD) * .3, 1])); } }
+    },
+    sher_blooms(M) { // small white woodland flowers
+      const r = rng(29); for (let k = 0; k < 13; k++) { const a = r() * 360, d = r() * 1.3, p = spol(d, a, .32 + r() * .4), g = [p[0] * .85, p[1] * .85, 0]; M.tube('sher_leaves', g, p, .018, .014, 3, false); for (let q = 0; q < 5; q++) { const u = spol(.13, q * 72 + a), v = spol(.05, q * 72 + a + 90); M.poly('sher_white', [p, [p[0] + u[0] * .6 - v[0], p[1] + u[1] * .6 - v[1], p[2] + .03], [p[0] + u[0], p[1] + u[1], p[2] + .02], [p[0] + u[0] * .6 + v[0], p[1] + u[1] * .6 + v[1], p[2] + .03]], null, [0, 0, 1]); } M.sphere('gold', [p[0], p[1], p[2] + .03], .035, 1, 5, 3); oakLeaf(M, 'sher_leaves', g, norm([Math.cos(a), Math.sin(a), .5]), norm([-Math.cos(a) * .5, -Math.sin(a) * .5, 1]), .4); }
+    }
+  });
+
+/*S5A*/
+  // ── Sherwood, the Sheriff's side (step 5): the castle on its rock, the toll bridge, the mill, the hamlet, horses and the cart ──
+  // SHB the bridge (its middle at the piece's origin, along kit y): half length, half width between the parapets, rise, arches
+  // [middle, half width, crown]; SHC the castle: the wall piece's length and thickness, the wall walk's height, the ring's half width
+  // and depth, the gatehouse's half width, its passage (half width, spring, crown)
+  const SHB = { HL: 16, hw: 3.2, rise: 2.4, arches: [[0, 5.2, 1.5], [-10, 3.1, .15], [10, 3.1, .15]], x: -79, z: -36 };
+  const shbTop = y => Math.abs(y) >= SHB.HL ? .06 : .06 + SHB.rise * .5 * (1 + Math.cos(Math.PI * y / SHB.HL));
+  const shbUnder = y => { for (const [c, w, k] of SHB.arches) if (Math.abs(y - c) < w) return -2.6 + (k + 2.6) * Math.sqrt(1 - ((y - c) / w) ** 2); return -6; };
+  const SHC = { L: 6.2, T: 2.6, W: 6.5, HX: 21.7, D: 37.2, G: 9.3, pw: 2.7, ps: 3.5, pc: 6, x: -144, y: 18, z: -68 };
+  Object.assign(TILE, { sher_castle: [4, 4], sher_roof_red: [2.6, 2.6], sher_cobble: [3.2, 3.2] });
+  Object.assign(MAT, {
+    sher_castle: { tex: 'sher_castle', tint: [1.1, 1.02, .95] }, sher_cobble: { tex: 'sher_castle', tint: [.72, .7, .68] }, sher_roof_red: { tex: 'sher_tiles' }, sher_stag: { tex: 'sher_stag' },
+    sher_crimson: { col: [.42, .035, .05] }, sher_dk: { col: [.07, .065, .06], spec: [.1, .1, .1], power: 20 }, sher_steel: { col: [.46, .47, .48], spec: [.5, .5, .5], power: 40 }, sher_ant: { col: [.05, .048, .055], spec: [.35, .35, .4], power: 40 }, sher_eye: { col: [.1, .38, .85], em: [.06, .26, .6] }, sher_pond: { col: [.1, .26, .3], spec: [.4, .4, .4], power: 60 },
+    sher_saddle_cloth: { col: [.3, .1, .1] }, sher_bark_flat: { col: [.25, .125, .06], spec: [.2, .15, .1], power: 24 }, sher_hay: { col: [.72, .57, .24] }, sher_gilt: { col: [.78, .56, .18], spec: [.5, .4, .2], power: 40 }, sher_foam: { col: [.86, .92, .92] },
+    sher_bay: { col: [.36, .17, .075], spec: [.16, .11, .08], power: 22 }, sher_bay_dk: { col: [.09, .055, .035] }, sher_grey: { col: [.62, .61, .58], spec: [.16, .16, .16], power: 22 }, sher_grey_dk: { col: [.8, .79, .75] }, sher_brown: { col: [.17, .1, .06], spec: [.18, .13, .1], power: 22 }, sher_brown_dk: { col: [.05, .035, .03] }
+  });
+  Object.assign(ROOM_TEX, {
+    sher_castle: cv => tiled(cv('sher_castle', 512, 512, (c, W, H) => { // big weathered blocks, warm grey, moss in the joints
+      const r = rng(211), rows = 8, h = H / rows; c.fillStyle = '#5c5546'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < rows; i++) { const n = 4 + (i % 2), w = W / n, off = (i * 37) % 90; for (let j = -1; j <= n; j++) { const q = Math.sin(((j + n) % n) * 41.3 + i * 17.7) * .5 + .5, x = j * w + off, y = i * h, v = 138 + q * 44;
+        c.fillStyle = `rgb(${v + 10},${v + 1 - q * 4},${v - 22 - q * 8})`; c.beginPath(); c.roundRect(x + 2.5, y + 2.5, w - 5, h - 5, 7); c.fill(); c.fillStyle = 'rgba(255,248,224,.16)'; c.fillRect(x + 6, y + 4, w - 12, 5); c.fillStyle = 'rgba(40,32,22,.2)'; c.fillRect(x + 6, y + h - 10, w - 12, 6); } }
+      for (let i = 0; i < 520; i++) { const x = r() * W, y = r() * H, q = 2 + r() * 13, d = r(); c.fillStyle = d < .5 ? `rgba(60,52,40,${.04 + r() * .12})` : `rgba(226,214,186,${.04 + r() * .1})`; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { c.beginPath(); c.ellipse(x + ox, y + oy, q, q * .6, r() * 3, 0, 7); c.fill(); } }
+      for (let i = 0; i < 46; i++) { const x = r() * W, y = Math.floor(r() * rows) * h, q = 6 + r() * 22; c.fillStyle = `rgba(${88 + r() * 24},${108 + r() * 24},${48 + r() * 16},${.18 + r() * .25})`; for (const ox of [-W, 0, W]) for (const oy of [0, H]) { c.beginPath(); c.ellipse(x + ox, y + oy, q, 4 + q * .2, 0, 0, 7); c.fill(); } }
+    })),
+    sher_tiles: cv => tiled(cv('sher_tiles', 512, 512, (c, W, H) => { // the hamlet's red roof tiles
+      const r = rng(131), rows = 8, cols = 9, h = H / rows, w = W / cols; c.fillStyle = '#2c1510'; c.fillRect(0, 0, W, H);
+      for (let i = 0; i < rows; i++) for (let j = -1; j <= cols; j++) { const k = (j + cols) % cols, q = Math.sin(i * 29.7 + k * 71.3) * .5 + .5, m = Math.sin(i * 11.1 + k * 57.9) * .5 + .5, x = (j + (i % 2) * .5) * w, y = i * h; c.fillStyle = `rgb(${150 + q * 44 - m * 20},${66 + q * 26 - m * 8},${44 + q * 16})`; c.beginPath(); c.moveTo(x + 2, y); c.lineTo(x + w - 2, y); c.lineTo(x + w - 2, y + h - 14); c.quadraticCurveTo(x + w / 2, y + h + 6, x + 2, y + h - 14); c.fill(); c.fillStyle = 'rgba(30,8,4,.35)'; c.fillRect(x + 2, y, w - 4, 9); }
+      for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${110 + r() * 30},${104 + r() * 30},${50 + r() * 20},${.12 + r() * .2})`; c.beginPath(); c.arc(r() * W, r() * H, 2 + r() * 7, 0, 7); c.fill(); }
+    })),
+    sher_stag: cv => cv('sher_stag', 256, 512, (c, W, H) => { // the Sheriff's gold stag on crimson
+      c.fillStyle = '#7d1220'; c.fillRect(0, 0, W, H); const r = rng(7); for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(40,0,6,${.04 + r() * .08})`; c.fillRect(r() * W, 0, 2 + r() * 8, H); }
+      c.strokeStyle = c.fillStyle = '#e0b14a'; c.lineWidth = 8; c.strokeRect(15, 15, W - 30, H + 40); c.save(); c.translate(W / 2, 236); c.lineCap = c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(0, 96); c.quadraticCurveTo(-24, 84, -26, 40); c.quadraticCurveTo(-34, 8, -30, -10); c.lineTo(30, -10); c.quadraticCurveTo(34, 8, 26, 40); c.quadraticCurveTo(24, 84, 0, 96); c.fill();
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 28, 2); c.quadraticCurveTo(s * 62, -10, s * 70, 12); c.quadraticCurveTo(s * 48, 26, s * 28, 18); c.fill(); c.lineWidth = 11; c.beginPath(); c.moveTo(s * 16, -8); c.quadraticCurveTo(s * 26, -52, s * 62, -66); c.quadraticCurveTo(s * 92, -84, s * 86, -132); c.stroke(); c.lineWidth = 8; for (const [a, b, d, e] of [[34, -50, 26, -100], [62, -66, 56, -122], [80, -86, 104, -104]]) { c.beginPath(); c.moveTo(s * a, b); c.quadraticCurveTo(s * (a + d) / 2 - s * 4, (b + e) / 2, s * d, e); c.stroke(); } }
+      c.fillStyle = '#5a0a14'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 15, 26, 5, 8, s * .3, 0, 7); c.fill(); } c.beginPath(); c.ellipse(0, 80, 9, 6, 0, 0, 7); c.fill(); c.restore();
+    })
+  });
+  const flip = (p, out) => { let a = [0, 0, 0]; for (let k = 0; k < p.length; k++) { const c = p[k], d = p[(k + 1) % p.length]; a[0] += (c[1] - d[1]) * (c[2] + d[2]); a[1] += (c[2] - d[2]) * (c[0] + d[0]); a[2] += (c[0] - d[0]) * (c[1] + d[1]); } return a[0] * out[0] + a[1] * out[1] + a[2] * out[2] < 0 ? [...p].reverse() : p; };
+  const facePoly = (M, m, p, out) => M.poly(m, flip(p, out));
+  // a round tower's skin: rings [radius, height], stones at their true size
+  function drum(M, m, prof, segs = 20) {
+    const G = [], U = []; let v = 0; prof.forEach(([r, z], i) => { if (i) v += Math.hypot(r - prof[i - 1][0], z - prof[i - 1][1]); const row = [], ur = [], n = Math.round(prof[0][0] * 6.2832 / 4); for (let j = 0; j <= segs; j++) { const a = (j % segs) / segs * 6.2832; row.push([Math.cos(a) * r, Math.sin(a) * r, z]); ur.push([j / segs * n, v / 4]); } G.push(row); U.push(ur); }); smoothGrid(M, m, G, U, true);
+  }
+  // battlements: along x at y (th thick), or round a tower's top
+  function merlons(M, x0, x1, y, z, th = .55) { M.block('sher_castle', (x0 + x1) / 2, y, z, x1 - x0, th, .95); const n = Math.max(1, Math.round((x1 - x0) / 2.07)), w = (x1 - x0) / n; for (let k = 0; k < n; k++) M.block('sher_castle', x0 + (k + .5) * w, y, z + .95, w * .56, th, 1); }
+  function merlonsY(M, y0, y1, x, z, th = .55) { M.block('sher_castle', x, (y0 + y1) / 2, z, th, y1 - y0, .95); const n = Math.max(1, Math.round((y1 - y0) / 2.07)), w = (y1 - y0) / n; for (let k = 0; k < n; k++) M.block('sher_castle', x, y0 + (k + .5) * w, z + .95, th, w * .56, 1); }
+  function sherTurret(M, R, z0, z1, o = {}) { // round tower: battered foot, corbelled top with battlements, arrow slits, a red pennant
+    drum(M, 'sher_castle', [[R * 1.16, z0], [R * 1.08, Math.min(z1 - 4, 0)], [R, Math.min(z1 - 3, 3)], [R, z1 - 1.1], [R * 1.15, z1 - .3], [R * 1.15, z1 + .9]], o.segs || 20);
+    const q = R * 1.15 - .28, n = Math.round(q * 6.2832 / 1.9); M.poly('sher_castle', Array.from({ length: 16 }, (_, k) => spol(R * 1.1, k * 22.5, z1 + .1))); drum(M, 'sher_castle', [[R * 1.15, z1 + .9], [q - .25, z1 + .9]], o.segs || 20);
+    for (let k = 0; k < n; k++) { const a = (k + .5) * 360 / n; M.box('sher_castle', spol(q, a, z1 + 1.35), [.55, 1.05, .95], a * RAD); }
+    for (let k = 0; k < (o.slits ?? 4); k++) { const a = (o.a0 ?? 45) + k * 360 / (o.slits ?? 4), z = z1 - 3.6; M.box('sher_dk', spol(R + .01, a, z), [.06, .26, 1.5], a * RAD); M.box('sher_dk', spol(R + .01, a, z + .1), [.06, .75, .24], a * RAD); }
+    if (o.flag) { M.cyl('sher_dk', [0, 0, z1], .09, o.flag, 6, .05); const t = z1 + o.flag; for (const s of [0, 1]) { const p = [[0, 0, t - .1], [1.1, .18, t - .22], [2.3, -.08, t - .62], [1.1, .18, t - 1], [0, 0, t - 1.15]]; M.poly('sher_crimson', s ? p : p.reverse()); } M.sphere('sher_gilt', [0, 0, t + .1], .15, 1, 7, 4); }
+  }
+  const stagFlag = (M, x, y, zt, w, h) => { M.poly('sher_stag', [[x - w / 2, y, zt - h * .88], [x, y, zt - h], [x, y, zt], [x - w / 2, y, zt]], [[0, .12], [.5, 0], [.5, 1], [0, 1]]); M.poly('sher_stag', [[x, y, zt - h], [x + w / 2, y, zt - h * .88], [x + w / 2, y, zt], [x, y, zt]], [[.5, 0], [1, .12], [1, 1], [.5, 1]]); M.rod('sher_dk', [x - w / 2 - .2, y, zt], [x + w / 2 + .2, y, zt], .08, 6); for (const s of [-1, 1]) M.sphere('sher_gilt', [x + s * (w / 2 + .25), y, zt], .14, 1, 6, 4); };
+  // a block with a pointed passage through it (along y)
+  function archCut(M, m, x1, y0, y1, zb, zt, w = SHC.pw, sp = SHC.ps, cr = SHC.pc) {
+    const P = [[w, 0], [w, sp]]; for (let k = 1; k <= 7; k++) { const t = k / 7; P.push([w * (1 - t ** 1.7), sp + (cr - sp) * Math.sin(t * Math.PI / 2) ** .9]); }
+    for (const s of [-1, 1]) { for (const [y, f] of [[y0, -1], [y1, 1]]) { facePoly(M, m, [[s * w, y, zb], [s * x1, y, zb], [s * x1, y, zt], [s * w, y, zt]], [0, f, 0]); for (let k = 1; k < P.length - 1; k++) facePoly(M, m, [[s * P[k][0], y, P[k][1]], [s * P[k + 1][0], y, P[k + 1][1]], [s * P[k + 1][0], y, zt], [s * P[k][0], y, zt]], [0, f, 0]); }
+      facePoly(M, m, [[s * x1, y0, zb], [s * x1, y1, zb], [s * x1, y1, zt], [s * x1, y0, zt]], [s, 0, 0]); for (let k = 0; k < P.length - 1; k++) facePoly(M, m, [[s * P[k][0], y0, k ? P[k][1] : zb], [s * P[k][0], y1, k ? P[k][1] : zb], [s * P[k + 1][0], y1, P[k + 1][1]], [s * P[k + 1][0], y0, P[k + 1][1]]], [-s, 0, k > 1 ? -1 : 0]); }
+    facePoly(M, m, [[-x1, y0, zt], [x1, y0, zt], [x1, y1, zt], [-x1, y1, zt]], [0, 0, 1]);
+    for (const s of [-1, 1]) for (let k = 1; k < P.length; k++) M.tube('sher_stone', [s * P[k - 1][0], y0 - .06, P[k - 1][1]], [s * P[k][0], y0 - .06, P[k][1]], .2, .2, 6); // the arch's moulding
+  }
+  // a pointed window on a face along f of axis ax (as sherWindow)
+  function keepWindow(M, ax, u, c, f, z, w, h, lit = 'window_glow') {
+    const p = [[-w / 2, 0], [w / 2, 0], [w / 2, h * .62], [w * .3, h * .86], [0, h], [-w * .3, h * .86], [-w / 2, h * .62]], P = (a, b, d) => ax === 'x' ? [u + a, c + f * d, z + b] : [c + f * d, u + a, z + b], out = ax === 'x' ? [0, f, 0] : [f, 0, 0];
+    facePoly(M, lit, p.map(q => P(q[0], q[1], .03)), out); for (let k = 0; k < p.length; k++) { const a = p[k], b = p[(k + 1) % p.length]; M.tube('sher_stone', P(a[0], a[1], .05), P(b[0], b[1], .05), .13, .13, 5, false); } M.rod('sher_dk', P(0, 0, .06), P(0, h, .06), .045, 4); M.rod('sher_dk', P(-w / 2, h * .45, .06), P(w / 2, h * .45, .06), .035, 4);
+  }
+  function sherCastleRail(M, L, n) { for (let k = 0; k <= n; k++) { M.cyl('sher_beam', [-L / 2 + k * L / n, 2.2, -.1], .13, 1.6, 7, .11); if (k < n) for (const z of [.75, 1.35]) M.rod('sher_beam', [-L / 2 + k * L / n, 2.2, z], [-L / 2 + (k + 1) * L / n, 2.2, z], .065, 5); } }
+  function brazier(M, x, y, z0 = 0) { for (let k = 0; k < 3; k++) { const a = k * 2.094 + .5; M.rod('sher_dk', [x + Math.cos(a) * .55, y + Math.sin(a) * .55, z0], [x + Math.cos(a) * .18, y + Math.sin(a) * .18, z0 + 1.9], .055, 5); } at0(M, x, y, () => lathe(M, 'sher_dk', [[.16, z0 + 1.7], [.55, z0 + 1.95], [.66, z0 + 2.4], [.58, z0 + 2.38], [.02, z0 + 2.1]], 10)); flame(M, x, y, z0 + 2.1, .95); }
+  // a skin over rings along a line in the piece's y-z plane: stations [y, z, half width, half height]
+  function yLoft(M, m, S, segs = 10, close = true) {
+    const G = [], U = []; S.forEach(([y, z, rx, rn], i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], T = norm([0, b[0] - a[0], b[1] - a[1]]), N = [0, T[2], -T[1]], row = [], ur = []; for (let j = 0; j <= segs; j++) { const t = (j % segs) / segs * 6.2832, c = Math.cos(t), s = Math.sin(t); row.push([c * rx, y + N[1] * s * rn, z + N[2] * s * rn]); ur.push([j / segs, i / S.length]); } G.push(row); U.push(ur); });
+    smoothGrid(M, m, G, U, true); if (close) for (const [i, d] of [[0, -1], [S.length - 1, 1]]) { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)]; facePoly(M, m, G[i].slice(0, segs), [0, (b[0] - a[0]) * d, (b[1] - a[1]) * d]); }
+  }
+  // a Sheriff's guard: a black ant in a steel cap and a crimson coat with the gold stag's colours (placeholders until the
+  // Forge's own guard); sit: on the cart's bench with the reins
+  function sherGuard(M, sit, staff) {
+    const h = sit ? .55 : 1.25; // the hips' height
+    for (const s of [-1, 1]) { if (sit) { M.tube('sher_dk', [s * .2, .1, h], [s * .24, -.62, h + .02], .17, .14, 8); M.tube('sher_dk', [s * .24, -.62, h + .02], [s * .24, -.72, h - .62], .14, .12, 8); M.box('sher_ant', [s * .24, -.85, h - .7], [.24, .5, .2]); } else { M.tube('sher_dk', [s * .22, 0, h], [s * .25, 0, .2], .17, .13, 8); M.box('sher_ant', [s * .26, -.1, .12], [.27, .56, .24]); } }
+    lathe(M, 'sher_crimson', [[.5, h - (sit ? .1 : .5)], [.42, h + .15], [.36, h + .32], [.43, h + .75], [.3, h + 1.02], [.02, h + 1.05]], 12); at0(M, 0, 0, () => lathe(M, 'sher_dk', [[.4, h + .24], [.4, h + .36]], 12)); M.box('sher_gilt', [0, -.4, h + .3], [.16, .06, .16]); for (const s of [-1, 1]) for (const [a, b, c, d] of [[0, .52, .13, .72], [.13, .72, .1, .9], [.07, .63, .21, .8]]) M.rod('sher_gilt', [s * a, -.43, h + b], [s * c, -.42, h + d], .028, 5);
+    for (const s of [-1, 1]) { M.sphere('sher_steel', [s * .46, 0, h + .86], .2, .85, 8, 5); const e = staff ? [s * .6, -.3, h + .5] : sit ? [s * .5, -.3, h + .42] : s < 0 ? [-.62, -.2, h + .45] : [.62, -.02, h + .4], w = staff ? [s * .34, -.72, h + .5 + s * .1] : sit ? [s * .2, -.72, h + .45] : s < 0 ? [-.6, -.58, h + .62] : [.55, -.18, h + .02]; M.tube('sher_dk', [s * .46, 0, h + .84], e, .12, .1, 7); M.tube('sher_dk', e, w, .1, .085, 7); M.sphere('sher_ant', w, .13, 1, 7, 5); }
+    const c = h + 1.45; M.sphere('sher_ant', [0, -.02, c], .42, .95, 14, 9); for (const s of [-1, 1]) { M.sphere('sher_white', [s * .17, -.33, c + .02], .13, 1.15, 9, 6); M.sphere('sher_eye', [s * .175, -.405, c + .01], .1, 1.1, 9, 6); M.sphere('sher_ant', [s * .175, -.478, c + .01], .042, 1, 6, 4); curveTube(M, 'sher_ant', [[s * .16, 0, c + .5], [s * .32, -.08, c + .95], [s * .62, -.3, c + 1], [s * .7, -.42, c + .82]], [.045, .04, .035, .05], { segs: 6, n: 4, ridge: 0, bump: 0 }); }
+    at0(M, 0, 0, () => lathe(M, 'sher_steel', [[.68, c + .13], [.5, c + .2], [.45, c + .3], [.36, c + .52], [.18, c + .64], [.02, c + .68]], 16)); lathe(M, 'sher_steel', [[.44, c + .16], [.68, c + .125]], 16);
+    if (!sit && !staff) { M.rod('sher_timber', [-.6, -.58, 0], [-.6, -.58, 3.5], .045, 6); M.tube('sher_steel', [-.6, -.58, 3.45], [-.6, -.58, 4.1], .11, .01, 4); M.box('sher_crimson', [-.42, -.58, 3.25], [.36, .03, .3]); }
+  }
+  // the horse: its parts hang on joints (buildHorse), so each is drawn from its own joint; faces -y. Joints [x, y, z]
+  // the sculpted horse's joints (tools/horse/sculpt-horse.py prints them): name, parent, place in the kit's space at rest; the
+  // order is the order of its skin weights. HORSE_J = each joint from its parent
+  const HORSE_BONES = [['body', -1, [0, 0, 0]], ['neck', 0, [0, -1.02, 2.14]], ['neck2', 1, [0, -1.42, 2.52]], ['head', 2, [0, -1.82, 2.86]], ['tail', 0, [0, 1.2, 2.36]], ['tail2', 4, [0, 1.42, 1.55]], ['fl', 0, [-.236, -.908, 1.6]], ['flk', 6, [-.236, -.908, .68]], ['flh', 7, [-.246, -.915, .24]], ['fr', 0, [.229, -.889, 1.6]], ['frk', 9, [.229, -.889, .68]], ['frh', 10, [.236, -.887, .24]], ['hl', 0, [-.16, .825, 1.86]], ['hlk', 12, [-.16, 1.125, .92]], ['hlh', 13, [-.258, 1.034, .25]], ['hr', 0, [.15, .903, 1.86]], ['hrk', 15, [.15, 1.203, .92]], ['hrh', 16, [.253, 1.2, .25]]];
+  const HORSE_J = Object.fromEntries(HORSE_BONES.map(([n, q, c]) => [n, q < 0 ? c : c.map((v, k) => v - HORSE_BONES[q][2][k])])), HORSE_AT = Object.fromEntries(HORSE_BONES.map(([n, , c]) => [n, c]));
+  const HORSE_COATS = ['bay', 'grey', 'brown', 'black', 'chestnut', 'palomino'];
+  // wall section, along x, its outside at -y, its foot deep in the rock
+  Object.assign(B, {
+    ...Object.fromEntries(HORSE_COATS.map(c => ['sher_horse_' + c, () => {}])), // (its body is the sculpt: buildHorse)
+    sher_guard(M) { sherGuard(M, false); }, sher_guard_seat(M) { sherGuard(M, true); }, sher_guard_staff(M) { sherGuard(M, false, true); }, // (the staff fight: his staff is the game's)
+    sher_castle_wall(M) {
+      const { L, T, W } = SHC; M.block('sher_castle', 0, 0, -9, L, T, 9 + W); M.box('sher_castle', [0, -T / 2 - .2, -2.4], [L, .9, 5.6], 0, -.12); M.block('sher_stone', 0, -T / 2 - .04, W - .55, L, .22, .3); merlons(M, -L / 2, L / 2, -T / 2 + .27, W);
+      M.box('sher_dk', [0, -T / 2 - .01, 3.7], [.26, .06, 1.7]); M.box('sher_dk', [0, -T / 2 - .01, 3.8], [.8, .06, .26]); M.block('sher_cobble', 0, .27, W - .02, L, T - .55, .05);
+      M.block('sher_wood', 0, 1.82, W - .13, L, 1.08, .16); for (let k = 0; k < 3; k++) { const x = (k - 1) * 2.06; M.block('sher_beam', x, 1.7, W - .42, .26, 1.4, .3); M.box('sher_beam', [x, 1.75, W - 1.05], [.22, 1.5, .22], 0, .8); } // the timber gallery on its inner side
+    },
+    sher_castle_tower(M) { sherTurret(M, 3.1, -14, 10.4, { slits: 5, a0: 198, flag: 3.4 }); M.box('sher_castle', [0, 3.68, SHC.W - 4.5], [3.7, 3.7, 9], Math.PI / 4); M.box('sher_cobble', [0, 3.68, SHC.W + .012], [3.5, 3.5, .03], Math.PI / 4); },
+    sher_gatehouse(M) {
+      const { G, W } = SHC; archCut(M, 'sher_castle', G, -1.3, 2.35, -9, W); at0(M, 0, 0, () => { const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length; sherCastleRail(M, G * 2, 9); for (const k in M.parts) for (let i = n[k] || 0; i < M.parts[k].p.length; i += 3) M.parts[k].p[i + 1] += W; }); archCut(M, 'sher_castle', 4, -5, -1.25, -9, 10); merlons(M, -4, 4, -4.72, 10); merlons(M, -4, 4, -1.53, 10);
+      M.quad('sher_cobble', [[-G, -1.2, W + .03], [G, -1.2, W + .03], [G, 2.35, W + .03], [-G, 2.35, W + .03]], [[0, 0], [G / 1.6, 0], [G / 1.6, 1], [0, 1]]);
+      for (const s of [-1, 1]) { at0(M, s * 6.4, -3.9, () => sherTurret(M, 3.4, -9, 13, { slits: 3, a0: s > 0 ? 330 : 150, flag: 3.6 })); stagFlag(M, s * 6.4, -7.5, 10.6, 2.7, 6.9); brazier(M, s * 4.3, -9.2); for (const y of [-1.0, -4.85]) M.block('sher_stone', s * 2.75, y, 0, .5, .5, 3.4); }
+      for (let k = 0; k < 9; k++) { const x = -2.4 + k * .6; M.rod('sher_dk', [x, -3.6, 4.5], [x, -3.6, 6.1], .07, 5); M.tube('sher_dk', [x, -3.6, 4.5], [x, -3.6, 4.15], .09, .01, 4); } for (const z of [4.75, 5.3]) M.box('sher_dk', [0, -3.6, z], [5, .12, .12]); // the portcullis, raised
+      stagFlag(M, 0, -5.12, 9.7, 2, 3.2); M.quad('sher_glow', [[-6, -11.6, .06], [6, -11.6, .06], [6, -6.4, .06], [-6, -6.4, .06]]);
+    },
+    // the gallery's rail: five bays along x at the walk's inner edge (z 0 = the walk)
+    sher_castle_rail(M) { sherCastleRail(M, 10.1, 5); },
+    // up to the wall walk: 22 stone steps along +y, then a landing
+    sher_castle_steps(M) { const n = 22, R = 8, H = SHC.W, w = 2.2; for (let k = 0; k < n; k++) M.block('sher_castle', 0, -R / 2 + (k + .5) * R / n, -.5, w, R / n + .01, .5 + (k + 1) * H / n); M.block('sher_castle', 0, R / 2 + .8, -.5, w, 1.6, H + .5); M.block('sher_cobble', 0, R / 2 + .8, H - .01, w, 1.6, .04); for (let k = 0; k < 5; k++) M.cyl('sher_dk', [-w / 2 + .12, -R / 2 + 1.2 + k * 1.75, (1.2 + k * 1.75) / R * H], .06, 1.5, 5); M.rod('sher_dk', [-w / 2 + .12, -R / 2 + 1.2, 1.2 / R * H + 1.45], [-w / 2 + .12, R / 2 + .2, 8.2 / R * H + 1.45], .06, 5); },
+    // the keep: a great square tower with four turrets and a taller round one, the stag over the door
+    sher_keep(M) {
+      const X = 9, Y = 6.5, H = 16; M.block('sher_castle', 0, 0, -4, X * 2, Y * 2, H + 4); M.block('sher_castle', 0, 0, -1, X * 2 + .8, Y * 2 + .8, 2); M.block('sher_stone', 0, 0, 8.6, X * 2 + .3, Y * 2 + .3, .35); M.block('sher_stone', 0, 0, H - .5, X * 2 + .7, Y * 2 + .7, .5);
+      for (const s of [-1, 1]) { merlons(M, -X, X, s * (Y + .05), H); merlonsY(M, -Y, Y, s * (X + .05), H); }
+      for (const [x, y] of [[-X, -Y], [X, -Y], [X, Y]]) at0(M, x, y, () => sherTurret(M, 1.75, -4, 19.4, { segs: 14, slits: 3, a0: 210, flag: 3 })); at0(M, -X + 1.4, Y - 1.4, () => sherTurret(M, 3, -4, 25, { slits: 4, a0: 225, flag: 4.6 }));
+      stagFlag(M, 0, -Y - .3, 14.6, 4, 7.4); for (const x of [-5.3, 5.3]) { keepWindow(M, 'x', x, -Y, -1, 3.2, 1.3, 3.1); keepWindow(M, 'x', x, -Y, -1, 10, 1.5, 3.5); } for (const s of [-1, 1]) for (const y of [-2.6, 2.4]) { keepWindow(M, 'y', y, s * X, s, 3.4, 1.2, 2.8); keepWindow(M, 'y', y, s * X, s, 10, 1.4, 3.4); }
+      sherDoor(M, 0, -Y - .42, 3, 4.7); for (const s of [-1, 1]) { M.block('sher_stone', s * 2.1, -Y - .55, 0, .7, .9, 5.1); brazier(M, s * 3.5, -Y - 2.4); } M.block('sher_stone', 0, -Y - .6, 5.1, 5.2, 1.1, .5); M.quad('sher_glow', [[-5, -Y - 5, .05], [5, -Y - 5, .05], [5, -Y - .6, .05], [-5, -Y - .6, .05]]);
+    },
+    // the yard's stable: a lean-to of two stalls, hay in the racks
+    sher_stable(M) {
+      const X = 5, Y = 2.6; M.block('sher_castle', 0, Y - .2, 0, X * 2, .4, 4.6); for (const x of [-X + .2, 0, X - .2]) { M.block('sher_timber', x, -Y + .2, 0, .4, .4, 3.9); M.block('sher_wood', x, 0, 0, .16, Y * 2 - .5, 1.7); M.box('sher_timber', [x, -Y + .75, 3.5], [.2, 1.5, .2], 0, .8); }
+      M.box('sher_timber', [0, -Y + .2, 4], [X * 2 + .4, .36, .36]); const a = Math.atan2(1.5, Y * 2 + 1); M.box('sher_roof_red', [0, -.1, 4.95], [X * 2 + 1.2, (Y * 2 + 1.3) / Math.cos(a), .22], 0, a); for (const x of [-2.5, 2.5]) { M.box('sher_hay', [x, 1.8, 1.6], [2.6, .8, .7], 0, -.3); M.box('sher_hay', [x, .4, .06], [3.6, 3.4, .12]); for (let k = 0; k < 7; k++) M.rod('sher_timber', [x - 1.3 + k * .43, 1.25, 1.2], [x - 1.3 + k * .43, 1.7, 2.2], .04, 4); } M.box('sher_wood', [-3.6, -3.4, .35], [1.9, .8, .7]); M.box('sher_pond', [-3.6, -3.4, .68], [1.7, .6, .04]);
+    },
+    sher_hay_bales(M) { for (const [x, y, z, a] of [[-.8, 0, .4, .1], [.85, .1, .4, -.15], [0, .05, 1.2, .3]]) { M.box('sher_hay', [x, y, z], [1.5, .95, .8], a); for (const d of [-.4, .4]) M.box('sher_rope', [x + Math.cos(a) * d, y + Math.sin(a) * d, z], [.06, .98, .83], a); } },
+    sher_straw_man(M) { M.cyl('sher_timber', [0, 0, -.2], .1, 3, 7); M.rod('sher_timber', [-1, 0, 2.15], [1, 0, 2.15], .07, 6); lathe(M, 'sher_hay', [[.3, 1], [.42, 1.5], [.4, 2.2], [.16, 2.5], [.28, 2.8], [.2, 3.15], [.02, 3.25]], 10); M.cyl('sher_rope', [0, 0, 1.55], .44, .12, 10); M.cyl('sher_rope', [0, 0, 2.45], .2, .1, 8); for (const [r, m, d] of [[.34, 'sher_white', .4], [.22, 'sher_crimson', .425], [.1, 'sher_gilt', .45]]) M.tube(m, [0, -.2, 1.95], [0, -d - .02, 1.95], r, r, 14); },
+    // the toll bridge
+    sher_toll_bridge(M) {
+      const { HL, hw } = SHB, X = hw + .55, ys = []; for (let y = -HL; y <= HL + 1e-6; y += .5) ys.push(y); for (const [c, w] of SHB.arches) ys.push(c - w - .001, c - w + .001, c - w + .12, c + w - .12, c + w - .001, c + w + .001); ys.sort((a, b) => a - b);
+      for (let i = 0; i < ys.length - 1; i++) { const a = ys[i], b = ys[i + 1]; if (b - a < 1e-5) continue; const m = (a + b) / 2, open = SHB.arches.some(([c, w]) => Math.abs(m - c) < w), ua = open ? shbUnder(a) : -6, ub = open ? shbUnder(b) : -6, ta = shbTop(a), tb = shbTop(b);
+        for (const s of [-1, 1]) { facePoly(M, 'sher_castle', [[s * X, a, ua], [s * X, b, ub], [s * X, b, tb], [s * X, a, ta]], [s, 0, 0]); facePoly(M, 'sher_castle', [[s * X, a, ta], [s * X, b, tb], [s * X, b, tb + .95], [s * X, a, ta + .95]], [s, 0, 0]); facePoly(M, 'sher_castle', [[s * hw, a, ta], [s * hw, b, tb], [s * hw, b, tb + .95], [s * hw, a, ta + .95]], [-s, 0, 0]);
+          facePoly(M, 'sher_cobble', [[s * (hw - .08), a, ta + 1.1], [s * (X + .08), a, ta + 1.1], [s * (X + .08), b, tb + 1.1], [s * (hw - .08), b, tb + 1.1]], [0, 0, 1]); for (const [x, o] of [[hw - .08, -s], [X + .08, s]]) facePoly(M, 'sher_cobble', [[s * x, a, ta + .92], [s * x, b, tb + .92], [s * x, b, tb + 1.1], [s * x, a, ta + 1.1]], [o, 0, 0]); }
+        M.poly('sher_cobble', flip([[-hw, a, ta], [hw, a, ta], [hw, b, tb], [-hw, b, tb]], [0, 0, 1]), [[0, a / 3.2], [2, a / 3.2], [2, b / 3.2], [0, b / 3.2]]); if (open) facePoly(M, 'sher_castle', [[-X, a, ua], [X, a, ua], [X, b, ub], [-X, b, ub]], [0, m > 0 ? 0 : 0, -1]); }
+      for (const [c, w, k] of SHB.arches) for (const s of [-1, 1]) for (let i = 0; i < 17; i++) { const P = (t, o) => { const a = Math.PI * t / 17; return [s * (X + .12), c + Math.cos(a) * (w + o), -2.6 + (k + 2.6 + o) * Math.sin(a)]; }, q = [P(i + .04, 0), P(i + .96, 0), P(i + .96, .55), P(i + .04, .55)], n = q.map(v => [s * (X - .1), v[1], v[2]]); facePoly(M, 'sher_cobble', q, [s, 0, 0]); facePoly(M, 'sher_stone', [q[0], q[1], n[1], n[0]], [0, c - (q[0][1] + q[1][1]) / 2, -1]); facePoly(M, 'sher_stone', [q[3], q[2], n[2], n[3]], [0, (q[0][1] + q[1][1]) / 2 - c, 1]); } // the arch stones
+      for (const c of [-6.05, 6.05, -14.2, 14.2]) for (const s of [-1, 1]) { if (Math.abs(c) < 10) { const q = [[s * X, c - .85], [s * (X + 1.5), c], [s * X, c + .85]]; for (let k = 0; k < 2; k++) facePoly(M, 'sher_castle', [[...q[k], -6], [...q[k + 1], -6], [...q[k + 1], .1], [...q[k], .1]], [s, k ? 1 : -1, 0]); facePoly(M, 'sher_stone', [[...q[0], .1], [...q[1], .1], [s * X, c, .9]], [s, -1, 1]); facePoly(M, 'sher_stone', [[...q[1], .1], [...q[2], .1], [s * X, c, .9]], [s, 1, 1]); } else { M.block('sher_castle', s * (hw + .28), c + Math.sign(c) * 1.75, -1, 1, 1, 2.7 + .2); M.block('sher_stone', s * (hw + .28), c + Math.sign(c) * 1.75, 1.9, 1.2, 1.2, .25); } }
+      for (const [f, y, sd] of [[-1, -15.4, 3], [-1, 9.5, 8], [1, -13, 5], [1, 11, 12]]) ivy(M, (p, q) => { const b = y + p * 4.6; return [[f * (X + .06), b, shbTop(Math.min(HL, Math.max(-HL, b))) + 1.05 - q * 2], [f, 0, 0]]; }, 46, .42, sd);
+      for (const s of [-1, 1]) { const x = s * (X - .27), z = shbTop(0) + 1; M.cyl('sher_dk', [x, 0, z], .09, 4.4, 6, .06); M.sphere('sher_gilt', [x, 0, z + 4.45], .16, 1, 7, 4); M.rod('sher_dk', [x, -.75, z + 4.2], [x, .75, z + 4.2], .05, 5); for (const f of [-1, 1]) { const p = [[x + f * .02, -.65, z + 1.7], [x + f * .02, .65, z + 1.7], [x + f * .02, .65, z + 4.15], [x + f * .02, -.65, z + 4.15]]; M.poly('sher_stag', f > 0 ? p : [p[1], p[0], p[3], p[2]], [[0, .1], [1, .1], [1, 1], [0, 1]]); } }
+    },
+    // the toll booth: a counter under a mossy roof, the stag's shield, the striped bar (raised) and its post
+    sher_toll_booth(M) {
+      for (const x of [-1.7, 1.7]) for (const y of [-1.4, 1.4]) { M.block('sher_timber', x, y, -.4, .34, .34, 4.7); M.box('sher_timber', [x - Math.sign(x) * .45, y, 3.85], [1.2, .2, .2], 0, 0, Math.sign(x) * .8); }
+      M.block('sher_wood', 0, -1.4, 0, 3.1, .16, 1.35); M.block('sher_timber', 0, -1.55, 1.35, 3.9, .7, .14); for (const s of [-1, 1]) M.block('sher_wood', s * 1.7, 0, 0, .16, 2.5, s < 0 ? 4.2 : 1.6); M.block('sher_wood', .8, 1.4, 0, 1.6, .16, 4.2); M.block('sher_wood', 0, 0, .02, 3.3, 2.7, .12);
+      sherRoof(M, 0, -2.5, 2.3, 7.1, 2.85, 2.9, { seed: 6, lift: .35 }); for (const y of [-1.45, 1.45]) facePoly(M, 'sher_wood', [[-1.8, y, 4.2], [1.8, y, 4.2], [0, y, 6.4]], [0, y, 0]);
+      M.box('sher_white', [-.55, -1.6, 1.54], [.62, .42, .07], .2); M.box('sher_white', [.05, -1.56, 1.54], [.62, .42, .07], .2); M.rod('sher_white', [.4, -1.6, 1.55], [.62, -1.45, 2], .02, 4); M.cyl('sher_dk', [.75, -1.6, 1.49], .09, .16, 8); for (let k = 0; k < 7; k++) M.cyl('sher_gilt', [1.25 + (k % 3) * .14, -1.62 + (k % 2) * .13, 1.49 + (k > 4 ? .05 : 0)], .075, .05, 8);
+      lamp(M, 1.75, -2.05, 4, 1); M.poly('sher_stag', [[-1.8, .55, 1.7], [-1.8, -.55, 1.7], [-1.8, -.55, 3.7], [-1.8, .55, 3.7]], [[0, .2], [1, .2], [1, 1], [0, 1]]);
+      const bx = -3.1, by = -2.6; M.block('sher_timber', bx, by, -.4, .42, .42, 2); M.cyl('sher_dk', [bx, by, 1.6], .26, .1, 8); const a = 1.05, L = 6.4, u = [0, -Math.cos(a), Math.sin(a)]; for (let k = -1; k < 8; k++) { const t0 = k * .8, t1 = t0 + .8, P = t => [bx + .3, by + u[1] * t, 1.35 + u[2] * t]; M.tube(k % 2 ? 'sher_white' : 'sher_crimson', P(t0), P(t1), .12, .12, 8); } M.box('sher_stone', [bx + .3, by - u[1] * 1, 1.35 - u[2] * 1], [.6, .7, .7], 0, a);
+      at0(M, 2.6, -1.6, () => lathe(M, 'sher_wood', [[.5, 0], [.62, .65], [.5, 1.3], [.02, 1.28]], 12)); for (const z of [.25, .98]) M.cyl('sher_dk', [2.6, -1.6, z], .61, .09, 12); M.quad('sher_glow', [[-1, -4.4, .06], [4, -4.4, .06], [4, -1.7, .06], [-1, -1.7, .06]]);
+    },
+    // the mill: its door at -y, the wheel (sher_mill_wheel) turns at the back over the river
+    sher_mill(M) {
+      const n = {}; M.block('sher_castle', 0, .6, -5, 9.2, 8.6, 7.4); for (const k in M.parts) n[k] = M.parts[k].p.length;
+      sherBody(M, 8.6, -3.3, 4.5, 3.6, 8.6, 5.5, 4.9, 0); sherRoof(M, 0, -4.5, 5.7, 8.6, 5.5, 4.9, { seed: 12, lift: .5 }); for (const x of [-2.4, 0, 2.4]) sherWindow(M, 'x', x, -3.3, -1, 1.9, .62); sherWindow(M, 'x', 0, -3.3, -1, 5, .8); for (const s of [-1, 1]) for (const y of [-1.2, 2.4]) sherWindow(M, 'y', y, s * 4.3, s, 1.9, .7); sherChimney(M, -2.9, 1.5, 3.8, 9.8);
+      for (const k in M.parts) { const P = M.parts[k].p; for (let i = n[k] || 0; i < P.length; i += 3) P[i + 1] += 2.4; }
+      M.block('sher_castle', 0, -4.35, -1, 4.2, 1.4, 1); sherDoor(M, 0, -3.72, 2.1, 2.95); for (const s of [-1, 1]) lamp(M, s * 1.6, -4.1, 2.6, .8); for (const [x, y] of [[3, -4.6], [3.9, -4.5], [3.4, -5.2]]) { blob(M, 'sher_white', [x, y, .45], .5, .42, .5, { segs: 9, rings: 6, seed: x, amp: .12 }); M.cyl('sher_rope', [x, y, .86], .16, .16, 7); }
+      M.tube('sher_timber', [0, 4.7, 2.3], [0, 7.6, 2.3], .26, .26, 9); for (const x of [-4.9, 4.9]) M.block('sher_castle', x * .92, 6.4, -5, .8, 3.8, 5.6); M.quad('sher_glow', [[-2.5, -7, .05], [2.5, -7, .05], [2.5, -4.6, .05], [-2.5, -4.6, .05]]); ivy(M, (p, q) => [[-4.7, -3 + p * 7, q * 3.4], [-1, 0, 0]], 90, .45, 14);
+    },
+    sher_mill_wheel(M) { // turns about its own y axis (the piece's origin is the axle)
+      const R = 3.6, n = 16; for (const y of [-.85, .85]) for (let k = 0; k < 24; k++) { const a = k * 15 * RAD, b = (k + 1) * 15 * RAD; for (const r of [R, R * .82]) M.tube('sher_timber', [Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(b) * r, y, Math.sin(b) * r], .13, .13, 5, false); }
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); M.box('sher_wood', [c * R * .93, 0, s * R * .93], [1.05, 1.9, .1], 0, 0, -a); if (k % 2 === 0) for (const y of [-.85, .85]) M.rod('sher_timber', [c * .3, y, s * .3], [c * R * .84, y, s * R * .84], .1, 5); } M.tube('sher_beam', [0, -1.2, 0], [0, 1.2, 0], .42, .42, 10); for (const y of [-1.05, 1.05]) M.tube('sher_dk', [0, y - .06, 0], [0, y + .06, 0], .48, .48, 10);
+    },
+    // the hamlet's cottages (red shingles), its well and the washing
+    sher_cottage(M) {
+      sherBody(M, 6.8, -3, 3, 3.6, 7.7, 4.6, 4.3, 2); sherRoof(M, 0, -4, 4, 7.7, 4.6, 4.3, { seed: 21, lift: .3, mat: 'sher_roof_red' }); M.block('sher_stone', 0, 0, -1, 7.2, 6.4, 1.15); sherDoor(M, 0, -3, 1.9, 3.2); for (const s of [-1, 1]) { sherWindow(M, 'x', s * 2.3, -3, -1, 2.1, .6); sherWindow(M, 'y', .1, s * 3.4, s, 2, .75); } sherWindow(M, 'x', 0, -3, -1, 5, .62); sherChimney(M, 2.2, 1, 3.6, 8.4); lamp(M, -1.45, -3.7, 3.4, .8);
+      ivy(M, (p, q) => [[-3.6, -2.6 + p * 5, q * 3], [-1, 0, 0]], 60, .42, 23); M.quad('sher_glow', [[-1.8, -5.4, .05], [1.8, -5.4, .05], [1.8, -3.2, .05], [-1.8, -3.2, .05]]);
+    },
+    sher_cottage_long(M) { // a longer one, its ridge across, a woodpile and a pumpkin bed
+      at0Turn(M, () => { sherBody(M, 6, -4.4, 4.4, 3.3, 7, 4.2, 4, 0); sherRoof(M, 0, -5.3, 5.3, 7, 4.2, 4, { seed: 33, lift: .25, mat: 'sher_roof_red' }); M.block('sher_stone', 0, 0, -1, 6.4, 9.2, 1.15); sherChimney(M, .6, 3.2, 3.6, 8.2); });
+      sherDoor(M, -1, -3.02, 1.8, 3); for (const x of [-3.2, 1.6, 3.3]) sherWindow(M, 'x', x, -3, -1, 1.95, .58); for (const s of [-1, 1]) sherWindow(M, 'y', 0, s * 4.4, s, 2.1, .75); lamp(M, .3, -3.5, 2.9, .75);
+      for (let k = 0; k < 13; k++) M.tube('sher_bark', [2.1 + (k % 5) * .36 + (k > 4 ? .18 : 0) + (k > 9 ? .3 : 0), -4.1, .18 + (k > 4 ? .32 : 0) + (k > 9 ? .3 : 0)], [2.1 + (k % 5) * .36 + (k > 4 ? .18 : 0) + (k > 9 ? .3 : 0), -3.3, .18 + (k > 4 ? .32 : 0) + (k > 9 ? .3 : 0)], .17, .17, 7); M.quad('sher_glow', [[-2.8, -5.2, .05], [.8, -5.2, .05], [.8, -3.2, .05], [-2.8, -3.2, .05]]);
+    },
+    sher_well(M) { drum(M, 'sher_castle', [[1.35, -.6], [1.3, 1.2]], 16); drum(M, 'sher_stone', [[1.45, 1.05], [1.45, 1.3], [.95, 1.3], [.95, .2]], 16); M.poly('sher_dk', Array.from({ length: 12 }, (_, k) => spol(.98, k * 30, .5))); for (const s of [-1, 1]) M.block('sher_timber', s * 1.25, 0, 1, .26, .26, 2.9); M.rod('sher_timber', [-1.3, 0, 2.9], [1.5, 0, 2.9], .13, 7); M.rod('sher_rope', [.1, 0, 2.9], [.1, 0, 1.9], .035, 5); at0(M, .1, 0, () => lathe(M, 'sher_wood', [[.2, 1.45], [.27, 1.95], [.2, 1.9]], 9)); sherRoof(M, 0, -1.3, 1.3, 5, 1.95, 1.6, { seed: 2, lift: .2, mat: 'sher_roof_red' }); },
+    sher_washing(M) { for (const x of [-3, 3]) M.tube('sher_beam', [x, 0, -.3], [x * 1.04, 0, 3.4], .12, .1, 7); sagRope(M, [-3.1, 0, 3.2], [3.1, 0, 3.2], .35, .03, 6); for (const [x, w, h, m] of [[-2.1, .8, 1.1, 'sher_white'], [-1, .9, .8, 'sher_crimson'], [.1, 1, 1.4, 'sher_white'], [1.3, .7, 1, 'sher_cloth_lt'], [2.2, .7, .7, 'sher_cloth_gold']]) { const z = 3.2 - .35 * (1 - (x / 3.1) ** 2); for (const s of [-1, 1]) { const p = [[x - w / 2, s * .02, z - h], [x + w / 2, s * .02 + .1, z - h], [x + w / 2, s * .02, z], [x - w / 2, s * .02, z]]; facePoly(M, m, p, [0, s, 0]); } } },
+    // the paddock: a round rail fence, 11 m from its middle, open toward -y
+    sher_paddock(M) { const R = 11, n = 26; for (let k = 0; k <= n; k++) { const a = -90 + 9 + k * (342 / n), p = spol(R, a); M.cyl('sher_beam', [p[0], p[1], -.4], .17, 2.05, 7, .15); if (k < n) { const q = spol(R, a + 342 / n); for (const z of [.65, 1.3]) M.tube('sher_wood', [p[0], p[1], z], [q[0], q[1], z + .03], .09, .08, 6); } } M.box('sher_wood', [5, 9.2, .4], [2.4, .9, .8], -.5); M.box('sher_pond', [5, 9.2, .78], [2.2, .7, .04], -.5); },
+    // the saddle: a cloth in the village's colour, a leather seat with its pommel and cantle, flaps, the girth, the bridle's band
+    sher_horse_saddle(M) {
+      const S = (y, rx, rn, a0, a1, z = 1.87) => Array.from({ length: 11 }, (_, k) => { const a = (a0 + (a1 - a0) * k / 10) * RAD; return [Math.cos(a) * rx, y, z + Math.sin(a) * rn]; }), sheet = (m, rows, lift) => { for (let i = 0; i < rows.length - 1; i++) for (let k = 0; k < 10; k++) facePoly(M, m, [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]], [rows[i][k][0], 0, rows[i][k][2] - 1.6]); };
+      const cl = [.78, .3, -.2, -.62].map(y => S(y, .497, .632, -12, 192)); sheet('sher_saddle_cloth', cl); for (const r of [cl[0], cl[3]]) for (let k = 0; k < 10; k++) M.tube('sher_gilt', r[k], r[k + 1], .03, .03, 4, false); for (const k of [0, 10]) for (let i = 0; i < 3; i++) M.tube('sher_gilt', cl[i][k], cl[i + 1][k], .03, .03, 4, false);
+      sheet('sher_bark_flat', [.5, .15, -.2, -.42].map((y, i) => S(y, .525, [.72, .66, .665, .74][i], 8 + i * 2, 172 - i * 2))); sheet('sher_dk', [.2, -.28].map(y => S(y, .515, .645, -34, 214)));
+      M.sphere('sher_bark_flat', [0, -.44, 2.57], .11, .9, 9, 6); curveTube(M, 'sher_bark_flat', [[-.33, .5, 2.42], [-.2, .56, 2.55], [0, .58, 2.61], [.2, .56, 2.55], [.33, .5, 2.42]], [.05, .07, .08, .07, .05], { segs: 8, n: 3, ridge: 0, bump: 0 });
+    },
+    // where the clan villages' horses stand: a rail to tie them to, a trough, a rack of hay
+    sher_hitch(M) { for (const x of [-2.5, 0, 2.5]) M.cyl('sher_beam', [x, 0, -.4], .15, 1.95, 7, .13); M.rod('sher_beam', [-2.8, 0, 1.4], [2.8, 0, 1.4], .1, 7); for (const x of [-2.5, 0, 2.5]) M.cyl('sher_rope', [x, 0, 1.28], .19, .22, 7); M.box('sher_wood', [-1.25, .05, .4], [1.9, .75, .8]); M.box('sher_pond', [-1.25, .05, .79], [1.7, .56, .04]); M.box('sher_hay', [1.25, .05, .35], [1.5, .8, .7], .05); M.box('sher_hay', [1.3, -.75, .06], [2, 1.1, .12], .3); for (const d of [-.4, .4]) M.box('sher_rope', [1.25 + d, .05, .35], [.06, .83, .73], .05); },
+    // the treasure cart (faces -y): plank bed on the axles, the iron-bound chest, a bench, the shaft; its wheels are apart
+    sher_cart(M) {
+      M.block('sher_wood', 0, .3, 1.35, 2.5, 4.4, .16); for (const s of [-1, 1]) { M.block('sher_wood', s * 1.22, .3, 1.5, .1, 4.4, .75); for (const y of [-1.7, -.2, 1.2, 2.4]) M.block('sher_timber', s * 1.3, y, 1.2, .12, .18, 1.15); } M.block('sher_wood', 0, 2.45, 1.5, 2.4, .1, .75); for (const y of [-1.35, 1.75]) M.tube('sher_timber', [-1.65, y, 1], [1.65, y, 1], .12, .12, 7); M.block('sher_timber', 0, .2, 1.1, .5, 3.8, .26);
+      M.block('sher_wood', 0, -1.55, 2.2, 2.3, .7, .12); for (const s of [-1, 1]) M.block('sher_timber', s * 1, -1.55, 1.5, .12, .6, .7); M.box('sher_wood', [0, -2.35, 1.6], [2.2, .7, .1], 0, .5);
+      const c = [0, .75, 1.52]; M.block('sher_timber', c[0], c[1], c[2], 1.9, 2.3, .95); const seg = 8; for (let k = 0; k < seg; k++) { const a = k / seg * Math.PI, b = (k + 1) / seg * Math.PI, P = t => [Math.cos(t) * .95, 0, c[2] + .95 + Math.sin(t) * .62]; const p = P(a), q = P(b); facePoly(M, 'sher_timber', [[p[0], c[1] - 1.15, p[2]], [p[0], c[1] + 1.15, p[2]], [q[0], c[1] + 1.15, q[2]], [q[0], c[1] - 1.15, q[2]]], [Math.cos(a), 0, Math.sin(a) + .01]); for (const y of [-.95, 0, .95]) M.tube('sher_dk', [p[0] * 1.02, c[1] + y, p[2]], [q[0] * 1.02, c[1] + y, q[2]], .07, .07, 5, false); for (const s of [-1, 1]) facePoly(M, 'sher_timber', [[0, c[1] + s * 1.15, c[2] + .95], [p[0], c[1] + s * 1.15, p[2]], [q[0], c[1] + s * 1.15, q[2]]], [0, s, 0]); }
+      for (const y of [-.95, 0, .95]) for (const s of [-1, 1]) M.box('sher_dk', [s * .97, c[1] + y, c[2] + .48], [.06, .16, .95]); M.box('sher_gilt', [-.98, c[1], c[2] + .85], [.1, .36, .42]); M.box('sher_dk', [-1.04, c[1], c[2] + .8], [.04, .08, .16]); for (const [x, y] of [[-.7, 2.15], [.6, 2.2]]) blob(M, 'sher_hay', [x, y, 1.85], .5, .32, .36, { segs: 8, rings: 5, seed: x });
+      for (const s of [-1, 1]) M.tube('sher_timber', [s * .85, -1.6, 1.1], [s * .78, -5.7, 1.55], .08, .06, 6);
+    },
+    sher_cart_wheel(M) { const R = 1, n = 18; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832; M.tube('sher_timber', [0, Math.cos(a) * R * .92, Math.sin(a) * R * .92], [0, Math.cos(b) * R * .92, Math.sin(b) * R * .92], .11, .11, 6, false); M.tube('sher_dk', [0, Math.cos(a) * R, Math.sin(a) * R], [0, Math.cos(b) * R, Math.sin(b) * R], .055, .055, 4, false); } for (let k = 0; k < 10; k++) { const a = k / 10 * 6.2832; M.rod('sher_wood', [0, 0, 0], [0, Math.cos(a) * R * .9, Math.sin(a) * R * .9], .055, 5); } M.tube('sher_timber', [-.2, 0, 0], [.2, 0, 0], .2, .2, 9); M.tube('sher_dk', [-.24, 0, 0], [.24, 0, 0], .1, .1, 7); },
+    // what a cart horse wears: a crimson cloth with a gold hem, the padded collar, the girth
+    sher_horse_tack(M) { const S = (y, z, rx, rn) => Array.from({ length: 9 }, (_, k) => { const a = (-20 + k * 27.5) * RAD; return [Math.cos(a) * rx, y, z + Math.sin(a) * rn]; }); const rows = [[.72, 1.92, .5, .62], [.2, 1.86, .5, .63], [-.35, 1.87, .49, .64]].map(q => S(...q)); for (let i = 0; i < 2; i++) for (let k = 0; k < 8; k++) facePoly(M, 'sher_crimson', [rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]], [rows[i][k][0], 0, rows[i][k][2] - 1.7]); for (const q of [[.74, 1.92, .51, .63], [-.37, 1.87, .5, .65]]) { const p = S(...q); for (let k = 0; k < 8; k++) M.tube('sher_gilt', p[k], p[k + 1], .035, .035, 4, false); } for (let k = 0; k < 16; k++) { const P = t => { const a = t / 16 * 6.2832; return [Math.cos(a) * .43, -1.02 - Math.sin(a) * .22, 1.98 + Math.sin(a) * .62]; }; M.tube('sher_dk', P(k), P(k + 1), .1, .1, 6, false); } for (const s of [-1, 1]) M.rod('sher_dk', [s * .5, -.9, 1.75], [s * .62, 1.3, 1.6], .035, 4); }
+  });
+  // draws f with its x and y axes swapped by a quarter turn (a house with its ridge across)
+  function at0Turn(M, f) { const n = {}; for (const k in M.parts) n[k] = M.parts[k].p.length; f(); for (const k in M.parts) { const P = M.parts[k]; for (let i = n[k] || 0; i < P.p.length; i += 3) for (const v of [P.p, P.n]) { const x = v[i], y = v[i + 2]; v[i] = -y; v[i + 2] = x; } } }
+/*S5Ae*/
+  const FOLK_PARTS = {};
+  /*S6A*/
+  // two who can run (the first-visit film): an outlaw with a sack and a castle guard with a torch. Built on the apes' joints
+  // (buildApe, animateApe: they walk and run by how fast the root moves); each part is drawn from its own joint.
+  // root.metadata: crouch 0..1 (down behind something), sack (a hand holds it on the shoulder), yaw / nod (the head)
+  const runLimb = (M, a, b, r0, r1, len, x) => { M.tube(a, [0, 0, .04], [x, -.02, -len], r0, r1, 9); M.sphere(b, [x, -.02, -len], r1 * 1.08, 1, 8, 6); };
+  // an open wing from the shoulder at the origin: out along x, its feathers down along z
+  function sherOwlWing(M, s) { const X = x => s * x, f = (m, q) => { M.quad(m, q); M.quad(m, [q[1], q[0], q[3], q[2]]); }; M.tube('sher_owl', [0, 0, 0], [X(.75), -.03, .2], .12, .09, 7); M.tube('sher_owl', [X(.75), -.03, .2], [X(1.5), 0, .1], .09, .04, 7); f('sher_owl', [[X(0), 0, .06], [X(.78), -.02, .24], [X(.8), .02, -.3], [X(0), .03, -.42]]); f('sher_owl', [[X(.78), -.02, .24], [X(1.5), 0, .12], [X(1.45), .02, -.22], [X(.8), .02, -.3]]); for (let k = 0; k < 9; k++) { const u = k / 8, x = .08 + u * 1.42, z = -.36 + .16 * u, l = .42 + .26 * Math.sin(u * 2.6), o = .5 * u * u; f(k % 2 ? 'sher_owl_dk' : 'sher_owl_lt', [[X(x - .1), .03 + .01 * (k % 2), z + .12], [X(x + .1), .03 + .01 * (k % 2), z + .12], [X(x + .07 + o), .04, z - l], [X(x - .05 + o), .04, z - l]]); } }
+  const RUN_PARTS = {
+    thief: {
+      pelvis(M) { lathe(M, 'sher_cloth', [[.56, -.34], [.44, .02], [.36, .24], [.45, .72], [.42, 1.02], [.24, 1.26], [.02, 1.32]], 14); lathe(M, 'sher_bark_flat', [[.41, .14], [.41, .27]], 14); M.box('sher_gilt', [0, -.4, .2], [.17, .06, .17]);
+        blob(M, 'sher_cloth_lt', [0, .06, 1.2], .56, .46, .2, { segs: 14, rings: 6, amp: .05, seed: 21 }); // the hood's collar
+        M.quad('sher_cloth_lt', [[-.42, .34, 1.16], [.42, .34, 1.16], [.56, .72, -.3], [-.56, .72, -.3]]); M.quad('sher_cloth_lt', [[.42, .345, 1.16], [-.42, .345, 1.16], [-.56, .725, -.3], [.56, .725, -.3]]);
+        blob(M, 'sher_hay', [.3, .74, .74], .5, .46, .56, { segs: 14, rings: 9, amp: .09, freq: 3, seed: 22 }); M.tube('sher_hay', [.4, .5, 1.18], [.48, .22, 1.4], .17, .13, 9); M.tube('sher_bark_flat', [.41, .47, 1.2], [.42, .44, 1.24], .185, .185, 9); for (let i = 0; i < 7; i++) M.sphere('gold', [.48 + Math.cos(i * 2.4) * .08, .18 + Math.sin(i * 2.4) * .07, 1.43 + (i % 2) * .03], .055, .8, 6, 4); },
+      neck(M) { const c = .42; folkFace(M, 'tavernkeep', c); blob(M, 'sher_cloth_lt', [0, -.12, c - .2], .47, .5, .23, { segs: 18, rings: 8, seed: 24 }); // (a scarf over mouth and nose)
+        blob(M, 'sher_cloth', [0, .13, c + .1], .53, .5, .56, { segs: 18, rings: 10, seed: 23 }); M.tube('sher_cloth', [0, .4, c + .32], [0, .78, c + .12], .27, .05, 9); lathe(M, 'sher_cloth', [[.5, c - .56], [.44, c - .34]], 14); curveTube(M, 'sher_cloth_lt', [-1, -.6, 0, .6, 1].map(u => [u * .47, -.3 - .1 * (1 - u * u), c + .12 + .42 * (1 - u * u) - .3 * Math.abs(u)]), [.06, .07, .08, .07, .06], { segs: 7, n: 4, ridge: 0, bump: 0 }); },
+      sh_l(M) { runLimb(M, 'sher_cloth', 'sher_cloth', .16, .125, .62, -.06); }, sh_r(M) { runLimb(M, 'sher_cloth', 'sher_cloth', .16, .125, .62, .06); },
+      el_l(M) { runLimb(M, 'sher_cloth', 'sher_bark_flat', .125, .1, .42, 0); M.sphere('sher_ant_tan', [0, -.03, -.55], .14, 1.05, 9, 6); }, el_r(M) { runLimb(M, 'sher_cloth', 'sher_bark_flat', .125, .1, .42, 0); M.sphere('sher_ant_tan', [0, -.03, -.55], .14, 1.05, 9, 6); },
+      hip_l(M) { runLimb(M, 'sher_bark_flat', 'sher_bark_flat', .19, .145, .55, 0); }, hip_r(M) { runLimb(M, 'sher_bark_flat', 'sher_bark_flat', .19, .145, .55, 0); },
+      kn_l(M) { M.tube('sher_bark_flat', [0, 0, .02], [0, 0, -.42], .145, .12, 9); M.box('sher_dk', [0, -.1, -.46], [.24, .5, .18]); }, kn_r(M) { M.tube('sher_bark_flat', [0, 0, .02], [0, 0, -.42], .145, .12, 9); M.box('sher_dk', [0, -.1, -.46], [.24, .5, .18]); }
+    },
+    guard: {
+      pelvis(M) { lathe(M, 'sher_crimson', [[.6, -.42], [.47, .02], [.42, .24], [.52, .74], [.46, 1.04], [.26, 1.28], [.02, 1.34]], 14); lathe(M, 'sher_dk', [[.47, .14], [.47, .28]], 14); M.box('sher_gilt', [0, -.46, .21], [.19, .06, .19]); for (const s of [-1, 1]) { M.sphere('sher_steel', [s * .56, 0, 1.1], .24, .8, 9, 6); for (const [a, b, c, d] of [[0, .45, .13, .65], [.13, .65, .1, .85], [.07, .56, .21, .73]]) M.rod('sher_gilt', [s * a, -.52, b], [s * c, -.5, d], .03, 5); } },
+      neck(M) { const c = .42; M.sphere('sher_ant', [0, -.02, c], .43, .95, 14, 9); for (const s of [-1, 1]) { M.sphere('sher_white', [s * .17, -.34, c + .02], .13, 1.15, 9, 6); M.sphere('sher_eye', [s * .175, -.415, c + .01], .1, 1.1, 9, 6); M.sphere('sher_ant', [s * .175, -.488, c + .01], .042, 1, 6, 4); curveTube(M, 'sher_ant', [[s * .16, 0, c + .5], [s * .32, -.08, c + .95], [s * .62, -.3, c + 1], [s * .7, -.42, c + .82]], [.045, .04, .035, .05], { segs: 6, n: 4, ridge: 0, bump: 0 }); }
+        lathe(M, 'sher_steel', [[.68, c + .13], [.5, c + .2], [.45, c + .3], [.36, c + .52], [.18, c + .64], [.02, c + .68]], 16); lathe(M, 'sher_steel', [[.44, c + .16], [.68, c + .125]], 16); },
+      sh_l(M) { runLimb(M, 'sher_crimson', 'sher_dk', .17, .13, .62, -.06); }, sh_r(M) { runLimb(M, 'sher_crimson', 'sher_dk', .17, .13, .62, .06); },
+      el_l(M) { runLimb(M, 'sher_dk', 'sher_dk', .13, .1, .42, 0); M.sphere('sher_ant', [0, -.03, -.55], .15, 1, 9, 6); },
+      el_r(M) { runLimb(M, 'sher_dk', 'sher_dk', .13, .1, .42, 0); M.sphere('sher_ant', [0, -.03, -.55], .15, 1, 9, 6); M.rod('sher_timber', [0, .1, -.6], [0, -1.05, -.5], .055, 6); M.tube('sher_dk', [0, -.98, -.51], [0, -1.18, -.49], .1, .14, 8); for (const [r, l, m] of [[.17, .62, 'sher_glow_lamp'], [.1, .42, 'sher_amber']]) M.tube(MAT[m] ? m : 'sher_amber', [0, -1.12, -.5], [0, -1.12 - l, -.42], r, .01, 7); }, // the torch, flame first
+      hip_l(M) { runLimb(M, 'sher_dk', 'sher_dk', .2, .15, .55, 0); }, hip_r(M) { runLimb(M, 'sher_dk', 'sher_dk', .2, .15, .55, 0); },
+      kn_l(M) { M.tube('sher_dk', [0, 0, .02], [0, 0, -.42], .15, .125, 9); M.box('sher_ant', [0, -.1, -.46], [.26, .54, .18]); }, kn_r(M) { M.tube('sher_dk', [0, 0, .02], [0, 0, -.42], .15, .125, 9); M.box('sher_ant', [0, -.1, -.46], [.26, .54, .18]); }
+    }
+  };
+  RUN_PARTS.sheriff = { ...RUN_PARTS.guard, neck(M) { folkHead.sheriff(M); }, el_r: RUN_PARTS.guard.el_l, pelvis(M) { RUN_PARTS.guard.pelvis(M); lathe(M, 'sher_crimson', [[.3, 1.14], [.6, 1.5]], 14); for (const s of [-1, 1]) for (const z of [.42, .62, .82]) M.sphere('sher_gilt', [s * .15, -.5, z], .04, 1, 5, 4); M.poly('sher_red', [[-.5, .3, 1.16], [.5, .3, 1.16], [.8, 1.0, .1], [-.8, 1.0, .1]]); M.poly('sher_red', [[.5, .31, 1.16], [-.5, .31, 1.16], [-.8, 1.01, .1], [.8, 1.01, .1]]); } }; // (the Sheriff on horseback)
+  for (const [k, P] of Object.entries(RUN_PARTS)) { for (const [j, f] of Object.entries(P)) B[`sher_run_${k}__${j}`] = f; B['sher_run_' + k] = M => { M.block('sher_dk', 0, 0, 0, .1, .1, .1); }; }
+  // what a real character (a Sherwood Rebel, a forged guard) carries in the film: the sack of gold, a torch (origin = the fist)
+  B.sher_film_sack = M => { blob(M, 'sher_hay', [0, 0, 0], .43, .36, .47, { segs: 16, rings: 10, amp: .07, freq: 3, seed: 22 }); M.tube('sher_hay', [0, -.05, .38], [0, -.12, .62], .15, .12, 9); M.tube('sher_bark_flat', [0, -.065, .42], [0, -.08, .47], .165, .165, 9); M.tube('sher_hay', [0, -.12, .6], [0, -.15, .72], .11, .2, 9); for (let i = 0; i < 6; i++) M.sphere('gold', [Math.cos(i * 1.05) * .1, -.15 + Math.sin(i * 1.05) * .1, .72], .055, .8, 7, 5); };
+  B.sher_film_torch = M => { M.rod('sher_timber', [0, 0, -.35], [0, 0, .75], .05, 6); M.tube('sher_dk', [0, 0, .7], [0, 0, .9], .09, .13, 8); lathe(M, 'sher_glow_lamp', [[.13, .88], [.16, 1.02], [.09, 1.25], [.01, 1.5]], 9); };
+  // the people of Sherwood (step 6): placeholders until Miguel forges them. Each is a body that breathes, a head that looks
+  // about and two arms that gesture (SUBPARTS), so nobody stands like a post. h = the hips' height
+  const FOLK = {
+    captain: { skin: 'sher_ant_red', tunic: 'sher_cloth', trim: 'sher_cloth_gold', legs: 'sher_bark_flat', wide: 1, h: 1.24 },
+    tavernkeep: { skin: 'sher_ant_tan', tunic: 'sher_white', trim: 'sher_bark_flat', legs: 'sher_dk', wide: 1.34, h: 1.02 },
+    keeper: { skin: 'sher_ant_moss', tunic: 'sher_robe', trim: 'sher_cloth_gold', legs: 'sher_robe', wide: 1.05, h: 1.06, robe: true },
+    miller: { skin: 'sher_ant_tan', tunic: 'sher_flour', trim: 'sher_bark_flat', legs: 'sher_cloth_lt', wide: 1.16, h: 1.08 },
+    sheriff: { skin: 'sher_ant', tunic: 'sher_crimson', trim: 'sher_gilt', legs: 'sher_dk', wide: 1.08, h: 1.42 }
+  };
+  const folkFace = (M, k, c) => { // round the pivot at the neck; c = the head's middle over it
+    const o = FOLK[k], s0 = o.skin; M.sphere(s0, [0, -.02, c], .45, .97, 16, 11); M.sphere(s0, [0, -.3, c - .2], .24, .7, 10, 7);
+    for (const s of [-1, 1]) {
+      M.sphere('sher_white', [s * .175, -.36, c + .04], .135, 1.2, 10, 7); M.sphere(k === 'sheriff' ? 'sher_eye_gold' : k === 'keeper' ? 'sher_eye_moss' : 'sher_eye', [s * .172, -.443, c + .03], .088, 1.15, 9, 6); M.sphere('sher_ant', [s * .17, -.5, c + .03], .042, 1.1, 7, 5); M.sphere('sher_white', [s * .17 - .02, -.525, c + .06], .014, 1, 5, 4);
+      const up = k === 'sheriff' ? -.07 : k === 'keeper' ? .05 : .02; M.tube('sher_dk', [s * .07, -.47, c + .19 + (k === 'sheriff' ? -.05 : 0)], [s * .3, -.4, c + .22 - up], .028, .018, 5);
+      curveTube(M, s0, k === 'keeper' ? [[s * .15, .02, c + .36], [s * .3, -.05, c + .85], [s * .62, -.16, c + 1.02], [s * .86, -.34, c + .78]] : [[s * .15, 0, c + .36], [s * .28, -.06, c + .82], [s * .5, -.26, c + 1.02], [s * .6, -.42, c + .92]], [.05, .042, .034, .06], { segs: 7, n: 5, ridge: 0, bump: 0 }); M.sphere(s0, k === 'keeper' ? [s * .86, -.34, c + .78] : [s * .6, -.42, c + .92], .075, 1, 7, 5);
+    }
+    const grin = k === 'sheriff' ? [[-.13, -.515, c - .2], [0, -.55, c - .19], [.15, -.51, c - .14]] : [[-.13, -.515, c - .15], [0, -.55, c - .2], [.13, -.515, c - .15]]; curveTube(M, 'sher_dk', grin, [.016, .022, .016], { segs: 5, n: 4, ridge: 0, bump: 0 });
+  };
+  const folkHead = {
+    captain(M) { const c = .5; folkFace(M, 'captain', c); blob(M, 'sher_cloth', [0, .15, c], .49, .44, .52, { segs: 16, rings: 9, seed: 7 }); lathe(M, 'sher_cloth', [[.5, c - .56], [.42, c - .36]], 14); // the hood, pushed back off the face
+      blob(M, 'sher_cloth_lt', [0, .1, c + .42], .56, .46, .1, { segs: 14, rings: 5, seed: 8 }); M.poly('sher_cloth_lt', [[-.5, -.2, c + .36], [.5, -.2, c + .36], [0, -.86, c + .3]]); M.poly('sher_cloth', [[0, -.86, c + .295], [.5, -.2, c + .355], [-.5, -.2, c + .355]]); blob(M, 'sher_cloth', [0, .08, c + .58], .36, .32, .22, { segs: 12, rings: 5, seed: 9 }); M.tube('sher_bark_flat', [-.36, .06, c + .49], [.36, .06, c + .49], .03, .03, 5);
+      curveTube(M, 'sher_red', [[.3, .05, c + .52], [.42, .3, c + .85], [.4, .62, c + 1.05], [.3, .92, c + 1.04]], [.03, .09, .1, .015], { segs: 8, n: 3, ridge: .1, k: 3, bump: 0 }); },
+    tavernkeep(M) { const c = .48; folkFace(M, 'tavernkeep', c); blob(M, 'sher_white', [0, .06, c + .46], .4, .4, .24, { segs: 12, rings: 6, seed: 4 }); lathe(M, 'sher_white', [[.4, c + .24], [.42, c + .42]], 14); for (const s of [-1, 1]) curveTube(M, 'sher_owl_lt', [[0, -.54, c - .1], [s * .14, -.55, c - .12], [s * .27, -.49, c - .04], [s * .31, -.46, c + .06]], [.05, .06, .045, .015], { segs: 6, n: 5, ridge: 0, bump: 0 }); },
+    keeper(M) { const c = .46; folkFace(M, 'keeper', c); for (const s of [-1, 1]) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, b = (i + 1) / 12 * 6.283; M.tube('sher_gilt', [s * .175 + Math.cos(a) * .15, -.53, c + .04 + Math.sin(a) * .15], [s * .175 + Math.cos(b) * .15, -.53, c + .04 + Math.sin(b) * .15], .012, .012, 4); }
+      for (let i = 0; i < 5; i++) curveTube(M, 'sher_beard', [[(i - 2) * .09, -.42, c - .2], [(i - 2) * .11, -.56, c - .5], [(i - 2) * .06, -.5, c - .95 + Math.abs(i - 2) * .12]], [.07, .085, .012], { segs: 6, n: 5, ridge: .06, k: 3, bump: 0 });
+      lathe(M, 'sher_robe', [[.58, c - .42], [.56, c - .1], [.5, c + .22], [.34, c + .44], [.02, c + .54]].map(([r, z]) => [r, z]), 14); },
+    miller(M) { const c = .48; folkFace(M, 'miller', c); lathe(M, 'sher_hay', [[.78, c + .27], [.5, c + .34], [.42, c + .38], [.38, c + .6], [.02, c + .66]], 16); lathe(M, 'sher_hay', [[.5, c + .3], [.78, c + .262]], 16); lathe(M, 'sher_cloth_lt', [[.435, c + .37], [.42, c + .45]], 14); },
+    sheriff(M) { const c = .5; folkFace(M, 'sheriff', c); lathe(M, 'sher_gilt', [[.44, c + .26], [.46, c + .4]], 16); for (const s of [-1, 1]) { curveTube(M, 'sher_gilt', [[s * .2, -.36, c + .36], [s * .3, -.4, c + .62], [s * .26, -.36, c + .92]], [.04, .032, .01], { segs: 6, n: 5, ridge: 0, bump: 0 }); M.tube('sher_gilt', [s * .29, -.4, c + .58], [s * .46, -.42, c + .74], .026, .008, 5); M.tube('sher_gilt', [s * .29, -.39, c + .72], [s * .4, -.4, c + .9], .02, .007, 5); curveTube(M, 'sher_dk', [[0, -.56, c - .1], [s * .15, -.56, c - .1], [s * .3, -.5, c - .02], [s * .33, -.48, c + .07]], [.035, .038, .024, .008], { segs: 6, n: 5, ridge: 0, bump: 0 }); } M.sphere('sher_red', [0, -.46, c + .34], .06, 1.2, 7, 5); lathe(M, 'sher_crimson', [[.4, -.05], [.62, .3]], 14); }
+  };
+  const folkArm = (M, k, s, hand) => { const o = FOLK[k], w = o.wide; M.sphere(o.tunic, [0, 0, 0], .19, .95, 9, 6); M.tube(o.tunic, [0, 0, 0], [s * .13, -.06, -.42], .155, .12, 8); M.tube(o.tunic, [s * .13, -.06, -.42], [s * .06, -.4, -.62], .12, .1, 8); M.cyl(o.trim, [s * .07, -.36, -.665], .11, .07, 8); M.sphere(o.skin, [s * .04, -.5, -.68], .125, 1, 8, 6); hand?.(M, [s * .04, -.52, -.68]); };
+  const folkBow = (M, [x, y, z]) => { curveTube(M, 'sher_wood', [[x, y + .28, z + 1.02], [x, y - .06, z + .7], [x, y - .16, z], [x, y - .06, z - .7], [x, y + .28, z - 1.02]], [.02, .042, .055, .042, .02], { segs: 10, n: 5, ridge: 0, bump: 0 }); M.tube('sher_rope_flat', [x, y + .28, z + 1], [x, y + .28, z - 1], .01, .01, 3); };
+  const folkMug = (M, [x, y, z]) => { M.cyl('sher_wood', [x, y - .12, z - .02], .15, .32, 9, .14); M.cyl('sher_gilt', [x, y - .12, z + .22], .155, .04, 9); blob(M, 'sher_white', [x, y - .12, z + .3], .15, .15, .08, { segs: 8, rings: 4, seed: 2 }); };
+  const folkStaff = (M, [x, y, z]) => { curveTube(M, 'sher_beam', [[x, y - .06, z - .98], [x + .02, y - .08, z + .3], [x - .02, y - .08, z + 1.5], [x + .16, y - .1, z + 1.95], [x + .4, y - .14, z + 1.9], [x + .42, y - .14, z + 1.7]], [.055, .05, .05, .045, .035, .02], { segs: 12, n: 5, ridge: .04 }); lamp(M, x + .42, y - .14, z + 1.66, .55); };
+  const folkBook = (M, [x, y, z]) => { M.box('sher_red', [x, y - .12, z + .06], [.42, .1, .54], 0, -.35); M.box('sher_white', [x, y - .11, z + .06], [.38, .075, .5], 0, -.35); };
+  function folkBody(M, k) {
+    const o = FOLK[k], h = o.h, w = o.wide;
+    if (!o.robe) for (const s of [-1, 1]) { M.tube(o.legs, [s * .2, .02, h], [s * .23, -.03, h * .5], .19, .15, 8); M.tube(o.legs, [s * .23, -.03, h * .5], [s * .24, .02, .2], .15, .12, 8); M.cyl(k === 'sheriff' ? 'sher_dk' : 'sher_bark_flat', [s * .24, .02, .12], .15, h * .32, 9, .17); blob(M, k === 'sheriff' ? 'sher_dk' : 'sher_bark_flat', [s * .25, -.12, .1], .17, .3, .13, { segs: 9, rings: 5, seed: 5 }); }
+    const T = o.robe ? [[.62, .03], [.55, h * .5], [.46, h], [.45, h + .4], [.43, h + .72], [.3, h + 1], [.02, h + 1.03]] : [[.56 * w, h - .42], [.45 * w, h + .06], [.4 * w, h + .3], [.44 * w, h + .7], [.31, h + 1], [.02, h + 1.03]]; lathe(M, o.tunic, T, 16);
+    lathe(M, 'sher_bark_flat', [[.44 * w + .015, h + .12], [.42 * w + .02, h + .24]], 16); M.box('sher_gilt', [0, -.43 * w - .01, h + .18], [.17, .05, .16]);
+    if (k === 'captain') { M.tube('sher_bark_flat', [-.36, -.24, h + .9], [.34, -.38, h + .26], .035, .035, 5); M.cyl('sher_bark_flat', [.2, .42, h + .2], .15, .8, 9, .17); for (let i = 0; i < 5; i++) { const x = .2 + Math.cos(i * 1.26) * .08, y = .42 + Math.sin(i * 1.26) * .08; M.tube('sher_wood', [x, y, h + .9], [x, y, h + 1.22], .014, .014, 4); M.sphere(i % 2 ? 'sher_red' : 'sher_white', [x, y, h + 1.22], .04, 1.8, 5, 4); } M.poly('sher_cloth_lt', [[-.42, .16, h + .96], [.42, .16, h + .96], [.5, .5, h - .5], [-.5, .5, h - .5]]); M.poly('sher_cloth_lt', [[-.5, .5, h - .5], [.5, .5, h - .5], [.42, .16, h + .96], [-.42, .16, h + .96]]); }
+    if (k === 'tavernkeep') { M.poly('sher_cloth_lt', [[-.42, -.6, h + .5], [.42, -.6, h + .5], [.5, -.68, h - .5], [-.5, -.68, h - .5]]); M.poly('sher_cloth_lt', [[-.5, -.68, h - .5], [.5, -.68, h - .5], [.42, -.6, h + .5], [-.42, -.6, h + .5]]); M.poly('sher_white', [[.3, -.7, h - .02], [.52, -.68, h - .02], [.5, -.71, h - .5], [.34, -.72, h - .46]]); }
+    if (k === 'miller') { for (const s of [-1, 1]) M.tube('sher_bark_flat', [s * .22, -.44, h + .3], [s * .24, -.42, h + .72], .035, .035, 5); blob(M, 'sher_flour', [0, .62, h + .5], .4, .3, .5, { segs: 10, rings: 6, seed: 6 }); }
+    if (k === 'sheriff') { for (const s of [-1, 1]) { M.sphere('sher_gilt', [s * .5, 0, h + .92], .2, .55, 9, 5); for (const z of [.42, .62, .8]) M.sphere('sher_gilt', [s * .12, -.46, h + z], .035, 1, 5, 4); } const Q = [[-.5, .2, h + .98], [.5, .2, h + .98], [.68, .62, .16], [-.68, .62, .16]]; M.poly('sher_red', Q); M.poly('sher_dk', [...Q].reverse().map(([x, y, z]) => [x, y - .02, z])); M.tube('sher_gilt', [-.5, .16, h + .98], [.5, .16, h + .98], .05, .05, 6); M.tube('sher_steel', [.5, .1, h + .06], [.62, .5, h - .8], .035, .02, 6); M.tube('sher_gilt', [.42, .1, h + .1], [.6, .1, h + .1], .03, .03, 5); }
+    if (k === 'keeper') { for (const a of [40, 140]) M.tube('sher_cloth_gold', [Math.cos(a * RAD) * .33, -Math.sin(a * RAD) * .3, h + .95], [Math.cos(a * RAD) * .3, -.62, .1], .05, .06, 4); }
+  }
+  for (const [k, l, r] of [['captain', null, folkBow], ['tavernkeep', folkMug, null], ['keeper', null, folkStaff], ['miller', null, null], ['sheriff', null, folkBook]]) { const t = 'sher_' + k, o = FOLK[k], sx = .42 * o.wide; B[t] = M => folkBody(M, k); B[t + '__head'] = folkHead[k]; B[t + '__a'] = M => folkArm(M, k, -1, l); B[t + '__b'] = M => folkArm(M, k, 1, r); FOLK_PARTS[t] = [[t + '__head', [0, 0, o.h + .98], 'look'], [t + '__a', [-sx, -.02, o.h + .84], k === 'tavernkeep' ? 'hold' : 'talk'], [t + '__b', [sx, -.02, o.h + .84], l || r ? 'hold' : 'talk']]; }
+  Object.assign(MAT, {
+    sher_ant_red: { col: [.36, .11, .06], spec: [.3, .2, .16], power: 36 }, sher_ant_tan: { col: [.5, .31, .16], spec: [.25, .2, .15], power: 30 }, sher_ant_moss: { col: [.3, .33, .2], spec: [.2, .2, .15], power: 26 }, sher_robe: { col: [.2, .16, .28] }, sher_flour: { col: [.78, .72, .6] }, sher_beard: { col: [.82, .82, .76] }, sher_eye_gold: { col: [.85, .6, .12], em: [.4, .26, .04] }, sher_eye_moss: { col: [.25, .55, .22], em: [.08, .2, .06] }
+  });
+  // the acorn lanterns of the walkways, dark until someone lights them (quest 03)
+  const acornPost = M => { curveTube(M, 'sher_beam', [[0, 0, 0], [.04, 0, 1], [-.03, 0, 1.75], [.18, 0, 2.15], [.5, 0, 2.12], [.55, 0, 1.92]], [.1, .085, .075, .06, .045, .03], { segs: 8, n: 5, ridge: .03 }); for (const z of [.9, 1.5]) M.cyl('sher_rope', [0, 0, z], .12, .12, 7); };
+  Object.assign(B, {
+    sher_acorn_dark(M) { acornPost(M); M.sphere('sher_owl_dk', [.55, 0, 1.6], .2, 1.25, 10, 7); blob(M, 'sher_bark_flat', [.55, 0, 1.76], .25, .25, .13, { segs: 10, rings: 5, seed: 3 }); },
+    sher_acorn_lit(M) { acornPost(M); lamp(M, .55, 0, 1.94, .85); }
+  });
+  /*S6Ae*/
   // ── templates + placement ───────────────────────────────────────────────
   const templates = {};
   const placed = []; // every placed piece: its node and type (the snow on roofs: village-weather.js snowCaps)
   let parkRoot = null, roomPark = null;
+  // a Sherwood piece's plain-coloured parts drawn as one, the colours kept in the corners: a draw call each saved (its name says
+  // rope, so the walk camera passes through it)
+const HUB_ROOT_AT = [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [150, 18.5, .85], [186, 15.5, .75], [221, 20, .95], [258, 14.5, .7], [292, 19, .9], [328, 16, .75]];
+  // the middle line of each big root's upper side (the night light runs along them: hub-life.js)
+  const HUB_ROOTS = HUB_ROOT_AT.map(([a, L, r], k) => { const P = []; for (let i = 0; i <= 18; i++) { const t = i / 18, q = 2.4 + (L - 2.4) * t, b = (a + Math.sin(t * 5 + k * 1.7) * 9 * t) * Math.PI / 180, w = r * [1.1, .72, .54, .42, .32, .2, .2][Math.min(6, Math.round(t * 5))]; P.push([Math.cos(b) * q, Math.sin(b) * q, .35 * (1 - t) ** 1.3 * r - .24 - t * .1 + w * .92]); } return P; });
+/*HUB5H*/
+  // The Hall of Villages: the gates' order round the half-moon (angle a from the middle, + = north), their light, their cloth
+  const HUB_HALL = (() => {
+    const R = 34, step = .1475, gap = .165, L = [['ronin', 'RONIN', [.85, .05, .1], '#6a1a1d', '#e3cfa4'], ['samurai', 'SAMURAI', [1, .32, .08], '#961816', '#ecd6aa'], ['bushi', 'BUSHI', [.22, .42, 1], '#23365e', '#d9b35a'], ['warrior', 'WARRIOR', [.95, .5, .16], '#34502e', '#dcb24e'], ['shogun', 'SHOGUN', [.62, .22, 1], '#5f1d45', '#d8b04a'], ['buke', 'BUKE', [.62, .75, .2], '#5b5a2a', '#e8d59a'], ['kenshi', 'KENSHI', [.08, .85, .78], '#1f5753', '#d8b450'],
+      ['wokou', 'WOKOU', [.08, .48, .95], '#1c2a4c', '#d9a743'], ['ashigaru', 'ASHIGARU', [.35, .92, .28], '#8c1c1c', '#d8b45a'], ['sohei', 'SOHEI', [1, .66, .12], '#c38d2a', '#f8edd2'], ['yamabushi', 'YAMABUSHI', [.5, .88, 1], '#25402d', '#d6a640'], ['cute-creepy', 'CUTE & CREEPY', [1, .32, .82], '#3a2050', '#ffb25a'], ['saints-la', 'SAINTS OF LA', [.55, .8, 1], '#27385c', '#f4dc92'], ['chumpz', 'CHUMPZ', [1, .84, .16], '#1f6a6a', '#ffe06a'], ['sherwood', 'SEALED', [0, 0, 0], '#1f3a1c', '#8fae62']];
+    // from the road outwards, one north, one south in turn; the sealed one last
+    return { cx: -62, R, half: step / 2, gap, slots: L.map(([id, name, col, cloth, mark], i) => ({ id, name, col, cloth, mark, a: (i % 2 ? -1 : 1) * (gap + .012 + step * ((i >> 1) + .5)) })) };
+  })();
+  HUB_HALL.slots.forEach((q, i) => { MAT['hub_h_' + i] = { col: q.col.map(v => .12 + v * .5) }; });
+  MAT.hub_hall = { tex: 'hub_hall', em: [.46, .43, .38] };
+  function hubHallUV(kind, i = 0) { const [x, y, w, h] = kind === 'flag' ? [i % 8 * 128, (i >> 3) * 288, 128, 288] : kind === 'name' ? [i % 4 * 256, 576 + (i >> 2) * 64, 256, 64] : [0, 832, 1024, 160], a = (x + 2) / 1024, b = (x + w - 2) / 1024, t = 1 - (y + 2) / 1024, u = 1 - (y + h - 2) / 1024; return [[a, u], [b, u], [b, t], [a, t]]; }
+/*HUB5HZ*/
+/*HUB4H*/
+  // The main street's shops, west to east on each side: where they stand (world x), how they look. village.html reads
+  // SamuraiKit.hubStreet for the steam.
+  const HUB_ST = { F: 7.2, W: 5.6, shops: [
+    ['NOODLES', 1, 70.6, 'hg_blue', 2], ['TEA HOUSE', 1, 76.2, 'hg_moss', 1], ['FISH', 1, 81.8, 'hg_sea', 2], ['LANTERNS', 1, 87.4, 'hg_plum', 1], ['BAKERY', 1, 96.2, 'hg_amber', 2], ['FLOWERS', 1, 101.8, 'hg_rose', 1], ['MASKS', 1, 107.4, 'hg_wine', 2],
+    ['BLACKSMITH', -1, 70.6, 'hg_wine', 1], ['POTTERY', -1, 76.2, 'hg_clay', 2], ['TAILOR', -1, 81.8, 'hg_plum', 1], ['BOOKS', -1, 87.4, 'hg_blue', 2], ['UMBRELLAS', -1, 96.2, 'hg_rose', 1], ['FRUIT', -1, 101.8, 'hg_moss', 2], ['HERBS', -1, 107.4, 'hg_sea', 1]
+  ].map(([name, side, x, col, floors]) => ({ name, side, x, col, floors })) };
+  Object.entries({ blue: [.1, .18, .36], moss: [.2, .3, .13], sea: [.06, .28, .32], plum: [.28, .1, .3], amber: [.72, .38, .08], rose: [.68, .18, .3], wine: [.4, .05, .07], clay: [.55, .26, .13], leaf: [.24, .46, .14], lime: [.52, .62, .2], orange: [.9, .42, .06], peach: [.95, .62, .42], cream: [.93, .87, .72], bun: [.82, .56, .28], crust: [.6, .33, .13], silver: [.62, .68, .72], pink: [.95, .5, .62], sky: [.34, .56, .78], black: [.05, .045, .05], ice: [.8, .88, .92], violet: [.46, .26, .62], teal: [.12, .46, .42] })
+    .forEach(([k, col]) => { MAT['hg_' + k] = { col }; });
+  MAT.hub_signs = { tex: 'hub_signs', em: [.26, .24, .21] }; MAT.hub_lamp = { col: [.95, .82, .55], em: [.85, .6, .28] };
+  MAT.hub_flat = { col: [1, 1, 1], em: [.3, .26, .2], spec: [.06, .05, .04], power: 24 }; MAT.hub_inner = { tex: 'plaster_old', tint: [.95, .84, .66], em: [.42, .3, .16] }; MAT.hub_wood = { tex: 'wood', em: [.24, .18, .11] }; MAT.hub_pool = { glow: [.42, .2, .05], pure: true };
+  function hubSignUV(kind, i) { // the street's one picture: 15 name boards, 14 curtains, 14 round icons
+    const [cols, w, h, y0] = kind === 'board' ? [4, 256, 96, 0] : kind === 'noren' ? [4, 256, 96, 384] : [8, 128, 128, 768], x = i % cols * w, y = y0 + (i / cols | 0) * h, a = (x + 2) / 1024, b = (x + w - 2) / 1024, t = 1 - (y + 2) / 1024, u = 1 - (y + h - 2) / 1024; return [[a, u], [b, u], [b, t], [a, t]];
+  }
+  function hubIcon(c, i, x, y, r) { // simple white marks, one per shop
+    c.save(); c.translate(x, y); c.scale(r / 40, r / 40); c.lineWidth = 6; c.lineCap = 'round'; c.lineJoin = 'round';
+    const L = (...q) => { c.beginPath(); q.forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b)); c.stroke(); }, C = (a, b, q, f = 1) => { c.beginPath(); c.arc(a, b, q, 0, 7); f ? c.fill() : c.stroke(); }, F = (...q) => { c.beginPath(); q.forEach(([a, b], k) => k ? c.lineTo(a, b) : c.moveTo(a, b)); c.closePath(); c.fill(); }, cut = f => { c.globalCompositeOperation = 'destination-out'; f(); c.globalCompositeOperation = 'source-over'; };
+    [() => { c.beginPath(); c.arc(0, 2, 32, 0, Math.PI); c.fill(); L([-8, -4], [22, -38]); L([4, -4], [34, -32]); L([-24, -10], [-20, -20], [-26, -30]); },
+      () => { c.beginPath(); c.ellipse(0, 8, 24, 20, 0, 0, 7); c.fill(); L([20, 6], [36, -8]); c.beginPath(); c.arc(-24, 6, 12, 1.6, 4.7); c.stroke(); L([-10, -14], [10, -14]); C(0, -20, 4); },
+      () => { c.beginPath(); c.ellipse(-4, 0, 28, 16, 0, 0, 7); c.fill(); F([18, 0], [38, -16], [38, 16]); cut(() => C(-18, -4, 3.5)); },
+      () => { c.beginPath(); c.ellipse(0, 2, 22, 26, 0, 0, 7); c.fill(); L([-10, -30], [10, -30]); L([-10, 34], [10, 34]); },
+      () => { c.beginPath(); c.arc(0, 14, 32, Math.PI, 0); c.fill(); c.fillRect(-32, 12, 64, 10); cut(() => { L([-12, 2], [-6, -8]); L([2, 2], [8, -8]); }); },
+      () => { for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; C(18 * Math.cos(a), 18 * Math.sin(a), 13); } cut(() => C(0, 0, 7)); },
+      () => { c.beginPath(); c.ellipse(0, 0, 25, 33, 0, 0, 7); c.fill(); cut(() => { L([-15, -8], [-5, -4]); L([15, -8], [5, -4]); L([-9, 16], [0, 20], [9, 16]); }); },
+      () => { F([-34, -12], [30, -12], [16, 4], [8, 4], [8, 16], [20, 28], [-20, 28], [-8, 16], [-8, 4], [-20, 2]); },
+      () => { F([-10, -30], [10, -30], [8, -20], [26, 0], [20, 26], [-20, 26], [-26, 0], [-8, -20]); },
+      () => { F([-10, -28], [10, -28], [36, -14], [30, 4], [18, -2], [18, 32], [-18, 32], [-18, -2], [-30, 4], [-36, -14]); cut(() => L([-6, -26], [0, -10], [6, -26])); },
+      () => { c.fillRect(-26, -24, 52, 46); cut(() => { L([0, -22], [0, 20]); L([-18, -10], [-8, -10]); L([-18, 2], [-8, 2]); L([8, -10], [18, -10]); L([8, 2], [18, 2]); }); },
+      () => { c.beginPath(); c.arc(0, 4, 34, Math.PI, 0); c.fill(); L([0, 4], [0, 30], [8, 34]); L([0, -30], [0, -36]); },
+      () => { C(0, 6, 25); L([0, -18], [6, -34]); c.beginPath(); c.ellipse(16, -28, 12, 6, -.4, 0, 7); c.fill(); },
+      () => { F([-28, 0], [28, 0], [18, 30], [-18, 30]); L([6, -4], [24, -34]); c.beginPath(); c.ellipse(-12, -18, 7, 14, -.5, 0, 7); c.fill(); }][i](); c.restore();
+  }
+  // the goods on the counter (z 1.5, y .3-1.2, x +-2.1), on the back shelves and in front of each shop
+  const HUB_GOODS = [
+    K => { for (const x of [-1.75, -.95]) { K.cyl('iron', [x, .75, 1.5], .36, .55, 10, .4); K.cyl('hg_cream', [x, .75, 2.0], .34, .07, 10); } for (const [x, m] of [[.2, 'hg_wine'], [.8, 'hg_blue'], [1.4, 'hg_wine'], [1.95, 'hg_blue']]) { K.cyl(m, [x, .7, 1.5], .14, .2, 8, .27); K.cyl('hg_bun', [x, .7, 1.66], .22, .03, 8); K.sphere('hg_leaf', [x + .06, .66, 1.72], .06, .7, 5, 3); } for (const x of [-1.7, -.6, .6, 1.7]) { K.cyl('darkwood', [x, -.7, .06], .1, .75, 6); K.cyl('red', [x, -.7, .8], .34, .12, 10); } },
+    K => { for (const x of [-1.7, -.5]) { K.sphere('hg_teal', [x, .75, 1.76], .27, .85, 9, 6); K.cyl('hg_teal', [x, .75, 1.96], .1, .09, 6); K.rod('hg_teal', [x + .2, .75, 1.76], [x + .46, .75, 1.95], .05, 5); } for (let k = 0; k < 5; k++) K.cyl('hg_cream', [.4 + k * .4, .7 + (k % 2) * .2, 1.5], .1, .17, 8, .13); for (const s of [-1, 1]) { K.box('wood', [s * 1.45, -.95, .5], [1.9, .6, .1]); for (const x of [-.7, .7]) K.box('darkwood', [s * 1.45 + x, -.95, .24], [.12, .5, .44]); K.box('hg_moss', [s * 1.45, -.95, .59], [1.5, .56, .08]); } },
+    K => { K.box('wood', [0, .72, 1.62], [4.3, .95, .24]); K.box('hg_ice', [0, .7, 1.73], [4.1, .82, .08]); for (let k = 0; k < 8; k++) { const x = -1.8 + k * .52, m = ['hg_silver', 'hg_orange', 'hg_sky'][k % 3]; K.tube(m, [x, .72, 1.86], [x + .04, 1.06, 1.86], .13, .04, 8); K.tube(m, [x, .72, 1.86], [x - .06, .42, 1.84], .13, .035, 8); K.box(m, [x - .08, .33, 1.84], [.24, .14, .04], .2); } for (const x of [-1.9, -1.1]) { K.rod('rope', [x, .2, 4.2], [x, .2, 3.6], .015, 4); K.tube('hg_silver', [x, .2, 3.3], [x, .2, 3.6], .15, .05, 8); K.tube('hg_silver', [x, .2, 3.3], [x, .2, 2.9], .15, .03, 8); K.box('hg_silver', [x, .2, 2.82], [.3, .04, .16]); } K.cyl('wood', [2.1, -.7, .05], .42, .75, 10, .48); K.cyl('hg_ice', [2.1, -.7, .74], .42, .06, 10); },
+    K => { [[-1.9, .3, 3.75, .3, 'hub_lamp'], [-1.05, .1, 3.6, .24, 'lantern'], [-.2, .3, 3.75, .34, 'hub_lamp'], [.75, .1, 3.6, .24, 'lantern'], [1.6, .3, 3.75, .3, 'hub_lamp']].forEach(([x, y, z, r, m]) => { K.sphere(m, [x, y, z - r], r, 1.2, 9, 6); K.cyl('darkwood', [x, y, z + .06], r * .5, .06, 6); }); for (let k = 0; k < 5; k++) { K.cyl(['hub_lamp', 'lantern'][k % 2], [-1.7 + k * .85, .7, 1.52], .18, .4, 8); K.cyl('darkwood', [-1.7 + k * .85, .7, 1.9], .13, .05, 8); } for (const s of [-1, 1]) { K.sphere('lantern', [s * 2.0, -.7, .62], .42, 1.25, 10, 6); K.cyl('darkwood', [s * 2.0, -.7, .04], .26, .1, 8); } },
+    K => { for (let k = 0; k < 3; k++) { const x = -1.5 + k * 1.5; K.box('hg_crust', [x, .72, 1.54], [1.2, .85, .08]); for (let j = 0; j < 6; j++) K.sphere(['hg_bun', 'hg_cream', 'hg_crust'][k], [x - .36 + (j % 3) * .36, .52 + (j / 3 | 0) * .4, 1.66], .17, .75, 7, 4); } K.block('stone', -1.4, 5.6, .2, 2.2, 1.6, 2.2); K.box('fire', [-1.4, 4.78, 1.1], [.9, .06, .6]); K.cyl('stone', [-1.4, 5.7, 2.4], .4, 3, 8); K.box('wood', [1.9, -.7, .4], [.8, .8, .7]); for (let k = 0; k < 4; k++) K.rod('hg_crust', [1.7 + k * .14, -.75, .7], [1.62 + k * .2, -.6, 1.35], .07, 6); },
+    K => { const C = ['hg_rose', 'hg_pink', 'hg_amber', 'hg_violet', 'white', 'hg_orange']; for (let k = 0; k < 12; k++) { const row = k < 6, x = -2 + (k % 6) * .8, y = row ? .7 : -.75, z = row ? 1.5 : .05, h = row ? .34 : .5; K.cyl('hg_clay', [x, y, z], .2, h, 7, .27); for (let j = 0; j < 5; j++) { const a = j * 1.26 + k; K.rod('hg_leaf', [x, y, z + h], [x + .2 * Math.cos(a), y + .16 * Math.sin(a), z + h + .42], .02, 3); K.sphere(C[(k + (j % 2)) % 6], [x + .22 * Math.cos(a), y + .18 * Math.sin(a), z + h + .5], .11, .8, 6, 4); } } },
+    K => { [['white', 'red'], ['red', 'gold'], ['hg_blue', 'white'], ['hg_black', 'red'], ['gold', 'hg_wine'], ['hg_leaf', 'white']].forEach(([a, b], k) => { for (const [x, y, z] of [[-1.9 + k * .76, .75, 1.86], [-2 + k * .8, 5.9, 3.0]]) { K.sphere(a, [x, y, z], .3, 1.2, 8, 6); for (const s of [-1, 1]) K.box(b, [x + s * .11, y - .28, z + .06], [.11, .05, .05]); K.box(b, [x, y - .28, z - .14], [.16, .05, .05]); if (k % 2) for (const s of [-1, 1]) K.tube('gold', [x + s * .15, y, z + .3], [x + s * .22, y, z + .56], .05, .005, 5); } }); },
+    K => { K.box('iron', [-1.3, .1, .75], [.5, .5, 1.3]); K.box('iron', [-1.3, .1, 1.5], [1.2, .5, .32]); K.box('hg_orange', [-1.1, .1, 1.7], [.7, .1, .06]); K.block('stone', 1.1, 5.4, .2, 2.6, 2, 1.7); K.box('fire', [1.1, 4.6, 1.95], [1.9, .5, .16]); K.cyl('stone', [1.1, 5.8, 1.9], .7, 3.4, 8, .4); for (let k = 0; k < 5; k++) { const x = .3 + k * .45; K.box('hg_silver', [x, .7, 1.62], [.08, .95, .03], .18); K.box('hg_wine', [x - .1, 1.2, 1.62], [.1, .3, .07], .18); } for (let k = 0; k < 4; k++) K.rod('iron', [-2.2 + k * .22, -.75, .05], [-2.2 + k * .22, -.45, 2.3], .035, 5); K.cyl('wood', [1.9, -.7, .05], .4, .8, 10); K.cyl('water', [1.9, -.7, .8], .36, .03, 10); },
+    K => { const P = (m, x, y, z, q) => { K.cyl(m, [x, y, z], .16 * q, .22 * q, 9, .28 * q); K.cyl(m, [x, y, z + .22 * q], .28 * q, .22 * q, 9, .14 * q); K.cyl(m, [x, y, z + .44 * q], .14 * q, .1 * q, 9, .19 * q); }; for (let k = 0; k < 7; k++) P(['hg_clay', 'hg_teal', 'hg_cream', 'hg_blue'][k % 4], -1.95 + k * .65, .7, 1.5, .85 + (k * 3 % 4) * .12); for (let k = 0; k < 6; k++) P(['hg_teal', 'hg_clay', 'hg_blue', 'hg_cream'][k % 4], -2 + k * .8, 6.2, 2.3, 1); for (const [x, q, m] of [[-2.1, 2, 'hg_clay'], [-1.25, 1.5, 'hg_blue'], [2.05, 1.8, 'hg_teal']]) P(m, x, -.7, .05, q); },
+    K => { const C = ['hg_rose', 'hg_blue', 'hg_amber', 'hg_teal', 'hg_plum', 'hg_cream', 'hg_wine']; for (let k = 0; k < 7; k++) for (let j = 0; j < 2; j++) K.rod(C[(k + j * 3) % 7], [-1.95 + k * .65, .3, 1.66 + j * .26], [-1.95 + k * .65, 1.15, 1.66 + j * .26], .14, 8); for (const [x, a, b] of [[-1.95, 'hg_rose', 'gold'], [2.0, 'hg_blue', 'hg_cream']]) { K.rod('darkwood', [x, -.6, .05], [x, -.6, 2.5], .05, 5); K.box(a, [x, -.6, 1.55], [.8, .12, 1.7]); K.box(a, [x, -.6, 2.15], [1.5, .12, .5]); K.box(b, [x, -.6, 1.6], [.84, .16, .28]); } },
+    K => { const C = ['hg_wine', 'hg_blue', 'hg_moss', 'hg_amber', 'hg_plum', 'hg_teal']; for (let j = 0; j < 3; j++) for (let k = 0; k < 16; k++) K.box(C[(k * 5 + j) % 6], [-2.05 + k * .27, 6.3, 1.75 + j * .85], [.2, .5, .5 + (k * 7 % 4) * .05]); for (let k = 0; k < 5; k++) { K.rod('hg_cream', [-1.9 + k * .5, .35, 1.6], [-1.9 + k * .5, 1.1, 1.6], .09, 7); K.rod('red', [-1.9 + k * .5, .68, 1.6], [-1.9 + k * .5, .76, 1.6], .1, 7); } for (let k = 0; k < 4; k++) K.box(C[k], [1.4, .7, 1.56 + k * .12], [.75 - k * .05, .6, .11], k * .2); K.box('wood', [2.0, -.7, .4], [.9, .7, .7]); for (let k = 0; k < 5; k++) K.rod('hg_cream', [1.7 + k * .14, -.7, .6], [1.62 + k * .18, -.65, 1.3], .06, 6); },
+    K => { const U = (x, y, z, q, m, t) => { for (let k = 0; k < 10; k++) { const a = k * .628, b = a + .628, f = c => [x + q * Math.cos(c), y + q * Math.sin(c) * Math.cos(t) - .3 * q * Math.sin(t), z + q * Math.sin(c) * Math.sin(t)]; K.poly(k % 2 ? m : 'hg_cream', [f(a), f(b), [x, y + .42 * q * Math.sin(t) * 1.2, z + .42 * q * Math.cos(t)]]); } K.rod('darkwood', [x, y + .3 * q, z + .3 * q], [x, y - .9 * q * Math.sin(t), z - .9 * q * Math.cos(t)], .03, 4); }; U(-1.9, -.7, 1.0, .85, 'red', 1.2); U(1.95, -.7, 1.0, .85, 'hg_blue', 1.2); U(-1.1, .2, 3.6, .55, 'hg_rose', .25); U(.1, .2, 3.6, .55, 'hg_teal', .25); U(1.3, .2, 3.6, .55, 'hg_amber', .25); for (let k = 0; k < 7; k++) K.tube(['red', 'hg_blue', 'hg_rose', 'hg_teal', 'hg_amber', 'hg_plum', 'hg_leaf'][k], [-1.8 + k * .6, .35, 1.6], [-1.8 + k * .6, 1.15, 1.62], .1, .03, 6); },
+    K => { [['red', .13], ['hg_orange', .14], ['hg_peach', .15], ['hg_lime', .13], ['hg_plum', .1]].forEach(([m, r], k) => { const x = -1.8 + k * .9; K.box('wood', [x, .7, 1.6], [.8, .9, .22]); for (let j = 0; j < 9; j++) K.sphere(m, [x - .24 + (j % 3) * .24, .45 + (j / 3 | 0) * .25, 1.78 + (j === 4 ? .12 : 0)], r, .95, 6, 4); }); for (const [x, m] of [[-2, 'hg_leaf'], [-1.1, 'hg_orange'], [2, 'hg_lime']]) { K.box('wood', [x, -.7, .32], [.8, .7, .54]); for (let j = 0; j < 4; j++) K.sphere(m, [x - .18 + (j % 2) * .36, -.86 + (j >> 1) * .32, .72], .2, .9, 7, 5); } },
+    K => { for (let j = 0; j < 2; j++) for (let k = 0; k < 7; k++) { K.box('darkwood', [-1.95 + k * .65, 6.25, 1.6 + j * .8], [.58, .6, .7]); K.sphere('gold', [-1.95 + k * .65, 5.93, 1.6 + j * .8], .06, 1, 5, 4); } for (let k = 0; k < 6; k++) { const x = -1.9 + k * .75; K.cyl(['hg_cream', 'hg_teal'][k % 2], [x, .7, 1.5], .17, .4, 8); K.cyl('wood', [x, .7, 1.9], .13, .08, 8); } for (let k = 0; k < 6; k++) { const x = -2 + k * .8; K.rod('rope', [x, .3, 4.2], [x, .3, 3.8], .015, 3); for (let j = 0; j < 4; j++) K.tube(['hg_leaf', 'hg_moss', 'hg_violet'][(k + j) % 3], [x, .3, 3.85], [x - .15 + j * .1, .3 + (j % 2) * .1, 3.3], .03, .07, 4); } K.cyl('stone', [2.0, -.7, .05], .3, .5, 8, .42); K.rod('wood', [2.0, -.7, .4], [2.25, -.65, 1.05], .06, 6); K.box('wood', [-1.9, -.7, .3], [1, .7, .5]); for (let j = 0; j < 5; j++) K.sphere('hg_leaf', [-2.2 + j * .16, -.7 + (j % 2) * .2, .66], .17, .8, 6, 4); }
+  ];
+  const HUB_GOOD_AT = ['NOODLES', 'TEA HOUSE', 'FISH', 'LANTERNS', 'BAKERY', 'FLOWERS', 'MASKS', 'BLACKSMITH', 'POTTERY', 'TAILOR', 'BOOKS', 'UMBRELLAS', 'FRUIT', 'HERBS'];
+  function hubShop(K, i, q) { // one front: a stone floor, side walls, a counter with goods, the curtain, an awning, the name board; one or two floors
+    const W = HUB_ST.W, h = W / 2, two = q.floors === 2, H = 4.6 + (i % 3) * .12, wall = i % 3 === 1 ? 'plaster_old' : 'plaster';
+    K.block('stone', 0, 3.3, 0, W - .04, 7.4, .2);
+    for (const s of [-1, 1]) { K.block(wall, s * (h - .13), 4, .2, .22, 6, H - .2); K.block('wood', s * (h - .17), .55, .2, .3, .34, H - .1); K.block('wood', s * (h - .17), 3.8, .2, .28, .26, H - .1); }
+    K.block(wall, 0, 6.9, .2, W - .1, .2, H - .2); K.block('darkwood', 0, 3.8, H - .06, W - .1, 6.4, .12); K.block('wood', 0, .5, H - .42, W - .1, .34, .42);
+    K.quad('shoji', [[-1.5, 6.76, 2.1], [1.5, 6.76, 2.1], [1.5, 6.76, 3.9], [-1.5, 6.76, 3.9]], [[0, 0], [2.5, 0], [2.5, 1.2], [0, 1.2]]);
+    if (![4, 7].includes(i)) for (const z of [1.45, 2.25, 3.1]) K.box('hub_wood', [0, 6.4, z], [W - .5, .6, .08]);
+    if (i === 7) { K.block('wood', 1.1, .72, .2, 3, .8, 1.2); K.block('darkwood', 1.1, .72, 1.4, 3.1, 1, .1); } else { K.block('hub_wood', 0, .72, .2, W - .7, .8, 1.2); K.block('hub_wood', 0, .72, 1.4, W - .6, 1, .1); for (let k = 0; k < 7; k++) K.box(q.col, [-2.1 + k * .7, .3, .8], [.5, .04, .8]); }
+    HUB_GOODS[i](K);
+    if ([1, 2, 3, 5, 11].includes(i)) for (let j = 0; j < 2; j++) for (let k = 0; k < 8; k++) { const x = -2.05 + k * .58, z = 1.49 + j * .8, m = [['hg_moss', 'hg_cream', 'hg_clay'], ['hg_sky', 'hg_cream', 'hg_sea'], ['hub_lamp', 'lantern', 'hg_cream'], ['hg_clay', 'hg_teal', 'hg_leaf'], 0, ['hg_rose', 'hg_cream', 'hg_teal']][[1, 2, 3, 5, 0, 11].indexOf(i)][(k + j) % 3]; if ((k * 3 + j) % 4 === 3) K.box(m, [x, 6.4, z + .2], [.42, .4, .4]); else { K.cyl(m, [x, 6.4, z], .16, .34, 8, .19); K.cyl('darkwood', [x, 6.4, z + .34], .15, .06, 8); } }
+    // the inside, warm from its own lamp
+    const zi = H - .1; K.quad('hub_inner', [[-h + .25, 6.79, .2], [h - .25, 6.79, .2], [h - .25, 6.79, zi], [-h + .25, 6.79, zi]], [[0, 0], [1.8, 0], [1.8, 1.4], [0, 1.4]]); K.quad('hub_inner', [[-h + .25, .8, zi], [h - .25, .8, zi], [h - .25, 6.8, zi], [-h + .25, 6.8, zi]], [[0, 0], [1.8, 0], [1.8, 2], [0, 2]]);
+    for (const s of [-1, 1]) K.quad('hub_inner', [[s * (h - .245), .8, .2], [s * (h - .245), 6.8, .2], [s * (h - .245), 6.8, zi], [s * (h - .245), .8, zi]], [[0, 0], [2, 0], [2, 1.4], [0, 1.4]]);
+    // the curtain, split in four
+    const U = hubSignUV('noren', i); if (![3, 11, 13].includes(i)) for (let k = 0; k < 4; k++) { const a = -2.2 + k * 1.1, f = t => U[0][0] + (U[1][0] - U[0][0]) * t; K.quad('hub_signs', [[a + .03, .32, H - 1.24], [a + 1.07, .32, H - 1.24], [a + 1.07, .32, H - .42], [a + .03, .32, H - .42]], [[f(k / 4), U[0][1]], [f((k + 1) / 4), U[0][1]], [f((k + 1) / 4), U[2][1]], [f(k / 4), U[2][1]]]); }
+    // the awning: tiles over some, striped cloth over the others
+    const cloth = i % 2 === 1, y0 = .7, y1 = -1.75, z0 = H + .75, z1 = H - .02;
+    if (cloth) { for (let k = 0; k < 8; k++) { const a = -h + .05 + k * (W - .1) / 8, b = a + (W - .1) / 8, m = k % 2 ? 'hg_cream' : q.col; K.poly(m, [[a, y1, z1], [b, y1, z1], [b, y0, z0], [a, y0, z0]]); K.poly(m, [[a, y1, z1 - .38], [b, y1, z1 - .38], [b, y1, z1], [a, y1, z1]]); } for (const s of [-1, 1]) K.rod('darkwood', [s * (h - .12), y1 + .05, z1], [s * (h - .17), .5, H - .9], .05, 5); }
+    else { K.quad('roof', [[-h + .03, y1, z1], [h - .03, y1, z1], [h - .03, y0, z0], [-h + .03, y0, z0]], [[0, 0], [W / 1.6, 0], [W / 1.6, 1.8], [0, 1.8]]); K.box('wood', [0, y1 + .04, z1 - .1], [W - .06, .1, .24]); for (const s of [-1, 1]) K.rod('wood', [s * (h - .17), y1 + .3, z1 + .02], [s * (h - .17), .5, H - 1], .07, 5); }
+    // upstairs or straight to the roof
+    if (two) {
+      const Z = H + .12, T = 3.1; K.block(wall, 0, 4.0, Z, W - .16, 6, T); for (const x of [-h + .2, 0, h - .2]) K.block('wood', x, .96, Z, .26, .16, T); for (const z of [Z + .62, Z + T - .24]) K.block('wood', 0, .95, z, W - .1, .14, .22);
+      for (const s of [-1, 1]) K.quad('shoji', [[s * 1.35 - .95, .9, Z + 1.0], [s * 1.35 + .95, .9, Z + 1.0], [s * 1.35 + .95, .9, Z + 2.6], [s * 1.35 - .95, .9, Z + 2.6]], [[0, 0], [1.6, 0], [1.6, 1.07], [0, 1.07]]);
+      K.box('red', [0, .35, Z + 1.55], [W - .5, .09, .1]); for (let k = 0; k <= 8; k++) K.box('red', [-2.5 + k * .625, .35, Z + 1.15], [.07, .07, .8]); K.box('wood', [0, .6, Z + .74], [W - .3, .7, .1]);
+      K.roof(0, 3.9, Z + T, W + .5, 8, 2.1 + (i % 2) * .3, { lift: .3 });
+    } else K.roof(0, 3.7, H + .3, W + .1, 7.6, 2.7, { lift: .28, mat: i % 4 === 1 ? 'thatch' : 'roof', ornaments: i % 4 !== 1 });
+    // the name board over the awning, the round sign on its bracket, a lantern either side
+    const by = two ? .22 : -.5, bz = two ? H + .95 : H + .8; K.box('darkwood', [0, by, bz + .42], [3.3, .14, 1.06]); K.box('gold', [0, by + .02, bz + .42], [3.42, .08, 1.18]); K.quad('hub_signs', [[-1.55, by - .09, bz - .02], [1.55, by - .09, bz - .02], [1.55, by - .09, bz + .86], [-1.55, by - .09, bz + .86]], hubSignUV('board', i));
+    for (const s of [-1, 1]) if (!two) K.rod('darkwood', [s * 1.2, by + .1, bz], [s * 1.2, .6, H + .3], .05, 5);
+    const sx = h - .16, V = hubSignUV('icon', i); K.rod('iron', [sx, .4, 4.0], [sx, -1.35, 4.0], .035, 5); K.box('darkwood', [sx, -.85, 3.35], [.09, .98, .98]); for (const f of [-1, 1]) K.quad('hub_signs', f < 0 ? [[sx - .06, -.42, 2.92], [sx - .06, -1.28, 2.92], [sx - .06, -1.28, 3.78], [sx - .06, -.42, 3.78]] : [[sx + .06, -1.28, 2.92], [sx + .06, -.42, 2.92], [sx + .06, -.42, 3.78], [sx + .06, -1.28, 3.78]], V);
+    lantern(K, -h + .5, -1.45, z1 - .35, .24); lantern(K, 0, 2.6, H - .3, .26);
+  }
+/*HUB4HZ*/
+  function mergeFlat(type, parts) {
+    if (!type.startsWith('sher_') && !/^hub_(street|hall|stable|crate|broom)$/.test(type)) return parts;
+    const out = {}, F = { p: [], n: [], uv: [], i: [], c: [] }; let k = 0;
+    for (const [mat, P] of Object.entries(parts)) { const d = MAT[mat]; if (!d || !d.col || d.tex || d.em || d.glow || d.alpha || d.img || d.faction) { out[mat] = P; continue; }
+      const b = F.p.length / 3; k++; for (const v of P.p) F.p.push(v); for (const v of P.n) F.n.push(v); for (const v of P.uv) F.uv.push(v); for (const v of P.i) F.i.push(v + b); for (let j = P.p.length / 3; j > 0; j--) F.c.push(d.col[0], d.col[1], d.col[2], 1); }
+    if (k < 2) return parts; out[type.startsWith('hub_') ? 'hub_flat' : 'sher_rope_flat'] = F; return out;
+  }
+  // people and animals are shaded round: corners that meet at less than about 55 degrees share one normal (a box keeps its edges)
+  const ROUND = /^sher_(run|captain|tavernkeep|keeper|miller|sheriff|guard|horse)/;
+  function smoothShade(P) {
+    const at = new Map(), n = P.p.length / 3, N = P.n, out = new Array(P.n.length); for (let i = 0; i < n; i++) { const k = Math.round(P.p[i * 3] * 400) + ',' + Math.round(P.p[i * 3 + 1] * 400) + ',' + Math.round(P.p[i * 3 + 2] * 400), l = at.get(k); l ? l.push(i) : at.set(k, [i]); }
+    for (const l of at.values()) for (const i of l) { let x = 0, y = 0, z = 0; const a = N[i * 3], b = N[i * 3 + 1], c = N[i * 3 + 2]; for (const j of l) { const d = N[j * 3], e = N[j * 3 + 1], f = N[j * 3 + 2]; if (a * d + b * e + c * f > .57) { x += d; y += e; z += f; } } const m = Math.hypot(x, y, z) || 1; out[i * 3] = x / m; out[i * 3 + 1] = y / m; out[i * 3 + 2] = z / m; }
+    P.n = out;
+  }
   function template(scene, type) {
     const t = templates[type];
     if (t && t.every(m => !m.isDisposed())) return t;
@@ -4088,9 +5282,9 @@
     const inRoom = type.startsWith('room_');
     if (inRoom && !(roomPark && !roomPark.isDisposed())) { roomPark = new BABYLON.TransformNode('samKitRoomTemplates', scene); roomPark.position.set(0, -10000, 0); roomPark.metadata = { keepInInteriors: true }; }
     const park = inRoom ? roomPark : parkRoot;
-    const meshes = Object.entries(M.parts).map(([mat, P]) => {
+    const meshes = Object.entries(mergeFlat(type, M.parts)).map(([mat, P]) => {
       const m = new BABYLON.Mesh(`samKit_${type}_${mat}`, scene), vd = new BABYLON.VertexData();
-      vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; vd.applyToMesh(m);
+      if (ROUND.test(type) || (/^hub_(street|hall|stable|crate|broom)$/.test(type) && /^(hub_flat|hub_lamp|lantern)$/.test(mat))) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
       m.material = material(scene, mat); m.parent = park; m.isPickable = false; m.receiveShadows = true; m.metadata = { isKitTemplate: true };
       m.freezeNormals();
       return m;
@@ -4291,26 +5485,33 @@
   function protoMeshes(scene, type) {
     if (!B[type]) return [];
     const M = new Kit(); B[type](M);
-    return Object.entries(M.parts).map(([mat, P]) => { const m = new BABYLON.Mesh(`samKitProto_${type}_${mat}`, scene), vd = new BABYLON.VertexData(); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; vd.applyToMesh(m); m.material = material(scene, mat); m.isPickable = false; return m; });
+    return Object.entries(mergeFlat(type, M.parts)).map(([mat, P]) => { const m = new BABYLON.Mesh(`samKitProto_${type}_${mat}`, scene), vd = new BABYLON.VertexData(); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m); m.material = material(scene, mat); m.isPickable = false; return m; });
   }
   // Fill a placed root (from spawnAsset) with instances of the type's template meshes.
   // floating pieces (ghosts): their instances bob and sway under the placed root, so saved positions never move
   const FLOAT = new Set(['cc_ghost']), floaters = [];
   // characters: the body rocks (kokeshi) or breathes (cats); subparts under their own pivots wave, flicker, pulse
-  const CHAR = { cc_storm_stone_lit: 'still', cc_storm_orb: 'still', chz_torch_lit: 'still', chz_bonfire_lit: 'still', chz_crab: 'rock', chz_crab_shades: 'rock', cc_flower_moon: 'rock', cc_nariko: 'rock', cc_ostara: 'rock', cc_lunar_witch: 'rock', cc_witch_ophira: 'rock', cc_witch_elyndra: 'rock', cc_witch_lunara: 'rock', cc_witch_seer: 'rock', cc_petal_drift: 'hover', cc_rose_pendant: 'hover', cc_mamoru: 'bob', cc_mochi: 'bob', cc_trickster: 'hover', cc_chime_light: 'hover', cc_shadow: 'hover' };
-  const SUBPARTS = { cc_storm_stone_lit: [['cc_storm_spark', [.14, -.02, 3.12], 'pulse']], cc_storm_orb: [['cc_storm_orb_core', [0, 0, 3.7], 'pulse']], chz_torch_lit: [['chz_torch_flame', [0, 0, 2.5], 'flicker']], chz_bonfire_lit: [['chz_bonfire_flame', [0, 0, .05], 'flicker']], cc_mamoru: [['cc_paw_black', [.36, -.25, .92], 'wave'], ['cc_candle_flame', [0, 0, 2.17], 'flicker']], cc_mochi: [['cc_paw_white', [.36, -.25, .92], 'wave']], cc_nariko: [['cc_orb', [0, -.56, .74], 'pulse']], cc_witch_ophira: [['cc_ophira_star', [0, 0, 0], 'shimmer']], cc_witch_elyndra: [['cc_elyndra_bolts', [0, 0, 0], 'crackle']], cc_witch_seer: [['cc_seer_beams', [0, 0, 0], 'shimmer']] };
+  const CHAR = { sher_captain: 'folk', sher_tavernkeep: 'folk', sher_keeper: 'folk', sher_miller: 'folk', sher_sheriff: 'folk', cc_storm_stone_lit: 'still', cc_storm_orb: 'still', chz_torch_lit: 'still', chz_bonfire_lit: 'still', sher_campfire: 'still', sher_owl: 'rock', sher_guard: 'breathe', sher_mill_wheel: 'wheel', chz_crab: 'rock', chz_crab_shades: 'rock', cc_flower_moon: 'rock', cc_nariko: 'rock', cc_ostara: 'rock', cc_lunar_witch: 'rock', cc_witch_ophira: 'rock', cc_witch_elyndra: 'rock', cc_witch_lunara: 'rock', cc_witch_seer: 'rock', cc_petal_drift: 'hover', cc_rose_pendant: 'hover', cc_mamoru: 'bob', cc_mochi: 'bob', cc_trickster: 'hover', cc_chime_light: 'hover', cc_shadow: 'hover' };
+  const SUBPARTS = { ...FOLK_PARTS, cc_storm_stone_lit: [['cc_storm_spark', [.14, -.02, 3.12], 'pulse']], cc_storm_orb: [['cc_storm_orb_core', [0, 0, 3.7], 'pulse']], chz_torch_lit: [['chz_torch_flame', [0, 0, 2.5], 'flicker']], chz_bonfire_lit: [['chz_bonfire_flame', [0, 0, .05], 'flicker']], sher_campfire: [['sher_fire_flame', [0, 0, .1], 'flicker']], cc_mamoru: [['cc_paw_black', [.36, -.25, .92], 'wave'], ['cc_candle_flame', [0, 0, 2.17], 'flicker']], cc_mochi: [['cc_paw_white', [.36, -.25, .92], 'wave']], cc_nariko: [['cc_orb', [0, -.56, .74], 'pulse']], cc_witch_ophira: [['cc_ophira_star', [0, 0, 0], 'shimmer']], cc_witch_elyndra: [['cc_elyndra_bolts', [0, 0, 0], 'crackle']], cc_witch_seer: [['cc_seer_beams', [0, 0, 0], 'shimmer']] };
   const actors = [];
+  const mill = { on: true }; // Sherwood's mill wheel: off = it runs down and stands (the page sets it)
   function animateActors(t) {
     for (let i = actors.length - 1; i >= 0; i--) {
       const a = actors[i]; if (a.body.isDisposed?.()) { actors.splice(i, 1); continue; }
       if (a.kind === 'ape') { animateApe(a, t); continue; }
       if (a.kind === 'owl') { animateOwl(a, t); continue; }
+      if (a.kind === 'horse') { animateHorse(a, t); continue; }
+      if (a.kind === 'wheel') { a.k = (a.k ?? 1) + ((mill.on ? 1 : 0) - (a.k ?? 1)) * .02; a.body.rotation.z += Math.min(.1, Math.max(0, t - (a.t0 ?? t))) * .32 * a.k; a.t0 = t; continue; }
       if (a.kind === 'still') { /* only the subparts move */ }
       else if (a.kind === 'rock') { a.body.rotation.z = .07 * Math.sin(t * 1.5 + a.ph); a.body.rotation.x = .035 * Math.sin(t * 1.1 + a.ph * 2); }
       else if (a.kind === 'hover') { a.body.position.y = .22 + .18 * Math.sin(t * 2.2 + a.ph); a.body.rotation.z = .12 * Math.sin(t * 1.4 + a.ph); a.body.rotation.y = .35 * Math.sin(t * .7 + a.ph); }
       else { const b = Math.sin(t * 1.8 + a.ph); a.body.scaling.set(1 + .015 * b, 1 - .012 * b, 1 + .015 * b); }
       for (const s of a.subs) {
-        if (s.kind === 'wave') s.node.rotation.x = .25 - .55 * Math.max(0, Math.sin(t * 3 + a.ph));
+        // Sherwood's people: the head looks about, the arms talk with now and then (a = the left, b = the right)
+        if (s.kind === 'look') { s.node.rotation.y = .3 * Math.sin(t * .43 + a.ph) * Math.max(0, Math.sin(t * .21 + a.ph * 2)) + .04 * Math.sin(t * 1.1); s.node.rotation.x = .05 * Math.sin(t * .9 + a.ph) + .03; s.node.rotation.z = .05 * Math.sin(t * .6 + a.ph); }
+        else if (s.kind === 'talk') { const g = Math.max(0, Math.sin(t * .5 + a.ph + (s.side ||= s.node.name.endsWith('a') ? 1 : 3.2)) - .35) * 1.5; s.node.rotation.x = .04 * Math.sin(t * 1.3 + a.ph) + g * (.75 + .16 * Math.sin(t * 5.2)); s.node.rotation.z = (s.side > 2 ? 1 : -1) * g * .3; }
+        else if (s.kind === 'hold') { s.node.rotation.x = .035 * Math.sin(t * 1.2 + a.ph); s.node.rotation.z = .02 * Math.sin(t * .8 + a.ph); }
+        else if (s.kind === 'wave') s.node.rotation.x = .25 - .55 * Math.max(0, Math.sin(t * 3 + a.ph));
         else if (s.kind === 'flicker') { const f = 1 + .22 * Math.sin(t * 13 + a.ph) + .12 * Math.sin(t * 31); s.node.scaling.set(1 - .1 * (f - 1), f, 1 - .1 * (f - 1)); }
         else if (s.kind === 'shimmer') s.node.scaling.setAll(1 + .02 * Math.sin(t * 2.1 + a.ph) + .008 * Math.sin(t * 7.3)); // breathing light that never turns
         else if (s.kind === 'crackle') { s.node.setEnabled(Math.sin(t * 23 + a.ph) + Math.sin(t * 37 + 2 * a.ph) > -1.25); s.node.scaling.set(1 + .03 * Math.sin(t * 41), 1, 1 + .025 * Math.sin(t * 53)); } // lightning: flickers out now and then
@@ -4365,13 +5566,19 @@
         else { const ext = Math.min(1, Math.max(0, (u - .25) / .2)); thR = L(thR, 1.7); knR = L(knR, -1.6 + 1.55 * ext); thL = L(thL, -.12); knL = L(knL, -.25); lean = L(lean, .28); shL = L(shL, .9); shR = L(shR, -.6); splay += .3 * w; }
       }
     }
+    let yaw = 0, nod = 0; if (a.runner) { // (Sherwood's runners: down behind something, a sack held on the shoulder, a torch held up, where the head looks)
+      const m = a.root.metadata || {}, k = Math.min(1, dt * 7), c = a.cr = (a.cr || 0) + ((m.crouch || 0) - (a.cr || 0)) * k, L = (x, y) => x + (y - x) * c; thL = L(thL, 1.35); knL = L(knL, -2.05); thR = L(thR, .55); knR = L(knR, -1.95); lean = L(lean, -.42); shL = L(shL, .75); elL = L(elL, .9);
+      if (m.sack) { shR = .62 + .08 * s * A; elR = 2.15; splay = .2; } if (m.torch) { shR = 1.05 + .16 * s * A; elR = .75; } yaw = a.hy = (a.hy || 0) + ((m.yaw || 0) - (a.hy || 0)) * k; nod = m.nod || 0;
+      if (m.ride) { thL = thR = 1.12; knL = knR = -1.2; lean = -.1 - .16 * R + .03 * Math.sin(t * 9 + a.ph) * R; shL = shR = .82 + .1 * Math.sin(t * 9 + a.ph) * R; elL = elR = .75; splay = .06; twist = 0; } // (in the saddle: the legs round the horse, the hands on the reins)
+    }
     N.hip_l.rotation.x = thL; N.hip_r.rotation.x = thR; N.kn_l.rotation.x = knL; N.kn_r.rotation.x = knR;
     N.sh_l.rotation.set(shL, 0, -splay); N.sh_r.rotation.set(shR, 0, splay); N.el_l.rotation.x = elL; N.el_r.rotation.x = elR;
     N.pelvis.rotation.set(lean, twist, roll); N.pelvis.scaling.set(1 + .012 * br * idle, 1 + .008 * br * idle, 1 + .012 * br * idle);
     N.neck.rotation.set(-lean * .6 + .04 * idle * Math.sin(t * .7 + a.ph), idle * .35 * Math.sin(t * .31 + a.ph) * (Math.sin(t * .13 + a.ph) > 0 ? 1 : .3), 0);
+    if (a.runner) { N.neck.rotation.y += yaw; N.neck.rotation.x += nod; }
     // keep the lower foot on the ground: drop the body by what the bent legs lose in reach
     const reach = (th, k) => APE_L1 * Math.cos(th) + APE_L2 * Math.cos(th + k);
-    a.body.position.y = Math.max(reach(thL, knL), reach(thR, knR)) - APE_L1 - APE_L2 + lift;
+    a.body.position.y = Math.max(reach(thL, knL), reach(thR, knR)) - APE_L1 - APE_L2 + lift; if (a.runner && a.root.metadata?.ride) { a.body.position.y = 0; N.hip_l.rotation.z = -.52; N.hip_r.rotation.z = .52; }
   }
   // the Owl of Summoning: his wings are pivots at his shoulders, folded away on the branch and spread in flight; like the
   // apes he reads his motion from how fast the root moves (or root.metadata.owlAir: true holds him in the air, false on a perch)
@@ -4402,6 +5609,57 @@
     a.body.scaling.set(1 + .015 * br, 1 - .01 * br, 1 + .015 * br);
     a.body.rotation.z = .2 * cock * Math.sin(t * .9 + a.ph0);                                  // on the branch he breathes and cocks his head
   }
+  // a horse (Sherwood): like the apes it walks by how fast its root moves; root.metadata.graze (0..1): head down in the grass
+  // the mesh: assets/animals/horse.bin (horse-lite.bin on phones), fetched once; every horse is a copy of it with its own
+  // skeleton (its bones follow the nodes animateHorse turns) and one of the coats' pictures
+  const HORSE = { src: null, mats: {}, bump: null };
+  function horseMesh(scene) {
+    if (HORSE.src?.scene === scene) return HORSE.src.p; const lite = !!window._liteGraphics , p = fetch(`assets/animals/horse${lite ? '-lite' : ''}.bin`).then(r => { if (!r.ok) throw new Error('horse ' + r.status); return r.arrayBuffer(); }).then(buf => {
+      const d = new DataView(buf), n = d.getUint32(4, true), ni = d.getUint32(8, true); let o = 12; const take = (T, c) => { const a = new T(buf, o, c); o += Math.ceil(a.byteLength / 4) * 4; return a; };
+      const P = take(Int16Array, n * 3), U = take(Uint16Array, n * 2), J = take(Uint8Array, n * 4), W = take(Uint8Array, n * 4), N = take(Int8Array, n * 3), I = take(Uint16Array, ni), v = new BABYLON.VertexData(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+      for (let i = 0; i < n * 3; i += 3) { pos[i] = P[i] / 32767 * 4; pos[i + 1] = P[i + 2] / 32767 * 4; pos[i + 2] = P[i + 1] / 32767 * 4; nor[i] = N[i] / 127; nor[i + 1] = N[i + 2] / 127; nor[i + 2] = N[i + 1] / 127; }
+      v.positions = pos; v.normals = nor; v.uvs = Float32Array.from(U, q => q / 65535); v.matricesIndices = Float32Array.from(J); v.matricesWeights = Float32Array.from(W, q => q / 255); v.indices = I;
+      const m = new BABYLON.Mesh('samKit_horse', scene); v.applyToMesh(m); m.setEnabled(false); m.isPickable = false; return m;
+    }); HORSE.src = { scene, p }; HORSE.mats = {}; HORSE.bump = null; p.catch(e => console.warn('[kit] the horse did not load', e)); return p;
+  }
+  function horseMat(c, scene) {
+    if (HORSE.mats[c]) return HORSE.mats[c]; const t = f => { const x = new BABYLON.Texture('assets/animals/horse-' + f + '.jpg', scene, false, true); x.anisotropicFilteringLevel = 4; return x; }, m = HORSE.mats[c] = new BABYLON.StandardMaterial('horse_' + c, scene);
+    m.diffuseTexture = t(c); if (!window._liteGraphics) { m.bumpTexture = HORSE.bump ||= t('normal'); } m.specularColor = new BABYLON.Color3(.13, .12, .11); m.specularPower = 22; m.metadata = { perfKeepLive: true }; return m;
+  }
+  function buildHorse(root, type, scene) {
+    const N = {}, coat = type.slice(11), bones = HORSE_BONES.map(([n, q]) => { const o = N[n] = new BABYLON.TransformNode(root.name + '_' + n, scene), j = HORSE_J[n]; o.parent = q < 0 ? root : N[HORSE_BONES[q][0]]; o.position.set(j[0], j[2], j[1]); return o; });
+    N.body.setEnabled(false); // (no saddle on thin air: it shows with the horse)
+    horseMesh(scene).then(src => {
+      if (root.isDisposed()) return; N.body.setEnabled(true); const m = new BABYLON.Mesh(root.name + '_coat', scene), sk = new BABYLON.Skeleton(root.name + '_sk', root.name + '_sk', scene); src.geometry.applyToMesh(m);
+      HORSE_BONES.forEach(([n, q], i) => { const j = HORSE_J[n], b = new BABYLON.Bone(n, sk, q < 0 ? null : sk.bones[q], BABYLON.Matrix.Translation(j[0], j[2], j[1])); b.linkTransformNode(bones[i]); });
+      m.skeleton = sk; m.numBoneInfluencers = 4; m.material = horseMat(coat, scene); m.parent = root; m.isPickable = false; m._editRoot = root; m.metadata = { camSkip: true }; m.receiveShadows = false; m.buildBoundingInfo(new BABYLON.Vector3(-.9, 0, -3), new BABYLON.Vector3(.9, 3.5, 2.2)); root.onDisposeObservable.add(() => sk.dispose());
+    }).catch(() => {});
+    actors.push({ kind: 'horse', root, body: N.body, N, subs: [], ph: Math.random() * 6.28, g: Math.random() * 6, v: 0, z: 0, tl: null, last: null }); ensureAnim(scene);
+  }
+  function horseTack(root, scene) { const a = actors.find(x => x.root === root); if (a) buildInto(a.body, 'sher_horse_tack', scene, root, null, true); }
+  function horseSaddle(root, scene, id) { const a = actors.find(x => x.root === root); if (!a) return; const c = (FACTION_BANNERS[id] || ['#3a4a5c'])[0]; MAT.sher_saddle_cloth.col = [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 1.15); buildInto(a.body, 'sher_horse_saddle', scene, root, null, true); }
+  function animateHorse(a, t) {
+    if (!a.root.isEnabled()) { a.last = null; return; }
+    const dt = a.tl == null ? 0 : Math.min(.1, Math.max(0, t - a.tl)); a.tl = t; const p = a.root.position, d = a.last ? Math.hypot(p.x - a.last.x, p.z - a.last.z) : 0; a.last = { x: p.x, z: p.z };
+    a.v += ((dt > 0 && d < 1.5 ? d / dt : 0) - a.v) * Math.min(1, dt * 6); const v = a.v < .06 ? 0 : a.v, A = Math.min(1, v / 1.1), N = a.N;
+    { const md = a.root.metadata, up = md?.pet || v; a.z += ((up ? 0 : md?.graze || 0) - a.z) * Math.min(1, dt * (up ? 3.2 : 1.3)); if (md) md.down = a.z; } const z = a.z * (1 - A), nib = z * .05 * Math.sin(t * 2.3 + a.ph) * Math.max(0, Math.sin(t * .4 + a.ph));
+    // walk (four beats), trot (the legs in crossed pairs), gallop (hind pair, then front pair, the body rocking)
+    const ease = (x, p, q) => { const u = Math.min(1, Math.max(0, (x - p) / (q - p))); return u * u * (3 - 2 * u); }, T = ease(v, 2.9, 4.4), R = ease(v, 7.6, 9.6), mix = (w, tr, g) => { const m = w + (tr - w) * T; return m + (g - m) * R; };
+    // each hoof is set down, stays where it is on the ground while the body goes over it, then lifts and reaches ahead
+    // (len: ground covered in one stride, on: the part of it a hoof stands; the leg is worked out from hip to hoof)
+    const len = mix(1.1 + .26 * v, 2.25 + .2 * v, 4.2 + .2 * v), on = mix(.58, .39, .23), r = len * on / 2, up = mix(.17, .3, .46); if (d < 1.5) a.g += d / len * Math.PI * 2;
+    const pitch = R * .075 * Math.sin(a.g + .6), by = -A * mix(.055, .085, .1) + A * (mix(.018, .05, .03) * Math.sin(a.g * 2) + R * .13 * Math.max(0, Math.sin(a.g + 2))) - .1 * z; a.body.position.y = by; a.body.rotation.x = pitch; a.body.rotation.z = A * .018 * Math.sin(a.g) * (1 - R);
+    for (const [l, w, tr, ga] of [['hl', 0, 0, 0], ['fl', 1.57, 3.14, 3.35], ['hr', 3.14, 3.14, .75], ['fr', 4.71, 6.28, 4.2]]) {
+      const q = (a.g + mix(w, tr, ga)) / 6.28319, k = Math.floor(q), u = q - k, f = l[0] === 'f', H = HORSE_AT[l], K = HORSE_J[l + 'k'], F = HORSE_J[l + 'h'], B = HORSE_AT[l + 'h'], l1 = Math.hypot(K[1], K[2]), l2 = Math.hypot(F[1], F[2]), e = Math.max(0, (u - on) / (1 - on));
+      if (A > .25 && k > (a.fall?.[l] ?? k)) a.root.metadata?.hoof?.(v); (a.fall ||= {})[l] = k;
+      const go = v ? u < on ? r - 2 * r * u / on : -r + 2 * r * (e - .13 * Math.sin(6.28319 * e)) : 0, S = Math.min(1, v / .4), fx = go * S - (B[1] - H[1]) - (f ? .08 * z : 0), dn = H[2] - B[2] + by - H[1] * pitch - (u < on || !v ? 0 : S * up * (f ? 1 : .8) * Math.sin(Math.PI * e) ** 1.3);
+      const D = Math.min(Math.hypot(fx, dn), l1 + l2 - .003), al = Math.atan2(fx, dn), be = Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D)))), t1 = al + (f ? be : -be), t2 = Math.atan2(D * Math.sin(al) - l1 * Math.sin(t1), D * Math.cos(al) - l1 * Math.cos(t1)), up1 = t1 - Math.atan2(-K[1], -K[2]) - pitch;
+      const sh = t2 - Math.atan2(-F[1], -F[2]); N[l].rotation.x = up1; N[l + 'k'].rotation.x = sh - pitch - up1; N[l + 'h'].rotation.x = -sh - (u < on || !v ? 0 : S * mix(.75, .95, 1.15) * Math.sin(Math.PI * Math.min(1, e * 1.15)));
+    }
+    N.neck.rotation.x = -mix(0, 0, .42) * A + A * mix(.06, .04, .11) * Math.sin(a.g * (R > .5 ? 1 : 2) + .8) + .03 * (1 - z) * Math.sin(t * .7 + a.ph) + nib; a.pt = (a.pt || 0) + ((a.root.metadata?.pet || 0) - (a.pt || 0)) * Math.min(1, dt * 3); const pk = Math.abs(a.pt); a.low = (a.low || 0) + ((a.root.metadata?.pet ? a.root.metadata.petLow || 0 : 0) - (a.low || 0)) * Math.min(1, dt * 2.2); N.neck.rotation.x -= .22 * pk + .84 * a.low + .035 * pk * Math.sin(t * 1.7 + a.ph); N.neck.rotation.y = a.pt * .6 + (1 - pk) * (1 - A) * (.22 * Math.sin(t * .27 + a.ph) + z * .12 * Math.sin(t * .5)); N.head.rotation.x = .12 * pk + .42 * a.low + .05 * pk * Math.sin(t * 1.15 + a.ph) + 1.02 * z + mix(0, 0, .3) * A - nib * 2 + .05 * Math.sin(t * .9 + a.ph) * (1 - z);
+    const flick = Math.max(0, Math.sin(t * .55 + a.ph * 3) - .6) * 2.5; N.tail.rotation.z = .1 * Math.sin(t * 1.3 + a.ph) + flick * .4 * Math.sin(t * 7); N.tail.rotation.x = -.02 - (.1 + .62 * R) * A; N.tail2.rotation.z = .12 * Math.sin(t * 1.3 + a.ph - .9) + flick * .5 * Math.sin(t * 7 - 1); N.tail2.rotation.x = -.3 * R * A - .05 * A * Math.sin(a.g * 2);
+    N.neck2.rotation.x = (N.neck.rotation.x *= .5) - .38 * z; N.neck.rotation.x -= 1.54 * z; for (const n of ['neck2', 'head']) { const j = HORSE_J[n], q = 1 + .2 * z; N[n].position.set(j[0] * q, j[2] * q, j[1] * q); } N.neck2.rotation.y = N.neck.rotation.y *= .5; // (the bend shared along the neck)
+  }
   function actorAction(root, kind, dur) { const a = actors.find(x => x.root === root); if (a) a.act = { kind, t0: null, dur: dur || (kind === 'jump' ? .9 : kind === 'dance' ? 1.92 : 1.1) }; return !!a; }
   const actorBusy = root => !!actors.find(x => x.root === root)?.act; // a one-shot still playing
   function ensureAnim(scene) { if (!scene._kitFloat) scene._kitFloat = scene.onBeforeRenderObservable.add(() => animate(performance.now() / 1000)); }
@@ -4421,6 +5679,8 @@
   function build(root, type, scene, shadows, skipShadows) {
     if (!B[type]) return false;
     if (APE_LOOK[type.slice(8)] && type.startsWith('chz_ape_')) { buildApe(root, type, scene, shadows, skipShadows); return true; }
+    if (type.startsWith('sher_run_') && RUN_PARTS[type.slice(9)]) { buildApe(root, type, scene, shadows, skipShadows); const a = actors[actors.length - 1]; a.runner = true; a.N.neck.scaling.setAll(1.12); return true; }
+    if (type.startsWith('sher_horse_') && HORSE_COATS.includes(type.slice(11))) { buildHorse(root, type, scene, shadows, skipShadows); return true; }
     if (type === 'cc_owl_avelor') { buildOwl(root, type, scene, shadows, skipShadows); return true; }
     if (CHAR[type]) { // a body node to rock, subparts on pivots inside it
       const body = new BABYLON.TransformNode(root.name + '_body', scene); body.parent = root;
@@ -4480,6 +5740,11 @@
   // Hub Antthony's Comedy Club: the stage across the back (ST: x0..x1, y0..y1, height h; its stairs from the floor at sx0..sx1,
   // y1..sy), the mic and the stool on it, the cocktail tables (TX x TY), the snack bar in the front right corner (SNACK: x0, y0),
   // the trophy case in the front left (TROPHY), the wall of fame (PY along each side wall, pictures PS square, centred at PZ)
+  // Sherwood's tavern, up in the great oak (step 3): OAK the trunk growing through it [x, y, radius], BAR [x0, x1, y0, y1, height],
+  // HE the hearth on the right wall [y, half width], TB the round tables [x, y], TR / TH their radius and height, SR how far a
+  // seat stands from its table's middle, SEAT_H the seats' height
+  const TV = { HX: 12, HY: 9.5, H: 7.6, DW: 3, DH: 4.4, OAK: [-7.4, -5.4, 2], BAR: [-3.4, 8.6, -6.4, -5.3, 1.55], HE: [1, 2.1], TB: [[-6.4, 3.4], [-1.9, -.6], [4.6, 3.6]], TR: 1.05, TH: 1.4, SR: 1.75, SEAT_H: .48 };
+  const TV_SEATS = TV.TB.flatMap(([x, y], t) => [0, 1, 2, 3].map(k => { const a = k * Math.PI / 2 + .5 + t * .5; return [x + Math.cos(a) * TV.SR, y + Math.sin(a) * TV.SR, Math.atan2(-Math.cos(a), -Math.sin(a))]; })); // [x, z, facing the table]
   const AC = { HX: 15, HY: 13, H: 9, DW: 3.6, DH: 4.6, ST: { x0: -9, x1: 9, y0: -13, y1: -6.2, h: 1.1, sx0: 2.6, sx1: 4.8, sy: -4 },
     MIC: [0, -8.4], STOOL: [2.3, -9.3], TX: [-10.5, -6, 6, 10.5], TY: [-1.6, 3, 7.6], SEAT_X: .62, SEAT_Y: 1.05, SEAT_H: .48, LOW_X: 1.5, LOW_Y: .35, SNACK: [6.4, 9.8], TROPHY: [-8, 11.4],
     PY: [-5.2, -2.9, -.6, 1.7, 4, 6.3, 8.6], PS: 1.9, PZ: 4 };
@@ -4701,6 +5966,17 @@
         { box: [-2.5, GH.ST.y1, 2.5, GH.ST.y1 + 2.4], y0: 0, y1: GH.ST.h, axis: 'z', steps: 4, flip: true }],
       blockers: [{ box: [-1.6, GH.HE.cy - 1.6, 1.6, GH.HE.cy + 1.6] }, { box: [-10, -9, -8.4, 7] }, { box: [8.4, -9, 10, 7] }, ...GH.COLS.map(([x, z]) => ({ circle: [x, z, .62] })),
         { circle: [-5.5, -17.6, 1.35], minY: 1 }, { circle: [5.5, -17.6, 1.35], minY: 1 }, { box: [-8.6, GH.ST.y0, 8.6, -19] }]
+    },
+    room_sher_tavern: {
+      bounds: [-TV.HX, TV.HX, -TV.HY, TV.HY + .2], spawn: [0, TV.HY - 4.4, Math.PI], exit: [0, TV.HY + .3], ceil: TV.H,
+      hemi: { i: .62, c: [1, .93, .82], g: [.3, .23, .17] },
+      lights: [{ p: [TV.HX - 2, 1.8, TV.HE[0]], c: [1, .52, .2], i: 1.2, r: 13, flicker: .22 }, { p: [-1.9, 5, -.6], c: [1, .84, .6], i: .7, r: 13 }, { p: [-6.4, 5, 3.4], c: [1, .82, .58], i: .6, r: 11 },
+        { p: [4.6, 5, 3.6], c: [1, .82, .58], i: .6, r: 11 }, { p: [3, 4.6, -6.6], c: [1, .88, .68], i: .8, r: 10 }],
+      parts: [{ type: 'room_sher_flame', p: [TV.HX - .75, .3, TV.HE[0]], anim: { sway: [.05, 5], bob: [.04, 7] } }],
+      seats: TV_SEATS, seatH: TV.SEAT_H,
+      stools: TV.TB.flatMap(([x, y], t) => [0, 1].map(k => { const a = k * Math.PI + .5 + Math.PI / 4 + t * .5; return [x + Math.cos(a) * 1.6, y + Math.sin(a) * 1.6, Math.atan2(-Math.cos(a), -Math.sin(a))]; })),
+      blockers: [{ circle: [TV.OAK[0], TV.OAK[1], TV.OAK[2] + .35] }, { box: [TV.BAR[0], -TV.HY, TV.HX, TV.BAR[3]] }, { box: [TV.HX - 1.5, TV.HE[0] - TV.HE[1] - .3, TV.HX, TV.HE[0] + TV.HE[1] + .3] },
+        ...TV.TB.map(([x, z]) => ({ circle: [x, z, TV.TR] })), { circle: [-10.6, 8.2, .9] }, { circle: [10.4, 8, 1] }]
     },
     room_hub_comedy: {
       bounds: [-AC.HX, AC.HX, -AC.HY, AC.HY + .2], spawn: [0, AC.HY - 4.6, Math.PI], exit: [0, AC.HY + .3], ceil: AC.H,
@@ -5912,6 +7188,53 @@
     // with candles, a red runner from the door to the stage stairs; the wall of fame down both side walls (the pictures are the
     // room config's frames: here their black mats, gold liners and picture lights); the snack bar with the popcorn machine, the
     // Roast Champion trophy in its case; the club's name over the door; purple lanterns
+    // the tavern in the great oak: timber frame and warm plaster, the trunk growing up through the floor and out of the roof, the
+    // long bar with its barrels, the hearth, three round tables with seats, acorn lamps, round windows over the wood
+    room_sher_tavern(M) {
+      M.room = true;
+      const { HX, HY, H, DW, DH, OAK, BAR, HE, TB, TR, TH, SEAT_H } = TV;
+      hall(M, { HX, HY, H, DW, DH, floor: 'sher_wood', wall: 'sher_plaster', wain: 'sher_timber', wainH: 1.5, rail: 'sher_beam', post: 'sher_beam', posts: [-HY, -4.75, 0, 4.75, HY], beam: 'sher_beam', ceil: 'sher_timber', ceilBeam: 'sher_beam', ceilEvery: 3.2 });
+      // slanting braces under the beams, green cloths with the gold arrow, the round windows
+      for (const s of [-1, 1]) for (const y of [-4.75, 0, 4.75]) M.box('sher_beam', [s * (HX - .8), y, H - 1], [.3, .34, 2.1], 0, 0, -s * .8);
+      for (const [x, y, ax, f] of [[-HX + .02, -1.9, 'y', 1], [-HX + .02, 7.1, 'y', 1], [HX - .02, -2.6, 'y', -1], [HX - .02, 6.4, 'y', -1]]) sherWindow(M, 'y', y, x, f, 3.7, 1.15);
+      for (const x of [-4.6, 4.6]) sherWindow(M, 'x', x, HY - .02, -1, 3.7, 1.15);
+      for (const x of [-9.4, 9.4]) sherFlag(M, x, HY - .22, 5.9, 1.5, 3);
+      // the oak: trunk, roots gripping the boards, limbs into the ceiling, moss
+      const [ox, oy, or] = OAK; curveTube(M, 'sher_bark', [[ox, oy, -.4], [ox + .1, oy, 1.2], [ox, oy + .1, 4], [ox + .1, oy, H + .5]], [or * 1.35, or * 1.02, or * .92, or * 1.08], { segs: 26, n: 6, ridge: .06, bump: .12, seed: 5, k: 7 });
+      for (let k = 0; k < 7; k++) { const p = (r, z) => { const q = spol(r, k * 51 + 12, z); return [q[0] + ox, q[1] + oy, z]; }; curveTube(M, 'sher_bark', [p(or * .7, 1.1), p(or * 1.25, .4), p(or * 1.8, -.12)], [.5, .34, .08], { segs: 8, n: 3, ridge: .06, seed: k }); }
+      for (const a of [20, 100, 330]) { const p = (r, z) => { const q = spol(r, a, z); return [q[0] + ox, q[1] + oy, z]; }; curveTube(M, 'sher_bark', [p(1, 4.6), p(2.7, 6), p(4.6, H + .3)], [.62, .42, .3], { segs: 9, n: 4, ridge: .06, bump: .1, seed: a }); }
+      ivy(M, (p, q) => { const a = -20 + p * 120, w = spol(or * 1.02 + .12, a, .8 + q * 4.6), n = spol(1, a, 0); return [[w[0] + ox, w[1] + oy, w[2]], n]; }, 90, .5, 4);
+      lamp(M, ox + 2.55, oy + 1.2, 4.6, 1); M.rod('sher_beam', [ox + 1.6, oy + .8, 4.5], [ox + 2.6, oy + 1.25, 4.65], .07, 6);
+      // the bar: plank front, thick top, foot rail, taps, mugs; barrels and bottles on the shelves behind it
+      const [bx0, bx1, by0, by1, bh] = BAR, bc = (bx0 + bx1) / 2, bw = bx1 - bx0; M.block('sher_timber', bc, (by0 + by1) / 2, 0, bw, by1 - by0 - .2, bh - .12); M.block('sher_wood', bc, (by0 + by1) / 2, bh - .12, bw + .3, by1 - by0 + .25, .14);
+      for (let k = 0; k < 7; k++) M.block('sher_beam', bx0 + .2 + k * (bw - .4) / 6, by1 - .06, 0, .2, .12, bh - .12); M.rod('gold', [bx0, by1 + .2, .32], [bx1, by1 + .2, .32], .05, 7);
+      for (const x of [.6, 1.3, 2]) { M.cyl('gold', [x, by0 + .35, bh], .05, .5, 8); M.rod('gold', [x, by0 + .35, bh + .42], [x, by0 + .72, bh + .42], .045, 7); M.sphere('sher_red', [x, by0 + .35, bh + .6], .09, 1.2, 8, 5); }
+      const mug = (x, y, z) => { M.cyl('sher_timber', [x, y, z], .13, .26, 10, .12); M.cyl('gold', [x, y, z + .04], .137, .03, 10); M.cyl('gold', [x, y, z + .19], .134, .03, 10); M.cyl('sher_white', [x, y, z + .25], .115, .05, 9); M.tube('sher_timber', [x + .13, y, z + .06], [x + .22, y, z + .14], .025, .025, 5); M.tube('sher_timber', [x + .22, y, z + .14], [x + .12, y, z + .22], .025, .025, 5); };
+      for (const [x, y] of [[-2.4, -5.7], [-1.9, -5.95], [3.4, -5.7], [5.3, -5.8], [7.4, -5.75], [7.8, -6]]) mug(x, y, bh + .02);
+      for (let k = 0; k < 4; k++) { const x = -1.6 + k * 2.1, y = -HY + 1.05, z = 2.05; M.tube('sher_timber', [x, y - .85, z], [x, y - .1, z], .66, .78, 16); M.tube('sher_timber', [x, y - .1, z], [x, y + .65, z], .78, .66, 16); M.tube('sher_wood', [x, y + .64, z], [x, y + .67, z], .6, .6, 16); for (const d of [-.6, -.1, .4]) M.tube('iron', [x, y + d - .04, z], [x, y + d + .06, z], .8 - Math.abs(d + .1) * .16, .8 - Math.abs(d + .1) * .16, 16); M.rod('gold', [x, y + .66, z - .3], [x, y + .9, z - .3], .05, 7); for (const s of [-1, 1]) M.block('sher_beam', x + s * .62, y, 0, .22, 1.5, 1.5); }
+      for (const z of [3.2, 4.15]) { M.block('sher_beam', 2.4, -HY + .4, z, 10.6, .7, .12); for (let k = 0; k < 17; k++) { const x = -2.6 + k * .62, m = ['bottle_green', 'bottle_brown', 'sher_acorn'][k % 3]; if (k % 6 === 5) { mug(x, -HY + .42, z + .12); continue; } M.cyl(m, [x, -HY + .4, z + .12], .11, .36, 8); M.cyl(m, [x, -HY + .4, z + .48], .045, .2, 7); } }
+      // over the bar: the golden arrow on a green cloth
+      M.box('sher_drape_plain', [2.4, -HY + .12, 5.95], [5.2, .06, 1.4]); M.rod('gold', [.5, -HY + .2, 5.95], [4.2, -HY + .2, 5.95], .06, 8); M.poly('gold', [[4.9, -HY + .22, 5.95], [4.1, -HY + .22, 6.3], [4.1, -HY + .22, 5.6]].reverse()); for (const d of [0, .28, .56]) for (const s of [-1, 1]) M.quad('gold', [[.4 + d, -HY + .21, 5.95], [.58 + d, -HY + .21, 5.95], [.3 + d, -HY + .21, 5.95 + s * .34], [.12 + d, -HY + .21, 5.95 + s * .34]].sort(() => 0));
+      // the hearth on the right wall: a stone breast up to the roof, logs, coals, a kettle on its hook
+      const [hy, hw] = HE; for (const s of [-1, 1]) M.block('sher_stone', HX - .7, hy + s * (hw - .4), 0, 1.4, .8, 2.6); M.block('sher_stone', HX - .7, hy, 2.6, 1.5, hw * 2 + .2, .5); M.block('sher_beam', HX - .85, hy, 3.1, 1.8, hw * 2 + .7, .24); for (let k = 0; k < 4; k++) M.block('sher_stone', HX - .55, hy, 3.34 + k * 1.1, 1.1 - k * .06, 2.9 - k * .32, 1.12);
+      M.block('dark', HX - .12, hy, 0, .1, 2 * hw - 1.6, 2.6); M.block('sher_stone', HX - .9, hy, 0, 1.8, 2 * hw + .2, .14); for (const [a, d] of [[.5, -.3], [-.4, .1], [.1, .4]]) M.tube('bark', [HX - 1.15 + d * .4, hy - .85, .28 + Math.abs(d) * .3], [HX - .75 + a * .2, hy + .85, .3 + Math.abs(a) * .2], .13, .12, 8); for (let k = 0; k < 12; k++) M.sphere('fire', [HX - .9 + (k % 3) * .16, hy - .7 + k * .125, .22], .09, .6, 5, 3);
+      M.rod('iron', [HX - .7, hy - .1, 2.6], [HX - .7, hy - .1, 1.85], .03, 5); M.sphere('iron', [HX - .7, hy - .1, 1.6], .3, .85, 12, 7); mug(HX - .9, hy + 1.2, 3.34); M.cyl('candle', [HX - .9, hy - 1.3, 3.34], .07, .3, 8); M.sphere('fire', [HX - .9, hy - 1.3, 3.72], .045, 1.6, 6, 4);
+      M.quad('sher_glow', [[HX - 5.4, hy - 3, .03], [HX - 1.6, hy - 3, .03], [HX - 1.6, hy + 3, .03], [HX - 5.4, hy + 3, .03]]);
+      // the tables: a slice of oak on a stump, a candle, mugs; round stump seats at a Rebel's height
+      TB.forEach(([x, y], t) => {
+        M.cyl('sher_bark', [x, y, 0], .48, TH - .12, 12, .36); M.cyl('sher_wood', [x, y, TH - .12], TR, .13, 22); M.poly('sher_rings', [...Array(22)].map((_, k) => [x + Math.cos(k / 22 * 6.2832) * TR, y + Math.sin(k / 22 * 6.2832) * TR, TH + .012]), [...Array(22)].map((_, k) => [.5 + Math.cos(k / 22 * 6.2832) * .47, .5 + Math.sin(k / 22 * 6.2832) * .47]));
+        M.cyl('gold', [x, y, TH], .16, .03, 12); M.cyl('candle', [x, y, TH + .03], .07, .26, 8); M.sphere('fire', [x, y, TH + .38], .045, 1.6, 6, 4); for (let k = 0; k < 3; k++) { const a = k * 2.1 + t; mug(x + Math.cos(a) * .66, y + Math.sin(a) * .66, TH + .01); }
+        for (let k = 0; k < 4; k++) { const [sx, sy] = TV_SEATS[t * 4 + k]; M.cyl('sher_bark', [sx, sy, 0], .4, SEAT_H - .1, 11, .37); M.cyl('sher_drape_plain', [sx, sy, SEAT_H - .1], .42, .1, 14); }
+        // the wheel of candles over each table
+        const z = 5.1; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.2832, b = (k + 1) / 16 * 6.2832; M.tube('sher_beam', [x + Math.cos(a) * 1.15, y + Math.sin(a) * 1.15, z], [x + Math.cos(b) * 1.15, y + Math.sin(b) * 1.15, z], .09, .09, 6, false); } for (const a of [0, Math.PI / 2]) M.rod('sher_beam', [x - Math.cos(a) * 1.15, y - Math.sin(a) * 1.15, z], [x + Math.cos(a) * 1.15, y + Math.sin(a) * 1.15, z], .07, 6);
+        for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832, p = [x + Math.cos(a) * 1.15, y + Math.sin(a) * 1.15]; M.cyl('candle', [p[0], p[1], z + .08], .065, .26, 7); M.sphere('fire', [p[0], p[1], z + .44], .05, 1.6, 6, 4); if (k % 2 === 0) M.rod('iron', [p[0], p[1], z], [x, y, H - .5], .018, 4); }
+      });
+      // by the door: apples in a basket and a barrel of bows; the notice board on the left wall
+      M.cyl('sher_acorn', [10.4, 8, 0], .72, 1.15, 14, .62); for (const z of [.2, .9]) M.cyl('iron', [10.4, 8, z], .76, .08, 14, .74); for (let k = 0; k < 6; k++) { const a = k * 1.05; M.tube(k % 2 ? 'sher_beam' : 'sher_wood', [10.4 + Math.cos(a) * .3, 8 + Math.sin(a) * .3, .5], [10.4 + Math.cos(a) * .55, 8 + Math.sin(a) * .55, 2.7 + (k % 3) * .2], .04, .04, 5); }
+      M.cyl('sher_acorn', [-10.6, 8.2, 0], .5, .5, 13, .68); for (let k = 0; k < 13; k++) { const a = k * 2.4, d = .12 + (k % 4) * .13; M.sphere('sher_red', [-10.6 + Math.cos(a) * d, 8.2 + Math.sin(a) * d, .52 + (.5 - d) * .3], .15, .95, 8, 6); }
+      M.block('sher_timber', -HX + .16, 4, 1.7, .1, 2.6, 2.1); for (const [y, z, w, h, m] of [[3.4, 2.75, .8, 1, 'sher_white'], [4.35, 2.95, .7, .8, 'candle'], [4.6, 2.1, .6, .55, 'sher_white']]) { M.box(m, [-HX + .23, y, z], [.02, w, h], 0, .04); M.sphere('sher_red', [-HX + .26, y, z + h * .42], .045, 1, 7, 5); for (let k = 0; k < 4; k++) M.box('dark', [-HX + .245, y, z + h * (.22 - k * .16)], [.01, w * (.7 - (k % 2) * .16), .035]); }
+    },
+    room_sher_flame(M) { M.room = true; flame(M, 0, 0, 0, 1); flame(M, 0, .42, 0, .7); flame(M, 0, -.45, 0, .75); },
     room_hub_comedy(M) {
       M.room = true;
       const { HX, HY, H, DW, DH, ST, MIC, STOOL, TX, TY, SNACK, TROPHY, PY, PS, PZ } = AC;
@@ -8153,6 +9476,10 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
+    hub_grand_torii: [], hub_street: [], hub_hall: [], hub_stable: [], hub_broom: [], hub_crate: [], hub_knight_base: [],
+    hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
+    hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
+    hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
     shogun_bridge: [{ x: 0, z: -2.75, halfX: 1.05, halfZ: 2.75, y0: 0, y1: 1.3 }, { x: 0, z: 2.75, halfX: 1.05, halfZ: 2.75, y0: 1.3, y1: 0 }],
     ronin_great_dojo: [{ x: 0, z: 0, halfX: 15, halfZ: 12, y: 1.6 }, { x: 0, z: -13.13, halfX: 4.4, halfZ: 1.13, y0: 0, y1: 1.6, steps: 5, surface: 'stone' }],
     // the Bushi dojo's stone base, its veranda boards and three front steps; the Ashigaru dojo's floor and four steps
@@ -8162,11 +9489,121 @@
     ashi_lookout_logs: [{ x: 0, z: -.6, halfX: 2.45, halfZ: 2, y0: 0, y1: 3.2, steps: 8, surface: 'wood' }, { x: 0, z: 2, halfX: 2.45, halfZ: .6, y: 3.2, surface: 'wood' }] };
   // the dojos built on the Samurai dojo share its base and steps
   for (const t of ['wok_great_dojo', 'yam_great_dojo', 'kenshi_great_dojo', 'sohei_great_dojo', 'buke_great_hall']) decks[t] = samDojoDeck;
+  // Sherwood floors and walls. Its floors are open underneath (`open`: a walker well below one passes under it; see
+  // villageFloorOverhead in village.html), so they are not a wall from below like a raised dojo floor. ry turns one floor in
+  // its piece. solids: walls and rails that hold only a walker between y0 and y1 (rails give way where a floor meets them).
+  const solids = {};
+  { const disc = (R, n, y) => Array.from({ length: n }, (_, k) => ({ x: 0, z: 0, halfX: R, halfZ: R * Math.tan(Math.PI / n / 2), ry: k * Math.PI / n, y, open: true, surface: 'wood' }));
+    const wall = (x, z, halfX, halfZ, y0, y1, ry = 0) => ({ x, z, halfX, halfZ, ry, y0, y1 });
+    const arc = (r0, r1, a0, a1, y0, y1, o) => { const a = (a0 + a1) / 2, r = (r0 + r1) / 2, p = spol(r, a); return { x: p[0], z: p[1], halfX: (r1 - r0) / 2, halfZ: r1 * Math.tan((a1 - a0) / 2 * RAD), ry: -a * RAD, ...(y0 === y1 ? { y: y0 } : { y0, y1 }), ...o }; };
+    const rail = (r, a0, a1, y, out = 1) => { const a = (a0 + a1) / 2, o = spol(r + out * .7, a); return { ...arc(r - .1, r + .1, a0, a1, y - .7, y + 1.4), floor: y, ox: o[0], oz: o[1] }; };
+    const ringRail = (R, y) => Array.from({ length: 28 }, (_, k) => rail(R - .1, k * 360 / 28, (k + 1) * 360 / 28, y));
+    const W = { open: true, surface: 'wood' };
+    decks.sher_stairs = []; solids.sher_stairs = [];
+    for (const [a0, a1, z0, z1] of SHER_FLIGHTS) { const n = Math.round((z1 - z0) / .3), da = (a1 - a0) / n, dz = (z1 - z0) / n; for (let i = 0; i < n; i++) { const b = a0 + i * da, z = z0 + i * dz; decks.sher_stairs.push(arc(SHER.IN - .4, SHER.OUT, b, b + da, z + dz * .5, z + dz * 1.5 - (i === n - 1 ? dz * .5 : 0), W)); const q = spol(SHER.OUT - .1, b + da / 2); if (!sherOnDeck(q[0], q[1], z + dz)) solids.sher_stairs.push(rail(SHER.OUT - .1, b, b + da, z + dz)); } }
+    for (const [a0, a1, z] of SHER_LANDS) for (let k = 0; k < 6; k++) { const d = (a1 - a0) / 6; decks.sher_stairs.push(arc(SHER.IN - .4, SHER.OUT, a0 + k * d, a0 + (k + 1) * d, z, z, W)); }
+    for (const t of ['a', 'b', 'c']) { decks['sher_house_' + t] = disc(SHER.DR, 7, 0); solids['sher_house_' + t] = ringRail(SHER.DR, 0).filter(q => !sherTrunkSide(q.x, q.z)); }
+    solids.sher_house_a.push(wall(0, -.5, 3.6, 3.1, -1, 9));
+    solids.sher_house_b.push(...[0, 1, 2].map(k => wall(0, -.5, 3.5, 3.5 * Math.tan(Math.PI / 6), -1, 12, k * Math.PI / 3)), wall(-3.9, -3.1, .5, .5, -1, 1.5));
+    solids.sher_house_c.push(wall(0, -.4, 3.2, 2.9, -1, 11));
+    const spanFloor = (type, L, sag, dh) => { const hw = SHER.BR.hw, n = Math.max(12, Math.round(L * .8)), h = t => dh * t - sag * 4 * t * (1 - t); decks[type] = []; solids[type] = [];
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, z = (a + b) / 2 * L; decks[type].push({ x: 0, z, halfX: hw, halfZ: L / n / 2 + (i === 0 || i === n - 1 ? .02 : 0), y0: h(a), y1: h(b), ...W }); for (const s of [-1, 1]) solids[type].push({ ...wall(s * (hw + .1), z, .1, L / n / 2 + .02, h((a + b) / 2) - .7, h((a + b) / 2) + 1.4), floor: h((a + b) / 2), ox: s * (hw + .8), oz: z }); }
+      decks[type].push({ x: 0, z: -.3, halfX: hw, halfZ: .4, y: 0, ...W }, { x: 0, z: L + .3, halfX: hw, halfZ: .4, y: dh, ...W }); };
+    spanFloor('sher_rope_bridge', SHER.BR.L, SHER.BR.sag, 0); for (const o of SHT_SPANS) spanFloor(o.type, o.L, o.sag, o.dh);
+    // the treetops: round decks (their rails open at the ladder and where the mushrooms come up), huts, tables, the jumps' tops
+    // a round rail with openings: [angle, half width in metres]
+    const openRail = (R, y, gaps) => { const out = [], n = 72, off = (a, g) => Math.abs((((a - g) % 360) + 540) % 360 - 180); for (let k = 0; k < n; k++) { const a = (k + .5) * 360 / n; if (!gaps.some(([g, w]) => off(a, g) < Math.asin(w / R) / RAD + 1)) out.push(rail(R - .1, k * 360 / n, (k + 1) * 360 / n, y)); } return out; };
+    const trunk = (r, y0, y1) => [0, 1, 2, 3].map(k => wall(0, 0, r, r * Math.tan(Math.PI / 8), y0, y1, k * Math.PI / 4));
+    for (const [t, o] of [['ring_2', SHT.O2], ['ring_3', SHT.O3], ['feast_deck', SHT.F]]) { decks['sher_' + t] = disc(o.R, 9, 0); solids['sher_' + t] = openRail(o.R, 0, [...SHT_SPANS.filter(q => q.ends.includes(o)).map(q => [shtAng(o, q.ends.find(e => e !== o)), 1.3]), [o.ladder, .85], ...(o === SHT.F ? [[SHT_FEAST_IN, 1.2]] : [])]); }
+    // (house B and the lookout, too, open where the new bridges leave them)
+    solids.sher_house_b = [...solids.sher_house_b.filter(q => q.floor === undefined), ...openRail(SHER.DR, 0, [[shtAng(SHT.B, SHT.O2) + sherYaw(SHER.B.th) / RAD, 1.3]]).filter(q => !sherTrunkSide(q.x, q.z))];
+    solids.sher_feast_deck.push(...trunk(3.3, -9, -1)); decks.sher_oak_mid = []; solids.sher_oak_mid = [...trunk(2.5, 2, 30), ...trunk(3.2, -3, 2)];
+    decks.sher_hut_acorn = []; solids.sher_hut_acorn = trunk(2.45, -1, 8); decks.sher_hut_loft = []; solids.sher_hut_loft = [wall(0, -.05, 2.3, 2.1, -1, 9)]; decks.sher_stores = []; solids.sher_stores = [wall(.2, 0, 1.4, .5, -1, 1.5)];
+    decks.sher_feast_table = []; solids.sher_feast_table = [wall(0, 0, 2.5, .7, -1, 1.3)]; decks.sher_feast_tent = []; solids.sher_feast_tent = Array.from({ length: 8 }, (_, k) => { const p = spol(7.95, k * 45 + 11.25); return wall(p[0], p[1], .2, .2, -1, 5); });
+    decks.sher_ladder = []; solids.sher_ladder = [wall(0, .05, .7, .12, -10, -.6)];
+    decks.sher_shroom = disc(1.55, 4, 0); solids.sher_shroom = [wall(.1, 0, .5, .5, -8, -.7)]; decks.sher_snag = disc(1.05, 4, 0); solids.sher_snag = trunk(.95, -15, -.7); decks.sher_nest = disc(2.7, 5, 0); solids.sher_nest = [...ringRail(2.7, 0), ...trunk(1.1, -17, -1), wall(1.25, -1.1, .5, .4, -.5, 1, -.7)];
+    decks.sher_lookout = disc(SHER.LR, 6, SHER.A.h); solids.sher_lookout = [...ringRail(SHER.LR, SHER.A.h), ...[0, 1, 2].map(k => wall(0, 0, 2.35, 1.35, -2, SHER.A.h - 1, k * Math.PI / 3)), wall(-1.3, 2.1, 1.1, .35, SHER.A.h - .5, SHER.A.h + 1, -.5)];
+    solids.sher_lookout = [...solids.sher_lookout.filter(q => q.floor === undefined), ...openRail(SHER.LR, SHER.A.h, [[-90, 1.3], [shtAng(SHT.L, SHT.F) - 60, 1.3]])];
+    decks.sher_oak = []; solids.sher_oak = [...[0, 1, 2, 3].map(k => wall(0, 0, 4.2, 4.2 * Math.tan(Math.PI / 8), 2.6, 40, k * Math.PI / 4)), ...[0, 1, 2, 3].map(k => wall(0, 0, 4.75, 4.75 * Math.tan(Math.PI / 8), -3, 2.6, k * Math.PI / 4)),
+      ...SHER_ROOTS.map(([a, r, L], k) => { const w = (k % 2 ? 1 : -1) * 9, p = spol((4 + L * .85) / 2, a + w * .4); return wall(p[0], p[1], (L * .85 - 4) / 2, r * .75, -3, 2, -(a + w * .5) * RAD); })];
+    decks.sher_post_lamp = []; solids.sher_post_lamp = [wall(0, 0, .25, .25, -1, 5)]; decks.sher_pennon = []; solids.sher_pennon = [wall(0, 0, .2, .2, -1, 6)]; decks.sher_fern = []; decks.sher_blooms = []; decks.sher_tree = [];
+    for (const t of ['oak_door', 'vault', 'campfire', 'log', 'leaf_tent', 'book_stump', 'red_book', 'toadstools', 'glowcaps', 'owl']) decks['sher_' + t] = [];
+    solids.sher_oak_door = [wall(-.35, -5.3, 1.5, .6, -3, 6)]; solids.sher_vault = [wall(0, -5.6, 3.9, 2, -3, 8)]; solids.sher_campfire = [wall(0, 0, 1.45, 1.45, -1, 3)]; solids.sher_log = [wall(0, 0, 2.2, .45, -1, .6)];
+    solids.sher_leaf_tent = [wall(-2.35, 0, .6, 3.2, -1, 4), wall(2.35, 0, .6, 3.2, -1, 4), wall(0, 1.6, 2, 1.6, -1, 4)]; solids.sher_book_stump = [wall(0, 0, .85, .85, -1, 1.6)]; }
+/*S5B*/
+  // Sherwood's castle hall (step 5): the Sheriff's great hall. ST the dais [half width, y1, height], TB the long tables' x and
+  // [y0, y1], FP the fireplace's middle on the left wall, LG the tax ledger's desk, BX the strongboxes
+  const CH = { HX: 12, HY: 16, H: 11, DW: 4, DH: 5.4, ST: [6, -9.6, .9], TX: 5.2, TY: [-4.6, 7.4], TH: 1.4, SEAT_H: .48, FP: 1.2, LG: [8.6, -12.2], BX: [-8.8, -12.6] };
+  const CH_SEATS = [-1, 1].flatMap(s => [-3.2, -.4, 2.4, 5.2].map(y => [s * (CH.TX + 1.75), y, -s * Math.PI / 2]).concat([-1.8, 3.8].map(y => [s * (CH.TX - 1.75), y, s * Math.PI / 2])));
+  ROOMS.room_sher_castle = {
+    bounds: [-CH.HX, CH.HX, -CH.HY, CH.HY + .2], spawn: [0, CH.HY - 4.6, Math.PI], exit: [0, CH.HY + .3], ceil: CH.H, hemi: { i: .5, c: [.86, .8, .84], g: [.24, .18, .14] },
+    lights: [{ p: [0, 6.6, -12.4], c: [1, .84, .6], i: 1.1, r: 13 }, { p: [-10.4, 2, CH.FP], c: [1, .5, .18], i: 1.2, r: 13, flicker: .2 }, { p: [0, 6.6, 1.4], c: [1, .8, .52], i: .9, r: 16 }, { p: [9.4, 5, 2], c: [1, .72, .4], i: .55, r: 12 }, { p: [0, 5.4, 12], c: [1, .8, .54], i: .7, r: 12 }],
+    decks: [{ box: [-CH.ST[0], -CH.HY, CH.ST[0], CH.ST[1]], y: CH.ST[2] }, { box: [-2.4, CH.ST[1], 2.4, CH.ST[1] + 1.5], y0: 0, y1: CH.ST[2], axis: 'z', steps: 3, flip: true }],
+    parts: [{ type: 'room_sher_flame', p: [-CH.HX + .75, .3, CH.FP], anim: { sway: [.05, 5], bob: [.04, 7] } }],
+    seats: CH_SEATS, seatH: CH.SEAT_H, stools: [-1, 1].flatMap(s => [.9, 5.4].map(y => [s * (CH.TX - 1.6), y, s * Math.PI / 2])),
+    blockers: [...[-1, 1].map(s => ({ box: [s * CH.TX - .95, CH.TY[0], s * CH.TX + .95, CH.TY[1]] })), { box: [-CH.HX, CH.FP - 2.5, -CH.HX + 1.5, CH.FP + 2.5] }, { box: [-1.3, -15.6, 1.3, -13.2] }, { circle: [3.7, -11.2, .4] }, { box: [CH.LG[0] - 1.3, CH.LG[1] - .7, CH.LG[0] + 1.3, CH.LG[1] + .7] }, { box: [CH.BX[0] - 1.8, CH.BX[1] - 1.2, CH.BX[0] + 1.8, CH.BX[1] + 1] }, ...[-1, 1].flatMap(s => [-8.2, 10.4].map(y => ({ circle: [s * 10.4, y, .7] })))]
+  };
+  Object.assign(B, { room_sher_castle(M) {
+    M.room = true; const { HX, HY, H, DW, DH, ST, TX, TY, TH, SEAT_H, FP, LG, BX } = CH, posts = [-16, -9.6, -3.2, 3.2, 9.6, 16];
+    hall(M, { HX, HY, H, DW, DH, floor: 'sher_cobble', wall: 'sher_castle', post: 'sher_stone', posts, beam: 'sher_beam', ceil: 'sher_timber', ceilBeam: 'sher_beam', ceilEvery: 3.2 });
+    for (const y of posts.slice(1, 5)) for (const s of [-1, 1]) { M.block('sher_stone', s * (HX - .35), y, 0, .7, .9, H); M.box('sher_beam', [s * (HX - 1.7), y, H - 1.5], [3.6, .4, .4], 0, 0, -s * .75); M.block('sher_beam', 0, y, H - .75, HX * 2, .45, .5); }
+    for (const y of [-12.8, -6.4, 0, 6.4, 12.8]) for (const s of [-1, 1]) { if (s < 0 && y === 0) continue; if (Math.abs(y) === 6.4) stagFlag2(M, s * (HX - .06), y, 8.6, 2, 5, -s); else keepWindow(M, 'y', y, s * HX, -s, 3.8, 1.7, 4.4); }
+    // beside the throne: the stand where the Sheriff hangs his belt while he eats, and the key on it (The Heist 16)
+    { const x = 3.7, y = -11.2, z = ST[2]; M.cyl('sher_beam', [x, y, z], .38, .12, 12); M.cyl('sher_beam', [x, y, z], .07, 1.75, 8); M.box('sher_beam', [x, y, z + 1.72], [.9, .1, .1]); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; M.tube('sher_dk', [x + Math.cos(a) * .32, y + .12, z + 1.42 + Math.sin(a) * .34], [x + Math.cos(b) * .32, y + .12, z + 1.42 + Math.sin(b) * .34], .05, .05, 5); } M.box('sher_gilt', [x, y + .16, z + 1.08], [.26, .06, .2]);
+      M.rod('gold', [x + .2, y + .2, z + 1], [x + .2, y + .2, z + .52], .035, 6); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832; M.tube('gold', [x + .2 + Math.cos(a) * .1, y + .2, z + 1.08 + Math.sin(a) * .1], [x + .2 + Math.cos(b) * .1, y + .2, z + 1.08 + Math.sin(b) * .1], .03, .03, 5); } for (const q of [.56, .68]) M.box('gold', [x + .29, y + .2, z + q], [.16, .04, .06]); }
+    // on a nail in the corner by the door: one left boot (a secret)
+    { const x = CH.HX - .55, y = 13.6, z = 2.1; M.rod('iron', [x + .5, y, z + .75], [x + .05, y, z + .78], .035, 5); M.tube('sher_dk', [x + .02, y, z + .72], [x, y, z + .05], .2, .17, 10); M.tube('sher_dk', [x + .02, y, z + .62], [x + .02, y, z + .76], .235, .235, 10); blob(M, 'sher_dk', [x - .14, y, z - .08], .34, .17, .16, { segs: 10, rings: 6, amp: .02, seed: 5 }); M.box('sher_gilt', [x - .2, y, z + .1], [.05, .16, .12]); }
+    // the dais: red carpet, the throne under its canopy, the great stag behind
+    M.block('sher_castle', 0, (-HY + ST[1]) / 2, 0, ST[0] * 2, HY + ST[1], ST[2] - .02); M.block('sher_cobble', 0, (-HY + ST[1]) / 2, ST[2] - .06, ST[0] * 2 + .1, HY + ST[1] + .05, .06); for (let k = 0; k < 3; k++) M.block('sher_stone', 0, ST[1] + 1.25 - k * .5, 0, 4.8, .5 + .001, (k + 1) * .3);
+    M.block('sher_crimson', 0, -11.6, ST[2], 2.6, 4.2, .025); for (let k = 0; k < 3; k++) { M.block('sher_crimson', 0, ST[1] + 1.25 - k * .5, (k + 1) * .3, 2.6, .5, .02); M.block('sher_crimson', 0, ST[1] + 1.51 - k * .5, k * .3, 2.6, .02, .3); } M.block('sher_crimson', 0, 3.4, .005, 2.6, 23, .02); for (const s of [-1, 1]) M.block('sher_gilt', s * 1.2, 3.4, .01, .08, 23, .02);
+    const tz = ST[2], ty = -14.4; M.block('sher_timber', 0, ty, tz, 2, 1.6, .95); M.block('sher_crimson', 0, ty + .1, tz + .95, 1.7, 1.4, .18); M.block('sher_timber', 0, ty - .75, tz, 2.1, .3, 4.1); M.block('sher_crimson', 0, ty - .58, tz + 1.2, 1.5, .06, 2.1); for (const s of [-1, 1]) { M.block('sher_timber', s * 1.05, ty, tz, .3, 1.6, 1.75); M.sphere('sher_gilt', [s * 1.05, ty + .75, tz + 1.8], .2, 1, 9, 6); M.sphere('sher_gilt', [s * 1.05, ty - .75, tz + 4.25], .2, 1, 9, 6);
+      curveTube(M, 'sher_gilt', [[s * .3, ty - .75, tz + 4], [s * .55, ty - .7, tz + 4.7], [s * 1.2, ty - .65, tz + 5], [s * 1.5, ty - .6, tz + 5.9]], [.1, .09, .075, .03], { segs: 7, n: 4, ridge: 0, bump: .04 }); for (const [a, b] of [[[.6, 4.75], [.5, 5.5]], [[1.05, 4.95], [.95, 5.85]], [[1.38, 5.4], [1.9, 5.65]]]) M.tube('sher_gilt', [s * a[0], ty - .68, tz + a[1]], [s * b[0], ty - .62, tz + b[1]], .065, .015, 6); }
+    M.poly('sher_stag', [[1.9, -HY + .06, 3.4], [-1.9, -HY + .06, 3.4], [-1.9, -HY + .06, 10.6], [1.9, -HY + .06, 10.6]], [[0, 0], [1, 0], [1, 1], [0, 1]]); for (const s of [-1, 1]) { keepWindow(M, 'x', s * 4, -HY, 1, 4.2, 1.8, 4.6); brazier(M, s * 5, -11, ST[2]); }
+    // two long tables: trenchers, goblets, a roast that nobody shares; benches
+    for (const s of [-1, 1]) { const x = s * TX, L = TY[1] - TY[0], yc = (TY[0] + TY[1]) / 2; M.block('sher_wood', x, yc, TH - .14, 1.8, L, .14); M.block('sher_crimson', x, yc, TH, .7, L + .1, .015); for (const y of [TY[0] + .9, yc, TY[1] - .9]) { M.block('sher_timber', x, y, 0, 1.3, .3, TH - .14); } for (const d of [-1.75, 1.75]) { M.block('sher_wood', x + d, yc, SEAT_H - .1, .75, L - .6, .1); for (const y of [TY[0] + 1.2, TY[1] - 1.2]) M.block('sher_timber', x + d, y, 0, .6, .2, SEAT_H - .1); }
+      for (let k = 0; k < 6; k++) for (const d of [-.6, .6]) { const y = TY[0] + 1 + k * 2 + d * .4; M.cyl('sher_steel', [x + d, y, TH], .24, .03, 12); if ((k + (d > 0 ? 1 : 0)) % 2) M.sphere('sher_bread', [x + d, y, TH + .1], .15, .65, 8, 5); at0(M, x + d * .8, y + .5, () => lathe(M, 'sher_gilt', [[.09, TH], [.03, TH + .06], [.03, TH + .16], [.1, TH + .22], [.11, TH + .38], [.08, TH + .36]], 9)); }
+      for (const y of [-1.6, 4.4]) { M.cyl('sher_gilt', [x, y, TH], .16, .05, 10, .06); for (const d of [-.25, 0, .25]) { M.rod('sher_gilt', [x, y, TH + .3], [x, y + d, TH + .42], .03, 5); M.cyl('candle', [x, y + d, TH + .42], .05, .24, 7); M.sphere('fire', [x, y + d, TH + .74], .04, 1.6, 6, 4); } M.rod('sher_gilt', [x, y, TH], [x, y, TH + .42], .035, 6); } M.cyl('sher_steel', [x, 1.4, TH], .55, .04, 16); M.sphere('sher_roast', [x, 1.4, TH + .26], .36, .75, 12, 7); for (let k = 0; k < 6; k++) M.sphere('sher_apple', [x + Math.cos(k * 1.05) * .45, 1.4 + Math.sin(k * 1.05) * .45, TH + .11], .09, 1, 7, 5); }
+    // the fire on the left wall
+    for (const d of [-1.9, 1.9]) M.block('sher_stone', -HX + .7, FP + d, 0, 1.4, .8, 3); M.block('sher_stone', -HX + .75, FP, 3, 1.6, 5, .5); for (let k = 0; k < 5; k++) M.block('sher_castle', -HX + .55, FP, 3.5 + k * 1.5, 1.1, 4.2 - k * .45, 1.52); M.block('sher_dk', -HX + .1, FP, 0, .1, 3, 3); M.block('sher_stone', -HX + .85, FP, 0, 1.7, 4.8, .14); for (const [a, d] of [[.1, -.3], [-.3, .15], [.25, .35]]) M.tube('sher_bark', [-HX + .9 + a, FP - 1, .28 + Math.abs(a)], [-HX + .8 - a, FP + 1, .3 + Math.abs(d) * .4], .15, .14, 8); M.quad('sher_glow', [[-HX + 1.6, FP - 3.5, .03], [-HX + 5.4, FP - 3.5, .03], [-HX + 5.4, FP + 3.5, .03], [-HX + 1.6, FP + 3.5, .03]]);
+    // the tax ledger on its desk; the strongboxes behind bars; the wanted poster by the door
+    const [lx, ly] = LG; M.block('sher_timber', lx, ly, 0, 2.4, 1.2, 1.35); M.block('sher_wood', lx, ly, 1.35, 2.7, 1.5, .12); for (const s of [-1, 1]) M.box('sher_white', [lx + s * .34, ly + .1, 1.56], [.66, .9, .1], 0, 0, s * .12); M.box('sher_red', [lx, ly + .1, 1.49], [1.42, .98, .05]); for (let k = 0; k < 6; k++) for (const s of [-1, 1]) M.box('sher_dk', [lx + s * .34, ly - .2 + k * .12, 1.625 + (s * s) * .005], [.48, .025, .01], 0, 0, s * .12); M.cyl('candle', [lx + 1.05, ly - .3, 1.47], .08, .4, 8); M.sphere('fire', [lx + 1.05, ly - .3, 1.96], .05, 1.6, 6, 4); for (let k = 0; k < 10; k++) M.cyl('sher_gilt', [lx - 1 + (k % 4) * .17, ly + .35 - (k % 3) * .16, 1.47 + Math.floor(k / 6) * .05], .085, .05, 9);
+    const [bx, by] = BX; for (const [x, y, z, s] of [[-.95, 0, 0, 1], [.85, -.1, 0, 1], [-.1, -.1, .95, .85]]) { M.block('sher_timber', bx + x, by + y, z, 1.55 * s, 1.1 * s, .9 * s); for (const d of [-.5, .5]) M.block('sher_dk', bx + x + d * s, by + y, z - .005, .14, 1.14 * s, .92 * s); M.box('sher_gilt', [bx + x, by + y + .57 * s, z + .5 * s], [.26, .06, .3]); } for (let k = 0; k < 14; k++) M.cyl('sher_gilt', [bx - .9 + (k * .37) % 1.9, by + .8 + (k % 3) * .14, 0], .1, .05 + (k % 4) * .04, 9);
+    M.box('sher_white', [HX - .1, 11.6, 3], [.03, 1.5, 2]); M.box('sher_dk', [HX - .125, 11.6, 3.75], [.02, 1.2, .2]); M.sphere('sher_cloth', [HX - .12, 11.6, 3], .4, 1.1, 10, 6); M.sphere('sher_ant', [HX - .3, 11.6, 2.92], .25, 1, 9, 6); for (let k = 0; k < 3; k++) M.box('sher_dk', [HX - .125, 11.6, 2.4 - k * .13], [.02, 1.1 - k * .2, .05]); for (const y of [11, 12.2]) M.sphere('sher_dk', [HX - .13, y, 3.9], .05, 1, 6, 4);
+    // suits of the guard by the pillars, wheels of candles
+    for (const s of [-1, 1]) for (const y of [-8.2, 10.4]) at0(M, s * 10.4, y, () => { M.block('sher_stone', 0, 0, 0, 1.2, 1.2, .3); lathe(M, 'sher_steel', [[.3, .3], [.34, 1.2], [.42, 1.35], [.34, 1.9], [.46, 2.5], [.2, 2.75], [.3, 2.95], [.28, 3.3], [.02, 3.5]], 12); M.box('sher_dk', [0, 0, 3.12], [.62, .62, .07]); M.rod('sher_timber', [.6, .3, .3], [.6, .3, 4.6], .05, 6); M.tube('sher_steel', [.6, .3, 4.5], [.6, .3, 5.2], .12, .01, 4); });
+    for (const y of [-6, 1.4, 8.8]) { const z = 6.8, R = 1.7; for (let k = 0; k < 18; k++) { const a = k / 18 * 6.2832, b = (k + 1) / 18 * 6.2832; M.tube('sher_dk', [Math.cos(a) * R, y + Math.sin(a) * R, z], [Math.cos(b) * R, y + Math.sin(b) * R, z], .09, .09, 6, false); } for (let k = 0; k < 9; k++) { const a = k / 9 * 6.2832, p = [Math.cos(a) * R, y + Math.sin(a) * R]; M.cyl('candle', [p[0], p[1], z + .08], .075, .32, 7); M.sphere('fire', [p[0], p[1], z + .5], .055, 1.6, 6, 4); if (k % 3 === 0) M.rod('sher_dk', [p[0], p[1], z], [0, y, H - .6], .025, 4); } }
+  } });
+  function stagFlag2(M, x, y, zt, w, h, f) { const p = [[x, y - w / 2, zt - h], [x, y + w / 2, zt - h], [x, y + w / 2, zt], [x, y - w / 2, zt]], u = [[0, .05], [1, .05], [1, 1], [0, 1]]; M.poly('sher_stag', f > 0 ? p : [...p].reverse(), f > 0 ? u : [...u].reverse()); M.rod('sher_dk', [x, y - w / 2 - .15, zt], [x, y + w / 2 + .15, zt], .07, 6); }
+  // Sherwood, the Sheriff's side: the bridge you can swim under, the wall walk, the keep and the hamlet
+  { const wall = (x, z, halfX, halfZ, y0, y1, ry = 0) => ({ x, z, halfX, halfZ, ry, y0, y1 }), ST = { open: true, surface: 'stone' }, eight = (x, z, r, y0, y1) => [0, 1, 2, 3].map(k => wall(x, z, r, r * Math.tan(Math.PI / 8), y0, y1, k * Math.PI / 4)), { L, T, W, G } = SHC;
+    decks.sher_toll_bridge = []; solids.sher_toll_bridge = []; { const n = 20, d = SHB.HL * 2 / n; for (let k = 0; k < n; k++) { const a = -SHB.HL + k * d, y = shbTop(a + d / 2); decks.sher_toll_bridge.push({ x: 0, z: a + d / 2, halfX: SHB.hw, halfZ: d / 2 + .01, y0: shbTop(a), y1: shbTop(a + d), ...ST }); for (const s of [-1, 1]) solids.sher_toll_bridge.push(wall(s * (SHB.hw + .28), a + d / 2, .3, d / 2 + .02, y - .8, y + 1.5)); } for (const c of [-6.05, 6.05]) solids.sher_toll_bridge.push(wall(0, c, SHB.hw + 1.2, .8, -9, -.2)); for (const s of [-1, 1]) solids.sher_toll_bridge.push(wall(0, s * 14.6, SHB.hw + .5, 1.4, -9, -.6)); }
+    const rails = (len, n, y) => Array.from({ length: n * 2 }, (_, k) => { const w = len / n / 2, x = -len / 2 + (k + .5) * w; return { ...wall(x, 2.2, w / 2, .1, y - .7, y + 1.4), floor: y, ox: x, oz: 2.9 }; }); decks.sher_castle_rail = []; solids.sher_castle_rail = rails(10.1, 5, 0);
+    decks.sher_castle_wall = [{ x: 0, z: .8, halfX: L / 2, halfZ: 1.55, y: W, ...ST }]; solids.sher_castle_wall = [wall(0, 0, L / 2, T / 2, -20, W - .9), wall(0, -1.03, L / 2, .28, W - .8, W + 2)];
+    decks.sher_castle_tower = [{ x: 0, z: 3.68, halfX: 1.75, halfZ: 1.75, ry: Math.PI / 4, y: W, ...ST }]; solids.sher_castle_tower = [...eight(0, 0, 3.15, -20, 14), wall(0, 3.68, 1.8, 1.8, -20, W - .9, Math.PI / 4)];
+    decks.sher_gatehouse = [{ x: 0, z: .8, halfX: G, halfZ: 1.55, y: W, ...ST }]; solids.sher_gatehouse = [-1, 1].flatMap(s => [wall(s * (G + SHC.pw) / 2, .525, (G - SHC.pw) / 2, 1.83, -20, W - .9), wall(s * 3.35, -3.1, .65, 1.9, -20, 10), ...eight(s * 6.4, -3.9, 3.45, -20, 16), wall(s * 4.3, -9.2, .5, .5, -1, 3)]).concat([wall(0, -1.03, 4, .42, W - .8, 12)], rails(G * 2, 9, W));
+    decks.sher_castle_steps = [{ x: 0, z: 0, halfX: 1.1, halfZ: 4, y0: 0, y1: W, steps: 22, surface: 'stone' }, { x: 0, z: 4.8, halfX: 1.1, halfZ: .85, y: W, surface: 'stone' }]; solids.sher_castle_steps = [];
+    decks.sher_keep = []; solids.sher_keep = [wall(0, 0, 9.3, 6.8, -9, 30), ...[[-9, -6.5], [9, -6.5]].flatMap(([x, z]) => eight(x, z, 1.95, -9, 30)), ...[-1, 1].map(s => wall(s * 3.5, -8.9, .5, .5, -1, 3))];
+    decks.sher_stable = []; solids.sher_stable = [wall(0, 2.4, 5, .3, -1, 6), ...[-4.8, 0, 4.8].map(x => wall(x, 0, .15, 2.5, -1, 6)), wall(-3.6, -3.4, 1, .45, -1, 1.5)];
+    for (const [t, q] of [['hay_bales', [1.5, .6]], ['straw_man', [.4, .4]], ['well', [1.5, 1.4]], ['guard', [.4, .4]]]) { decks['sher_' + t] = []; solids['sher_' + t] = [wall(0, 0, q[0], q[1], -1, 3)]; }
+    decks.sher_toll_booth = []; solids.sher_toll_booth = [wall(0, -1.5, 1.9, .3, -1, 5), wall(-1.7, 0, .2, 1.5, -1, 5), wall(1.7, 0, .2, 1.5, -1, 5), wall(0, 1.4, 1.8, .2, -1, 5), wall(-3, -2.4, .4, .7, -1, 3), wall(2.6, -1.6, .6, .6, -1, 2)];
+    decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
+    decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
+    { const { H, W, X, D } = HUB_GS; solids.hub_grand_stairs = [-1, 1].flatMap(s => [wall(s * (W + .7), -D / 2 - .3, .65, D / 2 + .7, -1, H + 3), wall(s * (W + 1.5 + X) / 2, -.1, (X - W - 1.5) / 2, .75, -1, H + 3), wall(s * X, -5.6, .7, 5.6, -1, H + 3)]);
+      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14));  solids.hub_stable = [wall(0, 8.4, 8.2, .2, -1, 5), wall(-8, 5.5, .2, 3, -1, 5), wall(8, 5.5, .2, 3, -1, 5), ...[-4, 0, 4].map(x => wall(x, 6, .12, 2.4, -1, 1.9)), ...[-8, -4, 0, 4, 8].map(x => wall(x, 2.6, .25, .25, -1, 5)), wall(-8.6, -3, .14, 5.6, -1, 1.6), wall(8.6, -3, .14, 5.6, -1, 1.6), wall(-5.5, -8.6, 3.1, .14, -1, 1.6), wall(5.5, -8.6, 3.1, .14, -1, 1.6), ...[-2.4, 2.4].map(x => wall(x, -8.6, .3, .3, -1, 6)), wall(-7.6, -3, .5, 1.4, -1, .9), wall(7.4, -3.4, .7, 1.8, -1, 1), wall(9.2, 6.4, .8, 1.4, -1, 2)];  solids.hub_hall = (() => { const { R, half, slots, gap } = HUB_HALL, W = []; const pt = (r, a, h) => wall(-r * Math.cos(a), r * Math.sin(a), h, h, -1, 8); const P = new Set(); slots.forEach(q => { for (const e of [-1, 1]) P.add((q.a + e * half).toFixed(4)); }); for (const a of P) { W.push(pt(R, +a, .3), pt(R - 1.6, +a, .16)); } for (const e of [-1, 1]) W.push(pt(R, e * gap, .42)); const q = slots.find(x => x.id === 'sherwood'); W.push(wall(-R * Math.cos(q.a), R * Math.sin(q.a), .3, 2.4, -1, 8, -q.a)); return W; })(); solids.hub_street = [...[[70.6, 87.4], [96.2, 107.4]].flatMap(([a, b]) => [1, -1].map(q => wall((a + b) / 2 - 89, q * (HUB_ST.F + 3.3), (b - a) / 2 + 2.8, 3.9, -1, 8))), ...[-22.2, 22.2].flatMap(x => [-6.4, 6.4].map(z => wall(x, z, .4, .4, -1, 7)))];/*st*/ solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
+    solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
+    decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
+    decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
+    decks.sher_paddock = []; solids.sher_paddock = Array.from({ length: 26 }, (_, k) => { const a = -81 + (k + .5) * 342 / 26, p = spol(11, a); return wall(p[0], p[1], .15, 11 * Math.tan(171 / 26 * RAD) + .1, -2, 2, -a * RAD); }).concat([wall(5, 9.2, 1.2, .5, -1, 1.5, .5)]); }
+/*S5Be*/  // places to jump to (Space / Jump leaps across to one: village.html Climb): [x, z, y] in the piece's own frame, and ladders:
+  // foot = where the climber stands before it, lands = where they step off on the deck
+  const hops = { sher_shroom: [[0, 0, 0]], sher_snag: [[0, 0, 0]], sher_nest: [[-.3, -.5, 0]], sher_feast_deck: [[...spol(SHT.F.R - 1.3, SHT_FEAST_IN).slice(0, 2), 0]], sher_lookout: [[...spol(SHER.LR - 1.2, 200 - 60).slice(0, 2), SHER.A.h]] };
+  const ladders = { sher_ladder: { stand: -.62, lands: 1.7 } }, benches = { sher_feast_table: { x: [-1.15, 1.15], z: [-1.35, 1.35], y: 0 } };
   // walk floors and walls made from the geometry (assets/walk-gen.js, tools/gen-kit-walk.mjs -> assets/kit-walk.json): every
   // placed piece without hand-made decks; cloth, rope, glow, fire, water, smoke, leaves and bottles are not solid (stems and trunks are)
   const WALK_SOFT = /^(rm_)?(leaf|leaves|petal|palm_leaf|banana_leaf|bottle_|banner|noren|sail|rope|cloth|net$|curtain|glow|window_glow|win_lit|fire|water|smoke|ghost|spirit|neon|emblem|mark_|teal_glow|candle$|mist|shaft)/;
   const SUBPART_TYPES = new Set(Object.values(SUBPARTS).flat().map(s => s[0]));
   function walkEligible(type) {
+    if (/^sher_(owl(_fly|_wing_[lr])?|film_\w+|run_\w+)$/.test(type)) return false; // (birds, props in a hand and the film's people: nothing to stand on)
     return !!B[type] && !type.startsWith('room_') && !type.includes('__') && !type.startsWith('chz_ape_') && !CHAR[type] && !FLOAT.has(type) && !STAIRS[type] && !decks[type] && !SUBPART_TYPES.has(type);
   }
   // the solid triangles of a type (from a Kit's parts, or from its built template meshes) and their signature (count + size)
@@ -8203,7 +9640,9 @@
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
+  window.SamuraiKit = { hubRoots: HUB_ROOTS, hubHall: HUB_HALL, hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
+    // the cart's round, a closed line: over the bridge, the hamlet, up the rock, round the yard and home; stops [x, z, look after this share of the way, seconds]
+    cartRoad: [[-54, -35.6], [-62, -36], [-79, -36], [-96, -36], [-108, -35], [-119, -28], [-127, -17], [-131, -11], [-136.5, -12], [-142, -22], [-152, -34], [-152, -46], [-145, -56], [-144, -64], [-144, -72], [-140, -75], [-138.6, -79], [-141.5, -82.8], [-146.5, -82.8], [-149.4, -79], [-148, -75], [-144, -72], [-144, -64], [-145, -56], [-152, -46], [-152, -34], [-142, -22], [-136.5, -12], [-131, -11], [-127, -17], [-119, -28], [-108, -35], [-96, -36], [-79, -36], [-62, -36], [-54, -35.4], [-46, -34], [-41, -28], [-45, -22], [-51, -25], [-52, -32]], cartStops: [[-146.5, -82.8, 0, 9], [-59, -36, .5, 7]] }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },
     templateMeshes: (scene, type) => (B[type] ? template(scene, type) : []), _Kit: Kit, _B: B, _org: { blob, curveTube } };
 })();

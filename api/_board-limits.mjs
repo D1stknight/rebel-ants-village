@@ -7,7 +7,7 @@ export const BOARD_LIMITS = {
   "hub-emblem-match": {"k":"s","max":200,"t":"Emblem Match","v":"hub"},
   "hub-sorting-crates": {"k":"s","max":10,"t":"Sorting the Crates","v":"hub"},
   "hub-colony-corners": {"k":"s","max":80,"t":"Colony Corners","v":"hub"},
-  "hub-courtyard-circuit": {"k":"t","min":35,"t":"Courtyard Circuit","v":"hub"},
+  "hub-courtyard-circuit": {"k":"t","min":48.4,"t":"Courtyard Circuit","v":"hub"},
   "hub-rebel-groove": {"k":"s","max":4500,"t":"Rebel Groove","v":"hub"},
   "hub-mini-ant-tag": {"k":"t","min":28.4,"t":"Mini Ant Tag","v":"hub"},
   "hub-root-seal": {"k":"s","max":900,"t":"Root Seal","v":"hub"},

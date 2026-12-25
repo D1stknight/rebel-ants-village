@@ -130,12 +130,29 @@ export const anthonyEnv = (rec) => (isRebel001(rec) ? { FORGE_ANTHONY: '1' } : {
 // such a build (the rig, re-rigs, glove fits, the moves / games packs) finds the neck and the crotch with landmarks.py's
 // chibi rules (FORGE_CHIBI), so they all make the same skeleton. Everyone else's jobs are unchanged.
 // (a Universe character painted grown from its artwork, bodyType 'universe_grown', has a normal body: the usual landmarks)
-export const chibiEnv = (rec) => (rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown' ? { FORGE_CHIBI: '1' } : {});
+// (Dec 24) and Sherwood's villagers (NPC Forge keys sher_...): Miguel's drawings have the same big heads
+export const chibiEnv = (rec) => ((rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown') || (rec?.collectionKey === 'npc' && /^sher_/.test(String(rec.tokenId || ''))) ? { FORGE_CHIBI: '1' } : {});
 
 // v2.51 the 11 characters of the book (collection book_cast, forged by an admin from pictures of the Playground's models):
 // masks and helmets that hang over the collar come out of the sculpt as one skin with it. Their rigs (first rig, re-rigs,
 // glove fits) get neckcut.py. It changes the finished rig.glb only, so the moves / games packs need nothing.
-export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' ? { FORGE_NECK_CUT: '1' } : {});
+// Only Buke (108) and Bushi (109) need it: a character whose mask is clear of the collar (Warrior 110) is better without,
+// the cut went through his bandana's loose end.
+const NECK_CUT_FOR = new Set(['108', '109']);
+export const neckCutEnv = (rec) => (rec?.collectionKey === 'book_cast' && NECK_CUT_FOR.has(String(rec.tokenId)) ? { FORGE_NECK_CUT: '1' } : {});
+
+// v2.52 the book's Warrior (110): the loose end of his bandana came out of the sculpt as a scrap in the air behind his head.
+// Every job of his builds (rig, re-rigs, moves / games packs) takes it off the source first, so they all measure the same body.
+const DROP_LOOSE_FOR = new Set(['110']);
+export const dropLooseEnv = (rec) => (rec?.collectionKey === 'book_cast' && DROP_LOOSE_FOR.has(String(rec.tokenId)) ? { FORGE_DROP_LOOSE: '1' } : {});
+// v2.53 the book's Yamabushi (111): his cape swings on its own spring chains instead of riding his shoulders.
+const CAPE_FOR = new Set(['111']);
+export const capeEnv = (rec) => (rec?.collectionKey === 'book_cast' && CAPE_FOR.has(String(rec.tokenId)) ? { FORGE_CAPE: '1', FORGE_ARM_CLEAR: '1' } : {});   // v2.56 and his hands stay outside his coat and off his mask
+// v2.54 the book's Yamabushi: his big shoulder armour hid the shoulders from the landmarks (the joints came out half way down
+// the upper arm, a 29 cm arm: fists on his chest in the fight stance). This one sculpt gets its shoulders, collar bones and
+// elbows by hand; every other joint is the one landmarks found. Another sculpt of him goes back to landmarks.
+const BOOK_JOINTS = { build_1798078215064: {"Hips":[0.0,-0.0294,0.8108],"Spine":[0.0,0.0766,0.941],"Spine1":[0.0,0.0491,1.0972],"Spine2":[0.0,-0.0173,1.2534],"Neck":[0.0,-0.0302,1.4616],"Head":[0.0,-0.1032,1.6118],"HeadTop_End":[0.0,-0.1032,1.7299],"LeftArm":[0.175,0.015,1.375],"LeftShoulder":[0.06,0.01,1.385],"LeftHand":[0.48,-0.0934,1.0317],"LeftForeArm":[0.35,-0.03,1.195],"Left_handC":[0.5328,-0.1147,0.9747],"Left_tip":[0.5974,-0.1093,0.905],"LeftUpLeg":[0.11,0.0227,0.7908],"LeftFoot":[0.2235,-0.0357,0.0798],"LeftLeg":[0.1668,-0.042,0.4353],"LeftToeBase":[0.2235,-0.1486,0.035],"LeftToe_End":[0.2235,-0.2239,0.03],"RightArm":[-0.175,0.015,1.375],"RightShoulder":[-0.06,0.005,1.385],"RightHand":[-0.4551,-0.0733,1.0615],"RightForeArm":[-0.34,-0.025,1.205],"Right_handC":[-0.52,-0.1113,0.9911],"Right_tip":[-0.5994,-0.1083,0.905],"RightUpLeg":[-0.085,0.0268,0.7908],"RightFoot":[-0.2232,-0.029,0.0907],"RightLeg":[-0.1541,-0.0473,0.4408],"RightToeBase":[-0.2232,-0.146,0.035],"RightToe_End":[-0.2232,-0.2239,0.03]} };
+export const bookJointsEnv = (rec) => (rec?.collectionKey === 'book_cast' && BOOK_JOINTS[rec.buildId] ? { FORGE_JOINTS: JSON.stringify(BOOK_JOINTS[rec.buildId]) } : {});
 
 // v2.46 a Rebel's gloves on its forearm's own line (handswap ALIGN; never NPCs, Chumpz / Saints / Universe players or
 // #001). Every job says whether it may (FORGE_GLOVE_ALIGN 1 / 0) and the build records what its rig had

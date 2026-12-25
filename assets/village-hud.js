@@ -278,6 +278,8 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
       if (t === 'village_gate') { ctx.fillStyle = '#ff7a5a'; ctx.strokeStyle = '#3a0d05'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(x, y, 4.5 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       else { ctx.fillStyle = TEAL; ctx.strokeStyle = '#06302e'; ctx.lineWidth = dpr; ctx.fillRect(x - 3 * dpr, y - 4 * dpr, 6 * dpr, 8 * dpr); ctx.strokeRect(x - 3 * dpr, y - 4 * dpr, 6 * dpr, 8 * dpr); }
     }
+    // the Hub's Hall of Villages: a dot in each gate's own colour
+    for (const g of opts.hall?.() || []) { const [x, y] = P(g.x, g.z); if ((x - c) ** 2 + (y - c) ** 2 > c * c) continue; ctx.fillStyle = `rgb(${g.col.map(v => Math.round(70 + v * 185)).join(',')})`; ctx.strokeStyle = '#14100c'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(x, y, 3 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     // the village's games (the page's list: where each is played; a game in a room on its door's corner). Inside the map
     // only. While the hint card shows, each one pulses a ring.
     const gm = opts.games?.(); let shownGames = 0;

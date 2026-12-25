@@ -7,14 +7,17 @@
 //   POST {action:'reset', tokenId}    -> admin: gives the Rebel all of its forges back
 // resting: true while Meshy credits are low or OpenAI refuses the account (api/_forge-rest.mjs): no quote, a new forge is
 // refused (code forge_resting, nothing charged) and a holder reading or starting is noted as waiting.
+// redo: { note, at } = an admin gave this holder a free redo (api/_forge-redo.mjs): POST { redo: true } starts it, no points,
+// no Rebel Economy sign-in and none of the Rebel's forges.
 // Admin forges are free and never use a Rebel's allowance; asPlayer=1 (GET) / asPlayer: true (POST) = an admin forges
 // like a holder, price included. FORGE_PRICE_POINTS=0 = free forges (the old flow).
 import { isAdminRequest } from './_admin-auth.mjs';
 import { enforceRateLimit } from './_guard.mjs';
-import { walletOf, ownerOf, holderOf, forgeStatus, openForge, resetForges, FORGE_LIMIT, TOKEN_ID } from './_wallet.mjs';
+import { walletOf, ownerOf, holderOf, forgeStatus, openForge, openFreeForge, resetForges, FORGE_LIMIT, TOKEN_ID } from './_wallet.mjs';
 import { econReady, econSessionOf } from './_econ.mjs';
 import { FORGE_PRICE, newQuote, lastCharge, startPaidForge, settleDue } from './_forge-charge.mjs';
 import { RESTING_TEXT, forgeRest, noteWaiting } from './_forge-rest.mjs';
+import { readyRedo, startRedo } from './_forge-redo.mjs';
 import { bump } from './_site-stats.mjs';
 
 export default async function handler(req, res) {
@@ -41,6 +44,7 @@ export default async function handler(req, res) {
       // (Dec 19) the Forge rests while Meshy credits are low: a holder who comes to forge then is noted as waiting
       const rest = await forgeRest().catch(() => null);
       pay.resting = !!rest?.resting;
+      if (h.holder && wallet && !admin) pay.redo = await readyRedo(col, tokenId, owner).catch(() => null);
       if (pay.resting && h.holder && wallet && !admin && !st.open) await noteWaiting({ wallet, col, tok: tokenId });
       if (FORGE_PRICE > 0 && wallet) pay.lastCharge = await lastCharge(col, tokenId, wallet).catch(() => null);
       if (FORGE_PRICE > 0 && req.query?.quote === '1' && h.holder && s && econReady() && !admin && !pay.resting) Object.assign(pay, await newQuote({ wallet, u: s.u, col, tok: tokenId }));
@@ -55,6 +59,22 @@ export default async function handler(req, res) {
     if (!(await enforceRateLimit(req, res, 'forge-start', 10, 86400, 'forge starts today'))) return;
     if (admin) { await bump({ 'forges:admin': 1 }); return res.status(200).json({ ok: true, admin: true, used: 0, limit: FORGE_LIMIT, left: FORGE_LIMIT }); }   // admin forges never use a Rebel's allowance
     if (!wallet) return res.status(401).json({ ok: false, error: 'Sign in with your wallet to forge', code: 'wallet_required' });
+    if (body.redo === true) {
+      const h = await holderOf(col, tokenId, wallet, { fresh: true });
+      if (!h.owner) return res.status(502).json({ ok: false, error: 'Could not read the owner of this Rebel, try again', code: 'owner_unknown' });
+      if (!h.holder) return res.status(403).json({ ok: false, error: 'Only the wallet that holds this Rebel (or its delegate.xyz delegate) can forge it', code: 'not_owner' });
+      const st = await forgeStatus(col, tokenId, h.owner), allow = { used: st.used, limit: st.limit, left: st.left };
+      if (st.open && st.open.wallet === wallet) return res.status(200).json({ ok: true, already: true, charged: 0, ...allow });   // a forge still open carries on; the redo waits
+      if ((await forgeRest({ openai: 'charge' }).catch(() => null))?.resting) {
+        await noteWaiting({ wallet, col, tok: tokenId });
+        return res.status(503).json({ ok: false, error: RESTING_TEXT, code: 'forge_resting', resting: true });
+      }
+      const r = await startRedo({ col, tok: tokenId, owner: h.owner, wallet, open: () => openFreeForge(col, tokenId, wallet) });
+      if (!r) return res.status(409).json({ ok: false, error: 'There is no free redo for this one now', code: 'no_redo' });
+      if (!r.ok) return res.status(409).json({ ok: false, error: 'This forge is already starting', code: 'busy' });
+      await bump({ 'forges:redo': 1 });
+      return res.status(200).json({ ok: true, redo: true, charged: 0, ...allow });
+    }
     const s = FORGE_PRICE > 0 ? econSessionOf(req) : null;
     if (FORGE_PRICE > 0 && !econReady()) return res.status(503).json({ ok: false, error: 'Forging opens once the Rebel Economy link is set up', code: 'econ_unavailable', price: FORGE_PRICE });
     if (FORGE_PRICE > 0 && !s) return res.status(401).json({ ok: false, error: `A forge takes ${FORGE_PRICE.toLocaleString('en-US')} Rebel Points: sign in to your Rebel Ants account (Discord, or a name and PIN) first`, code: 'econ_required', price: FORGE_PRICE });

@@ -37,7 +37,18 @@
     for (const c of all) {
       if (c.state === 'closed') { all.delete(c); continue; }
       if (c.state !== 'running') c.resume().catch(() => {});
+      else unstick(c);
     }
+  }
+  // (Dec 25) a context that says it is running while its clock stands still gives no sound (an iPhone whose graphics and sound
+  // process had just died): stopped and started again, at most three times each
+  function unstick(c) {
+    if (c.__sticky || (c.__kicks || 0) >= 3) return;
+    c.__sticky = true; const t = c.currentTime;
+    setTimeout(() => { c.__sticky = false;
+      if (c.state !== 'running' || c.currentTime !== t || document.hidden) return;
+      c.__kicks = (c.__kicks || 0) + 1; api.kicks++;
+      c.suspend().then(() => c.resume()).catch(() => {}); }, 900);
   }
   ['touchend', 'pointerup', 'click', 'keydown', 'mousedown'].forEach(t => window.addEventListener(t, wake, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const c of all) if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); });
@@ -72,6 +83,7 @@
     };
   }
   const api = window._audioUnlock = {
+    kicks: 0,
     get contexts() { return [...all].map(c => c.state); }, wake, // tests, diagnostics
     list: () => [...all].filter(c => c.state !== 'closed'), tap, onContext: null // the clip recorder
   };

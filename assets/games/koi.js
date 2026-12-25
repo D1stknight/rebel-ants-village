@@ -47,17 +47,21 @@
         const finM = mat('fin_' + kind, finCol, finCol.map(v => v * .25), { alpha: .62 }); finM.backFaceCulling = false;
         const eyeM = mat('eye', [.03, .03, .04], null, { spec: [.9, .9, .9] }), whiskM = mat('whisk', [.75, .6, .45]);
         const swim = new B.TransformNode('kfSwim', scene); swim.parent = root;
-        tube('kfFront', 0, SPLIT, skin, swim, 0);
         const rear = new B.TransformNode('kfRear', scene); rear.parent = swim; rear.position.z = zAt(SPLIT);
-        tube('kfBack', SPLIT - .02, 1, skin, rear, zAt(SPLIT));
         const tail = new B.TransformNode('kfTail', scene); tail.parent = rear; tail.position.z = zAt(1) - zAt(SPLIT);
-        const tf = finShape('kfTailFin', [[0, .02], [.2, -.3], [.07, -.2], [0, -.12], [-.07, -.2], [-.2, -.3]], finM, tail); tf.rotation.z = Math.PI / 2; // upright, forked
-        const dorsal = finShape('kfDorsal', [[0, .18], [.07, .06], [.06, -.28], [0, -.32]], finM, swim); dorsal.rotation.z = Math.PI / 2; dorsal.position.set(0, .15, 0);
-        for (const sd of [-1, 1]) {
-          const pf = finShape('kfSide', [[0, 0], [sd * .2, -.06], [sd * .17, -.16], [0, -.08]], finM, swim); pf.position.set(sd * .12, -.07, .26); pf.rotation.z = sd * .35;
-          const e = B.MeshBuilder.CreateSphere('kfEye', { diameter: .055, segments: 6 }, scene); e.material = eyeM; e.parent = swim; e.position.set(sd * .1, .05, .42); e.isPickable = false;
-          const w = B.MeshBuilder.CreateCylinder('kfWhisker', { height: .12, diameterTop: .004, diameterBottom: .012, tessellation: 4 }, scene); w.material = whiskM; w.parent = swim; w.position.set(sd * .05, -.04, .53); w.rotation.set(1.2, 0, sd * .6); w.isPickable = false;
-        }
+        const drawn = () => {
+          tube('kfFront', 0, SPLIT, skin, swim, 0);
+          tube('kfBack', SPLIT - .02, 1, skin, rear, zAt(SPLIT));
+          const tf = finShape('kfTailFin', [[0, .02], [.2, -.3], [.07, -.2], [0, -.12], [-.07, -.2], [-.2, -.3]], finM, tail); tf.rotation.z = Math.PI / 2; // upright, forked
+          const dorsal = finShape('kfDorsal', [[0, .18], [.07, .06], [.06, -.28], [0, -.32]], finM, swim); dorsal.rotation.z = Math.PI / 2; dorsal.position.set(0, .15, 0);
+          for (const sd of [-1, 1]) {
+            const pf = finShape('kfSide', [[0, 0], [sd * .2, -.06], [sd * .17, -.16], [0, -.08]], finM, swim); pf.position.set(sd * .12, -.07, .26); pf.rotation.z = sd * .35;
+            const e = B.MeshBuilder.CreateSphere('kfEye', { diameter: .055, segments: 6 }, scene); e.material = eyeM; e.parent = swim; e.position.set(sd * .1, .05, .42); e.isPickable = false;
+            const w = B.MeshBuilder.CreateCylinder('kfWhisker', { height: .12, diameterTop: .004, diameterBottom: .012, tessellation: 4 }, scene); w.material = whiskM; w.parent = swim; w.position.set(sd * .05, -.04, .53); w.rotation.set(1.2, 0, sd * .6); w.isPickable = false;
+          }
+        };
+        // the sculpted koi of the villages' ponds (assets/village-animals.js); the drawn one above only if it won't load
+        const VA = window.VillageAnimals; if (VA) VA.one('koi', gold ? 2 : [0, 1, 3, 0, 3][KINDS.indexOf(kind)] ?? 0, swim, i * 2.1).then(m => { if (m) { m.visibility = 1; m.alphaIndex = 0; ctx.add(m); } }).catch(drawn); else drawn();
         const ring = B.MeshBuilder.CreateTorus('kfHunger', { diameter: .9, thickness: .05, tessellation: 24 }, scene); ring.parent = root; ring.position.y = .32; ring.isPickable = false;
         root.getChildMeshes(false).forEach(m => ctx.add(m));
         const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * R * .8;

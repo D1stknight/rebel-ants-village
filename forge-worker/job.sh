@@ -59,6 +59,11 @@ fail(){ echo "failed" > "$JOB/progress"; printf '{"ok":false,"step":"%s","second
 trap 'fail "$(cat "$JOB/progress" 2>/dev/null)"' ERR
 
 step download;   curl -fsSL --retry 3 "$SRC_URL" -o "$JOB/src.glb"
+# v2.52 a bit of the sculpt that hangs in the air on its own goes (FORGE_DROP_LOOSE, set by the API for the builds that need
+# it only: the loose end of the book Warrior's bandana). Optional: if it fails, the sculpt stays as it came.
+if [ -n "${FORGE_DROP_LOOSE:-}" ]; then
+step looseparts; if run "$R/looseparts.py" "$JOB/src.glb" "$JOB/src_whole.glb"; then mv "$JOB/src_whole.glb" "$JOB/src.glb"; else echo "looseparts failed (non-fatal)" >> "$JOB/log"; fi
+fi
 # v1.9: part-built characters. SRC is the body alone; a separately generated armour set (FORGE_ARMOR_URL, pieces fitted
 # with per-piece 2D anchors from FORGE_ANCHORS_URL) is put on before the head
 if [ -n "${FORGE_ARMOR_URL:-}" ]; then
@@ -200,11 +205,22 @@ fi
 if [ -n "${FORGE_NECK_CUT:-}" ]; then
 step neckcut;    if run "$R/neckcut.py" "$JOB/rig.glb" "$JOB/rig_neck.glb" --report "$JOB/neckcut.json"; then mv "$JOB/rig_neck.glb" "$JOB/rig.glb"; else echo "neckcut failed (non-fatal)" >> "$JOB/log"; fi
 fi
+# v2.53 a cape that hangs free of the back gets spring chains (cloth_flap_* under Spine2; FORGE_CAPE, set by the API for the
+# builds that need it only: the book's Yamabushi). The cloth solver that swings bandana tails swings it. Optional.
+if [ -n "${FORGE_CAPE:-}" ]; then
+step capecloth;  if run "$R/capecloth.py" "$JOB/rig.glb" "$JOB/rig_cape.glb" --report "$JOB/capecloth.json"; then mv "$JOB/rig_cape.glb" "$JOB/rig.glb"; else echo "capecloth failed (non-fatal)" >> "$JOB/log"; fi
+fi
 if [ -z "$NPC" ]; then
 step movespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_WEAPON_CLIPS" "$JOB/moves.glb"
 fi
 if [ -n "$GAMES" ]; then
 step gamespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_GAME_CLIPS" "$JOB/games.glb"
+fi
+# v2.56 hands outside the body (FORGE_ARM_CLEAR, set by the API for the builds that need it only: the book's Yamabushi, a wide
+# coat and a big hood): every clip of the three files, in place on copies. Optional: if it fails, the moves stay as they are.
+if [ -n "${FORGE_ARM_CLEAR:-}" ]; then
+step armclear;   mkdir -p "$JOB/ac"; AC=""; for f in rig moves games; do if [ -f "$JOB/$f.glb" ]; then cp "$JOB/$f.glb" "$JOB/ac/$f.glb"; AC="$AC $JOB/ac/$f.glb"; fi; done
+                 if run "$R/armclear.py" $AC; then mv "$JOB"/ac/*.glb "$JOB/"; else echo "armclear failed (non-fatal)" >> "$JOB/log"; fi; rm -rf "$JOB/ac"
 fi
 step qa;         run "$FW/qa_job.py" -- "$O/anim6_ff.blend" "$JOB/rig.glb" "$JOB/qa.json" "$JOB/log"
 step thumb;      "$PY" "$FW/thumb.py" -- "$JOB/rig.glb" "$JOB/thumb.jpg" 640 >> "$JOB/log" 2>&1 || echo "thumb failed (non-fatal)" >> "$JOB/log"

@@ -328,6 +328,9 @@
   // lift (doubles the last hooks) instruments, the chords' instrument (by groove or family, _ for all), the count-in
   // click, drums it layers on the groove per section, and a gong or a whoosh into each hook ──
   const PAL = {
+    // Sherwood: the outlaws' feast band, a fiddle, a lute, a whistle, boots on the deck and a tambourine
+    sherwood: { min: ['dorian', 'minp'], maj: ['mixo', 'majp'], lead: 'fiddle', riff: 'pluck', lift: 'whistle', count: 'stomp', keys: { _: 'guitar' },
+      layers: { verse: { stomp: ['X.......X.......'] }, hook: { stomp: ['X.......X.......'], clap: ['....X.......X...'], tamb: ['..x...x...x...x.'] } } },
     hub: { min: ['minor', 'minp'], maj: ['major', 'majp'], lead: 'pluck', riff: 'vibes', lift: 'synpluck', count: 'rim', keys: {} },
     ashigaru: { min: ['minor', 'hira'], maj: ['major', 'yo'], lead: 'flute', riff: 'koto', lift: 'koto', count: 'wood', keys: { hop: 'koto' },
       layers: { verse: { taiko: ['X...............'] }, hook: { taiko: ['X.......x.......'], shime: ['..x...x...x...x.'] } } },
@@ -361,6 +364,17 @@
   // instruments, r the verse riff, dv the groove's drum kit, arr the arrangement, key + sc + ps the key, scale and
   // pentatonic, o the note a degree hook starts near, sw swing] ──
   const SONGS = {
+    sherwood: [
+      ['The Merry Road', 'march', 88, 'G D Em C', 'D5 - B4 D5 G5 - F#5 E5 | D5 - A4 D5 F#5 - - . | E5 - B4 E5 G5 - F#5 E5 | C5 - E5 - G5 - - .', {}],
+      ['Acorn Ale', 'calypso', 90, 'C F G C', 'E5 . G5 . C6 . G5 E5 | F5 . A5 . C6 . A5 F5 | D5 . G5 . B5 . G5 D5 | E5 . C5 . . . . .', { lead: 'pluck', lift: 'fiddle' }],
+      ['Green Hoods', 'jazz', 92, 'Dm7 G9 Cmaj7 Am7', 'F5 - . A5 - . D5 . | B4 - . D5 - . F5 . | E5 - . G5 B5 - G5 . | E5 - - - C5 - . .', { lead: 'flute', key: 'C', sc: 'major', ps: 'majp' }],
+      ['The Toll Cart', 'gfunk', 94, 'Am7 D9', 'E5 - - - G5 - E5 - | F#5 - - - D5 - C5 - | E5 - - - A5 - G5 - | F#5 - E5 - D5 - - -', { sc: 'dorian', arr: 'B' }],
+      ['Rope Bridge Reel', 'dembow', 100, 'Em C G D', 'E5 . . G5 . . B5 . B5 . . A5 . . G5 . | E5 . . G5 . . C6 . C6 . . B5 . . G5 . | D5 . . G5 . . B5 . B5 . . A5 . . G5 . | F#5 . . A5 . . D6 . D6 . . A5 . . F#5 .', {}],
+      ['Moonlit Mushrooms', 'moomba', 106, 'Dm Bb F C', 'D5 - - F5 - - A5 - | Bb5 - - F5 - - D5 - | C5 - - F5 - - A5 - | G5 - - E5 - - C5 -', { lead: 'flute' }],
+      ['Give It Back', 'afro', 108, 'G C D G', 'B5 . D6 . B5 . G5 . | C6 . G5 . E5 . G5 . | A5 . F#5 . D5 . F#5 . | G5 . B5 . D6 - - .', { lead: 'pluck' }],
+      ['The Sheriff\u2019s Trousers', 'soca', 116, 'D G A D', 'F#5 . A5 . F#5 E5 . D5 | G5 . B5 . G5 D5 . B4 | E5 . A5 . C#6 . A5 . | D6 - - . A5 . F#5 .', {}],
+      ['Lantern Reel', 'house', 122, 'Am F C G', 'E5 . . A5 . . C6 . | A5 . . F5 . . C5 . | G5 . . E5 . . C5 . | D5 . . G5 . . B5 .', { lead: 'whistle' }],
+      ['Feast of the Forest', 'piano', 126, 'D A Bm G', 'F#5 . A5 . D6 . C#6 A5 | . A5 . E5 . C#5 . E5 | F#5 . B5 . D6 . C#6 B5 | . B5 . G5 . D5 . G5', {}]],
     hub: [
       ['Rebel Groove', 'bap', 88, 'Cm7 Fm7', 'C5 . D#5 . G5 . F5 D#5 | C5 . . . A#4 . C5 . | C5 . D#5 . G5 . A#5 G5 | F5 . D#5 . C5 . . .', { dv: 2, r: '. . 5 . . 3 . . | . 7 . . 5 . . .' }],
       ['Colony Steps', 'jazz', 90, 'Bbm9 Eb9 Abmaj7 Fm9', 'F6 - . Db6 - . Bb5 C6 | Db6 - . Bb5 - . G5 . | C6 - . Eb6 G6 - Eb6 . | F6 - - - C6 - . .', { lead: 'whistle', key: 'Ab', sc: 'major', ps: 'majp' }],

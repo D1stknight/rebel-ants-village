@@ -13,7 +13,8 @@
 // turns by the BFS grows to a target; past it, boards that need a takedown and a wait, with more states to get lost in,
 // at least 13 % walls): fewest 28, 32 and 39 turns (level 7: 23); none can be done without a takedown in fewer than
 // 33 turns; each checked again by a BFS on this file's own rules (lv/silent/verify.mjs), the way replayed turn by turn.
-// def: { at: [x, z] (frame coords of the board's middle), cell: 1.2, levels, pass, points }
+// def: { at: [x, z] (frame coords of the board's middle), cell: 1.2, levels, pass, points, theme: 'castle' (Sherwood, the
+// Sheriff's Patrol: his guards on pale flagstones) }
 (function () {
   const LEVELS = [
     { rows: ['##S##', '##.##', '.....', '##.##', '##.##', '##@##'], guards: [{ p: [[0, 2], [1, 2], [2, 2], [3, 2], [4, 2]], r: 1 }], best: 5 },
@@ -77,7 +78,7 @@
       const KEY = 'rebelAntsSilentProgress:' + (def.id || 'silent');
       let solvedUpTo = 0; try { solvedUpTo = Math.max(0, Math.min(LV.length, Number(localStorage.getItem(KEY)) || 0)); } catch (e) {}
       const mat = (k, c, em, o = {}) => ctx.mat(k, n => { const m = new B.StandardMaterial(n, scene); m.diffuseColor = new B.Color3(...c); m.specularColor = new B.Color3(.06, .06, .06); if (em) m.emissiveColor = new B.Color3(...em); if (o.flat) m.disableLighting = true; if (o.alpha != null) m.alpha = o.alpha; return m; });
-      const floorM = mat('floor', [.2, .19, .21], [.07, .065, .075]), wallM = mat('wall', [.1, .09, .11], [.035, .03, .04]), litM = mat('lit', [1, .62, .22], [1, .55, .16], { flat: true, alpha: .42 });
+      const castle = def.theme === 'castle', floorM = castle ? mat('floorC', [.3, .3, .29], [.03, .03, .03]) : mat('floor', [.2, .19, .21], [.07, .065, .075]), wallM = castle ? mat('wallC', [.13, .2, .09], [.012, .02, .008]) : mat('wall', [.1, .09, .11], [.035, .03, .04]), litM = mat('lit', [1, .62, .22], [1, .55, .16], { flat: true, alpha: .42 });
       const robeM = mat('robe', [.1, .07, .08], [.035, .02, .025]), headM = mat('head', [.13, .11, .11], [.03, .025, .025]), hatM = mat('hat', [.3, .24, .14], [.07, .05, .03]);
       const visorM = mat('visor', [.9, .12, .1], [.95, .14, .1], { flat: true }), lampM = mat('lamp', [1, .7, .3], [1, .62, .25], { flat: true }), nextM = mat('next', [1, .65, .3], [.8, .45, .15], { flat: true, alpha: .55 });
       const scrollM = mat('scroll', [.92, .86, .7], [.32, .29, .22]), tieM = mat('tie', [.75, .1, .1], [.45, .05, .05]), seenM = mat('seenLit', [1, .15, .1], [1, .12, .08], { flat: true, alpha: .55 });
@@ -96,12 +97,31 @@
         [B.MeshBuilder.CreateSphere('silLamp', { diameter: .3, segments: 8 }, scene), lampM, [0, 1.15, .62]],
         [B.MeshBuilder.CreateBox('silPole', { width: .04, height: .04, depth: .5 }, scene), robeM, [0, 1.35, .38]]
       ].map(([m, mt, p]) => { src(m, mt); return { m, p }; });
-      const makeGuard = () => { const n = new B.TransformNode('silGuard', scene); n.parent = ctx.frame; ctx.add(n); parts.forEach(({ m, p }) => { const i = m.createInstance('silGuardPart'); i.parent = n; i.position.set(...p); }); n.scaling.setAll(1.05); return n; };
+      const makeGuard = () => { const n = new B.TransformNode('silGuard', scene); n.parent = ctx.frame; ctx.add(n); if (castle) { const g = ctx.kit('sher_guard', n); g.rotation.y = Math.PI; g.scaling.setAll(.62); } (castle ? parts.slice(4, 5) : parts).forEach(({ m, p }) => { const i = m.createInstance('silGuardPart'); i.parent = n; i.position.set(...p); }); n.scaling.setAll(1.05); return n; };
       // the scroll on a low stand
       const scrollNode = new B.TransformNode('silScroll', scene); scrollNode.parent = ctx.frame; ctx.add(scrollNode);
       { const st = B.MeshBuilder.CreateBox('silStand', { width: .7, height: .4, depth: .5 }, scene); st.material = wallM; st.parent = scrollNode; st.position.y = .2; st.isPickable = false;
         const sc = B.MeshBuilder.CreateCylinder('silScrollBody', { height: .72, diameter: .22, tessellation: 12 }, scene); sc.material = scrollM; sc.rotation.z = Math.PI / 2; sc.parent = scrollNode; sc.position.y = .52; sc.isPickable = false;
         const tie = B.MeshBuilder.CreateCylinder('silScrollTie', { height: .07, diameter: .24, tessellation: 12 }, scene); tie.material = tieM; tie.rotation.z = Math.PI / 2; tie.parent = scrollNode; tie.position.y = .52; tie.isPickable = false; }
+      // the castle yard's grass under the board steps aside while it is played (as on the Buried Chest's beach)
+      let unclear = null;
+      function clearGrass(n) {
+        unclear?.(); unclear = null;
+        const half = n * CELL / 2 + .9, inv = B.Matrix.Invert(ctx.frame.getWorldMatrix()), m0 = inv.m, saved = [];
+        for (const m of scene.meshes) {
+          if (!/^terrain(Grass|Flower)/.test(m.name) || !m.thinInstanceCount) continue;
+          const buf = m._thinInstanceDataStorage?.matrixData; if (!buf) continue;
+          let orig = null;
+          for (let i = 0; i < m.thinInstanceCount; i++) {
+            const x = buf[i * 16 + 12], y = buf[i * 16 + 13], z = buf[i * 16 + 14];
+            const lx = x * m0[0] + y * m0[4] + z * m0[8] + m0[12] - AT[0], lz = x * m0[2] + y * m0[6] + z * m0[10] + m0[14] - AT[1];
+            if (Math.abs(lx) > half || Math.abs(lz) > half) continue;
+            if (!orig) orig = buf.slice(); for (let k = 0; k < 12; k++) buf[i * 16 + k] = 0;
+          }
+          if (orig) { m.thinInstanceSetBuffer('matrix', buf, 16, true); saved.push({ m, orig }); }
+        }
+        unclear = () => saved.forEach(({ m, orig }) => { try { if (!m.isDisposed()) m.thinInstanceSetBuffer('matrix', orig, 16, true); } catch (e) {} });
+      }
       let board = null; // { k, B, W, H, nodes[], guards: [{ n, alive }], lit[], p, t, alive, moves, hist[], seen }
       const st = { phase: 'pick', anim: null, wait: 0 };
       const cellPos = (i) => { const x = i % board.W, y = Math.floor(i / board.W); return new V3(AT[0] + (x - (board.W - 1) / 2) * CELL, 0, AT[1] + ((board.H - 1) / 2 - y) * CELL); };
@@ -119,6 +139,7 @@
           const nx = sNext.createInstance('silNextI'); nx.parent = ctx.frame; ctx.add(nx); nx.rotation.x = Math.PI / 2; nx.isVisible = g.kind === 'turn'; board.nodes.push(nx); board.guards.push({ n, nx, g, gi }); });
         const gp = cellPos(Bd.goal); scrollNode.position.set(gp.x, .12, gp.z); scrollNode.rotation.y = 0;
         const pp = cellPos(Bd.start); ctx.player.place(pp.x, pp.z, 0);
+        if (castle) clearGrass(Math.max(W, Hh) + 1);
         const span = Math.max(W, Hh) * CELL;
         st.cam = [AT[0], span * 1.35 + 4.2, AT[1] - span * .64 - 2.2]; st.at = [AT[0], 0, AT[1] - span * .09]; // Oct 17: back, up and aimed nearer: the near row sat under the hint bar
         relight(); info();
@@ -166,7 +187,7 @@
       const hud = document.getElementById('gameHud');
       const pick = document.createElement('div');
       pick.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(' + (LV.length > 6 && innerWidth >= 600 ? 560 : 380) + 'px,92vw);background:rgba(10,9,13,.94);border:1px solid rgba(224,120,50,.6);border-radius:14px;padding:16px;text-align:center;pointer-events:auto;font:15px/1.4 Georgia,serif;color:#eee';
-      const drawPick = () => { pick.innerHTML = `<div style="font:700 13px/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#e08a3a;margin-bottom:10px">The Silent Path</div><div style="margin-bottom:12px;color:#bbb">Reach the scroll without stepping into a lantern's light.</div>`
+      const drawPick = () => { pick.innerHTML = `<div style="font:700 13px/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#e08a3a;margin-bottom:10px">${ctx.util.esc(def.title || 'The Silent Path')}</div><div style="margin-bottom:12px;color:#bbb">Reach the scroll without stepping into a lantern's light.</div>`
         + `<div style="display:grid;grid-template-columns:repeat(${LV.length > 6 && innerWidth >= 600 ? 5 : 4},1fr);gap:8px">${LV.map((_, k) => { const open = k <= solvedUpTo, done = k < solvedUpTo; return `<button type="button" data-k="${k}" ${open ? '' : 'disabled'} style="padding:10px 4px;border-radius:9px;border:1px solid ${open ? '#e08a3a' : '#444'};background:${done ? 'rgba(224,138,58,.25)' : 'rgba(255,255,255,.04)'};color:${open ? '#fff' : '#666'};font:700 16px Georgia,serif;cursor:${open ? 'pointer' : 'default'}">${open ? k + 1 : '🔒'}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`;
         pick.querySelectorAll('button[data-k]').forEach(b => b.onclick = (e) => { e.stopPropagation(); b.blur(); choose(+b.dataset.k); }); };
       function choose(k) { if (st.phase !== 'pick' || k > solvedUpTo || k >= LV.length) return; pick.remove(); st.phase = 'play'; build(k); pads.style.display = 'grid'; H.msg(`Level ${k + 1}`, 900, k >= 4 ? 'a hard one' : k === 1 ? 'take the watchman from behind' : ''); }
@@ -179,7 +200,7 @@
       st.cam = [AT[0], 12, AT[1] - 10.5]; st.at = [AT[0], 0, AT[1]];
       ctx.look(st.cam, st.at, def.fov || .8);
       H.title(def.title || 'The Silent Path'); H.score(''); info();
-      H.hint('Step with the arrows / <kbd>WASD</kbd>, <kbd>Space</kbd> waits a turn. Keep out of the lantern light; step onto a watchman from behind to take it out. <kbd>U</kbd> undo, <kbd>R</kbd> start again.');
+      H.hint(window.VillageTouch?.on ? 'Step with the pads, · waits a turn. Keep out of the lantern light; step onto a watchman from behind to take him out.' : 'Step with the arrows / <kbd>WASD</kbd>, <kbd>Space</kbd> waits a turn. Keep out of the lantern light; step onto a watchman from behind to take it out. <kbd>U</kbd> undo, <kbd>R</kbd> start again.');
       const inst = {
         update(dt) {
           ctx.look(st.cam, st.at);
@@ -211,7 +232,7 @@
         pointer() {},
         restart,
         _test: { st, step, undo, restart, choose, get board() { return board; }, LV, parse, turn, guardAt, litCells },
-        dispose() { pick.remove(); pads.remove(); if (board) { board.nodes.forEach(n => { try { n.dispose(); } catch (e) {} }); board.lit.forEach(n => { try { n.dispose(); } catch (e) {} }); } }
+        dispose() { unclear?.(); pick.remove(); pads.remove(); if (board) { board.nodes.forEach(n => { try { n.dispose(); } catch (e) {} }); board.lit.forEach(n => { try { n.dispose(); } catch (e) {} }); } }
       };
       return inst;
     }

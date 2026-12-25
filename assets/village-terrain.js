@@ -7,6 +7,46 @@
 // Saints of LA: the city round the Saints' block (placed by the terrain as thin instances): quarter-block lots on every
 // block of the grid, a downtown cluster behind on the left, towers and the sign on the hills, palms, street lights,
 // utility poles and parked cars along the curbs. Grid: streets every 132 m (x) / 144 m (z), 14 m wide, 4 m sidewalks.
+// Sherwood's trails (the plan's map) as short straight pieces of a smooth line: [x0, z0, x1, z1, half width]
+function trail(P, w) {
+  const out = [], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); let p0 = P[0];
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)], n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 5));
+    for (let k = 1; k <= n; k++) { const p = [cr(a[0], b[0], c[0], d[0], k / n), cr(a[1], b[1], c[1], d[1], k / n)]; out.push([p0[0], p0[1], p[0], p[1], w]); p0 = p; }
+  }
+  return out;
+}
+const SHER_TRAILS = [
+  ...trail([[0, -20], [-18, -18], [-36, -22], [-50, -31], [-70, -36]], 2.3),                                  // the oak to the bridge's place
+  ...trail([[-91, -36], [-108, -35], [-122, -26], [-132, -10], [-140, -4]], 2.3),                             // the bridge to the hamlet
+  ...trail([[-132, -10], [-142, -23], [-153, -34], [-152, -46], [-144, -57], [-144, -68]], 2.6),              // up the castle's rock
+  ...trail([[-32, -20.5], [-40, -11], [-46, -4]], 1.7), ...trail([[2, -14], [16, -10], [30, 4], [39, 17]], 1.6), // to the paddock, to the archery range
+  ...trail([[3, -27], [8, -22], [15, -19]], 1.7), ...trail([[17, -20], [17.5, -29], [15, -36], [11.5, -38]], 1.6),           // the oak's door to the fire, the fire to the vault
+  ...trail([[15, -36], [21, -48], [25, -60], [25, -69]], 1.5), ...trail([[21, -48], [13, -62], [8, -78]], 1.4), ...trail([[-18, -18], [-24, -28], [-34, -44], [-36.5, -60]], 1.5), // under the treetops: to the three ladders
+  ...trail([[-.5, 10], [-6, 20], [-14, 30]], 1.5), ...trail([[-140, -4], [-130, 13], [-112, 22], [-84, 26]], 1.9) // to the hollow, the hamlet to the mill
+];
+// places kept free for the next steps: [x, z, radius]; and the view from the oak's decks over the river to the castle
+const SHER_KEEP = [[0, -36, 30], [36, -71, 18], [9, -91, 18], [-30, -71, 20], [-43, -38, 9], [-52, -48, 9], [20, -21, 15], [44, 24, 17], [-14, 36, 9], [0, 40, 15], [-50, 5, 20], [-80, -36, 17], [-75, 26, 13], [-143, -6, 27], [-144, -84, 42]];
+// under the rope bridges (step 4) no tree stands: [x0, z0, x1, z1]
+const SHER_AIR = [[10, -40, 36, -71], [36, -71, 9, -91], [9, -91, -30, -71], [-30, -71, -30, -31]];
+// step 5: kept clear of trees (the cart's turning place, the booth, the road's bend), and the castle yard of ferns and flowers
+const SHER_OPEN = [[-46, -28, 8], [-57, -29, 5], [-132, -13, 6], [-141, 8, 6]], SHER_YARD = [[-144, -86, 25], [-144, -62, 8]];
+const segDist = (x, z, a, b, c, d) => { const vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - t * vx, z - b - t * vz); };
+const sherValley = (x, z) => x > -192 && x < -60 && z > -128 && z < 82;
+const sherFree = (x, z, m) => !SHER_KEEP.some(k => Math.hypot(x - k[0], z - k[1]) < k[2] + (m ? 0 : -k[2] * .45)) && !SHER_TRAILS.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < t[4] + m * .6 + .6)
+  && !(m && SHER_AIR.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < 8)) && (!m || (segDist(x, z, 0, -36, -144, -84) > 13 && segDist(x, z, 0, -36, -140, -6) > 10 && segDist(x, z, 0, 50, 0, -30) > 9));
+
+// the castle rock's cliffs: a stretch of cliff wherever the rock falls away steeply, its foot in the ground, clear of the road
+function sherCliffs(h) {
+  const out = [], r = rng(9091);
+  for (let k = 0; k < 21; k++) {
+    const a = (k + r() * .5) / 21 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); let d = 15; while (d < 60 && h(-144 + c * d, -84 + s * d) > 11) d += .5;
+    const x = -144 + c * d, z = -84 + s * d, q = .78 + r() * .42; if (SHER_TRAILS.some(t => segDist(x, z, t[0], t[1], t[2], t[3]) < 9)) continue;
+    out.push([x, z, Math.atan2(-c, -s) + (r() - .5) * .5, q, 18.4 - 16 * q - r() * 4.5]);
+  }
+  return out;
+}
+
 function saintsCity() {
   const r = (() => { let q = 77; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
   const SX = [-198, -66, 66, 198], SZ = [-196, -52, 92, 236], BX = [-132, 0, 132], BZ = [-124, 20, 164];
@@ -70,7 +110,24 @@ export const TERRAIN_RECIPES = {
     water: {
       path: [[326, 322], [312, 309], [304.2, 301.2], [286, 282], [270, 262], [257, 250], [240, 238], [224, 216], [207, 207], [192, 188], [178, 176], [163, 160]],
       lip: 1, pool: 2, halfW: 3.4, depth: 1.1, poolR: 8, pondR: 15
-    }
+    },
+    // The square (Hub refresh, step 2): cobbles out to the wall, a ring stream round the middle, then three broad stone
+    // steps down to the great cherry tree, shallow enough to walk everywhere. Gardens in the corners. The steps' stone and
+    // the stream's banks are the kit's hub_terraces; the bridges stand at the four compass points.
+    // The arrival terrace over the north road, under the old shrine gate (kit: hub_grand_stairs, _torii, hub_ant_guardian)
+    terrace: { r: [-26, 122.4, 26, 158], h: 6, front: 1.2, side: 17, back: 24 },
+    sunk: true, // things placed in the dip go down with it
+    village: {
+      rect: [-111, -111, 111, 111], res: 1, wall: .9,
+      terraces: [], ramps: [],
+      digs: [{ ring: [0, 0, 48, 56], depth: 1, edge: 2.4 },
+        { c: [0, 0, 43], depth: .45, edge: .9 }, { c: [0, 0, 33], depth: .45, edge: .9 }, { c: [0, 0, 23], depth: .45, edge: .9 }],
+      pools: [{ c: [0, 0, 55.4], ring: [48.6, 55.4], y: -.42, hole: true }],
+      pave: [['r', -112, -112, 112, 112]],
+      beds: [[52, 52, 11], [-52, 52, 11], [52, -52, 11], [-52, -52, 11], [90, 30, 8], [-90, 30, 8], [90, -30, 8], [-90, -30, 8], [40, 92, 8], [-40, 92, 8], [-34, -94, 7], [34, -94, 7]],
+      grass: 3600, flowers: 700
+    },
+    flowers: { count: 260, stem: [0.16, 0.3, 0.1], petal: [0.96, 0.66, 0.78] }
   },
   // Ronin: the unseen elite. A shut-in valley under tall jagged black cliffs, near-black pines, dead trees, ash-grey
   // peaks, crimson spider lilies, heavy cold mist and a dim sun. Matte black and crimson, like their armour.
@@ -504,6 +561,51 @@ export const TERRAIN_RECIPES = {
       grass: 9000, flowers: 400
     }
   },
+  // Sherwood (being built, Dec 2026; its door is closed): a green valley split by a river. West (the giant oak's side, x > -60)
+  // is deep oak wood, the outlaws'; east is the Sheriff's: open meadow, a place for the hamlet, the castle's rock with a
+  // road winding up it. The plan's map: right is -x, down is +z, 1 map unit = .27 m, the great oak at (0, -36).
+  // Steps 1-2 of the approved plan; the bridge, the mill, the houses and the castle come later on the places kept free.
+  sherwood: {
+    seed: 7219, dropSeed: 53, drops: 50000, roads: false,
+    hills: .8, shape: { fbm: 30, ridge: 10, wall: 60 },
+    flatHalf: 78, hillStart: 84, hillFull: 200, wallStart: 290,
+    valley: { box: [-182, -98, 66, 66], soft: 62, roll: 1.3, rollFrom: -98 }, // the hills stay off the valley floor; the east meadow rolls a little
+    crag: { c: [-144, -84], r: [34, 28], h: 18, road: [[-132, -10, 0], [-142, -23, 4.4], [-153, -34, 9.6], [-152, -46, 14], [-144, -57, 18], [-144, -68, 18]], roadW: 3.4 },
+    river: {
+      path: [[-122, -268], [-82, -218], [-50, -170], [-62, -125], [-85, -85], [-80, -36], [-65, 6], [-64, 34], [-80, 66], [-112, 110], [-130, 160], [-98, 214], [-62, 262]],
+      halfW: 8, wobble: 1.6, depth: 2.5, y: -1, bank: .3, rapids: { z: [40, 54], drop: 1 },
+      shallow: [.13, .25, .21], deep: [.04, .15, .16]
+    },
+    rockShade: { rockAbove: -60 }, // natural granite on every steep face (no dressed terrace walls here)
+    palette: {
+      grassA: [0.2, 0.27, 0.1], grassB: [0.32, 0.36, 0.15], wet: [0.14, 0.2, 0.085],
+      dirt: [0.36, 0.29, 0.2], yard: [0.34, 0.275, 0.195], rockTint: [.96, .94, .88], highTint: [0.9, 0.95, .85], peak: [0.7, 0.74, 0.68]
+    },
+    grass: { count: 90000, base: [0.11, 0.16, 0.05], tip: [0.38, 0.46, 0.18] },
+    flowers: { count: 2600, stem: [0.12, 0.26, 0.08], petal: [0.66, 0.5, 0.9] },
+    pines: { kit: 'sher_tree_far', count: 620, scale: [1, 1.9], trunk: .8, settle: .8, sink: .2, only: (x, z) => !sherValley(x, z) },
+    rocks: { kit: 'sher_rock', count: 150, scale: [.8, 2.6], body: .85, settle: .9, sink: .1, minSq: 70 },
+    extras: [
+      { kit: 'sher_tree', count: 78, scale: [.95, 1.5], keepOut: SHER_OPEN, crown: 1, body: .8, settle: .8, sink: .2, cull: 280, maxSlope: .5, minSq: 0, maxSq: 100, road: 0, water: 5, only: (x, z) => x > -58 && sherFree(x, z, 5) },   // the outlaws' wood
+      { kit: 'sher_tree', count: 30, scale: [.8, 1.3], keepOut: SHER_OPEN, crown: 1, body: .8, settle: .8, sink: .2, maxSlope: .4, minSq: 80, road: 0, water: 7, only: (x, z) => sherValley(x, z) && x < -88 && sherFree(x, z, 5) }, // a few on the Sheriff's meadow
+      { kit: 'sher_cliff', count: 60, at: h => sherCliffs(h), blockBox: [5.5, 2.4] },
+      { kit: 'sher_rock', count: 80, scale: [.6, 2.1], body: .85, settle: .5, sink: .1, minSq: 40, road: 0, water: -3, maxSlope: 1.2, only: (x, z, d) => d < 2.5 }, // boulders in the river and along it
+      { kit: 'sher_fern', count: 420, scale: [.8, 1.7], keepOut: SHER_YARD, body: .5, settle: .3, sink: .03, minSq: 0, road: 0, water: .6, maxSlope: .7, cull: 130, soft: true, shadow: false, clump: { freq: .045, ox: 19, above: -.02 }, only: (x, z, d) => (d < 7 && Math.abs(z) < 130) || (x > -58 && Math.max(Math.abs(x), Math.abs(z)) < 104 && sherFree(x, z, 0)) },
+      { kit: 'sher_bells', count: 260, scale: [.9, 1.5], keepOut: SHER_YARD, body: .5, settle: .3, sink: .02, minSq: 0, road: 0, water: 1.5, maxSlope: .5, cull: 110, soft: true, shadow: false, clump: { freq: .035, ox: 31, above: .06 }, only: (x, z) => z > -125 && z < 80 && x > -180 && x < 80 }
+    ],
+    fog: { density: .0019, day: [.76, .84, .78], night: [.03, .06, .08] },
+    fireflies: [[14, -22, 17, 60], [-6, 2, 16, 26], [-62, -44, 16, 26]], // [x, z, radius, how many]: the clearing, the path, the river
+    golden: { sun: 2.3, color: [1, .68, .35], hemi: 1.1, hemiColor: [1, .84, .66], fog: [.93, .74, .52] }, // long golden evenings (Miguel's pick); the sun sets behind the castle
+    moon: { sun: 1.1, hemi: 3.6, color: [.5, .62, .95] },
+    startPitch: .1, // the walk starts looking up into the oak
+    light: { sun: 1.25, hemi: 1.7, tint: [1.0, .95, .84] }, // (more sky light than elsewhere: most of the houses stand in the crown's shade)
+    sky: { turbidity: 4, luminance: 1, rayleigh: 2.4, mieCoefficient: .004 },
+    village: {
+      rect: [-186, -128, 72, 70], res: 1.15, wall: .6, terraces: [], digs: [], ramps: [], pave: [['r', -164, -103, -124, -69], ['r', -146.8, -70, -141.2, -57]],
+      dirt: [[0, 50, -.5, 6, 2.6], [-.5, 6, 1.5, -26, 2.4], ['c', 1, -27.5, 4], ['c', 15, -19, 5.4], ...SHER_TRAILS],
+      grass: 11000, flowers: 700
+    }
+  },
   // Warrior: battle-tested frontline veterans. A square fort of sharpened stakes in open golden grassland with oak
   // trees and rocks, a dry ditch all round, a gate tower over the cobbled road, corner watchtowers; inside on bare
   // dirt: rows of tiled houses with gardens, a covered well, the fenced sand training yard (chalk lines), the great
@@ -753,6 +855,7 @@ export function makeVillageShape(V, baseAt = () => 0) {
       else d = segD(x, z, q[0], q[1], q[2], q[3]) - q[4];
       p = Math.max(p, 1 - smooth(-.4, .6, d));
     }
+    for (const b of V.beds || []) p *= smooth(-.5, .5, Math.hypot(x - b[0], z - b[1]) - b[2]); // round garden beds cut out of the paving
     return p;
   };
   // steep stone faces (terrace walls, ramp sides) are not walkable
@@ -865,6 +968,43 @@ function spireHeight(sp, x, z, s, seed) {
   return best * fade;
 }
 
+// A valley's river (recipe.river): a smooth line through its points, its level (flat but for the rapids), and for every map
+// cell the distance to its middle and the level there. Worked out from the recipe alone, so the ground is cut the same way
+// wherever it is made. halfW is the water's half width at its level; the bed is a soft bowl, the banks rise gently.
+export function makeRiver(recipe) {
+  const W = recipe.river; if (!W) return null;
+  const { fbm } = makeNoise(recipe.seed + 404), pts = trail(W.path, 0).flatMap(([a, b, c, d]) => { const n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b))); return Array.from({ length: n }, (_, k) => ({ x: a + (c - a) * k / n, z: b + (d - b) * k / n, kind: 'river' })); });
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; p.dx = (b.x - a.x) / l; p.dz = (b.z - a.z) / l;
+    p.w = W.y - (W.rapids ? W.rapids.drop * smooth(W.rapids.z[0], W.rapids.z[1], p.z) : 0);
+  });
+  const reach = 46, near = new Float32Array(N * N).fill(1e9), lev = new Float32Array(N * N), dist = new Float32Array(N * N).fill(255), wet = new Float32Array(N * N);
+  for (const p of pts) {
+    const i0 = Math.max(0, Math.ceil((p.x - reach + SIZE / 2) / CELL)), i1 = Math.min(N - 1, Math.floor((p.x + reach + SIZE / 2) / CELL)), j0 = Math.max(0, Math.ceil((p.z - reach + SIZE / 2) / CELL)), j1 = Math.min(N - 1, Math.floor((p.z + reach + SIZE / 2) / CELL));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * N + i, d = Math.hypot(i * CELL - SIZE / 2 - p.x, j * CELL - SIZE / 2 - p.z); if (d < near[k]) { near[k] = d; lev[k] = p.w; } }
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; if (near[k] > reach) continue; const d = near[k] - W.halfW + W.wobble * 2 * fbm((i * CELL) * .05, (j * CELL) * .05, 2); dist[k] = d; wet[k] = 1 - smooth(-1, 5, d); }
+  const cut = H => { for (let k = 0; k < H.length; k++) { const e = dist[k]; if (e === 255) continue; H[k] = Math.min(H[k], e > 0 ? lev[k] + e * W.bank + e * e * .02 : lev[k] - W.depth * smooth(0, W.halfW * .72, -e)); } };
+  return { river: true, pts, halfW: W.halfW, wet, dist, lev, cut };
+}
+// The rock a castle stands on (recipe.crag): a flat grassy top, broken cliffs with ledges, and a road climbing its side.
+function makeCrag(recipe) {
+  const C = recipe.crag, { fbm } = makeNoise(recipe.seed + 505), road = trail(C.road.map(p => [p[0], p[1]]), 0), n = road.length;
+  let len = 0; const at = [0], key = [0]; road.forEach(q => at.push(len += Math.hypot(q[2] - q[0], q[3] - q[1])));
+  C.road.forEach((p, i) => { if (!i) return; let best = 0, bd = 1e9; road.forEach((q, k) => { const d = Math.hypot(q[2] - p[0], q[3] - p[1]); if (d < bd) { bd = d; best = at[k + 1]; } }); key.push(best); });
+  const hAt = s => { let i = 1; while (i < key.length - 1 && s > key[i]) i++; const t = Math.max(0, Math.min(1, (s - key[i - 1]) / (key[i] - key[i - 1] || 1))); return C.road[i - 1][2] + (C.road[i][2] - C.road[i - 1][2]) * t; };
+  return (x, z, y) => {
+    const dx = (x - C.c[0]) / C.r[0], dz = (z - C.c[1]) / C.r[1], q = Math.hypot(dx, dz); if (q > 2.6) return y;
+    const e = (q - 1) * (C.r[0] + C.r[1]) / 2 + 9 * fbm(x * .045 + 3, z * .045 - 7, 3), w = 5 + 7 * Math.max(0, fbm(x * .03 - 5, z * .03 + 9, 2) + .25);
+    const p = smooth(0, w, e), l = p * 3, ledge = (Math.floor(l) + smooth(.5, 1, l - Math.floor(l))) / 3, face = p + (ledge - p) * .8;
+    y = Math.max(y, y + (C.h - y) * (1 - face) + (e > 0 && p < 1 ? 1.6 * fbm(x * .16, z * .16, 2) * (1 - p) : 0));
+    let bd = 1e9, s = 0;
+    for (let i = 0; i < n; i++) { const r = road[i], vx = r[2] - r[0], vz = r[3] - r[1], t = Math.max(0, Math.min(1, ((x - r[0]) * vx + (z - r[1]) * vz) / (vx * vx + vz * vz || 1))), d = Math.hypot(x - r[0] - t * vx, z - r[1] - t * vz); if (d < bd) { bd = d; s = at[i] + t * (at[i + 1] - at[i]); } }
+    if (bd > 30) return y;
+    const h = hAt(s), o = Math.max(0, bd - C.roadW); return Math.max(Math.min(y, h + o * 1.9), h - o * .9 - o * o * .03);
+  };
+}
+
 // Heightmap with droplet erosion; roads along the two axes follow a smoothed copy of the land; courtyard flat.
 // The heightmap in two parts. heightmapBase: the seeded noise, the water erosion, terraces, roads, coast and mesa, i.e. the
 // ground before the village is built into it, which is the slow part (tens of thousands of eroding drops). It is pre-built
@@ -926,6 +1066,17 @@ export function heightmapBase(recipe) {
   if (coast) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = Math.min(H[k], coast(i * CELL - SIZE / 2, j * CELL - SIZE / 2)); }
   const mesa = makeMesa(recipe);
   if (mesa) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] -= mesa.cut(i * CELL - SIZE / 2, j * CELL - SIZE / 2); }
+  // a valley floor, a castle's rock and a river (Sherwood)
+  if (recipe.valley) {
+    const V = recipe.valley, [x0, z0, x1, z1] = V.box, { fbm } = makeNoise(recipe.seed + 606);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = i * CELL - SIZE / 2, z = j * CELL - SIZE / 2, k = j * N + i, m = smooth(0, V.soft, Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)));
+      if (m < 1) H[k] = H[k] * m + (1 - m) * V.roll * Math.max(0, fbm(x * .022, z * .022, 2) + .25) * smooth(0, 24, V.rollFrom - x);
+    }
+  }
+  if (recipe.crag) { const crag = makeCrag(recipe); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = crag(i * CELL - SIZE / 2, j * CELL - SIZE / 2, H[k]); } }
+  const river = makeRiver(recipe);
+  if (river) { river.cut(H); for (let k = 0; k < path.length; k++) { const d = river.dist[k]; if (d < 1.6) path[k] = Math.max(path[k], Math.round(215 * (1 - smooth(.2, 1.6, d)))); } } // gravel at the water
   return { H, flow, path };
 }
 // where water runs, as the ground mask's red channel (0-255, before the river's wet banks are added): the drops' flow on a
@@ -951,7 +1102,17 @@ export function buildHeightmap(recipe, base) {
       const dt = V.dirt(x, z); if (dt > 0) path[k] = Math.max(path[k], Math.round(230 * dt));
     }
   }
-  const water = recipe.water ? carveWater(H, recipe.water) : null;
+  const water = recipe.water ? carveWater(H, recipe.water) : makeRiver(recipe);
+  // a terrace raised out of the hills (recipe.terrace: { r, h, front, side, back }): level at h inside r, a drop at its
+  // front (-z, behind the kit's retaining wall), banks at its sides; whatever already stands higher stays. After the
+  // river, so the scattered decor keeps its places (it stands on the new ground)
+  if (recipe.terrace) {
+    const { r: [x0, z0, x1, z1], h, front, side, back } = recipe.terrace, a0 = Math.max(0, ((x0 - side + SIZE / 2) / CELL) | 0), a1 = Math.min(N - 1, Math.ceil((x1 + side + SIZE / 2) / CELL));
+    for (let j = 0; j < N; j++) for (let i = a0; i <= a1; i++) {
+      const x = i * CELL - SIZE / 2, z = j * CELL - SIZE / 2, ox = Math.max(0, x0 - x, x - x1) / side, oz = z < z0 ? (z0 - z) / (ox > 0 ? 10.5 : front) : z > z1 ? (z - z1) / back : 0, d = Math.hypot(ox, oz);
+      if (d >= 1) continue; const k = j * N + i; if (H[k] < h) H[k] += (h - H[k]) * (1 - smooth(0, 1, d));
+    }
+  }
   return { H, Hb, flowR, path, pave, baseHeight, water };
 }
 
@@ -1186,7 +1347,7 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
   writeMask();
   const maskTex = new BABYLON.RawTexture(mask, N, N, BABYLON.Engine.TEXTUREFORMAT_RGBA, scene, false, false, BABYLON.Texture.BILINEAR_SAMPLINGMODE);
   maskTex.wrapU = maskTex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
-  const material = makeTerrainMaterial(scene, maskTex, recipe.palette, recipe.village, recipe.sea, recipe.mesa, recipe.city);
+  const material = makeTerrainMaterial(scene, maskTex, recipe.palette, recipe.village, recipe.sea, recipe.mesa || recipe.rockShade, recipe.city);
   ground.material = material;
 
   // horizon: the same land continues into far mountains (sunk under the main terrain inside the square)
@@ -1202,8 +1363,8 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
   far.material = material; far.isPickable = false; far.metadata = { type: 'visual_backdrop', visualOnly: true };
   far.freezeWorldMatrix();
 
-  const waterDepth = hm.water ? waterDepthMap(scene, hm.water, (x, z) => sampler(x, z)) : null;
-  const waterMeshes = hm.water ? buildWater(scene, hm.water, waterDepth) : [];
+  const waterDepth = hm.water ? waterDepthMap(scene, hm.water, hm.water.river ? (x, z) => VS.inside(x, z) ? VS.h(x, z) : sampler(x, z) : (x, z) => sampler(x, z)) : null;
+  const waterMeshes = hm.water ? (hm.water.river ? buildRiver(scene, hm.water, waterDepth, recipe.river) : buildWater(scene, hm.water, waterDepth)) : [];
   if (recipe.village?.pools) waterMeshes.push(...buildPools(scene, recipe.village.pools));
   const seaY = recipe.sea ? (recipe.sea.y ?? -3) : null;
   const sea = recipe.sea ? buildSea(scene, recipe.sea, H0, seaY) : null;
@@ -1277,8 +1438,8 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
       }
       for (const f of T.falls) v = Math.max(v, .8 * Math.max(0, 1 - Math.hypot(x - f.x, z - f.z) / 170) ** 1.6); // cliff waterfalls carry far
       const Wt = hm.water; if (!Wt) return v;
-      const f = Wt.pts[Wt.iLip + 2] || Wt.pts[Wt.iLip];
-      v = Math.max(v, Math.max(0, 1 - Math.hypot(x - f.x, z - f.z) / 120) ** 1.6);
+      const f = Wt.river ? null : Wt.pts[Wt.iLip + 2] || Wt.pts[Wt.iLip];
+      if (f) v = Math.max(v, Math.max(0, 1 - Math.hypot(x - f.x, z - f.z) / 120) ** 1.6);
       for (let i = 0; i < Wt.pts.length; i += 6) { const p = Wt.pts[i]; v = Math.max(v, .35 * Math.max(0, 1 - Math.hypot(x - p.x, z - p.z) / 35) ** 1.5); }
       return v;
     },
@@ -1315,6 +1476,12 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
       if (hm.water && T.waterEdgeDist(x, z) < 2.5) return 'mud';
       return 'grass';
     },
+    // the river's level where its water stands (a valley's river), else null: wading and swimming
+    riverLevelAt(x, z) {
+      const Wt = hm.water; if (!Wt?.river) return null;
+      const i = Math.round((x + SIZE / 2) / CELL), j = Math.round((z + SIZE / 2) / CELL);
+      return i < 0 || j < 0 || i >= N || j >= N || Wt.dist[j * N + i] > 1 ? null : Wt.lev[j * N + i];
+    },
     // metres from the water's edge (negative = in the water), 255 when far away
     waterEdgeDist(x, z) {
       if (!hm.water) return 255;
@@ -1347,8 +1514,9 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
         const yd = HD ? T.padHeightAt(p.x, p.z, p.radius, HD0) : 0;
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const d = Math.hypot(i * CELL - SIZE / 2 - p.x, j * CELL - SIZE / 2 - p.z), k = j * N + i;
-          const w = 1 - smooth(rIn, rOut, d); if (w > 0) { H[k] = H[k] * (1 - w) + y * w; if (HD) HD[k] = HD[k] * (1 - w) + yd * w; }
-          const yard = (1 - smooth(rIn - 1, rIn + 4, d)) * 190; if (yard > path[k]) path[k] = yard;
+          const w = 1 - smooth(rIn, rOut, d), below = recipe.terrace && p.z > recipe.terrace.r[1] && Math.abs(p.x) < 60 && j * CELL - SIZE / 2 < recipe.terrace.r[1]; // (a yard up on the terrace stops at its edge)
+          if (w > 0) { if (!below) H[k] = H[k] * (1 - w) + y * w; if (HD) HD[k] = HD[k] * (1 - w) + yd * w; }
+          const yard = (1 - smooth(rIn - 1, rIn + 4, d)) * 190; if (!below && yard > path[k]) path[k] = yard;
         }
         kept.push({ ...p, y, rIn, rOut });
       }
@@ -1375,6 +1543,7 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
     }
   };
   if (recipe.falls) T.falls = buildFalls(scene, T, recipe.falls);
+  if (recipe.fireflies) T.fireflies = buildFireflies(scene, T, recipe.fireflies);
   if (recipe.birds !== false) T.birds = buildBirds(scene, T, recipe.birds || {});
   return T;
 }
@@ -1448,8 +1617,12 @@ function makeTerrainMaterial(scene, maskTex, P, V, SEA, MESA, CITY) {
   const m = new BABYLON.CustomMaterial('terrainMat', scene);
   m.metadata = { perfKeepLive: true }; // backdrop meshes share it; village.html's static optimizer must not freeze it to 2 lights
   m.specularColor = new BABYLON.Color3(.03, .03, .03);
-  m.AddUniform('uGrassTex', 'sampler2D', new BABYLON.Texture('assets/ground_diffuse.jpg', scene));
-  m.AddUniform('uRockTex', 'sampler2D', new BABYLON.Texture('assets/stone_diffuse.jpg', scene));
+  // (until a picture has arrived its average colour stands in: with nothing bound the browser refuses to draw the ground at all)
+  for (const [n, file, rgb] of [['uGrassTex', 'assets/ground_diffuse.jpg', [114, 97, 36]], ['uRockTex', 'assets/stone_diffuse.jpg', [121, 102, 81]]]) {
+    const soon = BABYLON.RawTexture.CreateRGBTexture(new Uint8Array(rgb), 1, 1, scene, false), t = new BABYLON.Texture(file, scene);
+    m.AddUniform(n, 'sampler2D', soon); const swap = () => { m._newSamplerInstances['sampler2D-' + n] = t; soon.dispose(); };
+    if (t.isReady()) swap(); else t.onLoadObservable.addOnce(swap);
+  }
   m.AddUniform('uMaskTex', 'sampler2D', maskTex);
   // weather on the ground (Oct 25): x wetness, y snow cover, z time, w rain (0..1); the sky the puddles mirror, the sun's
   // colour and the way to it (village.html sets them every frame through T.setWeather)
@@ -1591,6 +1764,8 @@ async function buildDecor(scene, T, avoid) {
     if (p.rr) { const r = p.rr, w = r[4]; return x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m && !(x > r[0] + w + m && x < r[2] - w - m && z > r[1] + w + m && z < r[3] - w - m); }
     const r = p.r; return x > r[0] - m && x < r[2] + m && z > r[1] - m && z < r[3] + m;
   });
+  // a village whose ground reaches out over its valley: nothing grows on its trails or cliffs (else as before)
+  const onTrail = R.valley ? (x, z) => T.villageShape.inside(x, z) && (T.villageShape.dirt(x, z) > .1 || T.villageShape.isWall(x, z)) : () => false;
   const dry = (x, z, m = .8) => T.seaY === null || T.seaY === undefined || dh(x, z) > T.seaY + m; // above the sea
   const m4 = new BABYLON.Matrix(), q = new BABYLON.Quaternion(), S = new BABYLON.Vector3(), P = new BABYLON.Vector3();
 
@@ -1639,7 +1814,7 @@ async function buildDecor(scene, T, avoid) {
     while (placed < count && tries < count * 6) {
       tries++;
       const x = (rnd() - .5) * 690, z = (rnd() - .5) * 690;
-      if (sq(x, z) < R.flatHalf + 2 || roadD(x, z) < 5 || T.waterEdgeDist(x, z) < 1.2 || !dry(x, z)) continue;
+      if (sq(x, z) < R.flatHalf + 2 || roadD(x, z) < 5 || T.waterEdgeDist(x, z) < 1.2 || !dry(x, z) || onTrail(x, z)) continue;
       if (fbm(x * .02, z * .02, 3) < -.12 + rnd() * .1) continue;
       if (!clear(x, z, -1)) continue;
       const y = h(x, z), y0 = dh(x, z), sl = Math.abs(dh(x + 1, z) - y0) + Math.abs(dh(x, z + 1) - y0); if (sl > .8) continue;
@@ -1652,7 +1827,7 @@ async function buildDecor(scene, T, avoid) {
     const VS = T.villageShape, vg = VS ? (R.village.grass || 0) : 0;
     for (let n = 0, tr = 0; n < vg && tr < vg * 8; tr++) {
       const x = (rnd() - .5) * 2 * (R.flatHalf + 2), z = (rnd() - .5) * 2 * (R.flatHalf + 2);
-      if (villagePave(x, z) > .12 || VS.dirt(x, z) > .1 || VS.isWall(x, z) || !clear(x, z, -.5) || !dry(x, z, 1.2)) continue; // not on cobble or dirt yards
+      if (villagePave(x, z) > .12 || VS.dirt(x, z) > .1 || VS.isWall(x, z) || !clear(x, z, -.5) || !dry(x, z, 1.2) || (R.river && T.waterEdgeDist(x, z) < 1.2)) continue; // not on cobble or dirt yards
       if (fbm(x * .05, z * .05, 3) < -.3 + rnd() * .1) continue;
       const t = tileOf(x, z); if (cnt[t] >= per) continue;
       const s = .75 + rnd() * .7; BABYLON.Quaternion.FromEulerAnglesToRef(0, rnd() * 6.28, 0, q);
@@ -1692,7 +1867,7 @@ async function buildDecor(scene, T, avoid) {
     while (placed < F.count && tries < F.count * 30) {
       tries++;
       const x = (rnd() - .5) * 680, z = (rnd() - .5) * 680;
-      if (sq(x, z) < R.flatHalf + 4 || roadD(x, z) < 4 || T.waterEdgeDist(x, z) < 1 || !dry(x, z, 1.5)) continue;
+      if (sq(x, z) < R.flatHalf + 4 || roadD(x, z) < 4 || T.waterEdgeDist(x, z) < 1 || !dry(x, z, 1.5) || onTrail(x, z)) continue;
       if (fbm(x * .03 + 40, z * .03, 3) < .18) continue; // clumps
       if (!clear(x, z, 0) || slopeAt(x, z) > .5) continue;
       const t = tileOf(x, z); if (cnt[t] >= per) continue;
@@ -1703,7 +1878,7 @@ async function buildDecor(scene, T, avoid) {
     const VS = T.villageShape, vf = VS ? (R.village.flowers || 0) : 0;
     for (let n = 0, tr = 0; n < vf && tr < vf * 40; tr++) {
       const [X0, Z0, X1, Z1] = VS.rect, x = X0 + rnd() * (X1 - X0), z = Z0 + rnd() * (Z1 - Z0);
-      if (villagePave(x, z) > .05 || VS.dirt(x, z) > .1 || VS.isWall(x, z) || !clear(x, z, .3) || !dry(x, z, 1.5)) continue;
+      if (villagePave(x, z) > .05 || VS.dirt(x, z) > .1 || VS.isWall(x, z) || !clear(x, z, .3) || !dry(x, z, 1.5) || (R.river && T.waterEdgeDist(x, z) < 1)) continue;
       if (fbm(x * .08 + 40, z * .08, 3) < .12) continue; // beds
       const t = tileOf(x, z); if (cnt[t] >= per) continue;
       const sc = .75 + rnd() * .55; BABYLON.Quaternion.FromEulerAnglesToRef(0, rnd() * 6.28, 0, q);
@@ -1742,7 +1917,7 @@ async function buildDecor(scene, T, avoid) {
     }
     const per = spec.count, bufs = [...Array(16)].map(() => new Float32Array(per * 16)), cnt = new Array(16).fill(0);
     let k = 0, t = 0;
-    if (spec.at) for (const [x, z, yaw = 0, s = 1, y] of spec.at) {
+    if (spec.at) for (const [x, z, yaw = 0, s = 1, y] of typeof spec.at === 'function' ? spec.at(h) : spec.at) {
       const tile = tileOf(x, z); if (cnt[tile] >= per) continue;
       BABYLON.Quaternion.FromEulerAnglesToRef(0, yaw, 0, q); S.set(s, s, s); P.set(x, y ?? h(x, z) - (spec.sink ?? 0) * s, z);
       BABYLON.Matrix.ComposeToRef(S, q, P, m4); m4.copyToArray(bufs[tile], cnt[tile] * 16); cnt[tile]++; k++;
@@ -1767,7 +1942,7 @@ async function buildDecor(scene, T, avoid) {
       BABYLON.Matrix.ComposeToRef(S, q, P, m4); const tile = tileOf(x, z); m4.copyToArray(bufs[tile], cnt[tile] * 16); cnt[tile]++; k++;
       const circles = trunk ? trunk(s, h(x, z) - P.y) : [];
       if (circles.length) { const c = Math.cos(yaw), sn = Math.sin(yaw); for (const tr of circles) addBlocker(x + tr.x * c + tr.z * sn, z - tr.x * sn + tr.z * c, tr.r); }
-      else addBlocker(x, z, blockR * s);
+      else if (!spec.soft) addBlocker(x, z, blockR * s); // (soft: ferns and flowers, walked through)
       addAvoid(x, z, blockR * s + 1);
     }
     const before = meshes.length;
@@ -1775,8 +1950,8 @@ async function buildDecor(scene, T, avoid) {
     if (cast) meshes.slice(before).forEach(m => cast(m));
     return k;
   }
-  const pinesPlaced = await scatter(R.pines, (x, z) => dry(x, z, 2.5) && sq(x, z) > R.flatHalf + 38 && roadD(x, z) > 9 && T.waterEdgeDist(x, z) > 4 && slopeAt(x, z) < .55 && fbm(x * .006 + 9, z * .006, 3) > -.02, R.pines.trunk, T.castShadow);
-  const rocksPlaced = await scatter(R.rocks, (x, z) => { const s = slopeAt(x, z); return sq(x, z) > (R.rocks.minSq ?? R.flatHalf + 13) && roadD(x, z) > 7 && T.waterEdgeDist(x, z) > .5 && s > .22 && s < .9; }, R.rocks.body, T.castShadow);
+  const pinesPlaced = await scatter(R.pines, (x, z) => dry(x, z, 2.5) && sq(x, z) > R.flatHalf + 38 && roadD(x, z) > 9 && T.waterEdgeDist(x, z) > 4 && slopeAt(x, z) < .55 && fbm(x * .006 + 9, z * .006, 3) > -.02 && (!R.pines.only || R.pines.only(x, z)), R.pines.trunk, T.castShadow);
+  const rocksPlaced = await scatter(R.rocks, (x, z) => { const s = slopeAt(x, z); return sq(x, z) > (R.rocks.minSq ?? R.flatHalf + 13) && roadD(x, z) > 7 && T.waterEdgeDist(x, z) > .5 && s > .22 && s < .9 && !onTrail(x, z); }, R.rocks.body, T.castShadow);
   if (R.deadTrees) await scatter({ ...R.deadTrees, name: 'deadTree', build: makeDeadTreeProto }, (x, z) => dry(x, z, 2) && sq(x, z) > R.flatHalf + 20 && roadD(x, z) > 8 && T.waterEdgeDist(x, z) > 3 && slopeAt(x, z) < .7, R.deadTrees.trunk, T.castShadow);
   if (R.flowers) buildFlowers(R.flowers);
   // extra scattered models (bamboo groves, cherry trees ...), optionally in clumps and switched off far away
@@ -1786,6 +1961,7 @@ async function buildDecor(scene, T, avoid) {
       const q = sq(x, z); if (q < (ex.minSq ?? R.flatHalf + 20) || q > (ex.maxSq ?? 340) || roadD(x, z) < (ex.road ?? 8)) return false;
       if (T.waterEdgeDist(x, z) < (ex.water ?? 3) || slopeAt(x, z) > (ex.maxSlope ?? .55) || !dry(x, z, 2)) return false;
       if (ex.village && (villagePave(x, z) > .05 || T.villageShape?.isWall(x, z) || T.mesaBlocks(x, z) || villageWet(x, z, 2) || (T.villageShape?.dirt(x, z) ?? 0) > .02)) return false; // the village's unpaved rim, never in its sand yards or water
+      if (ex.only && (!ex.only(x, z, T.waterEdgeDist(x, z)) || onTrail(x, z))) return false;
       return !ex.clump || fbm(x * ex.clump.freq + ex.clump.ox, z * ex.clump.freq, 3) > ex.clump.above;
     }, ex.body, ex.shadow === false ? null : T.castShadow);
     if (ex.cull) meshes.slice(before).forEach(m => { const t = +m.name.split('_').slice(-2)[0]; cullTiles.push({ m, x: -262.5 + Math.floor(t / 4) * 175, z: -262.5 + (t % 4) * 175, d: ex.cull }); });
@@ -1822,7 +1998,7 @@ function waterDepthMap(scene, Wt, groundAt) {
   const S = .6, P = Wt.pts.filter(p => p.kind !== 'fall'), reach = Wt.halfW + 4;
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   const grow = (x, z, r) => { x0 = Math.min(x0, x - r); z0 = Math.min(z0, z - r); x1 = Math.max(x1, x + r); z1 = Math.max(z1, z + r); };
-  P.forEach(p => grow(p.x, p.z, reach)); for (const c of [Wt.pool, Wt.pond]) grow(c.x, c.z, c.r * 1.45 + 3);
+  P.forEach(p => grow(p.x, p.z, reach)); for (const c of [Wt.pool, Wt.pond].filter(Boolean)) grow(c.x, c.z, c.r * 1.45 + 3);
   const nx = Math.ceil((x1 - x0) / S) + 1, nz = Math.ceil((z1 - z0) / S) + 1, lev = new Float32Array(nx * nz).fill(NaN), best = new Float32Array(nx * nz).fill(Infinity);
   const stamp = (cx, cz, r, w, from) => {
     const i0 = Math.max(0, Math.floor((cx - r - x0) / S)), i1 = Math.min(nx - 1, Math.ceil((cx + r - x0) / S));
@@ -1830,7 +2006,7 @@ function waterDepthMap(scene, Wt, groundAt) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot(x0 + i * S - cx, z0 + j * S - cz), k = j * nx + i; if (d <= r && d - from < best[k]) { best[k] = d - from; lev[k] = w; } }
   };
   P.forEach(p => stamp(p.x, p.z, reach, p.w, 0));
-  for (const c of [Wt.pool, Wt.pond]) stamp(c.x, c.z, c.r * 1.45 + 3, c.w, c.r);
+  for (const c of [Wt.pool, Wt.pond].filter(Boolean)) stamp(c.x, c.z, c.r * 1.45 + 3, c.w, c.r);
   const data = new Uint8Array(nx * nz * 4);
   const tex = new BABYLON.RawTexture(data, nx, nz, BABYLON.Engine.TEXTUREFORMAT_RGBA, scene, false, false, BABYLON.Texture.BILINEAR_SAMPLINGMODE);
   tex.wrapU = tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
@@ -1870,7 +2046,8 @@ function makeNoiseNormalTex(scene) {
 // (uSky follows the fog colour: dark at night), soft ripples (the noise normal map drifting with the flow, a second, bigger
 // layer drifting with the wind), small sun and moon glints kept over the alpha. One depth read and one more noise read per
 // water pixel.
-function makeWaterMaterial(scene, name, depth, noiseTex, flow) {
+function makeWaterMaterial(scene, name, depth, noiseTex, flow, look = {}) {
+  const c3 = (a, b) => `vec3(${(a || b).join(', ')})`;
   const m = new BABYLON.CustomMaterial(name, scene), sky = new BABYLON.Color3(.5, .6, .7);
   m.diffuseColor = new BABYLON.Color3(1, 1, 1); m.emissiveColor = new BABYLON.Color3(0, 0, 0);
   m.specularColor = new BABYLON.Color3(.75, .78, .75); m.specularPower = 320; m.useSpecularOverAlpha = true;
@@ -1884,7 +2061,7 @@ function makeWaterMaterial(scene, name, depth, noiseTex, flow) {
       vec3 n2 = texture2D(uWNoise, vPositionW.xz / 17.0 + vec2(uWTime * 0.011, -uWTime * 0.008)).xyz * 2.0 - 1.0;
       normalW = normalize(normalW + vec3(n2.x, 0.0, n2.y) * 0.3 * fadeR); }
   `);
-  m.Fragment_Custom_Diffuse(`diffuseColor = mix(vec3(0.2, 0.31, 0.27), vec3(0.05, 0.15, 0.18), smoothstep(0.1, 1.5, wDepth(vPositionW.xz)));`);
+  m.Fragment_Custom_Diffuse(`diffuseColor = mix(${c3(look.shallow, [0.2, 0.31, 0.27])}, ${c3(look.deep, [0.05, 0.15, 0.18])}, smoothstep(0.1, 1.5, wDepth(vPositionW.xz)));${look.foam || ''}`);
   m.Fragment_Custom_Alpha(`alpha = 0.9 * smoothstep(0.02, 1.2, wDepth(vPositionW.xz));`);
   m.Fragment_Before_Fog(`
     { vec3 eW = normalize(vEyePosition.xyz - vPositionW), rW = reflect(-eW, normalW);
@@ -1977,6 +2154,24 @@ function buildWater(scene, Wt, depth) {
   return meshes;
 }
 
+// A valley's river (makeRiver): one ribbon a little wider than its water (the banks draw the shoreline), white over the rapids.
+function buildRiver(scene, Wt, depth, R) {
+  const z = R.rapids?.z, foam = z ? `
+    { float rk = smoothstep(${(z[0] - 5).toFixed(1)}, ${(z[0] + 2).toFixed(1)}, vPositionW.z) * (1.0 - smoothstep(${z[1].toFixed(1)}, ${(z[1] + 9).toFixed(1)}, vPositionW.z));
+      if (rk > 0.0) { vec2 fp = vPositionW.xz * vec2(0.16, 0.05) - vec2(0.0, uWTime * 0.16); float fm = texture2D(uWNoise, fp).r * 0.6 + texture2D(uWNoise, fp * 2.3 + 0.37).g * 0.4;
+        diffuseColor = mix(diffuseColor, vec3(0.86, 0.93, 0.92), rk * smoothstep(0.5, 0.62, fm) * 0.85); } }` : '';
+  const m = makeWaterMaterial(scene, 'riverWaterMat', depth, makeNoiseNormalTex(scene), .16, { shallow: R.shallow, deep: R.deep, foam });
+  const pos = [], uv = [], idx = [], nrm = [], hw = Wt.halfW + 3.4, P = Wt.pts.filter((_, i) => i % 2 === 0); let v = 0;
+  P.forEach((p, i) => {
+    if (i) v += Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z) / 6;
+    pos.push(p.x - p.dz * hw, p.w, p.z + p.dx * hw, p.x + p.dz * hw, p.w, p.z - p.dx * hw); uv.push(0, v, hw / 3, v); nrm.push(0, 1, 0, 0, 1, 0);
+    if (i) { const b = i * 2; idx.push(b - 2, b - 1, b, b - 1, b + 1, b); }
+  });
+  const g = new BABYLON.Mesh('waterRiver', scene), vd = new BABYLON.VertexData(); vd.positions = pos; vd.indices = idx; vd.normals = nrm; vd.uvs = uv; vd.applyToMesh(g);
+  g.material = m; g.isPickable = false; g.receiveShadows = true; g.metadata = { type: 'terrain_water', visualOnly: true, walkLightOff: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
+  return [g];
+}
+
 // Still water in the village's canals and ponds (recipe.village.pools: [{ r: [x0, z0, x1, z1], y }]): flat rippling planes
 // over the dug beds (village.digs), like the stream's water.
 function buildPools(scene, pools) {
@@ -1985,13 +2180,31 @@ function buildPools(scene, pools) {
   m.specularColor = new BABYLON.Color3(.85, .88, .85); m.specularPower = 90; m.alpha = .86; m.backFaceCulling = false;
   m.bumpTexture = nt; nt.level = .55;
   scene.onBeforeRenderObservable.add(() => { nt.vOffset -= Math.min(.05, scene.getEngine().getDeltaTime() / 1000) * .1; });
+  // clear shallow water: the bed and the koi show through
+  const clearWater = () => { const c = m.clone('streamWaterMat'); c.bumpTexture = nt; c.diffuseColor = new BABYLON.Color3(.1, .29, .31); c.emissiveColor = new BABYLON.Color3(.015, .05, .055); c.alpha = .55; return c; };
   return pools.map((p, i) => {
     let g; // a rectangle (r), or a disc (c: [x, z, radius]; a moat: the ground hides all but the ring)
-    if (p.c) { g = BABYLON.MeshBuilder.CreateDisc('canalWater_' + i, { radius: p.c[2], tessellation: 96 }, scene); g.rotation.x = Math.PI / 2; g.position.set(p.c[0], p.y, p.c[1]); }
-    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } g.material = m; g.isPickable = false; g.receiveShadows = true;
+    if (p.hole) { // a ring stream round lower ground: only the ring is water
+      const A = [], B = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * Math.PI * 2; for (const [L, q] of [[A, p.ring[0]], [B, p.ring[1]]]) L.push(new BABYLON.Vector3(p.c[0] + Math.cos(a) * q, p.y, p.c[1] + Math.sin(a) * q)); }
+      g = BABYLON.MeshBuilder.CreateRibbon('canalWater_' + i, { pathArray: [A, B] }, scene); const w = g.getVerticesData('position'), uv = []; for (let k = 0; k < w.length; k += 3) uv.push(w[k] / 5, w[k + 2] / 5); g.setVerticesData('uv', uv); }
+    else if (p.c) { g = BABYLON.MeshBuilder.CreateDisc('canalWater_' + i, { radius: p.c[2], tessellation: 96 }, scene); g.rotation.x = Math.PI / 2; g.position.set(p.c[0], p.y, p.c[1]); }
+    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } g.material = p.hole ? clearWater() : m; g.isPickable = false; g.receiveShadows = true;
     g.metadata = { type: 'terrain_water', visualOnly: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
     nt.uScale = 1; return g;
   });
+}
+
+// ── Fireflies ────────────────────────────────────────────
+// Small lights drifting over the grass after dark (recipe.fireflies), one particle system; setNight(true / false) from
+// village.html's lights.
+function buildFireflies(scene, T, spots) {
+  const total = spots.reduce((n, s) => n + s[3], 0), ps = new BABYLON.ParticleSystem('terrainFireflies', total, scene); let on = false;
+  ps.particleTexture = softDotTex(scene); ps.emitter = BABYLON.Vector3.Zero(); ps.blendMode = BABYLON.ParticleSystem.BLENDMODE_ADD;
+  ps.startPositionFunction = (world, p) => { let k = Math.random() * total, s = spots[0]; for (const q of spots) { if (k < q[3]) { s = q; break; } k -= q[3]; } const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * s[2], x = s[0] + Math.cos(a) * d, z = s[1] + Math.sin(a) * d; p.set(x, T.heightAt(x, z) + .4 + Math.random() * 3.2, z); };
+  ps.startDirectionFunction = (world, d) => d.set(Math.random() - .5, (Math.random() - .5) * .5, Math.random() - .5);
+  ps.minEmitPower = .3; ps.maxEmitPower = .9; ps.minLifeTime = 3; ps.maxLifeTime = 6; ps.emitRate = total / 4.5; ps.gravity = BABYLON.Vector3.Zero(); ps.minSize = .16; ps.maxSize = .3; ps.updateSpeed = .012;
+  for (const [t, a] of [[0, 0], [.18, .95], [.34, .15], [.52, .9], [.7, .2], [.86, .85], [1, 0]]) ps.addColorGradient(t, new BABYLON.Color4(.85, 1, .38, a));
+  return { ps, setNight(v) { if (v === on) return; on = v; if (v) ps.start(); else ps.stop(); } };
 }
 
 // ── Birds ────────────────────────────────────────────────

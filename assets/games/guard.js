@@ -32,6 +32,9 @@
       const mat = (k, c, em, spec = .1) => ctx.mat(k, n => { const m = new B.StandardMaterial(n, scene); m.diffuseColor = new B.Color3(...c); m.specularColor = new B.Color3(spec, spec, spec); if (em) m.emissiveColor = new B.Color3(...em); return m; });
       // a yari: a black lacquered shaft, a straight double-edged steel blade on a brass collar, a red tassel, an iron butt
       // cap (instances of hidden sources; the spear's tip is its local +z)
+      // a turn whose local +z points along dir (Babylon's Quaternion.FromLookDirectionLH points it the opposite way, and is only
+      // exact when up is square to dir: the spears flew butt first)
+      const along = (dir) => { const f = dir.normalizeToNew(), x = V3.Cross(Math.abs(f.y) > .99 ? V3.Forward() : V3.Up(), f).normalize(); return B.Quaternion.RotationQuaternionFromAxis(x, V3.Cross(f, x), f); };
       const LEN = 2.6, src = (m, mt) => { m.material = mt; m.isPickable = false; m.isVisible = false; ctx.add(m); return m; };
       const sShaft = src(B.MeshBuilder.CreateCylinder('guardShaft', { height: LEN, diameter: .05, tessellation: 8 }, scene), mat('yariShaft', [.09, .06, .05], null, .5));
       const sBlade = src(B.MeshBuilder.CreateCylinder('guardBlade', { height: .42, diameterTop: 0, diameterBottom: .085, tessellation: 4 }, scene), mat('yariBlade', [.7, .72, .76], [.08, .08, .09], .9));
@@ -64,13 +67,13 @@
         const rim = mat('shieldRim', [.55, .5, .42], [.05, .05, .04], .5);
         const disc = B.MeshBuilder.CreateCylinder('guardShieldDisc', { height: .06, diameter: .95, tessellation: 28, faceUV: [new B.Vector4(0, 0, 0, 0), new B.Vector4(0, 0, 0, 0), new B.Vector4(0, 0, 1, 1)] }, scene); disc.material = face; disc.parent = shield; disc.rotation.x = -Math.PI / 2; disc.isPickable = false;
         const ring = B.MeshBuilder.CreateTorus('guardShieldRim', { diameter: .95, thickness: .06, tessellation: 28 }, scene); ring.material = rim; ring.parent = shield; ring.rotation.x = Math.PI / 2; ring.isPickable = false;
-        const boss = B.MeshBuilder.CreateSphere('guardShieldBoss', { diameter: .2, segments: 8 }, scene); boss.material = rim; boss.parent = shield; boss.position.z = .05; boss.scaling.z = .5; boss.isPickable = false; }
+        const boss = B.MeshBuilder.CreateSphere('guardShieldBoss', { diameter: .2, segments: 8 }, scene); boss.material = rim; boss.parent = shield; boss.position.z = -.05; boss.scaling.z = .5; boss.isPickable = false; }
       // the face points away from the body, square to the forearm it is strapped to
       const shieldOnArm = () => { const h = ctx.player.bone('LeftHand'), f = ctx.player.bone('LeftForeArm'), c = ctx.player.bone('Spine2') || ctx.player.bone('Spine1'); if (!h || !f) { shield.setEnabled(false); return false; }
         shield.setEnabled(true); const lh = ctx.toLocal(h), lf = ctx.toLocal(f), mid = V3.Lerp(lf, lh, .6), body = c ? ctx.toLocal(c) : new V3(0, mid.y, 0), arm = lh.subtract(lf).normalize();
         const out = mid.subtract(body); out.y *= .3; out.subtractInPlace(arm.scale(V3.Dot(out, arm))); if (out.lengthSquared() < 1e-4) out.set(-1, 0, 0); out.normalize();
         shield.position.copyFrom(mid.add(out.scale(.12))); shield.rotationQuaternion = B.Quaternion.FromLookDirectionLH(out, arm); return true; };
-      const shieldOut = () => { const m = new B.Matrix(); (shield.rotationQuaternion || B.Quaternion.Identity()).toRotationMatrix(m); return V3.TransformNormal(V3.Forward(), m).normalize(); }; // in the frame
+      const shieldOut = () => { const m = new B.Matrix(); (shield.rotationQuaternion || B.Quaternion.Identity()).toRotationMatrix(m); return V3.TransformNormal(V3.Backward(), m).normalize(); }; // in the frame (FromLookDirectionLH: the painted face is on local -z)
       // sparks (a clean block) and splinters
       const sSpark = src(B.MeshBuilder.CreateBox('guardSpark', { size: .045 }, scene), mat('guardSparkM', [1, .7, .3], [1, .62, .2]));
       const bits = [];
@@ -179,7 +182,7 @@
               const target = guarded ? (armed ? shield.position.add(shieldOut().scale(s.judged === 'clean' ? .05 : -.04)).add(s.off ? V3.TransformNormal(s.off, (() => { const m = new B.Matrix(); shield.rotationQuaternion.toRotationMatrix(m); return m; })()) : V3.Zero()) : RING[s.side]) : CHEST[s.side];
               s.tgt = s.tgt ? V3.Lerp(s.tgt, target, Math.min(1, dt * 14)) : target.clone(); // eased: no jump when the guard goes up
               const p = V3.Lerp(a, s.tgt, u); p.y += Math.sin(u * Math.PI) * .9 * s.D / 2.24;
-              if (s.prev) { const d = p.subtract(s.prev); if (d.lengthSquared() > 1e-8) { s.vel = d.scale(1 / Math.max(dt, 1e-3)); s.dir = d.normalize(); s.n.rotationQuaternion = B.Quaternion.FromLookDirectionLH(s.dir, V3.Up()); } }
+              if (s.prev) { const d = p.subtract(s.prev); if (d.lengthSquared() > 1e-8) { s.vel = d.scale(1 / Math.max(dt, 1e-3)); s.dir = d.normalize(); s.n.rotationQuaternion = along(s.dir); } }
               s.prev = p.clone(); s.n.position.copyFrom(s.dir ? p.subtract(s.dir.scale(.42)) : p);
               if (s.ring) { const rp = ctx.screenOf(ctx.toWorld(RING[s.side].x, RING[s.side].y, RING[s.side].z)), k = Math.max(0, 1 - s.t / s.T), size = 58 * (1 + 2.6 * k);
                 s.ring.r.style.left = s.ring.c.style.left = rp.x + 'px'; s.ring.r.style.top = s.ring.c.style.top = rp.y + 'px'; s.ring.r.style.width = s.ring.r.style.height = size + 'px'; }
@@ -199,7 +202,7 @@
           for (let i = st.flying.length - 1; i >= 0; i--) { const f = st.flying[i]; if ((f.t += dt) > .7) { f.n.computeWorldMatrix(true); f.n.setParent(ctx.frame); st.down.push({ n: f.n, v: new V3(0, -.2, -.6), spin: (Math.random() - .5) * 3, t: 0, rest: false }); st.flying.splice(i, 1); } }
           for (let i = st.down.length - 1; i >= 0; i--) { const f = st.down[i]; f.t += dt;
             if (!f.rest) { f.v.y -= 9.8 * dt; f.n.position.addInPlace(f.v.scale(dt)); f.n.rotationQuaternion = (f.n.rotationQuaternion || B.Quaternion.Identity()).multiply(B.Quaternion.RotationAxis(V3.Right(), f.spin * dt));
-              if (f.n.position.y <= .05) { f.n.position.y = .05; f.rest = true; const m = new B.Matrix(); f.n.rotationQuaternion.toRotationMatrix(m); const fw = V3.TransformNormal(V3.Forward(), m); fw.y = 0; if (fw.lengthSquared() < 1e-4) fw.set(0, 0, 1); f.n.rotationQuaternion = B.Quaternion.FromLookDirectionLH(fw.normalize(), V3.Up()); } }
+              if (f.n.position.y <= .05) { f.n.position.y = .05; f.rest = true; const m = new B.Matrix(); f.n.rotationQuaternion.toRotationMatrix(m); const fw = V3.TransformNormal(V3.Forward(), m); fw.y = 0; if (fw.lengthSquared() < 1e-4) fw.set(0, 0, 1); f.n.rotationQuaternion = along(fw); } }
             if (f.t > 3.2) { f.n.dispose(); st.down.splice(i, 1); } }
           for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t += dt; b.v.y -= 9.8 * dt; b.b.position.addInPlace(b.v.scale(dt)); if (b.t > b.life) { b.b.dispose(); bits.splice(i, 1); } }
           if (st.phase === 'end' && (st.wait -= dt) <= 0) {

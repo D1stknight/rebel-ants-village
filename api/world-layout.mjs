@@ -21,6 +21,7 @@ const VILLAGE_IDS = new Set([
   'wokou',
   'ashigaru',
   'sohei',
+  'sherwood', // being built: its door is closed (village.html)
   'yamabushi',
   'cute-creepy',
   'saints-la',
