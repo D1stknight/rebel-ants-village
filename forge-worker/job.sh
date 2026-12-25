@@ -178,6 +178,9 @@ step cleanup;    run "$R/fixarm.py" -- "$O/anim6_ma.blend" "$O/anim6_fix.blend"
                  run "$R/smoothfix.py" -- "$O/anim6_ff1.blend" "$O/anim6_ff2.blend"
                  run "$R/layerfix.py" -- "$O/anim6_ff2.blend" "$O/anim6_ff2.blend"
 if [ -n "$FRIEND" ]; then run "$R/humanspine.py" -- "$O/anim6_ff2.blend" "$O/anim6_ff2.blend"; fi   # v2.38 Saints players (v2.39 Chumpz too): the guard leans from the waist
+# v2.60 the new villagers (FORGE_SEAMWELD): the two copies of a point along a texture seam move as one, before the neck lift
+# can part them (a slit down the back of Pip's scarf) and once more before the mesh is thinned
+if [ -n "${FORGE_SEAMWELD:-}" ]; then if run "$R/seamweld.py" -- "$O/anim6_ff2.blend" "$O/weld.blend"; then mv "$O/weld.blend" "$O/anim6_ff2.blend"; else echo "seamweld failed (non-fatal)" >> "$JOB/log"; fi; fi
                  run "$R/headfix.py" -- "$O/anim6_ff2.blend" "$O/anim6_ff.blend"   # v1.8 head carriage; v2.19 NPCs: yaw from the twist (no turn-round in the jump); v2.44 Rebels too where the facing flips, and no levelled key turns faster than the mocap + 15 deg (30 deg a frame at least)
                  run "$R/armpitfix.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # v1.9c no shards under the arms
                  run "$R/armorfix.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # re-assert after the cloth cleanups
@@ -191,6 +194,7 @@ if [ -n "$NPC" ]; then run "$R/npcarms.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.b
                        run "$R/npcstance.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # v2.14 NPCs stand tall, head up in the run
                        run "$R/cufftwist.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"   # v2.21 NPC cuffs follow the hand's twist only (after every hand step)
 else run "$R/cufftwist.py" -- "$O/anim6_ff.blend" "$O/anim6_ff.blend"; fi  # v2.36 friend players' cuff bones too (after shoulderfix / antennafix); v2.46 Rebels' too (none on #001: nothing baked)
+if [ -n "${FORGE_SEAMWELD:-}" ]; then if run "$R/seamweld.py" -- "$O/anim6_ff.blend" "$O/weld.blend"; then mv "$O/weld.blend" "$O/anim6_ff.blend"; else echo "seamweld failed (non-fatal)" >> "$JOB/log"; fi; fi
 step export;     FORGE_NAME="$NAME" FORGE_DECIMATE="${FORGE_DECIMATE:-0.35}" FORGE_TEX_BASE=$([ -n "$NPC" ] && echo 1024 || echo 2048) FORGE_TEX_OTHER=512 run "$R/export.py" -- "$O/anim6_ff.blend" "$JOB/rig.glb"
 # v2.12 head cloth: skully-wrap flaps / bandana tails get spring chains (cloth_flap_*), on the finished GLB. Optional.
 # v2.39 not for Chumpz players: an ape's ears are thin sheets off the side of the head, so they came out as two flaps
