@@ -29981,8 +29981,8 @@ function startSherGuards(cart) {
   const sitDown = P => { if (P.drop == null && P.nodes.Hips) { P.root.computeWorldMatrix(true); P.drop = V.TransformCoordinates(P.nodes.Hips.getAbsolutePosition(), P.at.getWorldMatrix().clone().invert()).y; P.root.position.y = .66 - P.drop; } P.root.computeWorldMatrix(true); aim(P, 'LeftUpLeg', 'LeftLeg', FW[0]); aim(P, 'RightUpLeg', 'RightLeg', FW[1]); aim(P, 'LeftLeg', 'LeftFoot', FW[2]); aim(P, 'RightLeg', 'RightFoot', FW[2]); aim(P, 'LeftArm', 'LeftForeArm', FW[3]); aim(P, 'RightArm', 'RightForeArm', FW[4]); aim(P, 'LeftForeArm', 'LeftHand', FW[5]); aim(P, 'RightForeArm', 'RightHand', FW[6]); };
   let last = 0; SherGuards.all = list;
   scene.onAfterAnimationsObservable.add(() => {
-    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const me = charMesh?.position; if (!me) return; wait -= dt;
-    if (wait <= 0) { wait = .4; for (const P of list) { const a = P.at.getAbsolutePosition(); P.d = P.at.isEnabled() && !ActiveInterior && !MiniGames.on && !filmOn() ? Math.hypot(me.x - a.x, me.z - a.z) + Math.abs(me.y - a.y) * .5 : 1e9; }
+    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const film = filmOn(), me = film ? scene.activeCamera?.globalPosition : charMesh?.position; if (!me) return; wait -= dt;
+    if (wait <= 0) { wait = .4; for (const P of list) { const a = P.at.getAbsolutePosition(); P.d = P.at.isEnabled() && !ActiveInterior && !MiniGames.on ? (Math.hypot(me.x - a.x, me.z - a.z) + Math.abs(me.y - a.y) * .5) * (film ? .3 : 1) : 1e9; }
       const near = list.filter(P => P.d < NEAR + (P.show ? 6 : 0)).sort((a, b) => a.d - b.d).slice(0, MOST);
       list.forEach((P, n) => { const on = near.includes(P); if (on && !P.ready && !P.busy && !P.no) dress(P, n); if (!P.ready || P.show === on) return; P.show = on; P.root.setEnabled(on); P.spear?.setEnabled(on); kitOn(P, !on); const g = P.clips[P.now]; if (on) g?.play(true); else g?.pause(); }); }
     for (const P of list) { if (!P.show) continue;
@@ -33966,7 +33966,7 @@ window.VillageArrival?.init({
   // a real character for a film's part: a Sherwood Rebel straight from the Colony's site (only an opened one with its rig
   // ready; Miguel, Dec 24: "You can use the art now it's fine"), or an NPC approved in the NPC Forge; null = the kit's stand-in
   castModel: async o => {
-    if (o.npc) { try { await npcForgedReady; } catch (e) {} const f = NPC_FORGED[o.npc]; if (f?.modelUrl) return { url:f.modelUrl, scale:f.modelScale || 1.9 }; }
+    if (o.npc) { try { await npcForgedReady; } catch (e) {} const f = NPC_FORGED[o.npc]; if (f?.modelUrl) return { url:npcLightUrl(o.npc, f.modelUrl), scale:f.modelScale || 1.9 }; }
     if (!o.sherwood || !window.SherwoodRig) return null;
     const ok = /^https:\/\/colony\.rebelants\.io\/m\/[A-Za-z0-9_-]{8,80}\.glb$/, ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
     try { const d = await (await fetch('https://colony.rebelants.io/api/unlock-status?ant=' + Number(o.sherwood), { signal:ctl.signal })).json(); if (!d?.ok || d.sealed || !d.unlocked || !ok.test(d.rigUrl || '')) return null; return { url:d.rigUrl, moves:ok.test(d.movesUrl || '') ? d.movesUrl : null, scale:1.9 * window.SherwoodRig.SCALE, sherwood:true }; } finally { clearTimeout(tm); }

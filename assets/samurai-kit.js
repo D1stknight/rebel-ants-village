@@ -5109,7 +5109,7 @@
   for (const [k, P] of Object.entries(RUN_PARTS)) { for (const [j, f] of Object.entries(P)) B[`sher_run_${k}__${j}`] = f; B['sher_run_' + k] = M => { M.block('sher_dk', 0, 0, 0, .1, .1, .1); }; }
   // what a real character (a Sherwood Rebel, a forged guard) carries in the film: the sack of gold, a torch (origin = the fist)
   B.sher_film_sack = M => { blob(M, 'sher_hay', [0, 0, 0], .43, .36, .47, { segs: 16, rings: 10, amp: .07, freq: 3, seed: 22 }); M.tube('sher_hay', [0, -.05, .38], [0, -.12, .62], .15, .12, 9); M.tube('sher_bark_flat', [0, -.065, .42], [0, -.08, .47], .165, .165, 9); M.tube('sher_hay', [0, -.12, .6], [0, -.15, .72], .11, .2, 9); for (let i = 0; i < 6; i++) M.sphere('gold', [Math.cos(i * 1.05) * .1, -.15 + Math.sin(i * 1.05) * .1, .72], .055, .8, 7, 5); };
-  B.sher_film_torch = M => { M.rod('sher_timber', [0, 0, -.35], [0, 0, .75], .05, 6); M.tube('sher_dk', [0, 0, .7], [0, 0, .9], .09, .13, 8); lathe(M, 'sher_glow_lamp', [[.13, .88], [.16, 1.02], [.09, 1.25], [.01, 1.5]], 9); };
+  B.sher_film_torch = M => { M.rod('sher_timber', [0, 0, -.35], [0, 0, .75], .05, 6); M.tube('sher_dk', [0, 0, .7], [0, 0, .9], .09, .13, 8); lathe(M, 'sher_amber', [[.13, .88], [.16, 1.02], [.09, 1.25], [.01, 1.5]], 9); };
   // the people of Sherwood (step 6): placeholders until Miguel forges them. Each is a body that breathes, a head that looks
   // about and two arms that gesture (SUBPARTS), so nobody stands like a post. h = the hips' height
   const FOLK = {
