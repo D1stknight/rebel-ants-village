@@ -1394,6 +1394,11 @@ function createForgeClothSprings(scene, root, opts) {
   opts = Object.assign({ stiffness: 2.2, drag: 0.18, gravity: 2.0, hitRadius: 0.02, legRadius: 0.085, hipRadius: 0.13, legFollow: 0.6, maxSwing: 1.0 }, opts || {});
   // v4 (rigger 2.12): head cloth — skully-wrap knot flaps and bandana tails (cloth_flap_<k>_<s>, under Head)
   const flapOpts = Object.assign({ stiffness: 2.4, drag: 0.12, gravity: 2.4, maxSwing: 0.75 }, opts.flap || {});
+  // v5 (rigger 2.53) a cape: flap chains that hang from the chest. The bandana spring never comes to rest on something that
+  // long (the hem swung 17 cm four times a second on a standing man). Heavy and well damped: it is carried along whole and trails
+  // from his smoothed speed (raw steps made it shiver when frames stutter).
+  const capeOpts = Object.assign({ stiffness: 2.2, drag: 0.62, gravity: 0.5, maxSwing: 0.1, trail: 0.12 }, opts.cape || {});
+  let capeNode = null, capeLast = null, capeDt = 0; const capeV = new BABYLON.Vector3(0, 0, 0);
   const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion;
   const nodes = root.getDescendants(false).filter(n => n.getClassName && n.getClassName() === 'TransformNode');
   const byName = {}; nodes.forEach(n => { byName[n.name] = n; });
@@ -1409,8 +1414,8 @@ function createForgeClothSprings(scene, root, opts) {
       const node = c[i], child = (j + 1 < ids.length) ? c[ids[j + 1]] : c.end; if (!node || !child) return;
       if (!node.rotationQuaternion) node.rotationQuaternion = Q.FromEulerVector(node.rotation);
       const off = child.position.clone(); const len = off.length(); if (len < 1e-6) return;
-      const flap = k.startsWith('flap_');
-      segs.push({ node, child, restRot: node.rotationQuaternion.clone(), axis: off.scale(1 / len), len, tail: null, prev: null, first: j === 0, flap, o: flap ? flapOpts : opts });
+      const flap = k.startsWith('flap_'), cape = flap && /Spine2$/.test(c[ids[0]]?.parent?.name || ''); if (cape) capeNode = c[ids[0]].parent;
+      segs.push({ node, child, restRot: node.rotationQuaternion.clone(), axis: off.scale(1 / len), len, tail: null, prev: null, first: j === 0, flap, cape, o: cape ? capeOpts : flap ? flapOpts : opts });
     });
   });
   if (!segs.length) return null;
@@ -1444,7 +1449,7 @@ function createForgeClothSprings(scene, root, opts) {
     if (!g.flap) return;
     g.node.computeWorldMatrix(true); g.child.computeWorldMatrix(true);
     const s0 = worldScale(); const pts = [g.node.getAbsolutePosition().clone(), g.child.getAbsolutePosition().clone()];
-    g.cols = bodyCols.map(n => { n.computeWorldMatrix(true); const c = n.getAbsolutePosition(); return { n, r: 0.92 * Math.min(...pts.map(p => V3.Distance(p, c))) / s0 }; }).filter(c => c.r > 0.01);
+    g.cols = (g.cape ? bodyCols.filter(n => /Spine2$/.test(n.name)) : bodyCols).map(n => { n.computeWorldMatrix(true); const c = n.getAbsolutePosition(); return { n, r: 0.92 * Math.min(...pts.map(p => V3.Distance(p, c))) / s0 }; }).filter(c => c.r > 0.01);
   });
   function swingOf(t) {
     const cur = hipsLocalDir(t); const ax = V3.Cross(t.rest, cur); const sn = ax.length();
@@ -1469,6 +1474,10 @@ function createForgeClothSprings(scene, root, opts) {
     });
     if (hips) cols.push({ c: hips.getAbsolutePosition().clone(), r: opts.hipRadius * s });
     const sw = (thighs.length === 2 && thighs[0].rest && opts.legFollow > 0) ? thighs.map(swingOf) : null;
+    if (capeNode) capeNode.computeWorldMatrix(true);
+    const capeP = capeNode ? capeNode.getAbsolutePosition().clone() : null, capeD = capeP && capeLast ? capeP.subtract(capeLast) : null; capeLast = capeP;
+    if (capeD) capeV.addInPlace(capeD.scale(1 / dt).subtract(capeV).scale(1 - Math.exp(-dt * 5)));
+    const capeK = capeDt ? dt / capeDt : 1; capeDt = dt;   // uneven frames: last step's motion, for this step's time
     segs.forEach(g => {
       const o = g.o;
       if (sw && g.legW) {
@@ -1482,7 +1491,9 @@ function createForgeClothSprings(scene, root, opts) {
       const restTail = V3.TransformCoordinates(g.axis.scale(g.len), wm);
       const L = g.len * s;
       if (!g.tail) { g.tail = restTail.clone(); g.prev = restTail.clone(); }
-      const vel = g.tail.subtract(g.prev).scale(1 - o.drag);
+      if (g.cape && capeD) { g.tail = g.tail.add(capeD); g.prev = g.prev.add(capeD); }   // carried along
+      const vel = g.tail.subtract(g.prev).scale(g.cape ? Math.pow(1 - o.drag, dt * 60) * capeK : 1 - o.drag);
+      if (g.cape) vel.subtractInPlace(capeV.scale(o.trail * dt));
       const toRest = restTail.subtract(g.tail).scale(Math.min(1, o.stiffness * dt * 4));
       const grav = new V3(0, -o.gravity * dt * dt * s, 0);
       let next = g.tail.add(vel).add(toRest).add(grav);
