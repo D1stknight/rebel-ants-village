@@ -42,6 +42,15 @@ CLANS = {
     'sohei-incense': ('sage', dict(skin='#c78e5e', hood='#6e3a16', dress='#ee9a35')), 'sohei-dumplings': ('corwin', dict(skin='#ecc88e', cap='#d8741e', vest='#74401c')),
     'wokou-fish': ('finn', dict(skin='#e27a56', overalls='#5b2226', cap='#ecc64c')), 'wokou-pearls': ('opal', dict(skin='#e3a062', boots='#3c2b24', coat='#26457c', sleeves='#f1dfb4')), 'wokou-kid': ('pip', dict(skin='#e58a4a', trousers='#26457c', vest='#8a2f2c', scarf='#f2d25c')),
     'warrior-shields': ('flint', dict(shirt='#3f6d3a')), 'warrior-stew': ('pomona', dict(skin='#cf5f45', scarf='#3f6d3a', dress='#7c3f20', fruit='#edc255')), 'warrior-kid': ('pip', dict(skin='#c0673a', trousers='#6b4a2c', vest='#3f6d3a', scarf='#e6b84a')),
+    # the Hub's other shops
+    'hub-noodles': ('finn', dict(skin='#d9a066', overalls='#7a2c22', cap='#f0e6cf')), 'hub-tea': ('opal', dict(skin='#e3aeb9', boots='#3a2340', coat='#6a2f6b', sleeves='#f3d7e0')), 'hub-lanterns': ('fennick', dict(skin='#eeb03e', cloak='#8a2a1c')),
+    'hub-bakery': ('pomona', dict(skin='#e8a27c', scarf='#f6efe0', dress='#a8552f', fruit='#c98a3a')), 'hub-flowers': ('sage', dict(skin='#9fd08a', hood='#b83f75', dress='#f2a7c3')), 'hub-masks': ('corwin', dict(skin='#8a8fa6', cap='#1f1d28', vest='#7c1f25')),
+    'hub-pottery': ('sage', dict(skin='#c98858', hood='#5a4634', dress='#3f8790')), 'hub-umbrellas': ('tilly', dict(skin='#8fd0c8', hat='#2f5fa8', dress='#1f3f6e')),
+    # the Hub's crowd (assets/npcs/crowd): made from very light copies of the villagers (5200 triangles, idle,walk,run,talking,nod_yes,
+    # wave_short with tools/light-villager.py + glb-still-tracks.py), given as the third argument
+    'crowd-shopper': ('pomona', dict(skin='#7fb8d8', scarf='#f0b95a', dress='#7a3b5e', fruit='#c0392b')), 'crowd-gent': ('corwin', dict(skin='#c3a0d8', cap='#3d5a3c', vest='#4d3a6b')), 'crowd-porter': ('finn', dict(skin='#d8894a', overalls='#31465f', cap='#b8432f')),
+    'crowd-sweeper': ('sage', dict(skin='#c2a67c', hood='#4c5f3a', dress='#c9b98a')), 'crowd-visitor': ('tilly', dict(skin='#9ed07a', hat='#c9722a', dress='#6a3a1e')),
+    'crowd-kid-a': ('pip', dict(skin='#f0a04a', trousers='#4a6a8a', vest='#3f8f6a', scarf='#fff0c0')), 'crowd-kid-b': ('pip', dict(skin='#b08ad8', trousers='#5a4a3a', vest='#e08a3a', scarf='#7fd0c0')),
 }
 def clan(name):
     of, col = CLANS[name]; R = []
@@ -64,8 +73,8 @@ def paint(img, look):
         elif look['hands'] is not None: w = np.where(strip, 0, w)
         w = w * left; left = left - w; out += w[..., None] * rgb(np.full_like(h, nh % 360), np.clip(s * ks, 0, 1), np.clip(v * kv, 0, 1))
     return Image.fromarray((np.clip(out + left[..., None] * c, 0, 1) * 255 + .5).astype(np.uint8))
-def main(name, dst):
-    look = LOOKS.get(name) or clan(name); r = open(os.path.join(SHOP, look['of'] + '.glb'), 'rb').read(); n = struct.unpack('<I', r[12:16])[0]; j = json.loads(r[20:20 + n]); B = r[28 + n:]
+def main(name, dst, src=None):
+    look = LOOKS.get(name) or clan(name); r = open(src or os.path.join(SHOP, look['of'] + '.glb'), 'rb').read(); n = struct.unpack('<I', r[12:16])[0]; j = json.loads(r[20:20 + n]); B = r[28 + n:]
     k = j['images'][0]['bufferView']; bv = j['bufferViews']; v = bv[k]; o = v.get('byteOffset', 0); f = io.BytesIO()
     paint(Image.open(io.BytesIO(B[o:o + v['byteLength']])), look).save(f, 'WEBP', quality=90, method=6); new = f.getvalue(); out = bytearray()
     for i, q in enumerate(bv):
@@ -74,4 +83,4 @@ def main(name, dst):
     open(dst, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(J) + len(out)) + struct.pack('<I4s', len(J), b'JSON') + J + struct.pack('<I4s', len(out), b'BIN\0') + bytes(out)); print(name, len(out), '->', dst)
 if __name__ == '__main__':
     if len(sys.argv) < 2: print('\n'.join('%s (of %s)' % (k, q) for k, q in [(k, q['of']) for k, q in LOOKS.items()] + [(k, q[0]) for k, q in CLANS.items()]))
-    else: main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(SHOP, sys.argv[1] + '.glb'))
+    else: main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else os.path.join(SHOP, sys.argv[1] + '.glb'), sys.argv[3] if len(sys.argv) > 3 else None)

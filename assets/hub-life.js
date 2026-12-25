@@ -12,14 +12,14 @@
   // ── the people ────────────────────────────────────────────────────────────────────────────────────────────────────────
   // path: places to go to in turn, [x, z, seconds to stay, where to look [x, z], what to do there]
   const FOLK = [
-    { who: 'ashigaru', path: [[66, 3.2], [70.6, 4.7, 7, [70.6, 9], 'talking'], [81.8, 4.6, 6, [81.8, 9], 'nod_yes'], [96.2, 4.7, 8, [96.2, 9], 'talking'], [109, 2.6], [101.8, -4.6, 6, [101.8, -9], 'nod_yes'], [81.8, -4.7, 8, [81.8, -9], 'talking'], [66, -3]] },
-    { who: 'kenshi', path: [[107.4, -4.6, 8, [107.4, -9], 'talking'], [87.4, -4.6, 9, [87.4, -9], 'nod_yes'], [76.2, -4.6, 6, [76.2, -9], 'talking'], [72, 0], [87.4, 4.6, 8, [87.4, 9], 'talking'], [107.4, 4.6, 7, [107.4, 9], 'nod_yes']], from: 3 },
-    { who: 'buke', carry: true, speed: 1.75, path: [[112, 1], [92, 1.2], [70, 1], [63.5, 0, 4, [58, 0]], [70, -1], [92, -1.2], [112, -1, 5, [118, 0]]], from: 2, lite: true },
-    { who: 'sohei', broom: true, path: [[9, 80, 9, [2, 80]], [4, 78, 9, [-3, 78]], [-4, 80, 9, [-11, 80]], [-10, 78, 8, [-3, 76]], [0, 75, 9, [6, 76]]], lite: true },
-    { who: 'ashigaru', carry: true, speed: 1.7, path: [[-131, 15, 5, [-131, 24]], [-128, 4], [-116, .5], [-94, .5], [-74, 1.5, 6, [-62, 0]], [-94, -1.5], [-116, -1], [-129, 2]], from: 3 },
-    { who: 'kenshi', path: [[-86, 11, 9, [-94, 13]], [-80, 21, 8, [-86, 26]], [-76, 0, 5, [-96, 0]], [-83, -16, 9, [-90, -20]], [-76, 4]] }
+    { who: 'shopper', path: [[66, 3.2], [70.6, 4.7, 7, [70.6, 9], 'talking'], [81.8, 4.6, 6, [81.8, 9], 'nod_yes'], [96.2, 4.7, 8, [96.2, 9], 'talking'], [109, 2.6], [101.8, -4.6, 6, [101.8, -9], 'nod_yes'], [81.8, -4.7, 8, [81.8, -9], 'talking'], [66, -3]] },
+    { who: 'gent', path: [[107.4, -4.6, 8, [107.4, -9], 'talking'], [87.4, -4.6, 9, [87.4, -9], 'nod_yes'], [76.2, -4.6, 6, [76.2, -9], 'talking'], [72, 0], [87.4, 4.6, 8, [87.4, 9], 'talking'], [107.4, 4.6, 7, [107.4, 9], 'nod_yes']], from: 3 },
+    { who: 'porter', carry: true, speed: 1.75, path: [[112, 1], [92, 1.2], [70, 1], [63.5, 0, 4, [58, 0]], [70, -1], [92, -1.2], [112, -1, 5, [118, 0]]], from: 2, lite: true },
+    { who: 'sweeper', broom: true, path: [[9, 80, 9, [2, 80]], [4, 78, 9, [-3, 78]], [-4, 80, 9, [-11, 80]], [-10, 78, 8, [-3, 76]], [0, 75, 9, [6, 76]]], lite: true },
+    { who: 'porter', carry: true, speed: 1.7, path: [[-131, 15, 5, [-131, 24]], [-128, 4], [-116, .5], [-94, .5], [-74, 1.5, 6, [-62, 0]], [-94, -1.5], [-116, -1], [-129, 2]], from: 3 },
+    { who: 'visitor', path: [[-86, 11, 9, [-94, 13]], [-80, 21, 8, [-86, 26]], [-76, 0, 5, [-96, 0]], [-83, -16, 9, [-90, -20]], [-76, 4]] }
   ];
-  const KIDS = [{ who: 'sohei', at: 0 }, { who: 'buke', at: -2.7, lite: true }, { who: 'ashigaru', at: -5, lite: true }];
+  const KIDS = [{ who: 'kid-b', at: 0 }, { who: 'kid-a', at: -2.7, lite: true }, { who: 'kid-b', at: -5, lite: true }];
   const files = new Map(), file = who => { if (!files.has(who)) files.set(who, BABYLON.SceneLoader.LoadAssetContainerAsync('assets/npcs/crowd/', who + '.glb', scene).then(c => { c.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return c; })); return files.get(who); };
 
   async function person(spec, tall, kid) {
@@ -27,7 +27,7 @@
     e.rootNodes.forEach(n => { n.parent = root; }); const M = root.getChildMeshes(false); M.forEach(m => { m.isPickable = false; m.receiveShadows = false; m.alwaysSelectAsActiveMesh = false; m.metadata = { ...(m.metadata || {}), camSkip: true, visualOnly: true }; });
     for (const g of e.animationGroups) { P.clips[g.name.slice(id.length + 1).split('_Armature')[0].split('.')[0]] = g; g.stop(); g.enableBlending = true; g.blendingSpeed = .08; }
     P.clips.idle?.start(true); P.now = 'idle'; root.computeWorldMatrix(true); M.forEach(m => m.computeWorldMatrix(true)); const sm = M.find(m => m.skeleton); sm.refreshBoundingInfo(true); const b = sm.getBoundingInfo().boundingBox, h = b.maximumWorld.y - b.minimumWorld.y; root.scaling.setAll(tall / h); P.k = tall / 3.2; P.sm = sm;
-    P.rig = H.rig(M); HL.folk.push(P); if (spec.carry) { P.prop = new BABYLON.TransformNode(id + '_crate', scene); P.prop.parent = root; P.prop.scaling.setAll(h / tall); H.kit(P.prop, 'hub_crate'); P.prop.position.set(0, 1.42 * h / tall, .92 * h / tall); }
+    P.rig = H.rig(M); HL.folk.push(P); if (spec.carry) { P.prop = new BABYLON.TransformNode(id + '_crate', scene); P.prop.parent = root; P.prop.scaling.setAll(h / tall); H.kit(P.prop, 'hub_crate'); P.prop.position.set(0, 1.28 * h / tall, .96 * h / tall); }
     if (spec.broom) { P.prop = new BABYLON.TransformNode(id + '_broom', scene); P.prop.rotationQuaternion = new BABYLON.Quaternion(); H.kit(P.prop, 'hub_broom'); }
     P.prop?.getChildMeshes(false).forEach(m => { m.isPickable = false; }); if (spec.path) { const q = spec.path[P.i]; root.position.set(q[0], H.ground(q[0], q[1]), q[1]); } return P;
   }
@@ -63,8 +63,8 @@
       if (!P.rig || !(P.carry || P.broom) || !P.root.isEnabled(false)) continue; const r = P.rig, sk = r.sk, wm = r.sm.getWorldMatrix(), inv = new BABYLON.Matrix(), Q = new BABYLON.Quaternion(); for (const n of H.chain(r.sm)) n.computeWorldMatrix(true); sk.prepare(true);
       const at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), turnJ = (j, from, to) => { const b0 = j.bone.getParent(); (b0 ? b0.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), Q); j.node.rotationQuaternion = Q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.Identity()); sk.prepare(true); };
       const f = new V(Math.sin(P.yaw), 0, Math.cos(P.yaw)), R = new V(f.z, 0, -f.x), o = P.root.position, on = (a, s, y) => o.add(f.scale(a * P.k)).addInPlace(R.scale(s * P.k)).addInPlace(new V(0, y * P.k, 0)); let T;
-      if (P.broom) { const s = Math.sin(P.sweep || 0), tip = on(1.25, .1 + .62 * s, .02), top = on(.38, -.02 + .1 * s, 2.35), dir = top.subtract(tip), L = dir.length(); dir.scaleInPlace(1 / L); P.prop.position.copyFrom(tip); BABYLON.Quaternion.FromUnitVectorsToRef(V.Up(), dir, P.prop.rotationQuaternion); P.prop.scaling.setAll(P.k); P.prop.computeWorldMatrix(true); T = [tip.add(dir.scale(L * .92)), tip.add(dir.scale(L * .6))]; }
-      else T = [on(.72, -.56, 1.62), on(.72, .56, 1.62)];
+      if (P.broom) { const s = Math.sin(P.sweep || 0), tip = on(1.25, .1 + .62 * s, .02), top = on(.72, -.5 + .1 * s, 2.0), dir = top.subtract(tip), L = dir.length(); dir.scaleInPlace(1 / L); P.prop.position.copyFrom(tip); BABYLON.Quaternion.FromUnitVectorsToRef(V.Up(), dir, P.prop.rotationQuaternion); P.prop.scaling.setAll(P.k); P.prop.computeWorldMatrix(true); T = [tip.add(dir.scale(L * .92)), tip.add(dir.scale(L * .6))]; }
+      else T = [on(.78, -.56, 1.46), on(.78, .56, 1.46)];
       const arms = [r.limbs[0], r.limbs[2]], side = V.Dot(at(arms[0].a).subtract(o), R) > 0 ? 1 : 0; if (side) T.reverse();
       arms.forEach((m, i) => { const A = at(m.a), B = at(m.b), C = at(m.c), la = V.Distance(A, B), lb = V.Distance(B, C), G = T[i], d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min((la + lb) * .97, d0), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x)), out = V.Dot(A.subtract(o), R) >= 0 ? 1 : -1, p = new V(0, -1, 0).addInPlace(R.scale(out * .6)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize(); turnJ(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(y))); turnJ(m.b, at(m.c), A.add(v.scale(d))); });
     }
