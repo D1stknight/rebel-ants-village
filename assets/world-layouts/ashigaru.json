@@ -42704,6 +42704,161 @@
     "libraryKey": null
   },
   {
+    "type": "npc",
+    "name": "npc_ashigaru-town-maple",
+    "disableGroundSnap": false,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": 5,
+      "y": 0.06,
+      "z": 0.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "ashigaru",
+    "npcId": "ashigaru-town-maple",
+    "factionId": "ashigaru",
+    "role": "villager",
+    "displayName": "Nonoka",
+    "modelUrl": "/assets/npcs/shop/ashigaru-maple.glb",
+    "modelScale": 1.15,
+    "fallbackType": "ant",
+    "behavior": "patrol",
+    "dialogueId": "default",
+    "customDialogue": "I count the sprouts every morning. Today there is one more. Hello, new one!\nMugi chases the crows. I gave them names.",
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": 0,
+    "moveSpeed": 1.35,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": 0,
+    "animationMap": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "talk": "talking"
+    },
+    "animationSpeed": {
+      "idle": 1,
+      "walk": 1.5,
+      "talk": 1
+    },
+    "patrolPoints": [
+      {
+        "x": 5,
+        "y": 0,
+        "z": 7.5
+      },
+      {
+        "x": 6.5,
+        "y": 0,
+        "z": 9
+      },
+      {
+        "x": 13.5,
+        "y": 0,
+        "z": 9
+      },
+      {
+        "x": 15,
+        "y": 0,
+        "z": 7.5
+      },
+      {
+        "x": 15,
+        "y": 0,
+        "z": 0.5
+      },
+      {
+        "x": 13.5,
+        "y": 0,
+        "z": -1
+      },
+      {
+        "x": 6.5,
+        "y": 0,
+        "z": -1
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "z": 0.5
+      }
+    ],
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false,
+    "libraryKey": null
+  },
+  {
     "type": "town_ashigaru_rice",
     "name": "town_ashigaru_riceRootClone_1798400000008_90",
     "disableGroundSnap": false,

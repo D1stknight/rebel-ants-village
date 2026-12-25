@@ -29,6 +29,12 @@ PARTS = {
     'fennick': dict(skin=[5, 22, .7, .64, 1.01, .9, .8], cloak=[42, 125, .3, 0, .42, .62, .24]),
     'opal': dict(skin=[202, 252, .5, .36, .8, .92, .6], boots=[202, 252, .5, 0, .36, .85, .26], coat=[178, 206, .65, 0, .52, .92, .34], sleeves=[164, 186, .28, .5, 1.01, .5, .85]),
     'flint': dict(shirt=[350, 372, .6, .38, 1.01, .82, .78]),
+    # the kids
+    'kid-taro': dict(skin=[132, 160, .45, .2, 1.01, .83, .53], trousers=[218, 250, .4, 0, .5, .76, .26]),
+    'kid-berry': dict(skin=[349, 371, .62, .5, 1.01, .82, .76], dress=[174, 194, .5, 0, .5, .85, .26], shirt=[90, 126, .18, .55, 1.01, .33, .78]),
+    'kid-hana': dict(skin=[284, 334, .18, .55, 1.01, .33, .8], dress=[346, 367, .6, .36, 1.01, .87, .66]),
+    'kid-rowan': dict(skin=[13, 31, .7, .64, 1.01, .89, .85], cape=[56, 112, .5, 0, .6, .8, .33], trim=[37, 54, .5, .7, 1.01, .72, .91]),
+    'kid-maple': dict(skin=[150, 174, .35, .45, 1.01, .63, .84], coat=[324, 351, .48, 0, .56, .73, .36], sleeves=[258, 294, .14, .6, 1.01, .27, .8]),
 }
 # <village>-<job>: the villager, then a colour for each part
 CLANS = {
@@ -42,6 +48,15 @@ CLANS = {
     'sohei-incense': ('sage', dict(skin='#c78e5e', hood='#6e3a16', dress='#ee9a35')), 'sohei-dumplings': ('corwin', dict(skin='#ecc88e', cap='#d8741e', vest='#74401c')),
     'wokou-fish': ('finn', dict(skin='#e27a56', overalls='#5b2226', cap='#ecc64c')), 'wokou-pearls': ('opal', dict(skin='#e3a062', boots='#3c2b24', coat='#26457c', sleeves='#f1dfb4')), 'wokou-kid': ('pip', dict(skin='#e58a4a', trousers='#26457c', vest='#8a2f2c', scarf='#f2d25c')),
     'warrior-shields': ('flint', dict(shirt='#3f6d3a')), 'warrior-stew': ('pomona', dict(skin='#cf5f45', scarf='#3f6d3a', dress='#7c3f20', fruit='#edc255')), 'warrior-kid': ('pip', dict(skin='#c0673a', trousers='#6b4a2c', vest='#3f6d3a', scarf='#e6b84a')),
+    # the clans' second kids, from Miguel's five (their light copies: 5600 triangles, idle,walk,talking,wave_short,bow,nod_yes with
+    # tools/light-villager.py + glb-still-tracks.py, given as the third argument)
+    'ronin-rowan': ('kid-rowan', dict(skin='#8a93a8', cape='#6a1219', trim='#c9c2b4')), 'shogun-hana': ('kid-hana', dict(skin='#e6bd6a', dress='#5b2a8c')), 'bushi-taro': ('kid-taro', dict(skin='#d79a4e', trousers='#22356b')),
+    'kenshi-berry': ('kid-berry', dict(skin='#7fb2b0', dress='#1f5753', shirt='#e3d9b4')), 'sohei-maple': ('kid-maple', dict(skin='#e0b07a', coat='#a8501a', sleeves='#f2dfb8')), 'samurai-hana': ('kid-hana', dict(skin='#a9c98a', dress='#a5202a')),
+    'buke-rowan': ('kid-rowan', dict(skin='#7fae8e', cape='#8c2530', trim='#d8b35c')), 'ashigaru-maple': ('kid-maple', dict(skin='#e2a24a', coat='#2f6433', sleeves='#eddcae')), 'yamabushi-taro': ('kid-taro', dict(skin='#7cc4e0', trousers='#1c4f50')),
+    'wokou-berry': ('kid-berry', dict(skin='#e58a4a', dress='#26457c', shirt='#f1dfb4')), 'warrior-rowan': ('kid-rowan', dict(skin='#c9653f', cape='#34502e', trim='#e6b84a')),
+    # Sherwood's four (their copies keep `run` too: two of them play tag)
+    'sherwood-rowan': ('kid-rowan', dict(skin='#8fc05a', cape='#7a4a22', trim='#e8c65a')), 'sherwood-berry': ('kid-berry', dict(skin='#b98ad0', dress='#2f6433', shirt='#f0e2b6')),
+    'sherwood-maple': ('kid-maple', dict(skin='#e8925a', coat='#3f6b34', sleeves='#f3e6c4')), 'sherwood-pip': ('pip', dict(skin='#5aa7c9', trousers='#6b4a2c', vest='#3f7a3c', scarf='#d8562e')),
     # the Hub's other shops
     'hub-noodles': ('finn', dict(skin='#d9a066', overalls='#7a2c22', cap='#f0e6cf')), 'hub-tea': ('opal', dict(skin='#e3aeb9', boots='#3a2340', coat='#6a2f6b', sleeves='#f3d7e0')), 'hub-lanterns': ('fennick', dict(skin='#eeb03e', cloak='#8a2a1c')),
     'hub-bakery': ('pomona', dict(skin='#e8a27c', scarf='#f6efe0', dress='#a8552f', fruit='#c98a3a')), 'hub-flowers': ('sage', dict(skin='#9fd08a', hood='#b83f75', dress='#f2a7c3')), 'hub-masks': ('corwin', dict(skin='#8a8fa6', cap='#1f1d28', vest='#7c1f25')),

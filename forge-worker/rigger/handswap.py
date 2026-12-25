@@ -56,7 +56,8 @@ SPECIES = os.environ.get('FORGE_NPC_SPECIES', '') if NPCM else ''
 # the glove's middle and the cuff rides a bone of its own. Not #001 (its own joints, FORGE_JOINTS). Only when the site asks
 # (FORGE_GLOVE_ALIGN=1): the worker image is shared by every site, and a site whose code doesn't send it (main before this
 # version) keeps the v2.45 gloves on every rig and pack, so a pack never disagrees with its rig.
-ALIGN = not NPCM and not os.environ.get('FORGE_JOINTS') and os.environ.get('FORGE_GLOVE_ALIGN') == '1'
+# (v2.82: the book's Wokou too, whose joints are his own only at the knees: FORGE_BOOK_FIX)
+ALIGN = not NPCM and (not os.environ.get('FORGE_JOINTS') or bool(os.environ.get('FORGE_BOOK_FIX'))) and os.environ.get('FORGE_GLOVE_ALIGN') == '1'
 CUFFB = NPCM or ALIGN   # the hand's pivot on the glove + the cuff bone (v2.21 NPCs, v2.36 friend players, v2.46 Rebels)
 
 
