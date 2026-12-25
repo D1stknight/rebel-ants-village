@@ -333,13 +333,17 @@
 
   // -- when to play --
   function marks() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return null; } }
-  function setMark(v) { const m = marks() || {}; m[v] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
+  // (Dec 25) seen once it has ended, not when it starts: on Miguel's phone the graphics stopped in Yamabushi's film and the
+  // refresh then skipped it. '~<village>' counts the starts, so a phone that can't get through a film is spared after two.
+  function setTry(v) { const m = marks() || {}; m['~' + v] = (m['~' + v] || 0) + 1; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
+  function setMark(v) { const m = marks() || {}; m[v] = Date.now(); delete m['~' + v]; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
   // the story started over: each village's film plays again on the next visit there
-  function again() { const m = marks() || {}; m.reset = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
+  function again() { const m = marks() || {}; m.reset = Date.now(); for (const k of Object.keys(m)) if (k[0] === '~') delete m[k]; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
   function due(v) {
     const q = param(); if (q === '1') return true; if (q === '0') return false;
     const m = marks(); if (!m) return false;               // (storage blocked: never risk playing it on every load)
     if (m[v] && (!m.reset || m[v] >= m.reset)) return false;
+    if (m['~' + v]) return m['~' + v] < 2;                 // (cut off before its end: once more)
     if (m.reset) return true;
     return !!S.H?.firstVisit?.();
   }
@@ -460,7 +464,7 @@
 
   function start() {
     const H = S.H, F = S.film;
-    setMark(S.v);
+    setTry(S.v);
     S.on = true; S.t = 0; S.cap = ''; S.cam = null; S.gw = 0; S.endedAt = 0; S.dLook = null;
     S.fov0 = H.camera?.()?.fov || .8;
     S.phase = phase();
@@ -938,6 +942,7 @@ void main(void) {
   function finish(skipped) {
     if (!S.on) return;
     S.on = false; S.prep = null; S.endedAt = performance.now();
+    setMark(S.v);
     const H = S.H, n = npc(), p = H.player?.();
     if (S.hid) { S.hid = false; H.hidePlayer?.(false); }
     dropFx(!skipped); dropCast(); if (S.dark) { S.dark = false; try { H.sky?.(); } catch (e) {} }

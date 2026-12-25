@@ -121,7 +121,8 @@
   }
 
   // -- when to play --
-  function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
+  // (Dec 25) seen once it has ended; 'try:1' = cut off before its end (the page died): it plays once more, not a third time
+  function seen() { try { const v = localStorage.getItem(KEY); return !!v && v !== 'try:1'; } catch (e) { return true; } }
   function mayPlay() { const q = param(); return q === '1' || (q !== '0' && !seen()); }
   // the story started over: the film plays again on the next first walk in the Hub
   function again() { try { localStorage.removeItem(KEY); } catch (e) {} }
@@ -194,7 +195,7 @@
 
   function start() {
     const H = S.H;
-    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+    try { localStorage.setItem(KEY, localStorage.getItem(KEY) ? 'try:2' : 'try:1'); } catch (e) {}
     S.on = true; S.t = 0; S.cap = ''; S.cam = null; S.gw = 0; S.heads = {};
     S.fov0 = H.camera?.()?.fov || .8;
     H.freeze?.(); H.holdCards?.();
@@ -990,6 +991,7 @@ body.vo-on #toast,body.vo-on #ctrlBtn,body.vo-on #mobHubBtn,body.vo-on #td,body.
   function finish(skipped) {
     if (!S.on) return;
     S.on = false; S.prep = null; S.endedAt = performance.now();
+    try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
     const H = S.H, g = npc(GUIDE), s = npc(SCOUT), p = H.player?.();
     if (S.hid) { S.hid = false; H.hidePlayer?.(false); }
     dropBirds(); dropDust(!skipped);

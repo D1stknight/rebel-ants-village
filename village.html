@@ -7214,6 +7214,45 @@ window.clearRendererPreference = clearRendererPreference;
 
 engine = await createPreferredEngine();
 engine.onContextLostObservable?.add(() => { if (!leavePage.done) window.SiteReport?.problem('gl-lost', LITE_GRAPHICS ? 'phone mode' : ''); });
+// The picture stopped (Dec 25, Miguel's iPhone: "after hitting enter village the screen went black and i had to refresh"):
+// a phone short of memory can take the page's graphics away while the page itself lives on. Nothing is drawn after that, so
+// a film's black opening never lifted. This runs on a timer, not on the frames: a picture gone for 3 s (8 s on computers,
+// which mostly get it back), or a phone's film without one new frame for 12 s, loads the page again, a level lighter
+// (CRASH_LIGHT), back where the Rebel stood or with the film from its start. Twice within 90 s = a card to press instead.
+const PictureRescue = { frame:performance.now(), lost:0, done:false };
+engine.onEndFrameObservable?.add(() => { PictureRescue.frame = performance.now(); });
+engine.onContextLostObservable?.add(() => { PictureRescue.lost = performance.now(); });
+engine.onContextRestoredObservable?.add(() => { PictureRescue.lost = 0; });
+setInterval(() => {
+  const P = PictureRescue, now = performance.now();
+  if (P.done || leavePage.done) return;
+  if (document.visibilityState === 'hidden') { P.frame = now; if (P.lost) P.lost = now; return; }
+  const gone = P.lost && now - P.lost > (LITE_GRAPHICS ? 3000 : 8000);
+  const stuck = LITE_GRAPHICS && filmOn() && now - P.frame > 12000;
+  if (!gone && !stuck) return;
+  P.done = true;
+  try { perfNote('rescue'); perfSend({ kind:'rescue', why:gone ? 'lost' : 'stuck', film:filmOn(), village:CURRENT_VILLAGE_ID, light:CRASH_LIGHT }); } catch (e) {}
+  let last = 0; try { last = +sessionStorage.getItem('rebelAntsRescuedAt:v1') || 0; } catch (e) {}
+  const again = Date.now() - last < 90e3, d = document.createElement('div');
+  d.id = 'pictureRescue';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#05070d;color:#e8eeee;font:400 17px/1.5 \'Noto Serif JP\',Georgia,serif;text-align:center';
+  d.innerHTML = again ? '<div>The picture stopped again on this device.<br>Closing other tabs and apps helps.</div><button type="button" style="font:700 16px Georgia,serif;padding:13px 26px;border-radius:10px;border:1px solid #e8c56a;background:#1a1408;color:#e8c56a">Try again</button>'
+    : '<div>The picture stopped. Starting it again...</div>';
+  document.body.appendChild(d);
+  const go = () => {
+    try { if (filmOn()) forgetResumePoint(); sessionStorage.setItem('rebelAntsRescuedAt:v1', String(Date.now())); sessionStorage.setItem('rebelAntsRescued:v1', 'go'); sessionStorage.removeItem('rebelAntsResumedAt:v1'); } catch (e) {}
+    location.reload();
+  };
+  if (again) d.querySelector('button').onclick = go; else setTimeout(go, 900);
+}, 1000);
+window._pictureRescue = PictureRescue; // tests
+// (dev previews: what a phone's sound is doing 15 s after the walk begins, one log line like the film reports)
+if (PerfDiag.on) setTimeout(function look() {
+  if (!LITE_GRAPHICS) return;
+  if (!walkMode || filmOn()) { setTimeout(look, 3000); return; }
+  const at = () => (window._audioUnlock?.list?.() || []).map(c => [c.state, +c.currentTime.toFixed(1)]), a = at();
+  setTimeout(() => { const m = WeatherManager.musicTrack; perfSend({ kind:'sound', village:CURRENT_VILLAGE_ID, before:a, after:at(), kicks:window._audioUnlock?.kicks, el:ElementAudio.state, music:m && [m.paused, m.muted, +(m._level || 0).toFixed(3), +m.currentTime.toFixed(1), !!m._unavailable], prev:window._prevPageState, light:CRASH_LIGHT }); }, 4000);
+}, 15000);
 
 function updateGPUBadge() {
   const badge = document.getElementById('gpuBadge');
@@ -7857,6 +7896,7 @@ const CRASH_LIGHT = (() => {
     const K = 'rebelAntsPageState:v1', L = 'rebelAntsCrashLight:v1';
     const kept = JSON.parse(localStorage.getItem(L) || 'null');
     if (kept && Date.now() - kept.at < 3 * 864e5) n = Math.max(0, Math.min(2, kept.n | 0));
+    if (sessionStorage.getItem('rebelAntsRescued:v1') === 'go') { sessionStorage.setItem('rebelAntsRescued:v1', 'was'); sessionStorage.setItem(K, 'on'); } // (PictureRescue loaded it again)
     window._prevPageState = sessionStorage.getItem(K);
     if (sessionStorage.getItem(K) === 'on') { n = Math.min(2, n + 1); localStorage.setItem(L, JSON.stringify({ n, at: Date.now() })); window._crashLightNew = true; }
     let left = false;   // (a page being left turns hidden after its pagehide: that stays 'off')
@@ -17238,6 +17278,9 @@ function updateVillageMusic() {
 
 function unlockVillageMusic() {
   WeatherManager.browserAudioUnlocked = true;
+  // iPhones allow each sound file its first play only inside a tap: the music's is taken here even while a film keeps it at
+  // nothing, or it stayed silent after the film until the next tap (Dec 25; its level is 0 meanwhile, the fade does the rest)
+  try { const m = ElementAudio.readOnly() ? ensureVillageMusicTrack() : null; if (m && m.paused && !m._unavailable) m.play().catch(() => {}); } catch (e) {}
   recoverAutoplayBlockedAudio();
   if (WeatherManager.musicUnlocked) {
     updateWeatherAudio();
