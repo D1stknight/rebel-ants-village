@@ -9,7 +9,7 @@
 // the files its image lacked, gamesError: made but not saved).
 import { put } from '@vercel/blob';
 import { isAdminRequest } from './_admin-auth.mjs';
-import { Sandbox, creds, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, loadBuild, sourceGlbUrl, readText, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, dropLooseEnv, bookJointsEnv, capeEnv, handFitEnv, gloveAlignEnv } from './_forge-rig.mjs';
+import { Sandbox, creds, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, loadBuild, sourceGlbUrl, readText, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, dropLooseEnv, bookJointsEnv, capeEnv, armClearEnv, handFitEnv, gloveAlignEnv } from './_forge-rig.mjs';
 
 const KEY = (id) => `forge:moves-job:v1:${id}`;
 const BLOB = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
         ...(o.headUrl ? { FORGE_HEAD_URL: String(o.headUrl) } : {}), ...(o.armorUrl ? { FORGE_ARMOR_URL: String(o.armorUrl), FORGE_ANCHORS_URL: String(o.anchorsUrl) } : {}),
         ...(o.cutBridges && !o.skirtfix ? { FORGE_KEEP_TEAR: '', FORGE_KEEP_BRIDGE: '' } : {}), ...(o.headScale != null ? { FORGE_HEAD_SCALE: String(o.headScale) } : {}),
         ...(o.headAuto ? { FORGE_HEAD_AUTO: '1' } : {}), ...(o.friend ? { FORGE_FRIEND: String(o.friend) } : {}),   // v2.36 a Chumpz / Saints player: the same skeleton as its rig
-        ...jointsEnv(o), ...anthonyEnv(rec), ...chibiEnv(rec), ...dropLooseEnv(rec), ...bookJointsEnv(rec), ...capeEnv(rec),   // v2.45 Universe's own (chibi) characters: the same landmarks   // v2.40 #001: its own joints; v2.42 its own moves (Ant-Thony)
+        ...jointsEnv(o), ...anthonyEnv(rec), ...chibiEnv(rec), ...dropLooseEnv(rec), ...bookJointsEnv(rec), ...capeEnv(rec), ...armClearEnv(rec),   // v2.45 Universe's own (chibi) characters: the same landmarks   // v2.40 #001: its own joints; v2.42 its own moves (Ant-Thony)
         // v2.46 the rig's own gloves: its fit (the Gloves card, the NPC Forge's hands) and its glove line (a rig from before
         // 2.46 has none), so the pack's hand and finger joints sit where the rig's do
         ...handFitEnv(o.handFit), ...gloveAlignEnv(!!o.gloveAlign) };
