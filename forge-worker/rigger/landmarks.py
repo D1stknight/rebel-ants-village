@@ -99,6 +99,62 @@ def section_wrist(V,F,E,W,H,side):
     if ts[i1]>0.985: return None
     print(f'landmarks {side}: section wrist t {ts[i1]:.2f} (narrowest {ts[i0]:.2f}, the hand-length wrist x{A[-1]/A[i0]:.2f} as wide) {fl*(1-ts[i1])*100:.1f} cm up the arm')
     return S_[i1][1]
+# v2.62 the new villagers (FORGE_OWN_HAND: kids, vendors, Sherwood): cartoon hands of .13-.15 of the height, and a bare arm of
+# the hand's own colour gives no colour edge. section_wrist looks out from the elbow -> hand-length wrist line, which leaves a
+# hand that hangs toward the palm (Flint: the line ran along his palm's skin, no section came back), so the cut went through
+# the middle of his palm. Here each cut across elbow -> fingertip is the outline of the arm itself: the loop nearest the cut
+# before it, from the elbow down, its convex outline's area and centre. The wrist = the narrowest cut between .10 and .19 of
+# the height back from the fingertip, when the palm past it is >= 1.12 x as big.
+def hull2(Q):
+    Q=np.unique(np.round(Q,6),axis=0)
+    if len(Q)<3: return None
+    def half(it):
+        h=[]
+        for p in it:
+            while len(h)>1 and (h[-1][0]-h[-2][0])*(p[1]-h[-2][1])-(h[-1][1]-h[-2][1])*(p[0]-h[-2][0])<=0: h.pop()
+            h.append(p)
+        return h
+    P=np.array(half(Q)[:-1]+half(Q[::-1])[:-1])
+    if len(P)<3: return None
+    x,y=P[:,0],P[:,1]; x1,y1=np.roll(x,-1),np.roll(y,-1); cr=x*y1-x1*y; A=cr.sum()/2
+    if abs(A)<1e-9: return None
+    return abs(float(A)),np.array([((x+x1)*cr).sum()/(6*A),((y+y1)*cr).sum()/(6*A)])
+def own_hand_wrist(V,F,E,T,H,side):
+    L=np.linalg.norm(T-E); n=(T-E)/L; a=np.array([0,0,1.0]) if abs(n[2])<0.9 else np.array([1.0,0,0])
+    u=np.cross(n,a); u/=np.linalg.norm(u); v=np.cross(n,u); R=0.09*H
+    near=np.linalg.norm(np.cross(V-E,n),axis=1)<0.16*H; FF=F[near[F].any(1)]; S=(V-E)@n; c=np.zeros(2); out=[]
+    step=0.0025*H; hi=min(0.24*H,0.92*L)
+    for back in np.arange(hi,0.07*H,-step):
+        d=L-back; s=S[FF]-d; sg=s>0; cr=sg.any(1)&~sg.all(1); tri,ss,sg=FF[cr],s[cr],sg[cr]; P=[]
+        for i,j in ((0,1),(1,2),(2,0)):
+            m=sg[:,i]!=sg[:,j]; f=ss[m,i]/(ss[m,i]-ss[m,j]); P.append(V[tri[m,i]]+f[:,None]*(V[tri[m,j]]-V[tri[m,i]]))
+        P=np.concatenate(P)-E; Q=np.c_[P@u,P@v]; Q=Q[np.linalg.norm(Q-c,axis=1)<R]
+        if len(Q)<12: continue
+        # the loop nearest the last centre (gaps under 13 mm of a 1.8 m body; slivers don't count): not the thigh or the apron beside it
+        D=np.linalg.norm(Q[:,None]-Q[None],axis=2)<0.0072*H; seen=np.zeros(len(Q),bool); hs=[]
+        for k in np.argsort(np.linalg.norm(Q-c,axis=1)):
+            if seen[k]: continue
+            m=np.zeros(len(Q),bool); m[k]=True
+            while True:
+                m2=D[m].any(0)
+                if m2.sum()==m.sum(): break
+                m=m2
+            seen|=m; h=hull2(Q[m]) if m.sum()>=12 else None
+            if h is None: continue
+            hs.append(h)
+        if not hs: continue
+        big=max(h[0] for h in hs); h=min((h for h in hs if h[0]>=0.3*big),key=lambda h:np.linalg.norm(h[1]-c))
+        c=h[1]; out.append((back/H,h[0],E+n*d+c[0]*u+c[1]*v))
+    if len(out)<10: return None
+    b=np.array([o[0] for o in out]); A=np.array([o[1] for o in out]); A=np.array([np.median(A[max(0,i-1):i+2]) for i in range(len(A))])
+    w=np.nonzero((b>=0.10)&(b<=0.19))[0]
+    if len(w)<5: return None
+    i0=int(w[np.argmin(A[w])]); palm=A[(b<b[i0])&(b>=b[i0]-0.06)]
+    if i0 in (w[0],w[-1]) or not len(palm) or palm.max()<1.12*A[i0]:
+        print(f'landmarks {side}: own hand: no clear wrist (narrowest {b[i0]:.3f} of the height from the fingertip)'); return None
+    print(f'landmarks {side}: own hand: wrist {b[i0]:.3f} of the height from the fingertip (the palm x{palm.max()/A[i0]:.2f} as big)')
+    return out[i0][2]
+OWN_HAND=os.environ.get('FORGE_OWN_HAND')=='1'
 def detect(V,F,VC=None):
     M,g=silhouette(V,F); rows,cols,ar,zr=g['rows'],g['cols'],g['ar'],g['zr']
     X=lambda c: c/(cols-1)*2*ar-ar; Z=lambda r: zr-r/(rows-1)*zr; cc=cols//2
@@ -219,6 +275,9 @@ def detect(V,F,VC=None):
             if not byColour:   # v2.35 no colour edge: the narrowest cross-section above the hand's flare
                 Wc=section_wrist(V,F,P(X(E_[1]),Z(E_[0])),P(X(Wp[1]),Z(Wp[0])),zr,s)
                 if Wc is not None: Wp=np.array([(zr-Wc[2])/zr*(rows-1),(Wc[0]+ar)*(cols-1)/(2*ar)])
+            if OWN_HAND:   # v2.62 (above); no clear wrist: what the rules before found
+                Wo=own_hand_wrist(V,F,P(X(E_[1]),Z(E_[0])),P(X(T[1]),Z(T[0])),zr,s)
+                if Wo is not None: Wp=np.array([(zr-Wo[2])/zr*(rows-1),(Wo[0]+ar)*(cols-1)/(2*ar)])
             # the elbow stays where the hand-length wrist puts it (moved up with the colour wrist, Big Chain's inner elbow took
             # jacket weights and tore 0.44 of the height in waving / rallying / pick_up)
             W_=Wp; HC=W_+(T-W_)*0.45

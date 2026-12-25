@@ -82,9 +82,12 @@ if NPCM:
         hb = arm.data.bones[P + side + 'Hand']; fb = arm.data.bones[P + side + 'ForeArm']
         W = np.array((Aw @ hb.head_local)[:]); E = np.array((Aw @ fb.head_local)[:]); x = (W - E) / np.linalg.norm(W - E)
         tt = (co - W) @ x; handw = Wt[:, names.index(P + side + 'Hand')] / Wsum; own = (handw > 0.5) & (tt > 0.0)
+        if os.environ.get('FORGE_OWN_HAND') == '1': own = (Wt[:, isarm].sum(1) / Wsum > 0.5) & (tt > 0.0) & (np.linalg.norm(co - W - np.outer(tt, x), axis=1) < 0.11 * HGT)   # v2.62 to the fingertips (the fingers' own bones hold them)
         reaches.append(np.percentile(tt[own], 98) if own.sum() > 20 else 0.75 * np.linalg.norm(W - E))
     L_NPC = float(np.clip(np.mean(reaches), 0.112 * HGT, 0.124 * HGT))
     if SPECIES in GLOVE_LEN: L_NPC = GLOVE_LEN[SPECIES] * HGT
+    if os.environ.get('FORGE_OWN_HAND') == '1':   # v2.62 the new villagers: the hand they were drawn with (their wrist is found on the arm itself)
+        L_NPC = float(np.clip(np.mean(reaches), 0.115 * HGT, 0.16 * HGT))
     print(f'handswap NPC: one glove length {L_NPC:.3f} for both hands (reach {np.round(reaches, 3).tolist()}, height {HGT:.3f}{", " + SPECIES if SPECIES in GLOVE_LEN else ""})')
 
 plan, cut = {}, np.zeros(nv, bool)

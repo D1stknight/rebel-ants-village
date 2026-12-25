@@ -11,7 +11,13 @@ FINGERS = {   # knuckle, direction, segment lengths, radius
     'Pinky':  ((0.43, -0.152, 0.022), (1.0, -0.24, -0.03), (0.13, 0.09, 0.08), 0.049),
     'Thumb':  ((0.15, 0.150, -0.030), (0.85, 0.48, -0.40), (0.125, 0.10, 0.085), 0.064),
 }
+# v2.62 the new villagers (FORGE_OWN_HAND): a cartoon hand as chunky as the ones they are drawn with (a wider, thicker palm,
+# thicker fingers set further apart); everyone else's glove as before
+import os
+CHUNK = os.environ.get('FORGE_OWN_HAND') == '1'
+if CHUNK: FINGERS = {f: ((k[0], k[1] * 1.25, k[2] * 1.2), (d[0], d[1] * 1.25, d[2]), ls, r * 1.2) for f, (k, d, ls, r) in FINGERS.items()}
 PALM = [((0.25, 0.0, 0.0), (0.27, 0.215, 0.115)), ((0.42, 0.0, 0.018), (0.10, 0.215, 0.095))]
+if CHUNK: PALM = [((c[0], c[1], c[2]), (r[0], r[1] * 1.22, r[2] * 1.3)) for c, r in PALM]
 CUFF = ((-0.10, 0.0, 0.0), (0.17, 0.17, 0.13))    # the glove's wrist, reaches back into the sleeve
 
 
