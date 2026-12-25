@@ -1334,7 +1334,7 @@ const VARIANTS = Math.max(1, Math.min(3, parseInt(Q.get('variants') || '3', 10) 
 // arms hanging against the hips, and the sculpt fuses the fists into the thighs (#893: gloves stayed at the hips).
 const POSE_NONE = Q.get('pose') === 'none';
 // Dec 16, admins: ?models=meshy-6,meshy-7.5,meshy-7.1 sculpts V1, V2, V3 with those Meshy models (a side by side of the same
-// four views). The server ignores it for anyone else, and every player forge keeps the default model (meshy-6).
+// four views). The server ignores it for anyone else, and every player forge keeps the default model (meshy-7.5).
 const MESHY_MODELS = (Q.get('models') || '').split(',').map((m) => m.trim()).filter((m) => /^(latest|meshy-[0-9.]+(-lite)?)$/.test(m)).slice(0, 3);
 // Expected seconds per phase (defaults; refined in this browser by real runs). seg = trail segment (1 Ink, 2 Blueprint, 3 Forge).
 const PHASES = [
