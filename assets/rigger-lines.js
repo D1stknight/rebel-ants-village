@@ -15,6 +15,8 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
+    { v: '2.71', for: ['npc:kid_berry'], what: 'no more spikes on the skirt, smaller hands' },
+    { v: '2.71', for: ['new', 'npc-rebel', 'npc-chumpz', 'npc-saints'], small: true, what: 'closed fists when running; skirts stay smooth' },
     { v: '2.70', for: ['npc:kid_taro', 'npc:kid_berry', 'npc:kid_hana', 'npc:kid_maple'], what: 'a clean back where the tail was' },
     { v: '2.70', for: ['npc:kid_rowan'], what: 'the collar stays flat on the shoulders' },
     { v: '2.69', for: ['new'], what: 'no more small tick in the legs while standing' },

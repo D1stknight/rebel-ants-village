@@ -1,5 +1,5 @@
 {
- "version": "2.70",
+ "version": "2.71",
  "files": [
   "anim/bvhfk.py",
   "anim/clips_anthony.json",
@@ -17,6 +17,7 @@
   "rigger/armclear.py",
   "rigger/underlayer.py",
   "rigger/collarfree.py",
+  "rigger/hemsmooth.py",
   "rigger/rideon.py",
   "rigger/standtall.py",
   "rigger/bootfloor.py",

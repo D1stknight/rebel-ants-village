@@ -135,7 +135,9 @@ export const chibiEnv = (rec) => ((rec?.collectionKey === 'universe' && rec.body
 
 // v2.57 (Dec 25) the same villagers keep the straight back of their sculpt (as Saints and Chumpz players since 2.37): turned
 // onto the ant master's spine, Pip leaned 13 degrees back in every move. And no tail (taildrop.py) unless the card says keep it.
-export const villagerEnv = (rec, tailOff) => (rec?.collectionKey === 'npc' && /^(sher|kid|vil)_/.test(String(rec.tokenId || '')) ? { FORGE_NO_SPINE_ALIGN: '1', FORGE_HEAD_CHEST_REST: '1', FORGE_SEAMWELD: '1', FORGE_OWN_HAND: '1', FORGE_UNDERLAYER: '1', FORGE_STAND_TALL: '1', FORGE_BOOT_FLOOR: '1', FORGE_ARM_CLEAR: '1', ...(tailOff ? { FORGE_TAIL_OFF: '1' } : {}) } : {});
+// v2.71 HAND_MAX: the longest hand (x the height) for a villager with thin bare arms: Berry's usual one stood out round the wrist
+const HAND_MAX = { kid_berry: '0.115' };
+export const villagerEnv = (rec, tailOff) => (rec?.collectionKey === 'npc' && /^(sher|kid|vil)_/.test(String(rec.tokenId || '')) ? { FORGE_NO_SPINE_ALIGN: '1', FORGE_HEAD_CHEST_REST: '1', FORGE_SEAMWELD: '1', FORGE_OWN_HAND: '1', FORGE_UNDERLAYER: '1', FORGE_STAND_TALL: '1', FORGE_BOOT_FLOOR: '1', FORGE_ARM_CLEAR: '1', ...(HAND_MAX[rec.tokenId] ? { FORGE_HAND_MAX: HAND_MAX[rec.tokenId] } : {}), ...(tailOff ? { FORGE_TAIL_OFF: '1' } : {}) } : {});
 
 // v2.51 the 11 characters of the book (collection book_cast, forged by an admin from pictures of the Playground's models):
 // masks and helmets that hang over the collar come out of the sculpt as one skin with it. Their rigs (first rig, re-rigs,

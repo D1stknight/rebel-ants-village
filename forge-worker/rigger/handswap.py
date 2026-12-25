@@ -88,6 +88,7 @@ if NPCM:
     if SPECIES in GLOVE_LEN: L_NPC = GLOVE_LEN[SPECIES] * HGT
     if os.environ.get('FORGE_OWN_HAND') == '1':   # v2.62 the new villagers: the hand they were drawn with (their wrist is found on the arm itself)
         L_NPC = float(np.clip(np.mean(reaches), 0.115 * HGT, 0.16 * HGT))
+        if os.environ.get('FORGE_HAND_MAX'): L_NPC = min(L_NPC, float(os.environ['FORGE_HAND_MAX']) * HGT)   # v2.71 thin bare arms (Berry): the usual smallest hand is too big for them
     print(f'handswap NPC: one glove length {L_NPC:.3f} for both hands (reach {np.round(reaches, 3).tolist()}, height {HGT:.3f}{", " + SPECIES if SPECIES in GLOVE_LEN else ""})')
 
 plan, cut = {}, np.zeros(nv, bool)
@@ -611,6 +612,7 @@ FIST = {'jab', 'cross_punch', 'hook_punch', 'elbow_punch', 'punch_combo', 'front
 OPEN = {'cartwheel', 'get_up', 'knockdown', 'backflip', 'front_flip'}
 # NPC gestures (village villagers): open palms for waves / claps / calls, a talking hand for speech, the index out to point
 OPEN |= {'waving', 'wave_short', 'clapping', 'rallying', 'bow'}
+if os.environ.get('FORGE_NPC'): FIST |= {'run'}   # v2.71 NPCs run with closed hands (Miguel)
 TALK = {'talking', 'talking2', 'yelling', 'shake_no', 'nod_yes', 'look_around', 'idle_looking'}
 POSE = {   # degrees about the finger's own X axis (negative closes toward the palm): [seg1, seg2, seg3]
     'fist':    {'Index': (-88, -95, -50), 'Middle': (-90, -95, -50), 'Ring': (-90, -95, -50), 'Pinky': (-90, -95, -50), 'Thumb': (None, -25, -30)},
