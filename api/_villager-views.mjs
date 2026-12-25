@@ -40,16 +40,19 @@ ${OUT('front view')}
 `.trim();
 }
 
-export function villagerBackPrompt({ notes = '' } = {}) {
+// art (Dec 25, Miguel's Sherwood five): his own picture of the back, its middle only (his arms are straight out with the palms to the
+// back, so the hands are cut off before it is sent): the cape, the bow, the hood as he drew them
+export function villagerBackPrompt({ notes = '', art = false } = {}) {
   return `
 Image 1 is the FRONT view of a friendly cartoon ant character for a 3D game.
-Draw the SAME character seen from DIRECTLY BEHIND (a 180-degree turn), for a 3D modelling turnaround: the same pose, the same arm angles, the same height, scale and framing. Left and right swap places: the character's right side is now on the image's right.
+Draw the SAME character seen from DIRECTLY BEHIND (a 180-degree turn), for a 3D modelling turnaround: the same pose, the same arm angles, the same height, scale and framing. Left and right swap places: the character's right side is now on the image's right.${art ? `
+Image 2 is the ARTIST'S OWN picture of this character's back, cropped to the middle: the head, the body and the legs, without the hands. Everything there is right: draw the back of the head and headwear and the back of the clothes EXACTLY as in Image 2 (a cape, a hood, a bow, straps, the belt, trims and embroidery), and invent nothing else. The arms, the hands, the pose and the framing come from Image 1 and the rules below, never from Image 2.` : ''}
 
 HANDS (critical, the part that usually goes wrong): do NOT copy the hands from Image 1. Image 1 shows them from the front; here we stand behind the character. The palms face the thighs and the thumbs point FORWARD, away from us, so BOTH THUMBS ARE HIDDEN behind the hands. Of each hand we see only its rear outer edge: the little finger is nearest to us, then the edge of the palm and the backs of the relaxed fingers, all pointing down. No thumb shows between a hand and the body, no palm is turned to us, no fingernails.
 
 ${SAME} The only things that differ are the ones a view from behind changes: the hands (above), the face and the clothes (below).
 From behind there is NO face: no eyes, nose, mouth, cheeks, moustache or spectacle lenses. Show the smooth back of the head in the skin colour, or the back of the hat, hood, cap, headband or headscarf with its one knot where Image 1 implies it.
-Continue the clothes logically: the back of the shirt, vest, tunic or dress, the tie of the apron or sash, the belt and straps going round, the heels of the shoes. Pictures and embroidery on the front of the clothes are not repeated on the back.
+${art ? 'The clothes from behind come from Image 2' : 'Continue the clothes logically'}: the back of the shirt, vest, tunic or dress, the tie of the apron or sash, the belt and straps going round, the heels of the shoes. Pictures and embroidery on the front of the clothes are not repeated on the back${art ? ' unless Image 2 shows them there' : ''}.
 ${ANTENNAE}
 
 ${RIG('back')}

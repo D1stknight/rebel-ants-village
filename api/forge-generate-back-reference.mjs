@@ -86,7 +86,7 @@ export default async function handler(req, res) {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) return res.status(500).json({ ok: false, error: 'Missing OPENAI_API_KEY' });
 
-    const { generationInput, productionImageDataUrl, productionImageUrl, notes } = req.body || {};
+    const { generationInput, productionImageDataUrl, productionImageUrl, notes, artBackDataUrl } = req.body || {};
 
     let frontImage = null;
     if (typeof productionImageDataUrl === 'string' && productionImageDataUrl.startsWith('data:image/')) {
@@ -96,11 +96,12 @@ export default async function handler(req, res) {
     }
     if (!frontImage) return res.status(400).json({ ok: false, error: 'Missing production reference image' });
 
-    const prompt = isVillager(generationInput) ? villagerBackPrompt({ notes }) : buildBackViewPrompt(generationInput || {});
+    const art = isVillager(generationInput) && typeof artBackDataUrl === 'string' && /^data:image\/(png|jpeg|webp);base64,/.test(artBackDataUrl) ? artBackDataUrl : null;
+    const prompt = isVillager(generationInput) ? villagerBackPrompt({ notes, art: !!art }) : buildBackViewPrompt(generationInput || {});
     const { imageBase64, imageModel, attempts } = await forgeImageEdit({
       apiKey,
       prompt,
-      images: [frontImage],
+      images: art ? [frontImage, art] : [frontImage],
       size: DEFAULT_SIZE
     });
 

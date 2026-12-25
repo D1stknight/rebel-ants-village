@@ -418,10 +418,12 @@ async function shrink(dataUrl) {   // keep uploads under the 8 MB Blob limit (th
 // arms lowered first: straight-out arms make a poor sculpt). The drawings wait on the card: look at them, draw any one
 // again (with a note), then Use them. Nothing is sculpted here. Four pictures dropped by hand work as before.
 const canDraw = (n) => !n.buildId && !!n.refs.front?.url && !n.redraw;
+// his own back picture without its hands: the middle of it (arms straight out = the hands are in the outer quarters)
+const middleOf = (url) => new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { const k = Math.min(1, 1024 / i.height), c = document.createElement('canvas'); c.width = Math.round(i.width * .54 * k); c.height = Math.round(i.height * k); c.getContext('2d').drawImage(i, i.width * .23, 0, i.width * .54, i.height, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .92)); }; i.onerror = () => no(new Error('your back picture did not load')); i.src = viaSite(url); });
 async function drawOne(n, view, notes) {
   const g = gi(n), r = n.redraw.refs, src = r.front || n.refs.front.url; let img, wrong = false;
   if (view === 'front') img = (await api('/api/forge-fix-reference', { imageUrl: n.refs.front.url, view: 'front', armsDown: true, notes, generationInput: g })).image;
-  else if (view === 'back') img = (await api('/api/forge-generate-back-reference', { productionImageUrl: src, notes, generationInput: g })).backImage;
+  else if (view === 'back') img = (await api('/api/forge-generate-back-reference', { productionImageUrl: src, notes, generationInput: g, ...(colOf(n).style && n.refs.back?.url ? { artBackDataUrl: await middleOf(n.refs.back.url) } : {}) })).backImage;
   else { const s = await api('/api/forge-generate-side-reference', { productionImageUrl: src, backImageUrl: r.back, side: view, notes, generationInput: g }); img = s.sideImage; wrong = !!s.wrongSide; }
   const k = n.key || `draft_${n.id}`, local = await shrink(img.dataUrl);
   const j = await twice(() => api('/api/forge-concepts-upload-image', { conceptId: `${n.id}_${view}_dr${Date.now().toString(36)}`, ...ids(n), tokenId: k, rebelId: `npc_${k}`, imageDataUrl: local }));
