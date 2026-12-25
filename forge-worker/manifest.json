@@ -1,5 +1,5 @@
 {
- "version": "2.54",
+ "version": "2.55",
  "files": [
   "anim/bvhfk.py",
   "anim/clips_anthony.json",
@@ -20,6 +20,7 @@
   "rigger/attachhead.py",
   "rigger/buildrig.py",
   "rigger/capecloth.py",
+  "rigger/capeseam.py",
   "rigger/chains.py",
   "rigger/clothbones.py",
   "rigger/cufftwist.py",
