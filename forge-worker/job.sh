@@ -228,6 +228,10 @@ fi
 if [ -n "${FORGE_STAND_TALL:-}" ]; then
 step standtall;  cp "$JOB/rig.glb" "$JOB/rig_st.glb"; if run "$R/standtall.py" "$JOB/rig_st.glb"; then mv "$JOB/rig_st.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_st.glb"; echo "standtall failed (non-fatal)" >> "$JOB/log"; fi
 fi
+# v2.66 the new villagers (FORGE_BOOT_FLOOR): big boots stay on the floor (their heels and tips dug in 4-7 cm in the walk)
+if [ -n "${FORGE_BOOT_FLOOR:-}" ]; then
+step bootfloor;  cp "$JOB/rig.glb" "$JOB/rig_bf.glb"; if run "$R/bootfloor.py" "$JOB/rig_bf.glb"; then mv "$JOB/rig_bf.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_bf.glb"; echo "bootfloor failed (non-fatal)" >> "$JOB/log"; fi
+fi
 # v2.63 the new villagers (FORGE_UNDERLAYER): layers of clothing round the hips move together (Tilly's skirt came out through her
 # apron's pocket in the walk). Before armclear, which then keeps the hands off the outer clothes. Optional.
 if [ -n "${FORGE_UNDERLAYER:-}" ]; then

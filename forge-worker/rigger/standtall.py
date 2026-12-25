@@ -40,56 +40,79 @@ def about_x(d, n):
     a = math.radians(d) / 2; return np.repeat(np.array([[math.sin(a), 0, 0, math.cos(a)]]), n, 0)
 
 
-def main(path):
-    g = Glb(path); j = g.j; nodes = j['nodes']; par = {c: i for i, n in enumerate(nodes) for c in n.get('children', [])}; idx = {n.get('name'): i for i, n in enumerate(nodes)}
-    I = {b: idx[P + b] for b in ('Hips', 'Neck', 'Head') + tuple(s + b for s in ('Left', 'Right') for b in ('UpLeg', 'Leg', 'Foot'))}
-    def chain(i):
+class Clips:                                     # a rig's moves: joints in the world at every key, and keys written back
+    def __init__(s, path):
+        s.path = path; s.g = Glb(path); s.j = s.g.j; s.nodes = s.j['nodes']; s.par = {c: i for i, n in enumerate(s.nodes) for c in n.get('children', [])}; s.idx = {n.get('name'): i for i, n in enumerate(s.nodes)}
+        s.uses = {}
+        for an in s.j['animations']:
+            for x in an['samplers']: s.uses[x['output']] = s.uses.get(x['output'], 0) + 1
+        s.hips = s.idx[P + 'Hips']
+
+    def chain(s, i):
         c = [i]
-        while c[-1] in par: c.append(par[c[-1]])
+        while c[-1] in s.par: c.append(s.par[c[-1]])
         return c[::-1]
-    def tracks(an):
-        t = {}
-        for c in an['channels']: t[(c['target']['node'], c['target']['path'])] = c
-        return t
-    def sample(an, tr, i, path_, tm):
-        nd = nodes[i]; d = {'translation': [0, 0, 0], 'rotation': [0, 0, 0, 1]}[path_]
+
+    def rest(s, i):
+        M = np.eye(4)
+        for k in s.chain(i): M = M @ local(s.nodes[k])
+        return M[:3, 3]
+
+    def tracks(s, an): return {(c['target']['node'], c['target']['path']): c for c in an['channels']}
+    def times(s, an, tr): return s.g.view(an['samplers'][tr[(s.hips, 'rotation')]['sampler']]['input'])[0].astype(float).ravel()
+
+    def sample(s, an, tr, i, path_, tm):
+        nd = s.nodes[i]; d = {'translation': [0, 0, 0], 'rotation': [0, 0, 0, 1]}[path_]
         if (i, path_) not in tr: return np.repeat(np.array(nd.get(path_, d), float)[None], len(tm), 0)
-        s = an['samplers'][tr[(i, path_)]['sampler']]; v = g.view(s['output'])[0].astype(float); t = g.view(s['input'])[0].astype(float).ravel()
+        x = an['samplers'][tr[(i, path_)]['sampler']]; v = s.g.view(x['output'])[0].astype(float); t = s.g.view(x['input'])[0].astype(float).ravel()
         if path_ == 'rotation':
             for k in range(1, len(v)):
                 if v[k] @ v[k - 1] < 0: v[k] = -v[k]
         v = np.stack([np.interp(tm, t, v[:, c]) for c in range(v.shape[1])], 1)
         return v / np.linalg.norm(v, axis=1, keepdims=True) if path_ == 'rotation' else v
-    def world(an, tr, i, tm):                    # (n,4) turn and (n,3) place of a node in every frame (uniform scale on the way)
-        q = np.repeat(np.array([[0, 0, 0, 1.0]]), len(tm), 0); p = np.zeros((len(tm), 3)); s = 1.0
-        for k in chain(i):
-            p = p + qrot(q, sample(an, tr, k, 'translation', tm) * s); q = qmul(q, sample(an, tr, k, 'rotation', tm)); s *= float(np.mean(nodes[k].get('scale', [1])))
-        return q, p, s
-    def rest(b):
-        M = np.eye(4)
-        for k in chain(I[b]): M = M @ local(nodes[k])
-        return M[:3, 3]
+
+    def world(s, an, tr, i, tm):                 # (n,4) turn and (n,3) place of a node in every frame (uniform scale on the way)
+        q = np.repeat(np.array([[0, 0, 0, 1.0]]), len(tm), 0); p = np.zeros((len(tm), 3)); sc = 1.0
+        for k in s.chain(i):
+            p = p + qrot(q, s.sample(an, tr, k, 'translation', tm) * sc); q = qmul(q, s.sample(an, tr, k, 'rotation', tm)); sc *= s.size(an, tr, k)
+        return q, p, sc
+
+    def size(s, an, tr, i):                      # (the moves shrink the boots to .85: footfix.py)
+        c = tr.get((i, 'scale')); return float(s.g.view(an['samplers'][c['sampler']]['output'])[0].astype(float).mean()) if c else float(np.mean(s.nodes[i].get('scale') or [1]))
+
+    def put(s, an, tr, i, path_, val):
+        val = np.array(val)
+        if path_ == 'rotation':
+            for k in range(1, len(val)):
+                if val[k] @ val[k - 1] < 0: val[k] = -val[k]
+        val = val.astype(np.float32); c = tr.get((i, path_)); x = an['samplers'][c['sampler']] if c else None; acc = s.j['accessors']
+        if x and s.uses[x['output']] == 1 and acc[x['output']]['count'] == len(val) and acc[x['output']]['componentType'] == 5126: s.g.write(x['output'], val); return
+        an['samplers'].append({'input': an['samplers'][tr[(s.hips, 'rotation')]['sampler']]['input'], 'interpolation': 'LINEAR', 'output': s.g.append(val, 5126, 'VEC4' if path_ == 'rotation' else 'VEC3')})
+        if c: c['sampler'] = len(an['samplers']) - 1
+        else: an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': i, 'path': path_}})
+
+
+def knee(H, K, A, H1, A1):                       # hip, knee, ankle -> the turns of thigh and shin that take the leg from H..A to H1..A1, the knee bending its own way
+    a, b = np.linalg.norm(K - H, axis=1), np.linalg.norm(A - K, axis=1); v1 = A1 - H1; R = arc(A - H, v1); d = np.clip(np.linalg.norm(v1, axis=1), abs(a - b) + 1e-5, .9999 * (a + b))[:, None]
+    e = v1 / np.linalg.norm(v1, axis=1, keepdims=True); k = qrot(R, K - H); side = k - (k * e).sum(1, keepdims=True) * e
+    side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6); x = (a[:, None] ** 2 - b[:, None] ** 2 + d ** 2) / (2 * d); K1 = H1 + e * x + side * np.sqrt(np.maximum(a[:, None] ** 2 - x ** 2, 0))
+    return qmul(arc(k, K1 - H1), R), qmul(arc(qrot(R, A - K), A1 - K1), R)
+
+
+def main(path):
+    r = Clips(path); par = r.par; rest = lambda b: r.rest(I[b]); tracks, times, world = r.tracks, r.times, r.world
+    I = {b: r.idx[P + b] for b in ('Hips', 'Neck', 'Head') + tuple(s + b for s in ('Left', 'Right') for b in ('UpLeg', 'Leg', 'Foot'))}
     lean = lambda a, b: np.degrees(np.arctan2(b[..., 2] - a[..., 2], b[..., 1] - a[..., 1]))     # + = b in front of a
     mid = lambda f, b: (f('Left' + b) + f('Right' + b)) / 2
     parts = lambda f: (lean(mid(f, 'Foot'), mid(f, 'UpLeg')), lean(f('Hips'), f('Neck')))
     want = [float(x) for x in parts(rest)]
-    anims = {a['name']: a for a in j['animations']}; idle = anims.get('idle')
+    anims = {a['name']: a for a in r.j['animations']}; idle = anims.get('idle')
     if idle is None: print('standtall: no idle'); return
-    def times(an, tr): return g.view(an['samplers'][tr[(I['Hips'], 'rotation')]['sampler']]['input'])[0].astype(float).ravel()
     tr = tracks(idle); tm = times(idle, tr); has = [float(x.mean()) for x in parts(lambda b: world(idle, tr, I[b], tm)[1])]
     dL, dT = (0.0 if abs(w - h) < LEAST else float(np.clip(w - h, -m, m)) for w, h, m in zip(want, has, (LEGS, BACK)))
     note = {'rest': [round(x, 1) for x in want], 'idle': [round(x, 1) for x in has], 'legs': round(dL, 1), 'back': round(dT, 1)}
     if not dL and not dT: print('standtall', json.dumps(note)); return
     done = []
-    uses = {}
-    for an in j['animations']:
-        for s in an['samplers']: uses[s['output']] = uses.get(s['output'], 0) + 1
-    def put(an, tr, i, path_, tm, val):
-        val = val.astype(np.float32); c = tr.get((i, path_)); s = an['samplers'][c['sampler']] if c else None
-        if s and uses[s['output']] == 1 and j['accessors'][s['output']]['count'] == len(val) and j['accessors'][s['output']]['componentType'] == 5126: g.write(s['output'], val); return
-        an['samplers'].append({'input': an['samplers'][tr[(I['Hips'], 'rotation')]['sampler']]['input'], 'interpolation': 'LINEAR', 'output': g.append(val, 5126, 'VEC4' if path_ == 'rotation' else 'VEC3')})
-        if c: c['sampler'] = len(an['samplers']) - 1
-        else: an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': i, 'path': path_}})
     for name, an in anims.items():
         if name not in STAND: continue
         tr = tracks(an)
@@ -102,24 +125,17 @@ def main(path):
         size = [(np.linalg.norm(K - H_, axis=1), np.linalg.norm(A - K, axis=1)) for _, H_, K, A in sides]
         top = lambda H_: U1 + qrot(T_, H_ - U) - np.array([0, drop, 0])
         while drop < .04 * W['Head'][1][:, 1].mean() and any((np.linalg.norm(A - top(H_), axis=1) > .9995 * (a + b)).any() for (_, H_, K, A), (a, b) in zip(sides, size)): drop += .0005 * W['Head'][1][:, 1].mean()   # both feet within reach
-        for (s_, H_, K, A), (a, b) in zip(sides, size):
-            H1 = top(H_); v0, v1 = A - H_, A - H1; R = arc(v0, v1); d = np.clip(np.linalg.norm(v1, axis=1), abs(a - b) + 1e-5, .9999 * (a + b))[:, None]
-            e = v1 / np.linalg.norm(v1, axis=1, keepdims=True); k = qrot(R, K - H_); side = k - (k * e).sum(1, keepdims=True) * e
-            side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6); x = (a[:, None] ** 2 - b[:, None] ** 2 + d ** 2) / (2 * d); K1 = H1 + e * x + side * np.sqrt(np.maximum(a[:, None] ** 2 - x ** 2, 0))
-            uq = qmul(qmul(arc(k, K1 - H1), R), W[s_ + 'UpLeg'][0]); sh = qrot(R, A - K); lq = qmul(qmul(arc(sh, A - K1), R), W[s_ + 'Leg'][0])
+        for s_, H_, K, A in sides:
+            th, sh = knee(H_, K, A, top(H_), A); uq, lq = qmul(th, W[s_ + 'UpLeg'][0]), qmul(sh, W[s_ + 'Leg'][0])
             new[(s_ + 'UpLeg', 'rotation')] = qmul(qinv(hq), uq); new[(s_ + 'Leg', 'rotation')] = qmul(qinv(uq), lq); new[(s_ + 'Foot', 'rotation')] = qmul(qinv(lq), W[s_ + 'Foot'][0])
         hp = U1 + qrot(T_, W['Hips'][1] - U) - np.array([0, drop, 0]); pq, pp, ps = PQ['Hips']
         new[('Hips', 'rotation')] = qmul(qinv(pq), hq); new[('Hips', 'translation')] = qrot(qinv(pq), hp - pp) / ps
         if dT:                                                                                                       # the head looks where it did: half at the neck, half at the head
             nq = qmul(h_, W['Neck'][0]); new[('Neck', 'rotation')] = qmul(qinv(qmul(T_, PQ['Neck'][0])), nq)
             new[('Head', 'rotation')] = qmul(qinv(qmul(nq, qmul(qinv(W['Neck'][0]), PQ['Head'][0]))), W['Head'][0])
-        for (b, path_), v in new.items():
-            if path_ == 'rotation':
-                for k in range(1, n):
-                    if v[k] @ v[k - 1] < 0: v[k] = -v[k]
-            put(an, tr, I[b], path_, tm, v)
+        for (b, path_), v in new.items(): r.put(an, tr, I[b], path_, v)
         done.append(name)
-    g.save(path); note['moves'] = len(done); print('standtall', json.dumps(note))
+    r.g.save(path); note['moves'] = len(done); print('standtall', json.dumps(note))
 
 
 if __name__ == '__main__': main([a for a in sys.argv[1:] if a.endswith('.glb')][0])
