@@ -24,6 +24,9 @@ import { enforceRateLimit } from './_guard.mjs';
 import { Sandbox, creds, REPO, WORKER_KEY, FW, JOB_DIR, JOB_TIMEOUT_MS, redis, getJson, buildKey, loadBuild, updateRigging, sourceGlbUrl, sanitize, body, jointsEnv, anthonyEnv, chibiEnv, villagerEnv, neckCutEnv, dropLooseEnv, capeEnv, bookJointsEnv, handFitEnv, gloveAlignEnv, riggerNum, GLOVE_ALIGN_FROM } from './_forge-rig.mjs';
 
 const SOURCE_OK = /^https:\/\/(raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.glb|[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[\w./-]+\.glb)$/;
+// sculpts mended by hand (free, no new sculpt): every rig of that build is made from the mended file in this repo. A Re-sculpt
+// is a new build, so it never gets an old mend. Fennick: his smile, goatee and a smooth cheek (tools/npc-fennick-face.py)
+const MENDED = { build_1798212437279: 'npc_fennick_mended_v1.glb' };
 const ANCHORS_OK = /^https:\/\/raw\.githubusercontent\.com\/D1stknight\/rebel-ants-village\/[\w.-]+\/assets\/forge\/sources\/[\w.-]+\.json$/;
 // v2.9 head size: only plain and hair heads are checked against #262. A helmet, hood, space helmet or mask (full face
 // or ninja wrap) means the head is never touched. Unknown traits -> not checked.
@@ -264,7 +267,8 @@ export default async function handler(req, res) {
     if (eHeadUrl && !SOURCE_OK.test(String(eHeadUrl))) return res.status(400).json({ ok: false, error: 'headUrl must be a GLB in this repo or our Blob store' });
     if (eArmor && !SOURCE_OK.test(String(eArmor))) return res.status(400).json({ ok: false, error: 'armorUrl must be a GLB in this repo or our Blob store' });
     if (!!eArmor !== !!eAnchors || (eAnchors && !ANCHORS_OK.test(String(eAnchors)))) return res.status(400).json({ ok: false, error: 'armorUrl needs anchorsUrl (a .json in assets/forge/sources)' });
-    const src = sourceUrl || (keep && cur.sourceGlbUrl) || sourceGlbUrl(rec);
+    const sha = String(process.env.VERCEL_GIT_COMMIT_SHA || ''), mended = MENDED[buildId] && /^[0-9a-f]{40}$/.test(sha) ? `https://raw.githubusercontent.com/D1stknight/rebel-ants-village/${sha}/assets/forge/sources/${MENDED[buildId]}` : null;
+    const src = sourceUrl || mended || (keep && cur.sourceGlbUrl) || sourceGlbUrl(rec);
     if (!src) return res.status(409).json({ ok: false, error: 'Build has no stored GLB yet (run forge-3d-store-glb first)' });
     // v2.18 the NPC Forge's hand fit; a Rebel's re-rig keeps the gloves its holder forged (Rebel Forge gloves)
     const hf = npc ? cleanHandFit(handFit) : cleanHandFit(handFit !== undefined ? handFit : cur.options?.handFit);
