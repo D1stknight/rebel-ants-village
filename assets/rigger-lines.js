@@ -15,6 +15,7 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
+    { v: '2.78', for: ['npc:sher_captain'], what: 'the cape starts under his hood' },
     { v: '2.77', for: ['npc:sher_keeper'], what: 'no spike at the wrists, purple wrist bands' },
     { v: '2.76', for: ['npc:sher_guard', 'npc:sher_captain'], what: 'a cape of his own' },
     { v: '2.75', for: ['npc:sher_sheriff', 'npc:sher_keeper'], what: 'a cape on his shoulders that flows' },
