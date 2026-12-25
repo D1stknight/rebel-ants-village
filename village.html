@@ -2499,7 +2499,7 @@ const QUEST_DEFINITIONS = {
     questId:'hub-through-gate',
     title:'Through The Gate',
     steps:[
-      { id:'use-portal', objective:'Walk through the village gate to another village.', objectiveType:'usePortal', villageId:'hub', wired:true },
+      { id:'use-portal', objective:'Cross the west bridge to the Hall of Villages and walk through a gate.', objectiveType:'usePortal', villageId:'hub', wired:true },
       { id:'complete', objective:'Completed: You opened a path beyond the Hub.' }
     ]
   },
@@ -2557,7 +2557,7 @@ const BOOK1_WIRING = {
         say:['Red dust... and it rose from the cracks, not the sky?', 'Then the roots are not just moving. Something below is pushing them.', 'Keep the sample. We will need it before this is over.'] }
     ],
     3: [
-      { id:'question-guard', objective:'Question the Ashigaru Gate Guard by the village gate.', objectiveType:'talkToNpc', targetNpcId:'hub-ashigaru-guard-1779751905279-414', villageId:'hub',
+      { id:'question-guard', objective:'Question the Ashigaru Gate Guard by the Hall of Villages.', objectiveType:'talkToNpc', targetNpcId:'hub-ashigaru-guard-1779751905279-414', villageId:'hub',
         say:['A scout came through this gate at dawn. He did not stop. He did not speak.', 'He came up the old path south of the dojo, where the tunnel was sealed years ago.', 'Go and look. Tracks do not lie.'] },
       { id:'search-path', objective:'Search the scout path south of the Hub.', objectiveType:'useQuestSpot', targetObjectId:'hub-scout-path', villageId:'hub' }
     ],
@@ -2591,7 +2591,7 @@ const BOOK1_WIRING = {
       { id:'inspect-marker', objective:'Inspect the old ground marker beside the cherry tree in the square.', objectiveType:'useQuestSpot', targetObjectId:'hub-center-marker', villageId:'hub' }
     ],
     9: [
-      { id:'travel-ashigaru', objective:'Travel to the Ashigaru Village through the village gate.', objectiveType:'usePortal', targetVillageId:'ashigaru', villageId:'hub' },
+      { id:'travel-ashigaru', objective:'Travel to the Ashigaru Village through its gate in the Hall of Villages.', objectiveType:'usePortal', targetVillageId:'ashigaru', villageId:'hub' },
       { id:'deliver-warning', objective:'Deliver the sealed warning to the Ashigaru Runner.', objectiveType:'talkToNpc', targetNpcId:'ashigaru-trainee-01', villageId:'ashigaru',
         say:['A sealed warning from the Hub? Quietly, then. We do not want panic in the fields.', 'Ashigaru runners will carry it to every gate by nightfall. No bells. No shouting.'] }
     ],
@@ -14826,12 +14826,12 @@ const GrandRelay = (() => {
   }
   function tick() {
     if (!S || away) return;
-    if (t0 == null) { if (!walkMode || !charMesh || adminMode) return; t0 = performance.now(); hud(true); showToast(`Grand Relay · ${name(CURRENT_VILLAGE_ID)}: run to the gate!`, 1800); }
+    if (t0 == null) { if (!walkMode || !charMesh || adminMode) return; t0 = performance.now(); hud(true); showToast(`Grand Relay · ${name(CURRENT_VILLAGE_ID)}: run to the ${CURRENT_VILLAGE_ID === 'hub' ? 'Hall of Villages' : 'gate'}!`, 1800); }
     hud(true);
     el.querySelector('.gr-leg').textContent = `${S.leg + 1} / ${ORDER.length} · ${name(CURRENT_VILLAGE_ID)}`;
     el.querySelector('.gr-time').textContent = fmt(total());
     if (performance.now() - keptAt > 2000) { keptAt = performance.now(); keep(); }
-    if (!gate || gate.isDisposed?.()) gate = getVillageGateRoots()[0] || null;
+    if (!gate || gate.isDisposed?.()) gate = getVillageGateRoots()[0] || HallOfVillages.node() || null;
     if (gate && !beam) {
       beam = BABYLON.MeshBuilder.CreateCylinder('grandRelayBeam', { height: 14, diameterTop: .4, diameterBottom: 1.4, tessellation: 16, cap: BABYLON.Mesh.NO_CAP }, scene);
       const m = new BABYLON.StandardMaterial('grandRelayBeamMat', scene); m.disableLighting = true; m.emissiveColor = new BABYLON.Color3(1, .78, .3); m.alpha = .28; m.alphaMode = BABYLON.Engine.ALPHA_ADD; m.backFaceCulling = false; beam.material = m; beam.isPickable = false;
@@ -14859,7 +14859,7 @@ const GrandRelay = (() => {
   // back to this page from the browser's cache (Back after a gate): the run went on elsewhere, so read it afresh
   window.addEventListener('pageshow', (e) => { if (e.persisted && away) { away = false; S = null; t0 = null; hud(false); resume(); } });
   window.addEventListener('pagehide', keep);
-  return { begin, resume, tick, atGate, cancel, on: () => !!S, target: () => { const g = gate || getVillageGateRoots()[0]; return S && g ? { x: g.position.x, z: g.position.z } : null; }, ORDER, MEDALS, fmt, names: () => ORDER.map(name), _state: () => S };
+  return { begin, resume, tick, atGate, cancel, on: () => !!S, target: () => { const g = gate || getVillageGateRoots()[0] || HallOfVillages.node(); return S && g ? { x: g.position.x, z: g.position.z } : null; }, ORDER, MEDALS, fmt, names: () => ORDER.map(name), _state: () => S };
 })();
 window.GrandRelay = GrandRelay;
 GrandRelay.resume();
@@ -16007,10 +16007,16 @@ const HallOfVillages = (() => {
   const open = q => !!VILLAGE_REGISTRY[q.id] && FACTION_VILLAGES.includes(q.id), can = () => walkMode && !adminMode && !ActiveInterior && !!charMesh && !GrandRelay.on() && !MiniGames.on && !_ride?.on;
   function near(r = 4.2) { if (!can() || !ready()) return null; let b = null, d = r; for (const q of H) { const e = Math.hypot(charMesh.position.x - q.x, charMesh.position.z - q.z); if (e < d) { d = e; b = q; } } return b; }
   function go(q) { if (!open(q)) { showToast('This gate is sealed. Something green is growing behind it.'); return true; } if (performance.now() - last < 2500) return true; last = performance.now(); if (QuestState.questId === 'village-gate' && QuestState.step === 'open-gate') setTutorialQuestStep('village-gate', 'travel-ronin'); selectVillageGateDestination(q.id); return true; }
+  // where quests and the relay point: a village's own gate, or the Hall's entrance by the west bridge (no id)
+  const marks = {}, DOOR = [-60, 0];
+  function node(id = '') { if (!ready()) return null; const q = H.find(e => e.id === id && open(e)), k = q ? id : ''; if (!marks[k] || marks[k].isDisposed()) { const n = marks[k] = new BABYLON.TransformNode('hallGuide_' + (k || 'entrance'), scene); n.position.set(q ? q.x + Math.cos(q.a) * 1.9 : DOOR[0], .1, q ? q.z - Math.sin(q.a) * 1.9 : DOOR[1]); } return marks[k]; }
+  // the Grand Relay's Hub leg ends at the Hall's entrance (as far from its start as the old portal was)
+  const relayHere = () => CURRENT_VILLAGE_ID === 'hub' && GrandRelay.on() && walkMode && !!charMesh && !ActiveInterior && Math.hypot(charMesh.position.x - DOOR[0], charMesh.position.z - DOOR[1]) < 4.5;
   return {
-    near, use() { const q = near(); return q ? go(q) : false; },
-    prompt() { const q = near(); return !q ? '' : open(q) ? `Press O to Travel to ${VILLAGE_REGISTRY[q.id].displayName.replace(/ Village$/, '')}` : 'This gate is sealed'; },
-    tick() { const q = near(2.2); if (!q || !open(q)) { armed = true; return; } const dx = charMesh.position.x - q.x, dz = charMesh.position.z - q.z, r = dx * Math.cos(q.a) - dz * Math.sin(q.a), u = dx * Math.sin(q.a) + dz * Math.cos(q.a); if (Math.abs(r) < .55 && Math.abs(u) < 1.6 && armed) { armed = false; go(q); } },
+    near, node, use() { if (relayHere()) return GrandRelay.atGate(); const q = near(); return q ? go(q) : false; },
+    dots: () => ready() ? H.filter(open) : [],
+    prompt() { const q = near(), w = q && open(q) ? villageWeatherNow(q.id) : null; return !q ? '' : open(q) ? `Press O to Travel to ${VILLAGE_REGISTRY[q.id].displayName.replace(/ Village$/, '')}${w ? ` · ${w.icon} ${w.name}` : ''}` : 'This gate is sealed'; },
+    tick() { if (relayHere()) { GrandRelay.atGate(); return; } const q = near(2.2); if (!q || !open(q)) { armed = true; return; } const dx = charMesh.position.x - q.x, dz = charMesh.position.z - q.z, r = dx * Math.cos(q.a) - dz * Math.sin(q.a), u = dx * Math.sin(q.a) + dz * Math.cos(q.a); if (Math.abs(r) < .55 && Math.abs(u) < 1.6 && armed) { armed = false; go(q); } },
     start() {
       if (!ready()) return; const K = window.SamuraiKit.hubHall, P = [], U = [], C = [], I = [];
       H.filter(open).forEach((q, i) => { const w = 1.76, t = [Math.sin(q.a), Math.cos(q.a)], b = i * 4; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(q.x + t[0] * u * w, .1 + v * 4.9, q.z + t[1] * u * w); U.push((u + 1) / 2, v); C.push(q.col[0], q.col[1], q.col[2], i * .37 % 1); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); });
@@ -16032,6 +16038,7 @@ void main() { if (vUV.y > 1.5) { vec2 g = vec2((vUV.x * 2.0 - 1.0), (vUV.y - 2.0
 window._hall = HallOfVillages;
 /*HALLZ*/
 function ensureDefaultVillageGate() {
+  if (CURRENT_VILLAGE_ID === 'hub') return; // the Hub has the Hall of Villages
   if (getVillageGateRoots().length) return;
   const gate = spawnAsset('village_gate', new BABYLON.Vector3(0, .2, -42), {
     isClone: true,
@@ -17140,7 +17147,7 @@ function getVillageAmbienceTargets() {
     targets[track.id] = Math.max(targets[track.id] || 0, (track.volume || .25) * WeatherManager.masterVolume * WeatherManager.ambienceVolume * moodScale * (track.birds ? birds : 1) * (track.day ? birdsDayK() : 1) * (track.night ? 1 - birdsDayK() : 1) * playerSound('ambience'));
     getWeatherAudioTrack(track.id, track.path);
   });
-  const nearGate = walkMode && !adminMode && getNearestVillageGateInRange(10.5);
+  const nearGate = walkMode && !adminMode && (getNearestVillageGateInRange(10.5) || HallOfVillages.near(8));
   if (nearGate || isVillageGateMenuOpen()) {
     const pulse = .82 + Math.sin(performance.now() * .003) * .18;
     targets[PORTAL_HUM_AUDIO.id] = PORTAL_HUM_AUDIO.volume * WeatherManager.masterVolume * WeatherManager.ambienceVolume * pulse * playerSound('ambience');
@@ -17722,7 +17729,7 @@ function controlsMapRows(touch) {
   const MK = k => window.VillageHud?.markSVG?.(k) || '';
   if (!MK('game')) return [];
   return [['Map', [[MK('game'), `A game: walk to it and ${touch ? 'tap <b>Use</b>' : 'press <kbd>O</kbd>'} to play`], [MK('done'), 'A game you\'ve cleared <small>(play it again any time)</small>'],
-    [MK('doorgame'), 'A game inside a room: go in through that door'], [MK('quest'), 'Your mission: where to go next'], [MK('gate'), 'A village gate: travel to another village'],
+    [MK('doorgame'), 'A game inside a room: go in through that door'], [MK('quest'), 'Your mission: where to go next'], [MK('gate'), 'A village gate: travel to another village (in the Hub each gate of the Hall has its own color)'],
     [MK('door'), 'A door into a room'], [MK('group'), 'Someone in your group <small>(a square on a door: they are inside)</small>'], [MK('anthony'), 'Ant-Thony, when he is in this village'],
     [MK('event'), 'A live event you are going to <small>(on its room\'s door)</small>'], [MK('you'), 'You <small>(the map turns with you: up is the way the camera looks)</small>']]]];
 }
@@ -19318,15 +19325,16 @@ function getAutoQuestGuideTarget() {
 
 function getQuestStepGuideTarget(quest, step, doneIds = []) {
   const action = normalizeQuestObjectiveAction(step.objectiveType);
-  const gate = () => {
+  const gate = (to) => {
+    if (CURRENT_VILLAGE_ID === 'hub') { const h = HallOfVillages.node(to); if (h) return h; } // the Hub: that village's gate in the Hall
     if (!AutoQuestGuide.gate || AutoQuestGuide.gate.isDisposed?.()) AutoQuestGuide.gate = scene.transformNodes.find(n => n.metadata?.type === 'village_gate' && n.metadata?.isClone) || null;
     return AutoQuestGuide.gate;
   };
   if (step.villageId && step.villageId !== CURRENT_VILLAGE_ID) {
-    const g = gate();
+    const g = gate(step.villageId);
     return g ? { node:g, label:`To ${VILLAGE_REGISTRY[step.villageId]?.displayName || step.villageId}`, elsewhere:true } : null;
   }
-  if (action === 'usePortal') { const g = gate(); return g ? { node:g, label:'Village Gate' } : null; }
+  if (action === 'usePortal') { const g = gate(step.targetVillageId); return g ? { node:g, label:CURRENT_VILLAGE_ID === 'hub' ? (step.targetVillageId ? `To ${VILLAGE_REGISTRY[step.targetVillageId]?.displayName || step.targetVillageId}` : 'Hall of Villages') : 'Village Gate' } : null; }
   if (action === 'talkToNpc') {
     const npc = step.targetNpcId ? getNPCById(step.targetNpcId) : null;
     return npc ? { node:npc, label:npc.metadata?.displayName || 'Talk', npcId:step.targetNpcId } : null;
@@ -23290,7 +23298,7 @@ function getTutorialDialogueLines(npc) {
     if (QuestState.questId === 'hub-through-gate') {
       return [
         'Now you know what the elders feared. The other villages will feel it too.',
-        'Go through the village gate and see the colony beyond the Hub, then come back to me.'
+        'Cross the west bridge to the Hall of Villages. Walk through any gate, see the colony beyond the Hub, then come back to me.'
       ];
     }
     if (QuestState.questId === 'hub-world-larger') {
@@ -23309,7 +23317,7 @@ function getTutorialDialogueLines(npc) {
     }
     if (QuestState.questId === 'village-gate' && QuestState.step === 'talk') {
       return [
-        'The Village Gate is older than most of our maps. It connects the colonies when the paths above ground are no longer safe.',
+        'The gates in the Hall of Villages are older than most of our maps. They connect the colonies when the paths above ground are no longer safe.',
         'Walk to the gate, press O, and choose Ronin Village. Then return here so we know the route is open.'
       ];
     }
@@ -34059,6 +34067,7 @@ function initVillageHud() {
     window.VillageHud?.init(scene, {
       isWalking: () => walkMode && !adminMode,
       games: () => gameMapMarks(),
+      hall: () => HallOfVillages.dots(),
       // the first-time card about the game marks: not over a film, the loading or welcome card, or a game (a run keeps the map)
       canHint: () => !cardsCovered() && !ActiveInterior,
       // something in front of the mission card's corner (computers; phones read the touch layer): it pops open after
