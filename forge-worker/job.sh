@@ -224,6 +224,10 @@ fi
 if [ -n "$GAMES" ]; then
 step gamespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_GAME_CLIPS" "$JOB/games.glb"
 fi
+# v2.64 the new villagers (FORGE_STAND_TALL): the standing moves keep the balance they were sculpted with (Tilly tipped back 6 deg)
+if [ -n "${FORGE_STAND_TALL:-}" ]; then
+step standtall;  cp "$JOB/rig.glb" "$JOB/rig_st.glb"; if run "$R/standtall.py" "$JOB/rig_st.glb"; then mv "$JOB/rig_st.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_st.glb"; echo "standtall failed (non-fatal)" >> "$JOB/log"; fi
+fi
 # v2.63 the new villagers (FORGE_UNDERLAYER): layers of clothing round the hips move together (Tilly's skirt came out through her
 # apron's pocket in the walk). Before armclear, which then keeps the hands off the outer clothes. Optional.
 if [ -n "${FORGE_UNDERLAYER:-}" ]; then
