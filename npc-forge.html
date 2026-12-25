@@ -17,6 +17,8 @@ header .sub{color:var(--dim);font-size:12px}
 header a{margin-left:auto;color:var(--teal);text-decoration:none;font-size:12px}
 #workerPill{display:none;align-items:center;gap:8px;margin-left:auto;font-size:12px;color:var(--amber);background:#2a2412;border:1px solid #6b5520;padding:4px 10px;border-radius:12px}
 #workerPill .bar{width:120px;margin:0}
+#meshyPill{margin-left:auto;border-color:#6b5520;color:var(--gold);white-space:nowrap}#meshyPill.low{border-color:#8b2f2f;color:#ff9a8a}#meshyPill b{font-weight:700}
+#meshyPill+#freeJump,#workerPill[style*="flex"]+#meshyPill{margin-left:0}
 #workerPill+a{margin-left:12px}
 #freeJump{margin-left:auto;padding:4px 10px}
 #workerPill[style*="flex"]+#freeJump{margin-left:12px}
@@ -161,7 +163,7 @@ small{color:var(--dim)}
 <body>
 <div id="gate">Checking admin access...</div>
 <div id="app">
-  <header><h1>NPC FORGE</h1><span class="sub">Your renders → Rebel Forge sculpt → Forge Rigger (NPC clips) → test → approve · Cute &amp; Creepy: built in the kit</span><span id="workerPill"></span><button id="freeJump" class="teal" onclick="showFreeBox()" title="The lobby's Free to play roster">Free to play</button><a href="admin.html">← Admin Hub</a></header>
+  <header><h1>NPC FORGE</h1><span class="sub">Your renders → Rebel Forge sculpt → Forge Rigger (NPC clips) → test → approve · Cute &amp; Creepy: built in the kit</span><span id="workerPill"></span><button id="meshyPill" onclick="loadMeshy(true)" title="Meshy credits left. Tap to read them again now.">Meshy …</button><button id="freeJump" class="teal" onclick="showFreeBox()" title="The lobby's Free to play roster">Free to play</button><a href="admin.html">← Admin Hub</a></header>
   <nav id="mtabs"><button id="mtList" class="on" onclick="mTab('list')">NPCs &amp; worker</button><button id="mtView" onclick="mTab('view')">Viewer</button></nav>
   <aside id="side">
     <h2>NPCs</h2>
@@ -537,7 +539,7 @@ async function forgeOne(id, opts = {}) {
     }
     if (!n.meshy) {
       n.phase = 'building'; save(); renderList();
-      await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: n.buildId, generationInput: gi(n), productionReference: c, selectedConcept: c, sideImageUrls: [n.refs.left.url, n.refs.right.url] }));
+      await twice(() => api('/api/forge-3d-engine-meshy-create', { buildId: n.buildId, generationInput: gi(n), productionReference: c, selectedConcept: c, sideImageUrls: [n.refs.left.url, n.refs.right.url] })); loadMeshy(true);
       n.meshy = { p: 0 }; save();
     }
     if (!n.meshy?.glb) {
@@ -558,7 +560,7 @@ async function forgeOne(id, opts = {}) {
       save();
     }
     // 4. store the sculpt in our Blob store
-    if (!n.stored) { n.phase = 'storing'; save(); renderList(); const d = await twice(() => api('/api/forge-3d-store-glb', { buildId: n.buildId })); n.stored = d.rebelGlbUrl || true; save(); }
+    if (!n.stored) { loadMeshy(true); n.phase = 'storing'; save(); renderList(); const d = await twice(() => api('/api/forge-3d-store-glb', { buildId: n.buildId })); n.stored = d.rebelGlbUrl || true; save(); }
     // 5. Forge Rigger, NPC mode (NPC clips, NPC checks)
     if (!n.rig?.url) {
       n.phase = 'rigging'; n.rig = { p: 0, step: 'starting' }; save(); renderList();
@@ -593,6 +595,19 @@ async function forgeAll() {
   let i = 0; const next = async () => { while (i < list.length) { const n = list[i++]; await forgeOne(n.id, { batch: true }); } };
   await Promise.all([next(), next(), next()]);
 }
+
+/* ---------- Meshy credits (Dec 25): read when the page opens, every minute while it is on screen, and after each sculpt ---------- */
+let meshyAt = 0;
+async function loadMeshy(fresh) {
+  const b = $('#meshyPill'); meshyAt = Date.now(); if (fresh) b.disabled = true;
+  try {
+    const d = await api('/api/admin-meshy' + (fresh ? '?fresh=1' : '')), k = Math.floor(d.balance / (d.perSculpt || 30));
+    b.innerHTML = `Meshy <b>${Number(d.balance).toLocaleString()}</b> credits`; b.classList.toggle('low', d.balance < 270);
+    b.title = `Enough for about ${k} sculpt${k === 1 ? '' : 's'} (about ${d.perSculpt || 30} each). Read at ${new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Tap to read again now.`;
+  } catch (e) { b.textContent = 'Meshy: could not read'; b.title = e.message + '. Tap to try again.'; }
+  b.disabled = false;
+}
+setInterval(() => { if (!document.hidden && Date.now() - meshyAt > 55000) loadMeshy(); }, 15000);
 
 /* ---------- list ---------- */
 function stateLine(n) {
@@ -1589,7 +1604,7 @@ async function rebuildWorker(ask = true) {
   try { const d = await (await fetch('/api/admin-session', { cache: 'no-store' })).json(); if (!d.authenticated) { location.href = 'index.html'; return; } }
   catch (e) { location.href = 'index.html'; return; }
   $('#gate').style.display = 'none'; $('#app').style.display = 'grid'; engine.resize();
-  load(); renderList(); loadApproved(); loadWorker(); loadGamesPacks();
+  load(); renderList(); loadApproved(); loadWorker(); loadMeshy(); loadGamesPacks();
   // resume NPCs that were forging here when the page closed (ones forged on another computer show Continue)
   st.npcs.filter((n) => !isKit(n) && ['uploading', 'building', 'sculpting', 'storing', 'rigging'].includes(n.phase)).forEach((n) => forgeOne(n.id, { batch: true }));
   if (st.npcs[0]) select(st.npcs[0].id, true);   // (phones stay on the list)
