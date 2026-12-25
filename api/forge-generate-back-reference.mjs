@@ -2,6 +2,7 @@ import { requireForgeStep } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { forgeImageEdit, fetchImageAsDataUrl } from './_forge-image.mjs';
 import { buildRigFriendlyRules, viewMatchLines } from './_forge-rig-rules.mjs';
+import { isVillager, villagerBackPrompt } from './_villager-views.mjs';
 
 // Back view of a Forge production reference, for Meshy multi-image-to-3D.
 // A single front image makes Meshy guess the back, which puts faces, eye patches and visors on the back of the head.
@@ -85,7 +86,7 @@ export default async function handler(req, res) {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) return res.status(500).json({ ok: false, error: 'Missing OPENAI_API_KEY' });
 
-    const { generationInput, productionImageDataUrl, productionImageUrl } = req.body || {};
+    const { generationInput, productionImageDataUrl, productionImageUrl, notes } = req.body || {};
 
     let frontImage = null;
     if (typeof productionImageDataUrl === 'string' && productionImageDataUrl.startsWith('data:image/')) {
@@ -95,7 +96,7 @@ export default async function handler(req, res) {
     }
     if (!frontImage) return res.status(400).json({ ok: false, error: 'Missing production reference image' });
 
-    const prompt = buildBackViewPrompt(generationInput || {});
+    const prompt = isVillager(generationInput) ? villagerBackPrompt({ notes }) : buildBackViewPrompt(generationInput || {});
     const { imageBase64, imageModel, attempts } = await forgeImageEdit({
       apiKey,
       prompt,

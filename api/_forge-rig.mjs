@@ -130,8 +130,8 @@ export const anthonyEnv = (rec) => (isRebel001(rec) ? { FORGE_ANTHONY: '1' } : {
 // such a build (the rig, re-rigs, glove fits, the moves / games packs) finds the neck and the crotch with landmarks.py's
 // chibi rules (FORGE_CHIBI), so they all make the same skeleton. Everyone else's jobs are unchanged.
 // (a Universe character painted grown from its artwork, bodyType 'universe_grown', has a normal body: the usual landmarks)
-// (Dec 24) and Sherwood's villagers (NPC Forge keys sher_...): Miguel's drawings have the same big heads
-export const chibiEnv = (rec) => ((rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown') || (rec?.collectionKey === 'npc' && /^sher_/.test(String(rec.tokenId || ''))) ? { FORGE_CHIBI: '1' } : {});
+// (Dec 24) and the villagers (NPC Forge keys sher_..., kid_..., vil_...): Miguel's drawings have the same big heads
+export const chibiEnv = (rec) => ((rec?.collectionKey === 'universe' && rec.bodyType !== 'universe_grown') || (rec?.collectionKey === 'npc' && /^(sher|kid|vil)_/.test(String(rec.tokenId || ''))) ? { FORGE_CHIBI: '1' } : {});
 
 // v2.51 the 11 characters of the book (collection book_cast, forged by an admin from pictures of the Playground's models):
 // masks and helmets that hang over the collar come out of the sculpt as one skin with it. Their rigs (first rig, re-rigs,

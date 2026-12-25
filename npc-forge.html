@@ -52,6 +52,10 @@ button.done,button.done:disabled{background:#123a24;border-color:#2c7a4f;color:v
 .slots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
 .slot{aspect-ratio:3/4;border:1px dashed #3a4566;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:11px;cursor:pointer;overflow:hidden;position:relative;background:#0d1020}
 .slot img{width:100%;height:100%;object-fit:contain}
+.slot.drawn{cursor:default}.slot.drawn img{cursor:zoom-in}
+.slots.again{margin:-2px 0 0}.slots.again button{padding:5px 0;font-size:11px;min-width:0}
+.known{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.known button{padding:6px 10px}
+.bigview{position:fixed;inset:0;z-index:500;background:#000d;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.bigview img{max-width:96vw;max-height:94vh;object-fit:contain}
 .slot b{position:absolute;left:4px;bottom:3px;font-size:10px;color:var(--gold);background:#000a;padding:0 4px;border-radius:3px}
 .slot i.up{position:absolute;right:4px;top:3px;font-size:10px;font-style:normal;color:var(--amber);background:#000a;padding:0 4px;border-radius:3px}
 .slot.drag{border-color:var(--teal)}
@@ -208,12 +212,21 @@ const VILLAGERS = ['ashigaru', 'ronin', 'samurai', 'shogun', 'bushi', 'warrior',
 const COLLECTIONS = {
   rebel: { label: 'Rebel Ants', species: 'ant', village: '', npcs: Object.fromEntries(VILLAGERS.map((v) => [`${v}_villager`, `${v[0].toUpperCase()}${v.slice(1)} Villager`])) },
   chumpz: { label: 'Chumpz', species: 'ape', village: 'chumpz', prefix: 'chumpz_', npcs: { chumpz_bartender: 'Big Chain', chumpz_fisher: 'Pengu', chumpz_dealer: 'Peely', chumpz_villager: 'Banana Band', chumpz_racer: 'Racer', chumpz_barnacle: 'Barnacle' } },
-  saints: { label: 'Saints', species: 'human', village: 'saints-la', prefix: 'saints_', npcs: { saints_greeter: 'Saints Greeter', saints_mechanic: 'Shop Mechanic', saints_hooper: 'Court Regular', saints_librarian: 'Librarian', saints_dj: 'DJ', saints_shopkeeper: 'Shopkeeper' } }
+  saints: { label: 'Saints', species: 'human', village: 'saints-la', prefix: 'saints_', npcs: { saints_greeter: 'Saints Greeter', saints_mechanic: 'Shop Mechanic', saints_hooper: 'Court Regular', saints_librarian: 'Librarian', saints_dj: 'DJ', saints_shopkeeper: 'Shopkeeper' } },
+  // Dec 24 Miguel's villagers: big round heads, friendly faces, bare hands. style = their own drawing prompts
+  // (api/_villager-views.mjs); rig = the body handling that already suits a big head and bare hands (Sanguira, Elaria)
+  sherwood: { label: 'Sherwood', species: 'ant', rig: 'human', style: 'villager', village: 'sherwood', prefix: 'sher_', npcs: { sher_captain: 'Outlaw Captain', sher_tavernkeep: 'Bramble', sher_keeper: 'The Keeper', sher_miller: 'Barley', sher_sheriff: 'Sheriff Lucius Grimthorpe', sher_guard: 'Castle Guard' } },
+  village: { label: 'Villagers and kids', species: 'ant', rig: 'human', style: 'villager', village: '', prefix: ['vil_', 'kid_'], npcs: { vil_corwin: 'Corwin', vil_pomona: 'Pomona', kid_pip: 'Pip', kid_berry: 'Berry', kid_maple: 'Maple', kid_rowan: 'Rowan', kid_hana: 'Hana', kid_taro: 'Taro' } }
 };
+const prefixes = (c) => [].concat(c?.prefix || []);
+const hasPrefix = (c, k) => prefixes(c).some((p) => String(k || '').startsWith(p));
+// how tall in the village: a forged rig is 1.8 units tall, times this (grown-ups 3.4 m like every Rebel, kids 2.1 m)
+const SIZES = { grown: { scale: 1.9, label: 'Grown-up · 3.4 m' }, kid: { scale: 1.15, label: 'Kid · 2.1 m' } };
+const sizeOf = (n) => (SIZES[n?.size] ? n.size : /^kid_/.test(n?.key || '') ? 'kid' : 'grown');
 const colOf = (n) => COLLECTIONS[n?.collection] || COLLECTIONS.rebel;
 // Oct 16 (Miguel): both lists grouped by what the NPCs are, Rebels with Rebels, Chumpz with Chumpz, Saints with Saints.
 // An approved key's group comes from its prefix (chumpz_, saints_; the rest are Rebel villager keys).
-const GROUPS = [['rebel', 'Rebel Ants'], ['chumpz', 'Chumpz'], ['saints', 'Saints'], ['cc', 'Cute & Creepy']];
+const GROUPS = [['village', 'Villagers and kids'], ['sherwood', 'Sherwood'], ['rebel', 'Rebel Ants'], ['chumpz', 'Chumpz'], ['saints', 'Saints'], ['cc', 'Cute & Creepy']];
 // Cute & Creepy NPCs (the Mystic Moons, Oct 4) are made another way: Claude builds each one in the building kit
 // (assets/samurai-kit.js) from Miguel's art, as code (the body, the face drawn from the art, the props and its own little
 // moves), and the village draws that same kit model (layout fallbackType 'kit:<type>'). No Rebel Forge sculpt, no Forge
@@ -236,7 +249,7 @@ const CC_PLANNED = {};   // kit characters still waiting on their art (a card th
 const isKit = (n) => n?.collection === 'cc';
 const KIT_KEY = /^(cc_|mystic_moons_)/;   // keys of kit-built NPCs: never a forged model (it would replace the kit look)
 const groupOf = (n) => (isKit(n) ? 'cc' : COLLECTIONS[n?.collection] ? n.collection : 'rebel');
-const keyGroup = (k) => (KIT_KEY.test(k) ? 'cc' : Object.entries(COLLECTIONS).find(([, c]) => c.prefix && k.startsWith(c.prefix))?.[0] || 'rebel');
+const keyGroup = (k) => (KIT_KEY.test(k) ? 'cc' : Object.entries(COLLECTIONS).find(([, c]) => hasPrefix(c, k))?.[0] || 'rebel');
 const GKEY = 'npcForge:groups';   // which groups are folded (per browser)
 let grpOpen = (() => { try { return JSON.parse(localStorage.getItem(GKEY) || '{}') || {}; } catch (e) { return {}; } })();
 function grpToggle(el) { grpOpen[el.dataset.g] = el.open; try { localStorage.setItem(GKEY, JSON.stringify(grpOpen)); } catch (e) {} }
@@ -300,6 +313,12 @@ function addNPC(col = 'rebel') {
   const n = { id: 'n' + Date.now().toString(36), name: '', key: '', collection: col, factionId: '', role: 'villager', refs: {}, phase: 'draft' };
   grpOpen[col] = true; st.npcs.unshift(n); save(); renderList(); select(n.id);
 }
+// a character whose name and key are already settled: its card, ready for the front picture
+function addKnown(col, key) {
+  const had = st.npcs.find((n) => n.key === key); if (had) { select(had.id); return; }
+  const n = { id: 'n' + Date.now().toString(36), name: COLLECTIONS[col].npcs[key], key, keyTouched: true, collection: col, factionId: '', role: /^vil_/.test(key) ? 'vendor' : /^kid_/.test(key) ? 'kid' : 'villager', refs: {}, phase: 'draft' };
+  grpOpen[col] = true; st.npcs.unshift(n); save(); renderList(); select(n.id);
+}
 function npc(id) { return st.npcs.find((n) => n.id === id); }
 function setField(id, f, v) {
   const n = npc(id); if (!n) return; n[f] = v; if ((f === 'name' || f === 'collection') && !n.keyTouched) n.key = guessKey(n.name, n.collection); if (f === 'key') { n.key = slug(v); n.keyTouched = true; }
@@ -311,7 +330,7 @@ function guessKey(name, col) {
   if (col === 'cc') return s.startsWith('cc_') ? s : 'cc_' + s;   // the kit type it will be built as
   if (!c.prefix) { const f = VILLAGERS.find((v) => s.startsWith(v)); return f && /villager|^[a-z]+$/.test(s) ? `${f}_villager` : s; }
   const hit = Object.keys(c.npcs).find((k) => slug(c.npcs[k]) === s);   // a known NPC of that village by its name
-  return hit || (s.startsWith(c.prefix) ? s : c.prefix + s);
+  return hit || (hasPrefix(c, s) ? s : prefixes(c)[0] + s);
 }
 function removeNPC(id) { if (!confirm('Remove this NPC from the forge list? (Approved NPCs stay in the village.)')) return; st.npcs = st.npcs.filter((n) => n.id !== id); delete synced[id]; api('/api/npc-forge-records', { action: 'remove', id }).catch(() => {}); save(); renderList(); if (selId === id) { selId = null; clearViewer(); } }
 function ready(n) { return !isKit(n) && n.name && n.key && SLOTS.every((s) => n.refs[s]); }   // (kit requests never go to the Rebel Forge)
@@ -339,6 +358,36 @@ async function shrink(dataUrl) {   // keep uploads under the 8 MB Blob limit (th
   }
   throw new Error('Image too large');
 }
+
+/* ---------- Draw the other views from the front (Dec 24) ---------- */
+// One front picture is enough: the back and both sides are drawn from it, as in the Rebel Forge (villagers also get their
+// arms lowered first: straight-out arms make a poor sculpt). The drawings wait on the card: look at them, draw any one
+// again (with a note), then Use them. Nothing is sculpted here. Four pictures dropped by hand work as before.
+const canDraw = (n) => !n.buildId && !!n.refs.front?.url && !n.redraw;
+async function drawOne(n, view, notes) {
+  const g = gi(n), r = n.redraw.refs, src = r.front || n.refs.front.url; let img, wrong = false;
+  if (view === 'front') img = (await api('/api/forge-fix-reference', { imageUrl: n.refs.front.url, view: 'front', armsDown: true, notes, generationInput: g })).image;
+  else if (view === 'back') img = (await api('/api/forge-generate-back-reference', { productionImageUrl: src, notes, generationInput: g })).backImage;
+  else { const s = await api('/api/forge-generate-side-reference', { productionImageUrl: src, backImageUrl: r.back, side: view, notes, generationInput: g }); img = s.sideImage; wrong = !!s.wrongSide; }
+  const k = n.key || `draft_${n.id}`, local = await shrink(img.dataUrl);
+  const j = await twice(() => api('/api/forge-concepts-upload-image', { conceptId: `${n.id}_${view}_dr${Date.now().toString(36)}`, ...ids(n), tokenId: k, rebelId: `npc_${k}`, imageDataUrl: local }));
+  if (!j.imageUrl) throw new Error('no image URL');
+  r[view] = j.imageUrl; n.redraw.wrong = (n.redraw.wrong || []).filter((s) => s !== view).concat(wrong ? [view] : []);
+}
+async function drawViews(id, only) {
+  const n = npc(id); if (!n || running.has(id) || n.buildId || !n.refs.front?.url) return;
+  if (!n.name || !n.key) { toast('Give it a name and a key first'); return; }
+  let notes = '';
+  if (only) { const a = prompt(`Draw the ${only} again. Anything to change? (optional)`, ''); if (a === null) return; notes = a.trim(); }
+  const lower = only ? false : !!$('#arms_' + id)?.checked;
+  running.add(id); n.err = null;
+  if (!only && !n.redraw) n.redraw = { drawn: true, refs: lower ? {} : { front: n.refs.front.url }, at: new Date().toISOString(), wrong: [] };
+  const list = only ? [only] : SLOTS.filter((v) => !n.redraw.refs[v]);
+  try { for (const v of list) { n.redraw.phase = v; save(); renderList(); await drawOne(n, v, notes); } }
+  catch (e) { n.err = `Drawing the ${n.redraw.phase} stopped: ${e.message}`; }
+  delete n.redraw.phase; running.delete(id); save(); renderList();
+}
+function bigView(src) { const d = document.createElement('div'); d.className = 'bigview'; const i = new Image(); i.src = viaSite(src); d.appendChild(i); d.onclick = () => d.remove(); document.body.appendChild(d); }
 
 /* ---------- Redraw renders (Oct 20, human NPCs: the Saints) ---------- */
 // The same person and outfit redrawn by the Rebel Forge's image step so the sculpt comes out human: natural skin, real
@@ -374,7 +423,7 @@ async function redrawRenders(id) {
 function useRedraw(id) {
   const n = npc(id); if (!n?.redraw?.refs || running.has(id)) return;
   if (!SLOTS.every((s) => n.redraw.refs[s])) { toast('A redrawn view is missing: redraw again'); return; }
-  if (!confirm(`Use the redrawn renders for ${n.name || 'this NPC'}?${n.buildId ? ' It is sculpted again from them (a new Rebel Forge sculpt), then rigged.' : ''} The old renders are kept: Old renders puts them back.`)) return;
+  if (!n.redraw.drawn && !confirm(`Use the redrawn renders for ${n.name || 'this NPC'}?${n.buildId ? ' It is sculpted again from them (a new Rebel Forge sculpt), then rigged.' : ''} The old renders are kept: Old renders puts them back.`)) return;
   n.prevRefs = n.refs; n.refs = Object.fromEntries(SLOTS.map((s) => [s, { url: n.redraw.refs[s] }])); n.redraw = null; save();
   if (n.buildId) forgeOne(id, { resculpt: true }); else renderList();
 }
@@ -386,6 +435,13 @@ function restoreRefs(id) {
 }
 function redrawStrip(n) {
   const r = n.redraw; if (!r) return '';
+  if (r.drawn) {   // drawn from the front, waiting for a yes
+    const busy = running.has(n.id), all = SLOTS.every((s) => r.refs[s]), I = jsq(n.id);
+    return `<div class="info" style="margin-top:8px"><b>Drawn views</b>${busy ? ` · drawing the ${esc(r.phase || '')}… about a minute each` : all ? ' · tap a picture to see it big. Is it the same character in all four?' : ''}${r.wrong?.length ? ` · <span class="err" style="display:inline">the ${esc(r.wrong.join(' and '))} faces the wrong way: draw it again</span>` : ''}</div>
+      <div class="slots">${SLOTS.map((s) => `<div class="slot drawn">${r.refs[s] ? `<img src="${esc(viaSite(r.refs[s]))}" alt="" onclick="bigView(${jsq(r.refs[s])})">` : '…'}<b>${s}</b></div>`).join('')}</div>
+      <div class="slots again">${SLOTS.map((s) => `<button ${busy || !r.refs[s] || (s === 'front' && !colOf(n).style) ? 'disabled' : ''} onclick="drawViews(${I},${jsq(s)})" title="Draw the ${s} again">Again</button>`).join('')}</div>
+      <div class="row" style="margin-top:6px">${all ? `<button class="gold" onclick="useRedraw(${I})" ${busy ? 'disabled' : ''}>Use these four</button>` : `<button class="gold" onclick="drawViews(${I})" ${busy ? 'disabled' : ''}>Draw the rest</button>`}<button onclick="dropRedraw(${I})" ${busy ? 'disabled' : ''}>Drop them</button></div>`;
+  }
   if (!r.refs) return `<div class="info">Redrawing renders: ${{ front: 'the front', back: 'the back', sides: 'both sides' }[r.phase] || r.phase}…</div>`;
   return `<div class="info" style="margin-top:6px">Redrawn renders${r.at ? ' · ' + when(r.at) : ''}${r.wrong?.length ? ` · <span class="err" style="display:inline">${esc(r.wrong.join(' + '))} side faced the wrong way: redraw again</span>` : ''}</div>
     <div class="slots">${SLOTS.map((s) => `<div class="slot">${r.refs[s] ? `<img src="${esc(viaSite(r.refs[s]))}" alt="">` : '?'}<b>${s}</b></div>`).join('')}</div>
@@ -396,7 +452,14 @@ function redrawStrip(n) {
 const running = new Set();
 function ids(n) { return { tokenId: n.key, rebelId: `npc_${n.key}`, collectionKey: 'npc' }; }
 function refConcept(n) { const f = n.refs.front.url; return { id: `${n.id}_front`, conceptId: `${n.id}_front`, ...ids(n), imageUrl: f, backImageUrl: n.refs.back.url, imageStorage: 'vercel_blob', conceptType: 'production_reference', forgeMode: 'production_reference', createdAt: new Date().toISOString() }; }
-function gi(n) { return { ...ids(n), name: n.name, species: colOf(n).species, referenceImage: true, npc: true }; }
+function gi(n) { return { ...ids(n), name: n.name, species: colOf(n).species, referenceImage: true, npc: true, ...(colOf(n).style ? { style: colOf(n).style } : {}) }; }
+// a new sculpt spends Meshy credits: it always asks first (Continue and a failed rig's Retry spend nothing)
+function pressForge(id) {
+  const n = npc(id); if (!n) return;
+  const fresh = !n.meshy?.glb && !(n.buildId && n.meshy && n.phase !== 'failed');
+  if (fresh && ready(n) && !confirm(`Forge ${n.name}? This sculpts it in 3D and spends about 30 Meshy credits.`)) return;
+  forgeOne(id);
+}
 async function forgeOne(id, opts = {}) {
   const n = npc(id); if (!n || isKit(n) || running.has(id)) return; if (!ready(n)) { toast('Add a name, a key and all four renders first'); return; }
   if (workerBuilding && !opts.batch && !confirm('The rig worker is still rebuilding: this NPC would be rigged by the old worker. Go ahead anyway?')) return;
@@ -452,7 +515,7 @@ async function forgeOne(id, opts = {}) {
     // 5. Forge Rigger, NPC mode (NPC clips, NPC checks)
     if (!n.rig?.url) {
       n.phase = 'rigging'; n.rig = { p: 0, step: 'starting' }; save(); renderList();
-      await twice(() => api('/api/forge-rig-start', { buildId: n.buildId, npc: true, species: colOf(n).species, ...(opts.rerig ? { force: true } : {}), ...(n.handFit ? { handFit: n.handFit } : {}) }));
+      await twice(() => api('/api/forge-rig-start', { buildId: n.buildId, npc: true, species: colOf(n).rig || colOf(n).species, ...(opts.rerig ? { force: true } : {}), ...(n.handFit ? { handFit: n.handFit } : {}) }));
       for (;;) {
         await sleep(6000);
         let d; try { d = await api(`/api/forge-rig-status?buildId=${encodeURIComponent(n.buildId)}`); } catch (e) { continue; }
@@ -477,7 +540,7 @@ async function forgeOne(id, opts = {}) {
 async function forgeAll() {
   const list = st.npcs.filter((n) => ready(n) && n.phase !== 'done' && !running.has(n.id));
   if (!list.length) { toast('No NPC ready to forge (name, key and four renders)'); return; }
-  if (!confirm(`Forge ${list.length} NPC${list.length > 1 ? 's' : ''}? Each one is one Rebel Forge sculpt plus a rig job.`)) return;
+  if (!confirm(`Forge ${list.length} NPC${list.length > 1 ? 's' : ''}? Each new one is one sculpt, about 30 Meshy credits, plus a rig job.`)) return;
   if (workerBuilding && !confirm('The rig worker is still rebuilding: these NPCs would be rigged by the old worker. Go ahead anyway?')) return;
   // Meshy runs in parallel; at most 3 rig sandboxes at a time
   let i = 0; const next = async () => { while (i < list.length) { const n = list[i++]; await forgeOne(n.id, { batch: true }); } };
@@ -496,6 +559,7 @@ function renderList() {
     const list = st.npcs.filter((n) => groupOf(n) === g);
     if (g === 'cc') return kitGroup(list);
     const body = `<div class="row" style="margin-bottom:8px"><button class="gold" onclick="addNPC('${g}')">+ New ${esc(label)} NPC</button></div>`
+      + (COLLECTIONS[g].style ? (() => { const left = Object.entries(COLLECTIONS[g].npcs).filter(([k]) => !st.npcs.some((n) => n.key === k) && !approved[k]); return left.length ? `<div class="info" style="margin:0 0 4px">Tap a name to start its card:</div><div class="known">${left.map(([k, nm]) => `<button onclick="addKnown('${g}','${k}')" title="${k}">${esc(nm)}</button>`).join('')}</div>` : ''; })() : '')
       + (list.length ? list.map(card).join('') : `<div class="state">No ${esc(label)} NPCs yet: + New, give it a name and drop your four renders (front, back, left, right).</div>`);
     return grp(g, label, list.length, body);
   }).join('');
@@ -508,15 +572,18 @@ function card(n) {
     <div class="row">${n.rig?.thumb ? `<img class="thumb" src="${esc(viaSite(n.rig.thumb))}" alt="">` : ''}<input class="grow" placeholder="Name (e.g. Samurai Villager)" value="${esc(n.name)}" onchange="setField(${jsq(n.id)},'name',this.value)" ${busy ? 'disabled' : ''}>
       ${qa ? `<span class="verdict v-${esc(qa)}">${esc(qa)}</span>` : ''}</div>
     <div class="row" style="margin-top:6px"><select onchange="setField(${jsq(n.id)},'collection',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Collection">${Object.entries(COLLECTIONS).map(([k, c]) => `<option value="${k}" ${k === (n.collection || 'rebel') ? 'selected' : ''}>${c.label}</option>`).join('')}</select><input class="grow" placeholder="library key" value="${esc(n.key)}" onchange="setField(${jsq(n.id)},'key',this.value)" ${busy || n.buildId ? 'disabled' : ''} title="Library key (samurai_villager replaces that villager's placeholder; chumpz_bartender replaces Big Chain)"></div>
-    ${n.buildId ? '' : `<div class="slots">${slots}</div>`}
+    ${n.buildId || n.redraw?.drawn ? '' : `<div class="slots">${slots}</div>`}
+    ${canDraw(n) && (colOf(n).style || !SLOTS.every((s) => n.refs[s]?.url)) ? `<div class="row" style="margin-top:8px"><button class="teal" onclick="drawViews(${jsq(n.id)})" ${busy || !n.name || !n.key ? 'disabled' : ''}>${SLOTS.every((s) => n.refs[s]?.url) ? 'Draw all four with the arms lowered' : 'Draw back, left and right'}</button>${colOf(n).style ? `<label class="info" style="margin:0;${SLOTS.every((s) => n.refs[s]?.url) ? 'display:none' : ''}"><input type="checkbox" id="arms_${esc(n.id)}" checked> lower the arms first</label>` : ''}</div>` : ''}
+    ${n.buildId || n.refs.front || n.redraw ? '' : `<div class="info">One picture is enough: drop the front, then press Draw back, left and right. Or drop all four yourself.</div>`}
+    ${colOf(n).style ? `<div class="row" style="margin-top:6px"><span class="info" style="margin:0">Height in the village</span><select onchange="setField(${jsq(n.id)},'size',this.value)">${Object.entries(SIZES).map(([k, z]) => `<option value="${k}" ${k === sizeOf(n) ? 'selected' : ''}>${z.label}</option>`).join('')}</select></div>` : ''}
     ${n.buildId || colOf(n).species === 'ant' ? '' : `<div class="info">Renders for ${colOf(n).label}: A-pose, a clear gap between each arm and the body all the way down (background showing under the armpits) and the hands open, away from the hips. Arms or hands touching the body are fused in the sculpt and tear when they move.</div>`}
     ${redrawStrip(n)}
     <div class="state">${stateLine(n)}</div><div class="bar"><i style="width:${pct(n)}%"></i></div>
     <div class="info" id="info_${esc(n.id)}">${statusLines(n).join('<br>')}</div>
     ${n.err ? `<div class="err">${esc(n.err)}</div>` : ''}
     <div class="row" style="margin-top:8px">
-      ${n.phase === 'done' ? `<button class="teal" onclick="select(${jsq(n.id)})">Test</button><button onclick="reRig(${jsq(n.id)})" title="Run the Forge Rigger again on the same sculpt">Re-rig</button>` : `<button class="gold" onclick="forgeOne(${jsq(n.id)})" ${busy || !ready(n) ? 'disabled' : ''}>${n.phase === 'failed' ? 'Retry' : ['uploading', 'building', 'sculpting', 'storing', 'rigging'].includes(n.phase) && !busy ? 'Continue' : 'Forge'}</button>`}
-      ${n.buildId && !busy ? `<button onclick="if(confirm('Sculpt this NPC again from the same renders? (a new Rebel Forge sculpt)'))forgeOne(${jsq(n.id)},{resculpt:true})">Re-sculpt</button>` : ''}
+      ${n.phase === 'done' ? `<button class="teal" onclick="select(${jsq(n.id)})">Test</button><button onclick="reRig(${jsq(n.id)})" title="Run the Forge Rigger again on the same sculpt">Re-rig</button>` : `<button class="gold" onclick="pressForge(${jsq(n.id)})" ${busy || !ready(n) ? 'disabled' : ''}>${n.phase === 'failed' ? 'Retry' : ['uploading', 'building', 'sculpting', 'storing', 'rigging'].includes(n.phase) && !busy ? 'Continue' : 'Forge'}</button>`}
+      ${n.buildId && !busy ? `<button onclick="if(confirm('Sculpt this NPC again from the same renders? This spends about 30 Meshy credits.'))forgeOne(${jsq(n.id)},{resculpt:true})">Re-sculpt</button>` : ''}
       ${colOf(n).species === 'human' && !busy && !n.redraw && SLOTS.every((s) => n.refs[s]?.url) ? `<button onclick="redrawRenders(${jsq(n.id)})" title="Redraw the four renders: natural skin, real eyes, clothes that fit, arms clear of the body">Redraw renders</button>` : ''}
       ${n.prevRefs && !busy ? `<button onclick="restoreRefs(${jsq(n.id)})" title="Put back the renders the last redraw replaced">Old renders</button>` : ''}
       <button class="red" style="margin-left:auto" onclick="removeNPC(${jsq(n.id)})" ${busy ? 'disabled' : ''}>Remove</button></div></div>`;
@@ -956,8 +1023,8 @@ function applyHands() {
 function openApprove() {
   const n = npc(selId); if (!n?.rig?.url) return;
   if (isKit(n)) return;
-  const c = colOf(n); const pres = [...Object.values(COLLECTIONS).map((x) => x.prefix).filter(Boolean), 'cc_', 'mystic_moons_'];
-  const mine = (k) => (c.prefix ? k.startsWith(c.prefix) : !pres.some((p) => k.startsWith(p)));   // approved keys of this collection
+  const c = colOf(n); const pres = [...Object.values(COLLECTIONS).flatMap(prefixes), 'cc_', 'mystic_moons_'];
+  const mine = (k) => (c.prefix ? hasPrefix(c, k) : !pres.some((p) => k.startsWith(p)));   // approved keys of this collection
   const sel = $('#apKey'); const keys = [...Object.keys(c.npcs), ...Object.keys(approved).filter((k) => !(k in c.npcs) && mine(k))];
   sel.innerHTML = keys.map((k) => `<option value="${k}">${k}${c.npcs[k] && c.prefix ? ' · ' + esc(c.npcs[k]) : ''}${approved[k] ? ' (replace approved)' : ''}</option>`).join('') + '<option value="__new">New key…</option>';
   sel.value = keys.includes(n.key) ? n.key : '__new'; $('#apNewKey').value = keys.includes(n.key) ? '' : n.key;
@@ -975,7 +1042,7 @@ async function doApprove() {
   const cur = approved[key];
   if (cur && cur.modelUrl === n.rig.url && !confirm(`This rig is already in the village as ${key} (approved ${when(cur.approvedAt)}). Approve it again?`)) return;
   try {
-    const j = await api('/api/npc-library', { action: 'approve', key, entry: { displayName: $('#apName').value || n.name, factionId: slug($('#apFaction').value).replace(/_/g, '-') || null, role: $('#apRole').value, modelUrl: n.rig.url, thumbUrl: n.rig.thumb || null, modelScale: 1.9, buildId: n.buildId, qa } });
+    const j = await api('/api/npc-library', { action: 'approve', key, entry: { displayName: $('#apName').value || n.name, factionId: slug($('#apFaction').value).replace(/_/g, '-') || null, role: $('#apRole').value, modelUrl: n.rig.url, thumbUrl: n.rig.thumb || null, modelScale: SIZES[sizeOf(n)].scale, buildId: n.buildId, qa } });
     if (j.npc) approved[key] = j.npc;
     n.approvedKey = key; save(); approveDlg.close(); toast(`Approved as ${key} ✓ ${when(approved[key]?.approvedAt)}. Every NPC with that key now wears it.`, 6000); loadApproved(); renderList();
   } catch (e) { toast('Approve failed: ' + e.message); }

@@ -293,7 +293,7 @@ export default async function handler(req, res) {
     const headAuto = hs === null && !npc && !friend ? (keep ? ko.headAuto === true : await headAutoFor(rec)) : false;
     // v2.23 NPC species (the NPC Forge's collection): Chumpz are apes, Saints are humans, from the page or the NPC's key
     // (chumpz_ / saints_). Only those get FORGE_NPC_SPECIES; Rebel villagers (ants) run exactly as before.
-    const npcSpecies = !npc ? '' : ['ape', 'human'].includes(String(species)) ? String(species) : String(species) === 'ant' ? '' : /^chumpz_/.test(rec.tokenId || '') ? 'ape' : /^saints_/.test(rec.tokenId || '') ? 'human' : '';
+    const npcSpecies = !npc ? '' : ['ape', 'human'].includes(String(species)) ? String(species) : String(species) === 'ant' ? '' : /^chumpz_/.test(rec.tokenId || '') ? 'ape' : /^(saints|sher|kid|vil)_/.test(rec.tokenId || '') ? 'human' : '';   // (villagers: the body handling Sanguira and Elaria proved with their big heads and bare hands)
     // v2.46 a Rebel's gloves on its forearm's own line: every new rig and every re-rig on a 2.46+ worker (never NPCs,
     // friends or #001, whose gloves stay as they are)
     const align = !npc && !friend && !isMaster(rec) && riggerNum(worker.version) >= GLOVE_ALIGN_FROM;

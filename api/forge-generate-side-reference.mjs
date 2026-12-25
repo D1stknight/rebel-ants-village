@@ -2,6 +2,7 @@ import { requireForgeStep } from './_wallet.mjs';
 import { enforceRateLimit } from './_guard.mjs';
 import { forgeImageEdit, fetchImageAsDataUrl, forgeVisionAsk } from './_forge-image.mjs';
 import { buildRigFriendlyRules, viewMatchLines } from './_forge-rig-rules.mjs';
+import { isVillager, villagerSidePrompt } from './_villager-views.mjs';
 
 // Side views of a Forge production reference, for 4-view Meshy multi-image-to-3D (front, back, left, right).
 // With front + back only, Meshy still guesses the sides of the head and body (a mask wrapped around the head,
@@ -52,12 +53,12 @@ export default async function handler(req, res) {
   try {
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) return res.status(500).json({ ok: false, error: 'Missing OPENAI_API_KEY' });
-    const { generationInput, productionImageUrl, backImageUrl, side = 'left' } = req.body || {};
+    const { generationInput, productionImageUrl, backImageUrl, side = 'left', notes } = req.body || {};
     if (!['left', 'right'].includes(side)) return res.status(400).json({ ok: false, error: 'side must be left or right' });
     if (typeof productionImageUrl !== 'string' || !/^https:\/\//.test(productionImageUrl)) return res.status(400).json({ ok: false, error: 'Missing production reference image' });
     const images = [await fetchImageAsDataUrl(productionImageUrl)];
     if (typeof backImageUrl === 'string' && /^https:\/\//.test(backImageUrl)) images.push(await fetchImageAsDataUrl(backImageUrl));
-    const prompt = buildSidePrompt(generationInput || {}, side, images.length > 1);
+    const prompt = isVillager(generationInput) ? villagerSidePrompt({ side, hasBack: images.length > 1, notes }) : buildSidePrompt(generationInput || {}, side, images.length > 1);
     // Check the facing direction and redraw once if it is wrong. A wrong profile is worse than none for the 3D step,
     // so after two misses the view is returned with wrongSide:true and the Forge leaves it out.
     let out = null, facing = null, tries = 0;
