@@ -139,6 +139,6 @@ jobs:
           git config user.name "babylon-robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B babylon-update
-          git add -A assets/vendor/babylon village.html forge-v2.html npc-forge.html terrain-lab.html
+          git add -A assets/vendor/babylon village.html forge-v2.html npc-forge.html sherwood-forge.html terrain-lab.html
           git commit -m "Babylon ${{ needs.plan.outputs.latest }} from the robot: ${{ steps.report.outputs.verdict }}"
           git push -f origin babylon-update
