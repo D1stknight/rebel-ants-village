@@ -2281,6 +2281,10 @@ const NPC_LIBRARY = {
 // NPCs that spawned before the list arrived are swapped in place.
 const NPC_FORGED = {};
 const NPC_FORGED_CLIPS = { idle:'idle', walk:'walk', run:'run', talk:'talking' };
+// light copies of Sherwood's approved people (tools/light-villager.py, assets/npcs/shop/<key>.glb): which approved rig each was made
+// from. Approve a newer rig and that one is worn whole until its light copy is made again (and its rig's name put here).
+const NPC_LIGHT = { sher_captain: 'qFR5tzNvakPx50fpJ0ZEdczlpT2hil', sher_tavernkeep: 'eTJ2qKXoWbs88maPd2qvXz2gA4OuUG', sher_keeper: 'DSsR26L0t4idyrS9ZDzDQheXym0nIQ', sher_miller: 'LSNQt0SIXXVW9FZU7e916ntSdwfsPQ', sher_sheriff: 'OzWFZChKtYJesuHyVISjDM4oxJj1bo', sher_guard: 'nte8GFWcYPSjF0k02Hb82xP0AvWOFh' };
+const npcLightUrl = (k, url) => NPC_LIGHT[k] && String(url || '').includes('forge_rig-' + NPC_LIGHT[k]) ? '/assets/npcs/shop/' + k + '.glb' : url;
 function npcLibraryKeyOf(npc) {
   if (npc?.libraryKey) return npc.libraryKey;
   const m = /\/assets\/npcs\/([a-z]+)-villager\.glb$/.exec(String(npc?.modelUrl || ''));   // placed before the NPC Forge
@@ -2293,7 +2297,7 @@ function applyForgedNPC(npc) {
   const own = npc?.npcId ? String(npc.npcId).toLowerCase().replace(/[^a-z0-9]+/g, '_') : null;
   const k = own && NPC_FORGED[own] ? own : key && NPC_FORGED[key] ? key : null;
   const f = k && NPC_FORGED[k];
-  if (f) return { ...npc, libraryKey: k, modelUrl: f.modelUrl, modelScale: f.modelScale || 1.9, animationMap: { ...NPC_FORGED_CLIPS }, animationSpeed: { idle:1, walk:.82, talk:1, ...(npc.animationSpeed || {}) } };
+  if (f) return { ...npc, libraryKey: k, modelUrl: npcLightUrl(k, f.modelUrl), modelScale: f.modelScale || 1.9, animationMap: { ...NPC_FORGED_CLIPS }, animationSpeed: { idle:1, walk:.82, talk:1, ...(npc.animationSpeed || {}) } };
   if (String(npc?.fallbackType || '').startsWith('kit:')) return { ...npc, libraryKey: npc.libraryKey || null };
   // the old villager files are gone: placeholder until a forged one is approved
   if (/\/assets\/npcs\/[a-z]+-villager\.glb$/.test(String(npc?.modelUrl || ''))) return { ...npc, libraryKey: key, modelUrl: null };
@@ -22198,10 +22202,10 @@ async function tryLoadNPCModel(root, npc) {
     const visibleMeshCount = (result.meshes || []).filter(mesh => mesh && mesh.isEnabled(false) && mesh.getTotalVertices && mesh.getTotalVertices() > 0).length;
     if (visibleMeshCount > 0) {
       root.metadata.placeholderPieces?.forEach(mesh => {
-        try { mesh.dispose(false, true); } catch(e) {}
+        try { mesh.dispose(false, !root.metadata.kitModel); } catch(e) {} // (a kit figure's materials are the whole village's: never with it, or Sherwood's wood went white)
       });
       root.metadata.placeholderPieces = [];
-      try { root.metadata.kitModel?.dispose(false, true); } catch(e) {}   // a kit character's pivots (its animator drops it)
+      try { root.metadata.kitModel?.dispose(false, false); } catch(e) {}   // a kit character's pivots (its animator drops it)
       root.metadata.kitModel = null;
     }
     root.metadata.animationGroups = result.animationGroups || [];
@@ -23645,8 +23649,8 @@ function applySelectedNPCChanges() {
   const model = document.getElementById('npcModelInput')?.value || 'ant';
   const curModel = meta.libraryKey && NPC_FORGED[meta.libraryKey] && meta.modelUrl ? 'forged:' + meta.libraryKey : (String(meta.fallbackType || '').startsWith('kit:') ? meta.fallbackType : 'ant');
   if (model !== curModel) { // swap the look
-    (meta.placeholderPieces || []).forEach(mesh => { try { mesh.dispose(false, true); } catch(e) {} });
-    try { meta.kitModel?.dispose(false, true); } catch(e) {}
+    (meta.placeholderPieces || []).forEach(mesh => { try { mesh.dispose(false, !meta.kitModel); } catch(e) {} });
+    try { meta.kitModel?.dispose(false, false); } catch(e) {}
     meta.placeholderPieces = []; meta.kitModel = null;
     if (model.startsWith('forged:')) {
       meta.fallbackType = 'ant';
@@ -29952,6 +29956,44 @@ function saintsTrafficBlocks(x, z, pad = 0) {
   const P = charMesh?.position;
   return SaintsTraffic.cars.some(c => c.box && inside(c.box, x, z, pad) && !(P && inside(c.box, P.x, P.z, 0)));
 }
+/*S6G*/
+// The Castle Guard (Dec 25, Miguel's own, approved in the NPC Forge as sher_guard): the figures on duty and the cart's driver are him
+// when you are near, the kit's simple figures when far away or while he loads. One small file for all (assets/npcs/shop/sher_guard.glb).
+const SherGuards = { on: false, all: [] };
+function startSherGuards(cart) {
+  const K = window.SamuraiKit; if (SherGuards.on || !K) return; SherGuards.on = true; const NEAR = LITE_GRAPHICS ? 34 : 60, MOST = CRASH_LIGHT ? 1 : LITE_GRAPHICS ? 4 : 8, V = BABYLON.Vector3; let box = null, wait = 0;
+  const posts = () => scene.transformNodes.filter(n => n.metadata?.type === 'sher_guard' && n.metadata.isClone && !n.isDisposed()).map(n => ({ at: n, kit: n })), seat = cart && scene.getTransformNodeByName('sherCartDriver');
+  const list = posts(); if (seat) list.push({ at: seat, kit: seat, sits: true });
+  const kitOn = (P, on) => P.kit.getChildMeshes(false).forEach(m => { if (!m.name.startsWith('sherGuard')) m.isVisible = on; });
+  async function dress(P, n) {
+    P.busy = true; const url = npcLightUrl('sher_guard', NPC_FORGED.sher_guard?.modelUrl); if (!url) { P.busy = false; return; }
+    try { box ||= BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene).then(c => { c.materials.forEach(m => { m.metadata = { ...(m.metadata || {}), perfKeepLive: true }; m.maxSimultaneousLights = 4; if (m.emissiveColor) m.emissiveColor.set(0, 0, 0); }); return c; }); const c = await box, id = 'sherGuard' + n + '_', e = c.instantiateModelsToScene(q => id + q, false, { doNotInstantiate: true });
+      const root = P.root = new BABYLON.TransformNode(id + 'root', scene); root.parent = P.at; root.rotation.y = Math.PI; root.scaling.setAll(1.9); e.rootNodes.forEach(q => { q.parent = root; }); // (the kit's front is -z, his is +z)
+      P.nodes = {}; root.getDescendants(false).forEach(q => { const b = q.name.slice(id.length).replace('mixamorig_', ''); P.nodes[b] = q; if (q.getTotalVertices) { q.isPickable = false; q.receiveShadows = false; q.metadata = { ...(q.metadata || {}), camSkip: true, visualOnly: true }; } });
+      P.clips = {}; for (const g of e.animationGroups) { P.clips[g.name.slice(id.length).split('_Armature')[0].split('.')[0]] = g; g.stop(); g.enableBlending = true; g.blendingSpeed = .06; }
+      if (!P.sits) { P.spear = new BABYLON.TransformNode(id + 'spear', scene); P.spear.parent = P.at; K.build(P.spear, 'sher_spear', scene, null, true); P.spear.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); }
+      P.clips.idle?.start(true, .9 + n % 4 * .06); P.now = 'idle'; P.look = 6 + n * 3.7 % 14; P.ready = true; kitOn(P, false);
+    } catch (err) { console.warn('castle guard', err?.message || err); P.no = true; box = null; } P.busy = false;
+  }
+  // a bone's child pointed along a direction given in the root's own space (worked out in the bone's parent space)
+  const aim = (P, b, c, d) => { const n = P.nodes[b], k = P.nodes[c]; if (!n || !k) return; const w = V.TransformNormal(d, P.root.getWorldMatrix()), pm = n.parent.getWorldMatrix().clone().invert(), to = V.TransformNormal(w, pm).normalize(), q = n.rotationQuaternion || (n.rotationQuaternion = BABYLON.Quaternion.FromEulerVector(n.rotation)), was = k.position.applyRotationQuaternion(q).normalize(), t = new BABYLON.Quaternion(); BABYLON.Quaternion.FromUnitVectorsToRef(was, to, t); n.rotationQuaternion = t.multiply(q); n.computeWorldMatrix(true); };
+  const FW = [new V(-.12, -.12, 1), new V(.12, -.12, 1), new V(0, -1, .12), new V(.05, -.9, .35), new V(-.05, -.9, .35), new V(.1, .05, 1), new V(-.1, .05, 1)];
+  const sitDown = P => { if (P.drop == null && P.nodes.Hips) { P.root.computeWorldMatrix(true); P.drop = V.TransformCoordinates(P.nodes.Hips.getAbsolutePosition(), P.at.getWorldMatrix().clone().invert()).y; P.root.position.y = .66 - P.drop; } P.root.computeWorldMatrix(true); aim(P, 'LeftUpLeg', 'LeftLeg', FW[0]); aim(P, 'RightUpLeg', 'RightLeg', FW[1]); aim(P, 'LeftLeg', 'LeftFoot', FW[2]); aim(P, 'RightLeg', 'RightFoot', FW[2]); aim(P, 'LeftArm', 'LeftForeArm', FW[3]); aim(P, 'RightArm', 'RightForeArm', FW[4]); aim(P, 'LeftForeArm', 'LeftHand', FW[5]); aim(P, 'RightForeArm', 'RightHand', FW[6]); };
+  let last = 0; SherGuards.all = list;
+  scene.onAfterAnimationsObservable.add(() => {
+    const now = performance.now(), dt = Math.min(.1, last ? (now - last) / 1000 : 0); last = now; const me = charMesh?.position; if (!me) return; wait -= dt;
+    if (wait <= 0) { wait = .4; for (const P of list) { const a = P.at.getAbsolutePosition(); P.d = P.at.isEnabled() && !ActiveInterior && !MiniGames.on && !filmOn() ? Math.hypot(me.x - a.x, me.z - a.z) + Math.abs(me.y - a.y) * .5 : 1e9; }
+      const near = list.filter(P => P.d < NEAR + (P.show ? 6 : 0)).sort((a, b) => a.d - b.d).slice(0, MOST);
+      list.forEach((P, n) => { const on = near.includes(P); if (on && !P.ready && !P.busy && !P.no) dress(P, n); if (!P.ready || P.show === on) return; P.show = on; P.root.setEnabled(on); P.spear?.setEnabled(on); kitOn(P, !on); const g = P.clips[P.now]; if (on) g?.play(true); else g?.pause(); }); }
+    for (const P of list) { if (!P.show) continue;
+      if (P.sits) { sitDown(P); continue; }
+      P.look -= dt; if (P.look < 0) { const to = P.now === 'idle' && P.clips.look_around ? 'look_around' : 'idle'; P.clips[P.now]?.stop(); P.clips[to].start(true); P.now = to; P.look = to === 'idle' ? 9 + Math.random() * 12 : Math.max(2, (P.clips[to].to - P.clips[to].from) / 60 - .3); }
+      const h = P.nodes.RightHandMiddle1 || P.nodes.RightHand; if (h && P.spear) { const w = V.TransformCoordinates(h.getAbsolutePosition(), P.at.getWorldMatrix().clone().invert()); P.spear.position.set(w.x, 0, w.z); }
+    }
+  });
+  window._sherGuards = SherGuards; // tests
+}
+/*S6GZ*/
 /*S5L*/
 // Sherwood's horses (Dec 24, step 5): three graze in the paddock; two more pull the Sheriff's treasure cart from the castle
 // yard down the rock, through the hamlet, over the toll bridge and back. They walk on the ground and on the bridge, wait for
@@ -29983,7 +30025,7 @@ function startSherwoodLife(NT) {
   const C = SherLife.cart = !sher ? null : { s: 0, v: 0, wait: 0, len: LEN, at, stops: K.sherwood.cartStops.map(([x, z, f, w]) => ({ s: near(x, z, f * LEN), w, done: false })), body: make('sher_cart', 'sherCart'), wheels: [], team: ['grey', 'bay'].map(c => { const n = make('sher_horse_' + c, 'sherCartHorse_' + c); K.horseTack(n, scene); shade(n, 2.2, 4.4); return n; }) };
   if (C) for (const [x, z, r] of [[-1.5, -1.35, .85], [1.5, -1.35, .85], [-1.55, 1.75, 1.05], [1.55, 1.75, 1.05]]) { const w = make('sher_cart_wheel', 'sherCartWheel'); w.parent = C.body; w.position.set(x, r, z); w.scaling.setAll(r); C.wheels.push([w, r]); }
   if (C) { shade(C.body, 4.2, 6.4); const g = make('sher_guard_seat', 'sherCartDriver'); g.parent = C.body; g.position.set(0, 1.78, -1.5); }
-  if (C) C.s = LEN * .3; let last = 0;
+  if (C) C.s = LEN * .3; let last = 0; if (sher) startSherGuards(C && C.body);
   // the ferns by the toll bridge (The Heist 7): the cart comes over the bridge toward you as you lie down
   if (C) SherLife.heistCartPass = () => { const b = near(-103, -35.6, LEN * .5); if (C.s < b - 4 || C.s > b + 28) { C.s = b; C.v = 2.3; C.stops.forEach(q => { q.done = false; }); } };
   scene.onBeforeRenderObservable.add(() => {

@@ -4967,6 +4967,7 @@
   // wall section, along x, its outside at -y, its foot deep in the rock
   Object.assign(B, {
     ...Object.fromEntries(HORSE_COATS.map(c => ['sher_horse_' + c, () => {}])), // (its body is the sculpt: buildHorse)
+    sher_spear(M) { M.rod('sher_timber', [0, 0, 0], [0, 0, 3.5], .045, 6); M.tube('sher_steel', [0, 0, 3.45], [0, 0, 4.1], .11, .01, 4); M.box('sher_crimson', [.18, 0, 3.25], [.36, .03, .3]); }, // (the forged guard's own, beside his hand)
     sher_guard(M) { sherGuard(M, false); }, sher_guard_seat(M) { sherGuard(M, true); }, sher_guard_staff(M) { sherGuard(M, false, true); }, // (the staff fight: his staff is the game's)
     sher_castle_wall(M) {
       const { L, T, W } = SHC; M.block('sher_castle', 0, 0, -9, L, T, 9 + W); M.box('sher_castle', [0, -T / 2 - .2, -2.4], [L, .9, 5.6], 0, -.12); M.block('sher_stone', 0, -T / 2 - .04, W - .55, L, .22, .3); merlons(M, -L / 2, L / 2, -T / 2 + .27, W);
