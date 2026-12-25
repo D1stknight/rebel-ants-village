@@ -13,7 +13,7 @@ COLS, SEGS = 7, 5
 STYLES = {'sheriff': dict(size=(.672, .288, .104, .170), slope=.036, under=True, cloth=(36, 32, 36), edge=(158, 26, 34), gold=(222, 158, 52), bands=(.0135, .0085, .0115), leaves=False),
           'keeper': dict(size=(.636, .185, .128, .192), slope=.040, under=False, cloth=(92, 22, 88), edge=(224, 160, 44), gold=(150, 92, 20), bands=(.0135, .0030, .0042), leaves=True),
           'guard': dict(size=(.640, .345, .098, .150), slope=.034, under=True, cloth=(36, 32, 36), edge=(158, 26, 34), gold=(110, 16, 24), bands=(.0110, .0040, .0052), leaves=False),
-          'captain': dict(size=(.504, .240, .090, .170), slope=-.020, under=True, hood=.484, cloth=(26, 62, 32), edge=(208, 146, 44), gold=(138, 88, 22), bands=(.0105, .0030, .0042), leaves=False)}
+          'captain': dict(size=(.580, .240, .091, .166), slope=0, under=True, hood=((0, .036, .060, .080, .096, .110), (.487, .497, .520, .541, .564, .582)), cloth=(26, 62, 32), edge=(208, 146, 44), gold=(138, 88, 22), bands=(.0105, .0030, .0042), leaves=False)}
 STYLE = STYLES.get(os.environ.get('FORGE_ADD_CAPE', ''), STYLES['sheriff']); TOP, HEM, WT, WH = STYLE['size']
 OFF = .010                                        # how far it stays off him
 TRAIL = {'walk': (.10, .085, .07), 'run': (.30, .13, .10)}   # how far it leans back, how strongly it ripples, how far it swings to the side (standing: the first below)
@@ -49,9 +49,10 @@ def main(path):
     if any(str(n.get('name', '')).startswith('cape_') for n in nodes): print('addcape: has one'); return
     names = [nodes[i].get('name', '') for i in joints]; ibm = g.view(sk['inverseBindMatrices'])[0].reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); spine = r.idx[P + 'Spine2']
     V = np.concatenate([g.view(p['attributes']['POSITION'])[0].astype(float) for p in prims]); J = np.concatenate([g.view(p['attributes']['JOINTS_0'])[0].astype(int) for p in prims]); W = np.concatenate([g.view(p['attributes']['WEIGHTS_0'])[0].astype(float) for p in prims])
-    lo = V[:, 1].min(); H = np.ptp(V[:, 1]); armj = np.array(['Arm' in n or 'Hand' in n or ('Shoulder' in n and not STYLE['leaves']) for n in names]); arm = (W * armj[J]).sum(1); mx = float(np.median(V[(abs(V[:, 1] - lo - .5 * H) < .02 * H) & (arm < .2), 0]))
-    head = np.array([n[len(P):].startswith('Head') for n in names]); keep = np.where((arm < .35) & ((W * head[J]).sum(1) < .4) & (V[:, 1] < lo + STYLE.get('hood', TOP + .01) * H) & (V[:, 1] > lo + .03 * H))[0]; keep = np.random.default_rng(1).choice(keep, min(9000, len(keep)), False)
-    arm_ = (W * np.array(['Arm' in n or 'Hand' in n for n in names])[J]).sum(1); lv = np.linspace(-1, 1, COLS); seg = (TOP - STYLE['slope'] * lv ** 2 - HEM) * H / SEGS; wide = lambda s: (WT + (WH - WT) * (s / SEGS)) * H
+    lo = V[:, 1].min(); H = np.ptp(V[:, 1]); armj = np.array(['Arm' in n or 'Hand' in n or ('Shoulder' in n and not STYLE['leaves'] and 'hood' not in STYLE) for n in names]); arm = (W * armj[J]).sum(1); mx = float(np.median(V[(abs(V[:, 1] - lo - .5 * H) < .02 * H) & (arm < .2), 0]))
+    edge = (lambda x: lo + np.interp(np.abs(x - mx) / H, *STYLE['hood']) * H) if 'hood' in STYLE else None      # the lower edge of a hood hanging down his back, from its middle out (Miguel drew the line): the cape comes out from under it
+    head = np.array([n[len(P):].startswith('Head') for n in names]); keep = np.where((arm < .35) & ((W * head[J]).sum(1) < .4) & (V[:, 1] < (lo + (TOP + .01) * H if edge is None else edge(V[:, 0]) - .002 * H)) & (V[:, 1] > lo + .03 * H))[0]; keep = np.random.default_rng(1).choice(keep, min(9000, len(keep)), False)
+    arm_ = (W * np.array(['Arm' in n or 'Hand' in n for n in names])[J]).sum(1); lv = np.linspace(-1, 1, COLS); ry = lo + (TOP - STYLE['slope'] * lv ** 2) * H if edge is None else edge(mx + lv * WT * H) + (.012 - .010 * lv ** 4) * H; seg = (ry - lo - HEM * H) / SEGS; wide = lambda s: (WT + (WH - WT) * (s / SEGS)) * H
 
     def hang(X, root, n, base, loop, wave=0, swing=0):
         """X (n, m, 3) the body, in a frame that looks along +z; root (n, COLS, 3): where every piece hangs, row by row"""
@@ -70,15 +71,15 @@ def main(path):
     for x in xs:
         y_ = yt - STYLE['slope'] * H * ((x - mx) / wide(0)) ** 2; m = (abs(B[:, 0] - x) < .02 * H) & (B[:, 1] < y_ - .002 * H) & (B[:, 1] > y_ - .035 * H); zt.append(B[m, 2].min() if m.sum() else np.nan)
     zt = np.array(zt)
-    if 'hood' in STYLE:                           # from under a hood that hangs down his back ("his cape should be under the hood at the top"): along the back just below it
-        zt = np.full(COLS, np.nan)
+    if edge is not None:
+        B = V[(arm_ < .97) & ((W * head[J]).sum(1) < .4)]; B = B[(B[:, 1] < edge(B[:, 0]) - .002 * H) | (B[:, 2] > 0)]
         for c, x in enumerate(xs):
-            m = (abs(B[:, 0] - x) < .02 * H) & (B[:, 1] < lo + STYLE['hood'] * H) & (B[:, 1] > lo + (STYLE['hood'] - .04) * H); zt[c] = B[m, 2].min() if m.sum() else np.nan
+            m = (abs(B[:, 0] - x) < .02 * H) & (B[:, 1] > ry[c] - .05 * H) & (B[:, 2] < 0); zt[c] = B[m, 2].min() if m.sum() else np.nan
     elif STYLE['under']:
         for c in np.where(abs(lv) > .5)[0]:
             m = (abs(B[:, 0] - xs[c]) < .02 * H) & (abs(B[:, 1] - lo - .575 * H) < .02 * H); zt[c] = max(zt[c], B[m, 2].min()) if m.sum() else zt[c]
-    ok = ~np.isnan(zt); zt = np.interp(xs, xs[ok], zt[ok]) - OFF * .35 * H
-    R0 = np.stack([xs, yt - STYLE['slope'] * H * lv ** 2, zt], 1); rest = hang(B[None], R0[None], 1, np.full((1, COLS, SEGS), .03), False)[0]      # (COLS, SEGS + 1, 3)
+    ok = ~np.isnan(zt); zt = np.interp(xs, xs[ok], zt[ok]) - OFF * (.35 if edge is None else .8) * H
+    R0 = np.stack([xs, ry, zt], 1); rest = hang(B[None], R0[None], 1, np.full((1, COLS, SEGS), .03), False)[0]      # (COLS, SEGS + 1, 3)
 
     # its bones
     M0 = np.eye(4)
