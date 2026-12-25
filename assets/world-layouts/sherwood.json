@@ -2040,7 +2040,7 @@
     "uploadedAutoFitApplied": false,
     "position": {
       "x": 7.916,
-      "y": 8.0,
+      "y": 8,
       "z": -33.388
     },
     "rotation": {
@@ -3580,13 +3580,13 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -30.0,
+      "x": -30,
       "y": 6.5,
       "z": -76.2
     },
     "rotation": {
       "x": 0,
-      "y": 0.0,
+      "y": 0,
       "z": 0
     },
     "scaling": {
@@ -3836,7 +3836,7 @@
     },
     "rotation": {
       "x": 0,
-      "y": 0.0,
+      "y": 0,
       "z": 0
     },
     "scaling": {
@@ -4580,7 +4580,7 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -144.0,
+      "x": -144,
       "y": 18,
       "z": -105.2
     },
@@ -6544,7 +6544,7 @@
             6.5
           ],
           [
-            -21.0,
+            -21,
             -70.2,
             6.5
           ],
@@ -6560,7 +6560,7 @@
           ],
           [
             15.6,
-            -85.0,
+            -85,
             8
           ],
           [
@@ -6702,7 +6702,7 @@
     },
     "rotation": {
       "x": 0,
-      "y": 4.0,
+      "y": 4,
       "z": 0
     },
     "scaling": {
@@ -6718,7 +6718,7 @@
     "name": "fern3_s6a_sher_fern",
     "disableGroundSnap": false,
     "position": {
-      "x": -53.0,
+      "x": -53,
       "y": 0,
       "z": -42.4
     },
@@ -7620,6 +7620,626 @@
     "wanderRadius": 0,
     "animationMap": {},
     "animationSpeed": {}
+  },
+  {
+    "type": "npc",
+    "name": "npc_sherwood-town-rowan",
+    "disableGroundSnap": false,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -145,
+      "y": 0,
+      "z": 0.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": "sherwood-town-rowan",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Wren",
+    "modelUrl": "/assets/npcs/shop/sherwood-rowan.glb",
+    "modelScale": 1.15,
+    "fallbackType": "ant",
+    "behavior": "patrol",
+    "dialogueId": "default",
+    "customDialogue": "Tag! You are it! No, wait. You are too tall to be it.\nWhen the cart comes, we hide in the ferns. The driver never sees us. We see everything.",
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": 0,
+    "moveSpeed": 3.3,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": 0,
+    "animationMap": {
+      "idle": "idle",
+      "walk": "run",
+      "run": "run",
+      "talk": "talking"
+    },
+    "animationSpeed": {
+      "idle": 1,
+      "walk": 1,
+      "talk": 1
+    },
+    "patrolPoints": [
+      {
+        "x": -145,
+        "y": 0,
+        "z": 7.5
+      },
+      {
+        "x": -142.9,
+        "y": 0,
+        "z": 9
+      },
+      {
+        "x": -133.1,
+        "y": 0,
+        "z": 9
+      },
+      {
+        "x": -131,
+        "y": 0,
+        "z": 7.5
+      },
+      {
+        "x": -131,
+        "y": 0,
+        "z": 0.5
+      },
+      {
+        "x": -133.1,
+        "y": 0,
+        "z": -1
+      },
+      {
+        "x": -142.9,
+        "y": 0,
+        "z": -1
+      },
+      {
+        "x": -145,
+        "y": 0,
+        "z": 0.5
+      }
+    ],
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false,
+    "libraryKey": null
+  },
+  {
+    "type": "npc",
+    "name": "npc_sherwood-town-berry",
+    "disableGroundSnap": false,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -133.1,
+      "y": 0,
+      "z": -1
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": "sherwood-town-berry",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Clover",
+    "modelUrl": "/assets/npcs/shop/sherwood-berry.glb",
+    "modelScale": 1.15,
+    "fallbackType": "ant",
+    "behavior": "patrol",
+    "dialogueId": "default",
+    "customDialogue": "I let Wren win. Do not tell. A good outlaw keeps a secret.\nSomebody leaves coins on our doorstep at night. Grandmother says it is the owl.",
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": 0,
+    "moveSpeed": 3.3,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": 0,
+    "animationMap": {
+      "idle": "idle",
+      "walk": "run",
+      "run": "run",
+      "talk": "talking"
+    },
+    "animationSpeed": {
+      "idle": 1,
+      "walk": 1,
+      "talk": 1
+    },
+    "patrolPoints": [
+      {
+        "x": -142.9,
+        "y": 0,
+        "z": -1
+      },
+      {
+        "x": -145,
+        "y": 0,
+        "z": 0.5
+      },
+      {
+        "x": -145,
+        "y": 0,
+        "z": 7.5
+      },
+      {
+        "x": -142.9,
+        "y": 0,
+        "z": 9
+      },
+      {
+        "x": -133.1,
+        "y": 0,
+        "z": 9
+      },
+      {
+        "x": -131,
+        "y": 0,
+        "z": 7.5
+      },
+      {
+        "x": -131,
+        "y": 0,
+        "z": 0.5
+      },
+      {
+        "x": -133.1,
+        "y": 0,
+        "z": -1
+      }
+    ],
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false,
+    "libraryKey": null
+  },
+  {
+    "type": "npc",
+    "name": "npc_sherwood-town-maple",
+    "disableGroundSnap": false,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": 6,
+      "y": 0,
+      "z": -11.5
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": "sherwood-town-maple",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Hazel",
+    "modelUrl": "/assets/npcs/shop/sherwood-maple.glb",
+    "modelScale": 1.15,
+    "fallbackType": "ant",
+    "behavior": "patrol",
+    "dialogueId": "default",
+    "customDialogue": "The Keeper told me the vault story eleven times. It is longer every time.\nThe owl knows my name. He says it like this: hoo.",
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": 0,
+    "moveSpeed": 1.35,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": 0,
+    "animationMap": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "talk": "talking"
+    },
+    "animationSpeed": {
+      "idle": 1,
+      "walk": 1.5,
+      "talk": 1
+    },
+    "patrolPoints": [
+      {
+        "x": 6,
+        "y": 0,
+        "z": -4.5
+      },
+      {
+        "x": 7.8,
+        "y": 0,
+        "z": -3
+      },
+      {
+        "x": 16.2,
+        "y": 0,
+        "z": -3
+      },
+      {
+        "x": 18,
+        "y": 0,
+        "z": -4.5
+      },
+      {
+        "x": 18,
+        "y": 0,
+        "z": -11.5
+      },
+      {
+        "x": 16.2,
+        "y": 0,
+        "z": -13
+      },
+      {
+        "x": 7.8,
+        "y": 0,
+        "z": -13
+      },
+      {
+        "x": 6,
+        "y": 0,
+        "z": -11.5
+      }
+    ],
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false,
+    "libraryKey": null
+  },
+  {
+    "type": "npc",
+    "name": "npc_sherwood-town-pip",
+    "disableGroundSnap": false,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -101,
+      "y": 0,
+      "z": 19.8
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "scaling": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": "sherwood-town-pip",
+    "factionId": "sherwood",
+    "role": "villager",
+    "displayName": "Robin",
+    "modelUrl": "/assets/npcs/shop/sherwood-pip.glb",
+    "modelScale": 1.15,
+    "fallbackType": "ant",
+    "behavior": "patrol",
+    "dialogueId": "default",
+    "customDialogue": "I bring the flour to the tavern. Most of it gets there.\nBarley says the wheel sings when the river is happy. Listen. ...It is a bit flat today.",
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": 0,
+    "moveSpeed": 1.35,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": 0,
+    "animationMap": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "talk": "talking"
+    },
+    "animationSpeed": {
+      "idle": 1,
+      "walk": 1.5,
+      "talk": 1
+    },
+    "patrolPoints": [
+      {
+        "x": -101,
+        "y": 0,
+        "z": 28.2
+      },
+      {
+        "x": -99.5,
+        "y": 0,
+        "z": 30
+      },
+      {
+        "x": -92.5,
+        "y": 0,
+        "z": 30
+      },
+      {
+        "x": -91,
+        "y": 0,
+        "z": 28.2
+      },
+      {
+        "x": -91,
+        "y": 0,
+        "z": 19.8
+      },
+      {
+        "x": -92.5,
+        "y": 0,
+        "z": 18
+      },
+      {
+        "x": -99.5,
+        "y": 0,
+        "z": 18
+      },
+      {
+        "x": -101,
+        "y": 0,
+        "z": 19.8
+      }
+    ],
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": null,
+    "targetObjectId": null,
+    "interiorName": null,
+    "interiorType": null,
+    "targetInteriorId": null,
+    "promptText": null,
+    "interiorDefinition": null,
+    "enabled": true,
+    "questObjectiveId": null,
+    "editorLocked": false,
+    "libraryKey": null
   },
   {
     "type": "quest_spot",
@@ -8851,8 +9471,8 @@
             35.9
           ],
           [
-            18.0,
-            35.0
+            18,
+            35
           ],
           [
             25.9,
@@ -8968,7 +9588,7 @@
           ],
           [
             -16.7,
-            -106.0
+            -106
           ],
           [
             -24.6,
@@ -9056,7 +9676,7 @@
           ],
           [
             -138.3,
-            -13.0
+            -13
           ],
           [
             -147.2,
@@ -9064,7 +9684,7 @@
           ],
           [
             -155.1,
-            -12.0
+            -12
           ],
           [
             -161.2,
@@ -9080,11 +9700,11 @@
           ],
           [
             -165.5,
-            16.0
+            16
           ],
           [
             -165.4,
-            24.0
+            24
           ],
           [
             -164.5,

@@ -54,6 +54,9 @@ CLANS = {
     'kenshi-berry': ('kid-berry', dict(skin='#7fb2b0', dress='#1f5753', shirt='#e3d9b4')), 'sohei-maple': ('kid-maple', dict(skin='#e0b07a', coat='#a8501a', sleeves='#f2dfb8')), 'samurai-hana': ('kid-hana', dict(skin='#a9c98a', dress='#a5202a')),
     'buke-rowan': ('kid-rowan', dict(skin='#7fae8e', cape='#8c2530', trim='#d8b35c')), 'ashigaru-maple': ('kid-maple', dict(skin='#e2a24a', coat='#2f6433', sleeves='#eddcae')), 'yamabushi-taro': ('kid-taro', dict(skin='#7cc4e0', trousers='#1c4f50')),
     'wokou-berry': ('kid-berry', dict(skin='#e58a4a', dress='#26457c', shirt='#f1dfb4')), 'warrior-rowan': ('kid-rowan', dict(skin='#c9653f', cape='#34502e', trim='#e6b84a')),
+    # Sherwood's four (their copies keep `run` too: two of them play tag)
+    'sherwood-rowan': ('kid-rowan', dict(skin='#8fc05a', cape='#7a4a22', trim='#e8c65a')), 'sherwood-berry': ('kid-berry', dict(skin='#b98ad0', dress='#2f6433', shirt='#f0e2b6')),
+    'sherwood-maple': ('kid-maple', dict(skin='#e8925a', coat='#3f6b34', sleeves='#f3e6c4')), 'sherwood-pip': ('pip', dict(skin='#5aa7c9', trousers='#6b4a2c', vest='#3f7a3c', scarf='#d8562e')),
     # the Hub's other shops
     'hub-noodles': ('finn', dict(skin='#d9a066', overalls='#7a2c22', cap='#f0e6cf')), 'hub-tea': ('opal', dict(skin='#e3aeb9', boots='#3a2340', coat='#6a2f6b', sleeves='#f3d7e0')), 'hub-lanterns': ('fennick', dict(skin='#eeb03e', cloak='#8a2a1c')),
     'hub-bakery': ('pomona', dict(skin='#e8a27c', scarf='#f6efe0', dress='#a8552f', fruit='#c98a3a')), 'hub-flowers': ('sage', dict(skin='#9fd08a', hood='#b83f75', dress='#f2a7c3')), 'hub-masks': ('corwin', dict(skin='#8a8fa6', cap='#1f1d28', vest='#7c1f25')),
