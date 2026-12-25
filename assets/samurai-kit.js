@@ -468,6 +468,7 @@
 /*HUB5T*/    // the Hall of Villages: fifteen banners with their emblems, the name boards, the title
     hub_hall: cv => { const t = cv('hub_hall', 1024, 1024, (c, W) => {
       c.fillStyle = '#24160e'; c.fillRect(0, 0, W, W); c.textAlign = 'center'; c.textBaseline = 'middle';
+      { const X = 768, Y = 768; c.fillStyle = '#331d10'; c.fillRect(X, Y, 256, 64); c.strokeStyle = '#d9a94e'; c.lineWidth = 3; c.strokeRect(X + 5, Y + 5, 246, 54); c.font = '900 40px Georgia, serif'; c.fillStyle = '#ffdf94'; c.fillText('STABLE', X + 128, Y + 34); }
       HUB_HALL.slots.forEach((q, i) => { const x = i % 8 * 128, y = (i >> 3) * 288; c.fillStyle = q.cloth; c.fillRect(x, y, 128, 288); c.fillStyle = 'rgba(0,0,0,.16)'; for (let k = 0; k < 4; k++) c.fillRect(x + 12 + k * 32, y, 7, 288); c.strokeStyle = q.mark; c.lineWidth = 5; c.strokeRect(x + 7, y + 7, 114, 274); c.fillStyle = q.mark; for (const v of [34, 254]) c.fillRect(x + 18, y + v, 92, 4);
         const X = i % 4 * 256, Y = 576 + (i >> 2) * 64; c.fillStyle = '#331d10'; c.fillRect(X, Y, 256, 64); c.strokeStyle = '#d9a94e'; c.lineWidth = 3; c.strokeRect(X + 5, Y + 5, 246, 54); let f = 38; do c.font = `900 ${f--}px Georgia, serif`; while (c.measureText(q.name).width > 222); c.fillStyle = q.id === 'sherwood' ? '#8a8272' : '#ffdf94'; c.fillText(q.name, X + 128, Y + 34);
         if (i > 10) { c.save(); c.translate(x + 64, y + 144); c.fillStyle = c.strokeStyle = q.mark; c.lineWidth = 7; c.lineCap = 'round'; const E = (a, b, r, s = r) => { c.beginPath(); c.ellipse(a, b, r, s, 0, 0, 7); c.fill(); };
@@ -2621,6 +2622,40 @@
       for (let k = 0; k < 13; k++) { const a = k * 27.7, r = 6.4 + (k * 5 % 4) * .9, q = .7 + (k * 3 % 4) * .16, [x, y] = spol(r, a, 0); blob(M, ['needles', 'hub_azalea', 'needles_dark', 'hub_azalea_pale'][k % 4], [x, y, q * .55], q * 1.25, q * 1.15, q * .85, { amp: .2, freq: 2.2, seed: k * 7.3, segs: 10, rings: 6, flat: .5 }); }
       for (const [a, r, q, k] of [[40, 8.4, .9, 1], [52, 7.1, .55, 2], [200, 8.6, .8, 3], [310, 5.2, .6, 4]]) { const [x, y] = spol(r, a, 0); blob(M, 'granite', [x, y, q * .3], q * 1.3, q, q * .85, { amp: .22, seed: k * 5.3, segs: 10, rings: 6, flat: .3 }); }
     },
+/*HUB6A*/
+    // Life in the Hub (Hub refresh, step 6). The stable by the west gate, open to -y: four stalls under one roof, a fenced yard
+    // with its gate in the middle. Origin = the middle of it all (the ground is levelled round it, village.html).
+    hub_stable(M) {
+      const X = 8, F = 2.6, B = 8.4, H = 4.5, Rz = 7.1, ym = (F + B) / 2;
+      M.block('stone', 0, ym, 0, X * 2 + .8, B - F + .8, .12); M.block('hg_bun', 0, ym + .2, .12, X * 2 - .5, B - F - .5, .06);
+      for (let k = 0; k <= 4; k++) { const x = -X + k * X / 2; for (const y of [F, B]) { M.cyl('red', [x, y, .1], .22, H, 10, .2); M.cyl('darkwood', [x, y, .1], .3, .5, 10); } M.box('wood', [x, ym, H - .1], [.26, B - F + .6, .3]); if (k) { const m = x - X / 4; M.block('hub_wood', m, B - .1, .1, X / 2 - .3, .14, H - .2); }
+        if (k > 0 && k < 4) { M.block('hub_wood', x, ym + .5, .1, .12, B - F - 1, 1.7); M.block('darkwood', x, ym + .5, 1.8, .2, B - F - .9, .12); } }
+      for (const e of [-1, 1]) { M.block('hub_wood', e * X, ym, .1, .14, B - F, H - .2); M.block('darkwood', e * X, ym, 2.2, .2, B - F, .14); }
+      M.box('red', [0, F, H + .1], [X * 2 + .8, .34, .36]); M.box('red', [0, B, H + .1], [X * 2 + .8, .34, .36]);
+      for (const e of [-1, 1]) { const y0 = e < 0 ? F - 1.5 : B + 1.2; M.quad('roof', e < 0 ? [[-X - 1.1, y0, H - .15], [X + 1.1, y0, H - .15], [X + .8, ym, Rz], [-X - .8, ym, Rz]] : [[X + 1.1, y0, H - .15], [-X - 1.1, y0, H - .15], [-X - .8, ym, Rz], [X + .8, ym, Rz]], [[0, 0], [12, 0], [12, 3], [0, 3]]); M.box('wood', [0, y0, H - .16], [X * 2 + 2.2, .16, .22]); }
+      M.quad('darkwood', [[-X - 1, F - 1.4, H - .2], [-X - 1, B + 1.1, H - .2], [X + 1, B + 1.1, H - .2], [X + 1, F - 1.4, H - .2]]); M.box('darkwood', [0, ym, Rz + .08], [X * 2 + 1.9, .5, .36]);
+      for (const e of [-1, 1]) { M.poly('plaster_old', [[e * (X + .12), F - .2, H + .1], [e * (X + .12), B + .2, H + .1], [e * (X + .12), ym, Rz - .15]]); M.poly('plaster_old', [[e * (X + .1), F - .2, H + .1], [e * (X + .1), ym, Rz - .15], [e * (X + .1), B + .2, H + .1]]); M.cyl('gold', [e * (X + .9), ym, Rz + .2], .15, .7, 6, .04); }
+      M.box('darkwood', [0, F - 1.62, H + .62], [4.5, .14, 1.24]); M.quad('hub_hall', [[-2.1, F - 1.71, H + .1], [2.1, F - 1.71, H + .1], [2.1, F - 1.71, H + 1.15], [-2.1, F - 1.71, H + 1.15]], hubHallUV('name', 15)); for (const e of [-1, 1]) M.rod('wood', [e * 1.9, F - 1.55, H + .9], [e * 1.9, F - .5, H + 1.05], .05, 5);
+      for (let k = 0; k < 4; k++) { const x = -6 + k * 4; M.block('hub_wood', x, B - .75, .16, 2.6, .8, .9); for (let j = 0; j < 9; j++) M.sphere('hg_bun', [x - 1.05 + j * .26, B - .75 + (j % 2) * .16, 1.12 + (j % 3) * .06], .24, .7, 6, 4); M.block('hg_bun', x + .4 * (k % 2 ? 1 : -1), ym, .17, 2.4, 2.6, .1); }
+      for (const x of [-X / 2, 0, X / 2].filter(v => v)) lantern(M, x, F - .35, H - .5, .26);
+      // hay, sacks, a barrow and tools along the wall outside
+      for (const [x, y, z, a] of [[X + 1.2, 5.6, .5, .05], [X + 1.3, 7.1, .5, -.08], [X + 1.2, 6.4, 1.5, .1]]) { M.box('hg_bun', [x, y, z], [1.5, 1.3, .95], a); for (const d of [-.36, .36]) M.box('hg_crust', [x, y + d, z], [1.54, .07, .98], a); }
+      for (const [x, y] of [[-X - .9, 4.2], [-X - .85, 5]]) { M.sphere('hg_cream', [x, y, .45], .46, 1.05, 8, 6); M.cyl('hg_crust', [x, y, .86], .14, .16, 6); }
+      M.rod('wood', [-X - .3, 6.2, 0], [-X - .16, 6.5, 2.7], .05, 5); for (const d of [-.2, 0, .2]) M.rod('iron', [-X - .16 + d * .1, 6.5 + d, 2.7], [-X - .15 + d * .1, 6.52 + d, 3.2], .025, 4);
+      // the yard: rails on posts, the gate posts with a beam, a trough and a rack of hay
+      const Y = -8.6, W = 8.6, run = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 2.2); for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; M.block('wood', x, y, -.6, .24, .24, 2.1); M.block('darkwood', x, y, 1.5, .32, .32, .1); } for (const z of [.6, 1.2]) M.rod('hub_wood', [a[0], a[1], z], [b[0], b[1], z], .09, 6); };
+      run([-W, F], [-W, Y]); run([W, F], [W, Y]); run([-W, Y], [-2.4, Y]); run([2.4, Y], [W, Y]);
+      for (const e of [-1, 1]) { M.cyl('red', [e * 2.4, Y, -.6], .26, 6.9, 10, .22); M.cyl('darkwood', [e * 2.4, Y, -.6], .36, 1.3, 10); lantern(M, e * 1.75, Y, 5.35, .24); } M.box('red', [0, Y, 6.1], [6.4, .34, .34]); M.box('darkwood', [0, Y, 6.42], [7, .56, .24]);
+      M.block('hub_wood', -W + 1, -3, 0, .9, 2.6, .8); M.quad('hg_sky', [[-W + .65, -4.2, .74], [-W + 1.35, -4.2, .74], [-W + 1.35, -1.8, .74], [-W + .65, -1.8, .74]]);
+      for (const [x, y, a] of [[W - 1.1, -2.6, .1], [W - 1.2, -4.3, -.15]]) { M.box('hg_bun', [x, y, .45], [1.2, 1.5, .9], a); }
+    },
+    hub_broom(M) { M.rod('wood', [0, 0, .5], [0, 0, 2.5], .045, 6); M.tube('hg_bun', [0, 0, 0], [0, 0, .62], .2, .07, 8); M.cyl('hg_crust', [0, 0, .52], .09, .12, 8); },
+    hub_crate(M) { M.box('hub_wood', [0, 0, .36], [1.15, .8, .7]); for (const e of [-1, 1]) { M.box('wood', [e * .54, 0, .37], [.1, .86, .78]); M.box('wood', [0, e * .4, .66], [1.2, .08, .12]); } for (let k = 0; k < 10; k++) M.sphere(k % 3 ? 'hg_orange' : 'hg_leaf', [-.42 + (k % 5) * .21, -.16 + (k > 4 ? .3 : 0), .76], .14, 1, 7, 5); },
+    ...Object.fromEntries([['ginger', 'hg_orange', 'hg_cream'], ['black', 'hg_black', 'hg_black'], ['grey', 'hg_silver', 'hg_cream']].map(([n, a, b]) => ['hub_cat_' + n, M => { // asleep, curled up, its tail round its nose
+      M.sphere(a, [0, 0, .2], .42, .62, 20, 13); M.sphere(a, [.2, -.12, .22], .32, .72, 18, 11); M.sphere(b, [-.02, -.24, .13], .25, .6, 8, 5); M.sphere(a, [-.28, -.26, .24], .2, .92, 16, 10); M.sphere(b, [-.36, -.38, .19], .09, .8, 6, 4);
+      for (const e of [-1, 1]) M.tube(a, [-.28 + e * .1, -.24, .36], [-.3 + e * .13, -.24, .54], .075, .01, 5); const T = []; for (let k = 0; k <= 12; k++) { const t = k / 12 * 2.7 - .1; T.push([Math.cos(t) * .47, -.05 - Math.sin(t) * .45, .12]); } for (let k = 0; k < 12; k++) M.tube(k > 9 ? b : a, T[k], T[k + 1], .085, .084, 9); M.sphere(b, T[12], .084, 1, 9, 6);
+    }])),
+/*HUB6Z*/
 /*HUB5A*/
     // The Hall of Villages (Hub refresh, step 5): a half-moon of fifteen gates round the west bridge's landing, a tiled eave over
     // them all, the west road running out under the tall arch in the middle. Origin = the half-moon's centre at (-60, 0, 0).
@@ -2684,7 +2719,7 @@
 /*HUB4Z*/
     // the great tree's roots, spread over the lowest step
     hub_roots(M) {
-      [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [150, 18.5, .85], [186, 15.5, .75], [221, 20, .95], [258, 14.5, .7], [292, 19, .9], [328, 16, .75]].forEach(([a, L, r], k) => {
+      HUB_ROOT_AT.forEach(([a, L, r], k) => {
         const P = []; for (let i = 0; i <= 6; i++) { const t = i / 6, q = spol(2.4 + (L - 2.4) * t, a + Math.sin(t * 5 + k * 1.7) * 9 * t, 0); P.push([q[0], q[1], .35 * (1 - t) ** 1.3 * r - .24 - t * .1]); }
         curveTube(M, 'hub_root', P, [r * 1.1, r * .72, r * .54, r * .42, r * .32, r * .2], { segs: 9, n: 4, ridge: .07, bump: .16, seed: k * 4.7 });
         const m = P[3], q = spol(5.5 + (L - 5.5) * .82, a + (k % 2 ? 17 : -17), 0); curveTube(M, 'hub_root', [[m[0], m[1], m[2]], [(m[0] + q[0]) / 2 + .3, (m[1] + q[1]) / 2, m[2] - .02], [q[0], q[1], -.42]], [r * .42, r * .3, r * .1], { segs: 7, n: 4, ridge: .06, bump: .15, seed: k * 9.1 });
@@ -5128,6 +5163,9 @@
   let parkRoot = null, roomPark = null;
   // a Sherwood piece's plain-coloured parts drawn as one, the colours kept in the corners: a draw call each saved (its name says
   // rope, so the walk camera passes through it)
+const HUB_ROOT_AT = [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [150, 18.5, .85], [186, 15.5, .75], [221, 20, .95], [258, 14.5, .7], [292, 19, .9], [328, 16, .75]];
+  // the middle line of each big root's upper side (the night light runs along them: hub-life.js)
+  const HUB_ROOTS = HUB_ROOT_AT.map(([a, L, r], k) => { const P = []; for (let i = 0; i <= 18; i++) { const t = i / 18, q = 2.4 + (L - 2.4) * t, b = (a + Math.sin(t * 5 + k * 1.7) * 9 * t) * Math.PI / 180, w = r * [1.1, .72, .54, .42, .32, .2, .2][Math.min(6, Math.round(t * 5))]; P.push([Math.cos(b) * q, Math.sin(b) * q, .35 * (1 - t) ** 1.3 * r - .24 - t * .1 + w * .92]); } return P; });
 /*HUB5H*/
   // The Hall of Villages: the gates' order round the half-moon (angle a from the middle, + = north), their light, their cloth
   const HUB_HALL = (() => {
@@ -5224,7 +5262,7 @@
   }
 /*HUB4HZ*/
   function mergeFlat(type, parts) {
-    if (!type.startsWith('sher_') && !/^hub_(street|hall)$/.test(type)) return parts;
+    if (!type.startsWith('sher_') && !/^hub_(street|hall|stable|crate|broom|cat_\w+)$/.test(type)) return parts;
     const out = {}, F = { p: [], n: [], uv: [], i: [], c: [] }; let k = 0;
     for (const [mat, P] of Object.entries(parts)) { const d = MAT[mat]; if (!d || !d.col || d.tex || d.em || d.glow || d.alpha || d.img || d.faction) { out[mat] = P; continue; }
       const b = F.p.length / 3; k++; for (const v of P.p) F.p.push(v); for (const v of P.n) F.n.push(v); for (const v of P.uv) F.uv.push(v); for (const v of P.i) F.i.push(v + b); for (let j = P.p.length / 3; j > 0; j--) F.c.push(d.col[0], d.col[1], d.col[2], 1); }
@@ -5250,7 +5288,7 @@
     const park = inRoom ? roomPark : parkRoot;
     const meshes = Object.entries(mergeFlat(type, M.parts)).map(([mat, P]) => {
       const m = new BABYLON.Mesh(`samKit_${type}_${mat}`, scene), vd = new BABYLON.VertexData();
-      if (ROUND.test(type) || (/^hub_(street|hall)$/.test(type) && /^(hub_flat|hub_lamp|lantern)$/.test(mat))) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
+      if (ROUND.test(type) || (/^hub_(street|hall|stable|crate|broom|cat_\w+)$/.test(type) && /^(hub_flat|hub_lamp|lantern)$/.test(mat))) smoothShade(P); vd.positions = P.p; vd.normals = P.n; vd.uvs = P.uv; vd.indices = P.i; if (P.c) vd.colors = P.c; vd.applyToMesh(m);
       m.material = material(scene, mat); m.parent = park; m.isPickable = false; m.receiveShadows = true; m.metadata = { isKitTemplate: true };
       m.freezeNormals();
       return m;
@@ -5608,7 +5646,7 @@
     if (!a.root.isEnabled()) { a.last = null; return; }
     const dt = a.tl == null ? 0 : Math.min(.1, Math.max(0, t - a.tl)); a.tl = t; const p = a.root.position, d = a.last ? Math.hypot(p.x - a.last.x, p.z - a.last.z) : 0; a.last = { x: p.x, z: p.z };
     a.v += ((dt > 0 && d < 1.5 ? d / dt : 0) - a.v) * Math.min(1, dt * 6); const v = a.v < .06 ? 0 : a.v, A = Math.min(1, v / 1.1), N = a.N;
-    a.z += ((a.root.metadata?.graze || 0) - a.z) * Math.min(1, dt * 1.3); const z = a.z * (1 - A), nib = z * .05 * Math.sin(t * 2.3 + a.ph) * Math.max(0, Math.sin(t * .4 + a.ph));
+    { const md = a.root.metadata, up = md?.pet || v; a.z += ((up ? 0 : md?.graze || 0) - a.z) * Math.min(1, dt * (up ? 3.2 : 1.3)); if (md) md.down = a.z; } const z = a.z * (1 - A), nib = z * .05 * Math.sin(t * 2.3 + a.ph) * Math.max(0, Math.sin(t * .4 + a.ph));
     // walk (four beats), trot (the legs in crossed pairs), gallop (hind pair, then front pair, the body rocking)
     const ease = (x, p, q) => { const u = Math.min(1, Math.max(0, (x - p) / (q - p))); return u * u * (3 - 2 * u); }, T = ease(v, 2.9, 4.4), R = ease(v, 7.6, 9.6), mix = (w, tr, g) => { const m = w + (tr - w) * T; return m + (g - m) * R; };
     // each hoof is set down, stays where it is on the ground while the body goes over it, then lifts and reaches ahead
@@ -9442,7 +9480,7 @@
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
-    hub_grand_torii: [], hub_street: [], hub_hall: [], hub_knight_base: [],
+    hub_grand_torii: [], hub_street: [], hub_hall: [], hub_stable: [], hub_broom: [], hub_crate: [], hub_cat_ginger: [], hub_cat_black: [], hub_cat_grey: [], hub_knight_base: [],
     hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
     hub_red_bridge: Array.from({ length: 10 }, (_, i) => { const w = HUB_BR.L / 10, z = -HUB_BR.L / 2 + (i + .5) * w; return { x: 0, z, halfX: HUB_BR.W - .1, halfZ: w / 2 + .02, y0: hubArch(z - w / 2), y1: hubArch(z + w / 2), surface: 'wood' }; }),
@@ -9555,7 +9593,7 @@
     decks.sher_river_log = [{ x: 0, z: 0, halfX: 10.7, halfZ: .75, y: .72 }, ...[-1, 1].map(s => ({ x: s * 11.2, z: 0, halfX: .8, halfZ: 1, y: .3 }))]; // (a stone step at each end) decks.sher_rune_stone = []; solids.sher_rune_stone = [wall(0, .1, .75, .4, -.5, 2)];
     decks.sher_bough = []; solids.sher_bough = [wall(0, 0, .95, .95, -1, 6)];
     { const { H, W, X, D } = HUB_GS; solids.hub_grand_stairs = [-1, 1].flatMap(s => [wall(s * (W + .7), -D / 2 - .3, .65, D / 2 + .7, -1, H + 3), wall(s * (W + 1.5 + X) / 2, -.1, (X - W - 1.5) / 2, .75, -1, H + 3), wall(s * X, -5.6, .7, 5.6, -1, H + 3)]);
-      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14));  solids.hub_hall = (() => { const { R, half, slots, gap } = HUB_HALL, W = []; const pt = (r, a, h) => wall(-r * Math.cos(a), r * Math.sin(a), h, h, -1, 8); const P = new Set(); slots.forEach(q => { for (const e of [-1, 1]) P.add((q.a + e * half).toFixed(4)); }); for (const a of P) { W.push(pt(R, +a, .3), pt(R - 1.6, +a, .16)); } for (const e of [-1, 1]) W.push(pt(R, e * gap, .42)); const q = slots.find(x => x.id === 'sherwood'); W.push(wall(-R * Math.cos(q.a), R * Math.sin(q.a), .3, 2.4, -1, 8, -q.a)); return W; })(); solids.hub_street = [...[[70.6, 87.4], [96.2, 107.4]].flatMap(([a, b]) => [1, -1].map(q => wall((a + b) / 2 - 89, q * (HUB_ST.F + 3.3), (b - a) / 2 + 2.8, 3.9, -1, 8))), ...[-22.2, 22.2].flatMap(x => [-6.4, 6.4].map(z => wall(x, z, .4, .4, -1, 7)))];/*st*/ solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
+      solids.hub_grand_torii = [-1, 1].map(s => wall(s * 8.7, 0, 1.3, 1.3, -1, 14));  solids.hub_stable = [wall(0, 8.4, 8.2, .2, -1, 5), wall(-8, 5.5, .2, 3, -1, 5), wall(8, 5.5, .2, 3, -1, 5), ...[-4, 0, 4].map(x => wall(x, 6, .12, 2.4, -1, 1.9)), ...[-8, -4, 0, 4, 8].map(x => wall(x, 2.6, .25, .25, -1, 5)), wall(-8.6, -3, .14, 5.6, -1, 1.6), wall(8.6, -3, .14, 5.6, -1, 1.6), wall(-5.5, -8.6, 3.1, .14, -1, 1.6), wall(5.5, -8.6, 3.1, .14, -1, 1.6), ...[-2.4, 2.4].map(x => wall(x, -8.6, .3, .3, -1, 6)), wall(-7.6, -3, .5, 1.4, -1, .9), wall(7.4, -3.4, .7, 1.8, -1, 1), wall(9.2, 6.4, .8, 1.4, -1, 2)];  solids.hub_hall = (() => { const { R, half, slots, gap } = HUB_HALL, W = []; const pt = (r, a, h) => wall(-r * Math.cos(a), r * Math.sin(a), h, h, -1, 8); const P = new Set(); slots.forEach(q => { for (const e of [-1, 1]) P.add((q.a + e * half).toFixed(4)); }); for (const a of P) { W.push(pt(R, +a, .3), pt(R - 1.6, +a, .16)); } for (const e of [-1, 1]) W.push(pt(R, e * gap, .42)); const q = slots.find(x => x.id === 'sherwood'); W.push(wall(-R * Math.cos(q.a), R * Math.sin(q.a), .3, 2.4, -1, 8, -q.a)); return W; })(); solids.hub_street = [...[[70.6, 87.4], [96.2, 107.4]].flatMap(([a, b]) => [1, -1].map(q => wall((a + b) / 2 - 89, q * (HUB_ST.F + 3.3), (b - a) / 2 + 2.8, 3.9, -1, 8))), ...[-22.2, 22.2].flatMap(x => [-6.4, 6.4].map(z => wall(x, z, .4, .4, -1, 7)))];/*st*/ solids.hub_knight_base = [wall(0, 0, 6.5, 4.4, -1, 20)]; }
     solids.hub_red_bridge = [-1, 1].map(q => wall(q * (HUB_BR.W + .06), 0, .16, HUB_BR.L / 2 - .2, -1.5, 3.4)); solids.hub_square = [];
     decks.sher_mill = []; solids.sher_mill = [wall(0, .6, 4.65, 4.35, -9, 14), wall(-4.5, 6.4, .45, 1.9, -9, .8), wall(4.5, 6.4, .45, 1.9, -9, .8), wall(3.4, -4.8, .9, .6, -1, 2)]; decks.sher_mill_wheel = []; solids.sher_mill_wheel = [wall(0, 0, 3.6, 1, -6, 4)];
     decks.sher_cottage = []; solids.sher_cottage = [wall(0, 0, 3.6, 3.2, -2, 12)]; decks.sher_cottage_long = []; solids.sher_cottage_long = [wall(0, 0, 4.6, 3.2, -2, 12), wall(2.9, -3.7, 1, .5, -1, 2)]; decks.sher_washing = []; solids.sher_washing = [-3, 3].map(x => wall(x, 0, .15, .15, -1, 4));
@@ -9606,7 +9644,7 @@
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { hubHall: HUB_HALL, hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
+  window.SamuraiKit = { hubRoots: HUB_ROOTS, hubHall: HUB_HALL, hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
     // the cart's round, a closed line: over the bridge, the hamlet, up the rock, round the yard and home; stops [x, z, look after this share of the way, seconds]
     cartRoad: [[-54, -35.6], [-62, -36], [-79, -36], [-96, -36], [-108, -35], [-119, -28], [-127, -17], [-131, -11], [-136.5, -12], [-142, -22], [-152, -34], [-152, -46], [-145, -56], [-144, -64], [-144, -72], [-140, -75], [-138.6, -79], [-141.5, -82.8], [-146.5, -82.8], [-149.4, -79], [-148, -75], [-144, -72], [-144, -64], [-145, -56], [-152, -46], [-152, -34], [-142, -22], [-136.5, -12], [-131, -11], [-127, -17], [-119, -28], [-108, -35], [-96, -36], [-79, -36], [-62, -36], [-54, -35.4], [-46, -34], [-41, -28], [-45, -22], [-51, -25], [-52, -32]], cartStops: [[-146.5, -82.8, 0, 9], [-59, -36, .5, 7]] }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },

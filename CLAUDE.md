@@ -2249,3 +2249,13 @@ Friend villages (Queens, Cute & Creepy, Saints LA; Chumps not in registry yet): 
 - buildHorse: one skinned mesh a horse, its bones linked to the nodes animateHorse turns (new: neck2, tail2, and a fetlock flh / frh / hlh / hrh in each leg). A horse is one draw now, not about 25. The neck's bend is shared by neck and neck2; grazing stretches the neck a little. Hoof slide 3-7 %.
 - The face moved: petPose's coat() / look, petHorse's spot and the reins' bit follow it.
 - New coat: a coat(...) line in the tool, its name in HORSE_COATS. Which village has which: HORSE_SPOTS; Sherwood's paddock: bay, palomino, black.
+
+## Dec 24: Hub refresh step 6: villagers, the stable, the night show; petting a grazing horse (dev)
+- assets/hub-life.js (window.HubLife, started by startHubLife in village.html, Hub only). FOLK = villagers with a job (path = [x, z, seconds, where to look, clip]): two shoppers, a visitor in the Hall, two crate carriers, a sweeper; KIDS = three children on the level ring round the tree (r 38.5); CATS = where they sleep. Scenery: no names, no talk, they stop when you stand in their way. Phones: three of the six and two kids; none in the after-crash light mode.
+- Their models: assets/npcs/crowd/<clan>.glb (5,200 triangles; idle, walk, run, talking, nod_yes, wave_short), made with tools/light-villager.py <in> <out> 5200 idle,walk,... then tools/glb-still-tracks.py.
+- hub_stable at (-131, 27), outside the west gate; the Hub's four horses live there (HORSE_SPOTS.hub).
+- The night show: at 17:00 on the player's clock the lamps light in a wave from the great tree (60 s; HubLife.lit(x, z) / litAll() scale the lamps in applyFakeLightState), then paper lanterns rise all night (in rain some hang under the shops' roofs), light runs up the roots and trunk, red dust, the blossoms glow. Two draws: hubNight_glow and hubVeins_glow. HubLife.sunset() plays the wave.
+- ?hour=16.98 (local runs and dev previews) starts the page's clock there.
+- Building yards in the Hub had been off since step 3 (applyPads' terrace rule stopped every yard south of the terrace): the Comedy Club and the forest dojos stand on level ground again.
+- Petting: the horse lifts its head first (metadata.down = how low it is), the arms wait for it.
+- Speed (Hub, by day): arrival terrace 441 draws computer / 254 phone size, street 423 / 244, pictures 648 / 340 MB, 60 frames a second.

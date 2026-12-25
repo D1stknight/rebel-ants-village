@@ -1514,7 +1514,7 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
         const yd = HD ? T.padHeightAt(p.x, p.z, p.radius, HD0) : 0;
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
           const d = Math.hypot(i * CELL - SIZE / 2 - p.x, j * CELL - SIZE / 2 - p.z), k = j * N + i;
-          const w = 1 - smooth(rIn, rOut, d), below = recipe.terrace && j * CELL - SIZE / 2 < recipe.terrace.r[1]; // (a yard up on the terrace stops at its edge)
+          const w = 1 - smooth(rIn, rOut, d), below = recipe.terrace && p.z > recipe.terrace.r[1] && Math.abs(p.x) < 60 && j * CELL - SIZE / 2 < recipe.terrace.r[1]; // (a yard up on the terrace stops at its edge)
           if (w > 0) { if (!below) H[k] = H[k] * (1 - w) + y * w; if (HD) HD[k] = HD[k] * (1 - w) + yd * w; }
           const yard = (1 - smooth(rIn - 1, rIn + 4, d)) * 190; if (!below && yard > path[k]) path[k] = yard;
         }

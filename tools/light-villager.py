@@ -1,8 +1,8 @@
 # Blender: a light copy of a forged villager for the Hub's shop owners: fewer triangles, one material (the plain glove
 # colours painted into a strip of the picture), a 512 px colour picture only, and the few moves an owner uses.
-#   Blender -b -P tools/light-villager.py -- <villager.glb> <out.glb> <triangles>
+#   Blender -b -P tools/light-villager.py -- <villager.glb> <out.glb> <triangles> [clip,clip,...]
 import bpy, sys, numpy as np
-src, dst, want = sys.argv[sys.argv.index('--') + 1:]; want = int(want); KEEP = {'idle', 'talking', 'wave_short', 'bow', 'nod_yes'}; PX, ROW = 512, 16
+src, dst, want, *ex = sys.argv[sys.argv.index('--') + 1:]; want = int(want); KEEP = set(ex[0].split(',')) if ex else {'idle', 'talking', 'wave_short', 'bow', 'nod_yes'}; PX, ROW = 512, 16
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 for t in list(arm.animation_data.nla_tracks):
