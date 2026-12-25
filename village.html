@@ -40552,6 +40552,15 @@ function disposeInteriorGeneratedMaterials(root) {
   });
 }
 
+// what a room painted for itself (markers, labels, video boards) goes when the room does: materials no mesh wears any more, then the
+// pictures no material shows (a material's own dispose leaves its pictures, so every visit used to add the room's signs again)
+function freeInteriorLeftovers() {
+  const worn = new Set(scene.meshes.map(m => m.material).filter(Boolean));
+  scene.materials.filter(m => m.metadata?.interiorGeneratedMaterial === true && !worn.has(m)).forEach(m => { try { m.dispose(false, false, true); } catch(e) {} });
+  const shown = new Set(); scene.materials.forEach(m => { try { m.getActiveTextures().forEach(t => shown.add(t)); } catch(e) {} });
+  scene.textures.filter(t => /^interior(HotspotTexture|LabelTexture|VideoPlaceholder)_/.test(t.name || '') && !shown.has(t)).forEach(t => { try { t.dispose(); } catch(e) {} });
+}
+
 function cleanupOrphanInteriorRuntimeRoots() {
   if (!scene?.transformNodes) return;
   scene.transformNodes
@@ -40575,6 +40584,7 @@ function disposeInteriorRuntime(interior) {
     root.metadata && (root.metadata.interiorLights = []);
     disposeInteriorGeneratedMaterials(root);
     try { root.dispose?.(false, false); } catch(e) {}
+    freeInteriorLeftovers();
   }
   cleanupInteriorRuntimeLights();
   cleanupLeakedInteriorObjects('dispose interior runtime');
