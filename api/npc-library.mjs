@@ -38,6 +38,7 @@ function cleanEntry(key, e) {
     modelUrl: String(e.modelUrl),
     thumbUrl: e.thumbUrl || null,
     modelScale: scale,
+    ...(e.noCloth === true ? { noCloth: true } : {}),   // Dec 25 its clothes don't swing (the NPC Forge's switch)
     buildId: ID.test(String(e.buildId || '')) ? e.buildId : null,
     qa: e.qa && typeof e.qa === 'object' ? { verdict: text(e.qa.verdict, 12), reasons: Array.isArray(e.qa.reasons) ? e.qa.reasons.slice(0, 12).map((r) => text(r, 140)) : [] } : null,
     approvedAt: new Date().toISOString()
@@ -65,6 +66,13 @@ export default async function handler(req, res) {
       const entry = cleanEntry(key, b.entry);
       await redis([['HSET', KEY, key, JSON.stringify(entry)]]);
       return res.status(200).json({ ok: true, npc: entry });
+    }
+    if (b.action === 'cloth') {   // the switch on an NPC that is in the village already: only this changes, its approval stays
+      const [r] = await redis([['HGET', KEY, key]]); let e = null; try { e = JSON.parse(r?.result || 'null'); } catch (x) {}
+      if (!e) return res.status(404).json({ ok: false, error: 'Not in the village' });
+      if (b.noCloth === true) e.noCloth = true; else delete e.noCloth;
+      await redis([['HSET', KEY, key, JSON.stringify(e)]]);
+      return res.status(200).json({ ok: true, npc: e });
     }
     if (b.action === 'remove') {
       await redis([['HDEL', KEY, key]]);

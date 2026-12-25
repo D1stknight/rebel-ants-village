@@ -22208,7 +22208,9 @@ async function tryLoadNPCModel(root, npc) {
     root.metadata.animationGroups.forEach(g => { g.enableBlending = true; g.blendingSpeed = 0.12; });
     try {
       const hipsNode = importedNodes.find(n => n.name === 'mixamorig_Hips');
-      if (hipsNode && importedNodes.some(n => /^cloth_skirt_/.test(n.name))) {
+      // (the NPC Forge's "Clothes swing" switch, Dec 25: off = the clothes ride with the body, for belts and stiff aprons)
+      const still = Object.values(NPC_FORGED).some(e => e?.noCloth === true && e.modelUrl === npc.modelUrl);
+      if (hipsNode && !still && importedNodes.some(n => /^cloth_skirt_/.test(n.name))) {
         stripForgeClothTracks(root.metadata.animationGroups);
         const cloth = createForgeClothSprings(scene, modelRoot, { scaleRef: hipsNode, active: () => npcClothActive(root) });
         if (cloth) { root.metadata.cloth = cloth; root.onDisposeObservable.add(() => { try { cloth.dispose(); } catch (e) {} }); }

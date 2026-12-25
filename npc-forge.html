@@ -181,6 +181,7 @@ small{color:var(--dim)}
         <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The NPC's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The NPC's own right hand">R hand</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
         <label style="margin-left:auto;background:#0009;padding:4px 8px;border-radius:6px">Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.05" value="1" oninput="setSpeed(this.value)" style="width:90px;vertical-align:middle"></label>
         <label style="background:#0009;padding:4px 8px;border-radius:6px"><input id="loopChk" type="checkbox" checked style="vertical-align:middle"> Loop</label>
+        <label id="clothLbl" style="background:#0009;padding:4px 8px;border-radius:6px" title="On: skirts, robes and aprons swing with the moves. Off: the clothes stay with the body (better for belts and stiff aprons). Kept for this NPC, also in the village."><input id="clothChk" type="checkbox" checked onchange="setCloth(this.checked)" style="vertical-align:middle"> Clothes swing</label>
         <button id="bigBtn" onclick="bigView3d()" title="Hide the panel below, so the NPC fills the window">Bigger view</button>
         <span id="viewHint">Scroll: zoom where the mouse points · right-drag: move · double-click: center there</span></div>
       <div id="playBar"><button id="pauseBtn" onclick="togglePause()" title="Space">⏸ Pause</button><button onclick="stepFrame(-1)" title="One step back (←)">◂</button><button onclick="stepFrame(1)" title="One step on (→)">▸</button><input type="range" id="scrub" min="0" max="1000" value="0" oninput="scrubTo(this.value/1000)" title="Drag through the move"><span id="frameTag"></span><button onclick="savePicture()" title="Saves this exact view, with the name, move and time on it">Save picture</button></div>
@@ -871,6 +872,7 @@ async function showNPC(id) {
     res.animationGroups.forEach((g) => { g.stop(); g.enableBlending = true; g.blendingSpeed = 0.12; view.groups[g.name] = g; });
     stripForgeClothTracks(res.animationGroups);
     try { view.cloth = createForgeClothSprings(scene, root); } catch (e) { console.warn('cloth springs', e); }
+    showCloth(n);
     Object.assign(view, { root, url: n.rig.url, fit: n.rig.handFit || null });
     try { view.hands = prepareHands(res.meshes); } catch (e) { console.warn('hands preview', e); view.hands = null; }
     root.computeWorldMatrix(true); const b = root.getHierarchyBoundingVectors(true); view.H = b.max.y - b.min.y || 1.8;
@@ -936,6 +938,14 @@ const PARTS = { head: { b: ['Head'], up: 0.09, r: 0.72 }, middle: { b: ['Hips', 
 function partPos(p) {
   const d = PARTS[p]; if (!d || !view.root) return null; const at = d.b.map((k) => view.bones?.['mixamorig_' + k]).filter(Boolean); if (!at.length) return null;
   const v = BABYLON.Vector3.Zero(); at.forEach((n) => { n.computeWorldMatrix(true); v.addInPlace(n.getAbsolutePosition()); }); v.scaleInPlace(1 / at.length); v.y += d.up * (view.H || 1.8); return v;
+}
+// clothes swing on / off for this NPC: at once in the viewer, kept on its card, and in the village if it is there already
+function showCloth(n) { const on = !n?.noCloth; $('#clothChk').checked = on; $('#clothLbl').style.display = view.cloth ? '' : 'none'; if (view.cloth) view.cloth.enabled = on; }
+async function setCloth(on) {
+  const n = npc(selId); if (!n) return; if (on) delete n.noCloth; else n.noCloth = true; save(); showCloth(n);
+  if (paused) goTo(clipAt().f);
+  const v = villageOf(n); if (!v?.current) return;
+  try { const j = await api('/api/npc-library', { action: 'cloth', key: v.k, noCloth: !on }); if (j.npc) approved[v.k] = j.npc; toast(`${n.name || v.k}: clothes ${on ? 'swing' : 'stay still'}, in the village too`); } catch (e) { toast('The village was not changed: ' + e.message, 6000); }
 }
 function followPart() { if (!view?.part || view.part === 'all') return; const v = partPos(view.part); if (!v) return; if (view.partAt) cam.target.addInPlace(v.subtract(view.partAt)); view.partAt = v; }
 function camPart(p) {
@@ -1199,7 +1209,7 @@ async function doApprove() {
   const cur = approved[key];
   if (cur && cur.modelUrl === n.rig.url && !confirm(`This rig is already in the village as ${key} (approved ${when(cur.approvedAt)}). Approve it again?`)) return;
   try {
-    const j = await api('/api/npc-library', { action: 'approve', key, entry: { displayName: $('#apName').value || n.name, factionId: slug($('#apFaction').value).replace(/_/g, '-') || null, role: $('#apRole').value, modelUrl: n.rig.url, thumbUrl: n.rig.thumb || null, modelScale: SIZES[sizeOf(n)].scale, buildId: n.buildId, qa } });
+    const j = await api('/api/npc-library', { action: 'approve', key, entry: { ...(n.noCloth ? { noCloth: true } : {}), displayName: $('#apName').value || n.name, factionId: slug($('#apFaction').value).replace(/_/g, '-') || null, role: $('#apRole').value, modelUrl: n.rig.url, thumbUrl: n.rig.thumb || null, modelScale: SIZES[sizeOf(n)].scale, buildId: n.buildId, qa } });
     if (j.npc) approved[key] = j.npc;
     n.approvedKey = key; save(); approveDlg.close(); toast(`Approved as ${key} ✓ ${when(approved[key]?.approvedAt)}. Every NPC with that key now wears it.`, 6000); loadApproved(); renderList();
   } catch (e) { toast('Approve failed: ' + e.message); }
