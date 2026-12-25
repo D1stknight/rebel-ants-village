@@ -15,7 +15,7 @@
   };
   const BOOK_HANDS = ['101', '102', '103', '104', '105', '106', '107', '108', '109', '110'].map((t) => 'book:' + t);
   const LOG = [
-    { v: '2.73', for: ['npc:sher_sheriff'], what: 'his black cape' },
+    { v: '2.74', for: ['npc:sher_sheriff', 'npc:sher_keeper'], what: 'a cape that flows' },
     { v: '2.72', for: ['npc:sher_sheriff', 'npc:sher_keeper'], what: 'his shoulders, elbows and hands are found where they are' },
     { v: '2.72', for: ['npc:sher_miller'], what: 'no more tail, a clean back' },
     { v: '2.71', for: ['npc:kid_berry'], what: 'no more spikes on the skirt, smaller hands' },

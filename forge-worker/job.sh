@@ -246,8 +246,8 @@ if [ -n "${FORGE_ARM_CLEAR:-}" ]; then
 step armclear;   mkdir -p "$JOB/ac"; AC=""; for f in rig moves games; do if [ -f "$JOB/$f.glb" ]; then cp "$JOB/$f.glb" "$JOB/ac/$f.glb"; AC="$AC $JOB/ac/$f.glb"; fi; done
                  if run "$R/armclear.py" $AC; then mv "$JOB"/ac/*.glb "$JOB/"; else echo "armclear failed (non-fatal)" >> "$JOB/log"; fi; rm -rf "$JOB/ac"
 fi
-# v2.73 (FORGE_ADD_CAPE, only the Sheriff): his cape, a piece of its own on the finished rig, its movement in every move. Optional.
-if [ "${FORGE_ADD_CAPE:-}" = "1" ]; then
+# v2.73 / v2.74 (FORGE_ADD_CAPE=sheriff | keeper, only those two): a cape, a piece of its own on the finished rig, its movement in every move. Optional.
+if [ -n "${FORGE_ADD_CAPE:-}" ]; then
 step addcape;    cp "$JOB/rig.glb" "$JOB/rig_cp.glb"; if run "$R/addcape.py" "$JOB/rig_cp.glb"; then mv "$JOB/rig_cp.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_cp.glb"; echo "addcape failed (non-fatal)" >> "$JOB/log"; fi
 fi
 step qa;         run "$FW/qa_job.py" -- "$O/anim6_ff.blend" "$JOB/rig.glb" "$JOB/qa.json" "$JOB/log"
