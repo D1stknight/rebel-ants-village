@@ -1,16 +1,17 @@
-# standtall (v2.64, the new villagers: FORGE_STAND_TALL): the balance they were sculpted with. Many of them are drawn a little
-# forward over their feet (Tilly: her head 3 deg in front of her ankles, the legs slanting back). The standing moves set the
-# legs upright like the actor's, and as the upper body keeps its own line, the whole figure tipped back (Tilly 6 deg, Flint and
-# Pip 4: "her body is now leaning back when idle and not straight"). Here every standing move turns the body forward about the
-# ankles by what idle lost; the feet stay flat where they are and the head keeps looking where it did. Walk, run, jumps and
-# dances stay as they are; a body that did not tip back is left alone.
+# standtall (v2.65, the new villagers: FORGE_STAND_TALL): they stand as they were sculpted. The standing moves keep the
+# sculpt's own back, but set the legs upright like the actor's, while many of these sculpts stand with the hips well in front of
+# the ankles (Tilly 15 deg, Flint 12, Pip 10): the whole figure tipped back. v2.64 turned the whole body forward about the ankles,
+# and then the back leaned forward ("now she looks like shes leaning forward ... look at the difference between rest pose and
+# idle"). Now legs and back are matched to the rest pose apart: the hips go forward over the feet by what the legs of idle lost,
+# the back gets its own difference (mostly none), each foot stays exactly where and how it stands (the knees are solved again)
+# and the head keeps looking where it did. Walk, run, jumps and dances stay as they are.
 # usage: python3 standtall.py rig.glb      (in place)
 import json, math, sys
 import numpy as np
 from headcloth import Glb, local
 P = 'mixamorig_'
 STAND = {'idle', 'idle_looking', 'look_around', 'talking', 'talking2', 'waving', 'wave_short', 'bow', 'pointing', 'nod_yes', 'shake_no', 'clapping', 'rallying', 'yelling'}
-LEAST, MOST = 1.5, 9.0      # deg
+LEAST, LEGS, BACK = 1.0, 18.0, 8.0      # deg: smaller differences are left; the most the legs and the back are turned
 
 
 def qmat(q):
@@ -30,9 +31,18 @@ def qrot(q, v):
     u = q[..., :3]; t = 2 * np.cross(u, v); return v + q[..., 3:] * t + np.cross(u, t)
 
 
+def arc(a, b):                                   # the shortest turn from a to b, frame by frame
+    a = a / np.linalg.norm(a, axis=-1, keepdims=True); b = b / np.linalg.norm(b, axis=-1, keepdims=True)
+    q = np.concatenate([np.cross(a, b), 1 + (a * b).sum(-1, keepdims=True)], -1); return q / np.linalg.norm(q, axis=-1, keepdims=True)
+
+
+def about_x(d, n):
+    a = math.radians(d) / 2; return np.repeat(np.array([[math.sin(a), 0, 0, math.cos(a)]]), n, 0)
+
+
 def main(path):
     g = Glb(path); j = g.j; nodes = j['nodes']; par = {c: i for i, n in enumerate(nodes) for c in n.get('children', [])}; idx = {n.get('name'): i for i, n in enumerate(nodes)}
-    I = {b: idx[P + b] for b in ('Hips', 'Neck', 'Head', 'LeftFoot', 'RightFoot')}
+    I = {b: idx[P + b] for b in ('Hips', 'Neck', 'Head') + tuple(s + b for s in ('Left', 'Right') for b in ('UpLeg', 'Leg', 'Foot'))}
     def chain(i):
         c = [i]
         while c[-1] in par: c.append(par[c[-1]])
@@ -59,15 +69,18 @@ def main(path):
         M = np.eye(4)
         for k in chain(I[b]): M = M @ local(nodes[k])
         return M[:3, 3]
-    lean = lambda an, hd: np.degrees(np.arctan2(hd[..., 2] - an[..., 2], hd[..., 1] - an[..., 1]))     # + = the head in front of the ankles
-    want = float(lean((rest('LeftFoot') + rest('RightFoot')) / 2, rest('Head')))
+    lean = lambda a, b: np.degrees(np.arctan2(b[..., 2] - a[..., 2], b[..., 1] - a[..., 1]))     # + = b in front of a
+    mid = lambda f, b: (f('Left' + b) + f('Right' + b)) / 2
+    parts = lambda f: (lean(mid(f, 'Foot'), mid(f, 'UpLeg')), lean(f('Hips'), f('Neck')))
+    want = [float(x) for x in parts(rest)]
     anims = {a['name']: a for a in j['animations']}; idle = anims.get('idle')
     if idle is None: print('standtall: no idle'); return
     def times(an, tr): return g.view(an['samplers'][tr[(I['Hips'], 'rotation')]['sampler']]['input'])[0].astype(float).ravel()
-    tr = tracks(idle); tm = times(idle, tr); has = float(lean((world(idle, tr, I['LeftFoot'], tm)[1] + world(idle, tr, I['RightFoot'], tm)[1]) / 2, world(idle, tr, I['Head'], tm)[1]).mean())
-    d = want - has
-    if d < LEAST: print('standtall', json.dumps({'sculpt': round(want, 1), 'idle': round(has, 1), 'turned': 0})); return
-    d = min(d, MOST); a = math.radians(d); Q = np.array([math.sin(a / 2), 0, 0, math.cos(a / 2)]); H = np.array([math.sin(a / 4), 0, 0, math.cos(a / 4)]); done = []
+    tr = tracks(idle); tm = times(idle, tr); has = [float(x.mean()) for x in parts(lambda b: world(idle, tr, I[b], tm)[1])]
+    dL, dT = (0.0 if abs(w - h) < LEAST else float(np.clip(w - h, -m, m)) for w, h, m in zip(want, has, (LEGS, BACK)))
+    note = {'rest': [round(x, 1) for x in want], 'idle': [round(x, 1) for x in has], 'legs': round(dL, 1), 'back': round(dT, 1)}
+    if not dL and not dT: print('standtall', json.dumps(note)); return
+    done = []
     uses = {}
     for an in j['animations']:
         for s in an['samplers']: uses[s['output']] = uses.get(s['output'], 0) + 1
@@ -81,20 +94,32 @@ def main(path):
         if name not in STAND: continue
         tr = tracks(an)
         if (I['Hips'], 'rotation') not in tr: continue
-        tm = times(an, tr); W = {b: world(an, tr, i, tm) for b, i in I.items()}; PQ = {b: world(an, tr, par[I[b]], tm) for b in I}
-        n = len(tm); q_ = np.repeat(Q[None], n, 0); h_ = np.repeat(H[None], n, 0); piv = ((W['LeftFoot'][1] + W['RightFoot'][1]) / 2).mean(0)
-        hq, hp = qmul(q_, W['Hips'][0]), piv + qrot(q_, W['Hips'][1] - piv)
-        pq, pp, ps = PQ['Hips']; new = {('Hips', 'rotation'): qmul(qinv(pq), hq), ('Hips', 'translation'): qrot(qinv(pq), hp - pp) / ps}
-        for b in ('LeftFoot', 'RightFoot'): new[(b, 'rotation')] = qmul(qinv(qmul(q_, PQ[b][0])), W[b][0])          # flat as before
-        nq = qmul(h_, W['Neck'][0]); new[('Neck', 'rotation')] = qmul(qinv(qmul(q_, PQ['Neck'][0])), nq)                # half the turn back at the neck, half at the head
-        new[('Head', 'rotation')] = qmul(qinv(qmul(nq, qmul(qinv(W['Neck'][0]), PQ['Head'][0]))), W['Head'][0])
+        tm = times(an, tr); W = {b: world(an, tr, i, tm) for b, i in I.items()}; PQ = {b: world(an, tr, par[I[b]], tm) for b in ('Hips', 'Neck', 'Head')}
+        n = len(tm); L_, T_, h_ = about_x(dL, n), about_x(dT, n), about_x(dT / 2, n); at = lambda b: W[b][1]
+        piv = mid(at, 'Foot').mean(0); U = mid(at, 'UpLeg'); U1 = piv + qrot(L_, U - piv); hq = qmul(T_, W['Hips'][0])
+        new = {}; drop = 0.0
+        sides = [(s_, at(s_ + 'UpLeg'), at(s_ + 'Leg'), at(s_ + 'Foot')) for s_ in ('Left', 'Right')]
+        size = [(np.linalg.norm(K - H_, axis=1), np.linalg.norm(A - K, axis=1)) for _, H_, K, A in sides]
+        top = lambda H_: U1 + qrot(T_, H_ - U) - np.array([0, drop, 0])
+        while drop < .04 * W['Head'][1][:, 1].mean() and any((np.linalg.norm(A - top(H_), axis=1) > .9995 * (a + b)).any() for (_, H_, K, A), (a, b) in zip(sides, size)): drop += .0005 * W['Head'][1][:, 1].mean()   # both feet within reach
+        for (s_, H_, K, A), (a, b) in zip(sides, size):
+            H1 = top(H_); v0, v1 = A - H_, A - H1; R = arc(v0, v1); d = np.clip(np.linalg.norm(v1, axis=1), abs(a - b) + 1e-5, .9999 * (a + b))[:, None]
+            e = v1 / np.linalg.norm(v1, axis=1, keepdims=True); k = qrot(R, K - H_); side = k - (k * e).sum(1, keepdims=True) * e
+            side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-6); x = (a[:, None] ** 2 - b[:, None] ** 2 + d ** 2) / (2 * d); K1 = H1 + e * x + side * np.sqrt(np.maximum(a[:, None] ** 2 - x ** 2, 0))
+            uq = qmul(qmul(arc(k, K1 - H1), R), W[s_ + 'UpLeg'][0]); sh = qrot(R, A - K); lq = qmul(qmul(arc(sh, A - K1), R), W[s_ + 'Leg'][0])
+            new[(s_ + 'UpLeg', 'rotation')] = qmul(qinv(hq), uq); new[(s_ + 'Leg', 'rotation')] = qmul(qinv(uq), lq); new[(s_ + 'Foot', 'rotation')] = qmul(qinv(lq), W[s_ + 'Foot'][0])
+        hp = U1 + qrot(T_, W['Hips'][1] - U) - np.array([0, drop, 0]); pq, pp, ps = PQ['Hips']
+        new[('Hips', 'rotation')] = qmul(qinv(pq), hq); new[('Hips', 'translation')] = qrot(qinv(pq), hp - pp) / ps
+        if dT:                                                                                                       # the head looks where it did: half at the neck, half at the head
+            nq = qmul(h_, W['Neck'][0]); new[('Neck', 'rotation')] = qmul(qinv(qmul(T_, PQ['Neck'][0])), nq)
+            new[('Head', 'rotation')] = qmul(qinv(qmul(nq, qmul(qinv(W['Neck'][0]), PQ['Head'][0]))), W['Head'][0])
         for (b, path_), v in new.items():
             if path_ == 'rotation':
                 for k in range(1, n):
                     if v[k] @ v[k - 1] < 0: v[k] = -v[k]
             put(an, tr, I[b], path_, tm, v)
         done.append(name)
-    g.save(path); print('standtall', json.dumps({'sculpt': round(want, 1), 'idle': round(has, 1), 'turned': round(d, 1), 'moves': len(done)}))
+    g.save(path); note['moves'] = len(done); print('standtall', json.dumps(note))
 
 
 if __name__ == '__main__': main([a for a in sys.argv[1:] if a.endswith('.glb')][0])

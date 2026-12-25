@@ -224,7 +224,7 @@ fi
 if [ -n "$GAMES" ]; then
 step gamespack;  run "$R/exp_moves.py" -- "$O/anim6_ff.blend" "$FORGE_GAME_CLIPS" "$JOB/games.glb"
 fi
-# v2.64 the new villagers (FORGE_STAND_TALL): the standing moves keep the balance they were sculpted with (Tilly tipped back 6 deg)
+# v2.65 the new villagers (FORGE_STAND_TALL): the standing moves stand as the sculpt does, legs and back each matched to the rest pose
 if [ -n "${FORGE_STAND_TALL:-}" ]; then
 step standtall;  cp "$JOB/rig.glb" "$JOB/rig_st.glb"; if run "$R/standtall.py" "$JOB/rig_st.glb"; then mv "$JOB/rig_st.glb" "$JOB/rig.glb"; else rm -f "$JOB/rig_st.glb"; echo "standtall failed (non-fatal)" >> "$JOB/log"; fi
 fi
