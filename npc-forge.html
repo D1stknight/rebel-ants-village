@@ -139,7 +139,7 @@ small{color:var(--dim)}
   <nav id="mtabs"><button id="mtList" class="on" onclick="mTab('list')">NPCs &amp; worker</button><button id="mtView" onclick="mTab('view')">Viewer</button></nav>
   <aside id="side">
     <h2>NPCs</h2>
-    <div class="row" style="margin-bottom:8px"><button class="teal" id="forgeAllBtn" onclick="forgeAll()">Forge all ready</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="gold" onclick="pickMany()" title="Pick many at once: a file named kid_pip_front.png goes into Pip's front box">Add pictures</button><button class="teal" id="forgeAllBtn" onclick="forgeAll()">Forge all ready</button></div>
     <div id="npcList"></div>
     <h2>Approved (in the village)<a class="wtag both" href="admin.html#saving" title="Where changes go: one copy for both sites">Both sites</a></h2>
     <div id="approvedList" class="state">Loading...</div>
@@ -216,7 +216,7 @@ const COLLECTIONS = {
   // Dec 24 Miguel's villagers: big round heads, friendly faces, bare hands. style = their own drawing prompts
   // (api/_villager-views.mjs); rig = the body handling that already suits a big head and bare hands (Sanguira, Elaria)
   sherwood: { label: 'Sherwood', species: 'ant', rig: 'human', style: 'villager', village: 'sherwood', prefix: 'sher_', npcs: { sher_captain: 'Outlaw Captain', sher_tavernkeep: 'Bramble', sher_keeper: 'The Keeper', sher_miller: 'Barley', sher_sheriff: 'Sheriff Lucius Grimthorpe', sher_guard: 'Castle Guard' } },
-  village: { label: 'Villagers and kids', species: 'ant', rig: 'human', style: 'villager', village: '', prefix: ['vil_', 'kid_'], npcs: { vil_corwin: 'Corwin', vil_pomona: 'Pomona', kid_pip: 'Pip', kid_berry: 'Berry', kid_maple: 'Maple', kid_rowan: 'Rowan', kid_hana: 'Hana', kid_taro: 'Taro' } }
+  village: { label: 'Villagers and kids', species: 'ant', rig: 'human', style: 'villager', village: '', prefix: ['vil_', 'kid_'], npcs: { vil_corwin: 'Corwin', vil_pomona: 'Pomona', vil_flint: 'Flint', vil_tilly: 'Tilly', vil_finn: 'Finn', vil_sage: 'Sage', vil_fennick: 'Fennick', vil_opal: 'Opal', kid_pip: 'Pip', kid_berry: 'Berry', kid_maple: 'Maple', kid_rowan: 'Rowan', kid_hana: 'Hana', kid_taro: 'Taro' } }
 };
 const prefixes = (c) => [].concat(c?.prefix || []);
 const hasPrefix = (c, k) => prefixes(c).some((p) => String(k || '').startsWith(p));
@@ -319,6 +319,23 @@ function addKnown(col, key) {
   const n = { id: 'n' + Date.now().toString(36), name: COLLECTIONS[col].npcs[key], key, keyTouched: true, collection: col, factionId: '', role: /^vil_/.test(key) ? 'vendor' : /^kid_/.test(key) ? 'kid' : 'villager', refs: {}, phase: 'draft' };
   grpOpen[col] = true; st.npcs.unshift(n); save(); renderList(); select(n.id);
 }
+// many pictures at once (Dec 25): each file's name says whose it is, kid_pip.png or kid_pip_front.png = Pip's front,
+// sher_captain_back.png = the Captain's back; a card is made for anyone who has none. Forged characters are left alone.
+async function addPictures(files) {
+  const list = [...(files || [])], bad = [], kept = []; let done = 0;
+  for (const f of list) {
+    const m = f.name.toLowerCase().replace(/\.[a-z]+$/, '').match(/^([a-z0-9]+(?:_[a-z0-9]+)*?)(?:_(front|back|left|right))?$/), key = m?.[1], slot = m?.[2] || 'front';
+    const col = key && Object.keys(COLLECTIONS).find((k) => prefixes(COLLECTIONS[k]).length && hasPrefix(COLLECTIONS[k], key));
+    if (!col || !/^image\/(png|jpeg|webp)$/.test(f.type)) { bad.push(f.name); continue; }
+    let n = st.npcs.find((x) => x.key === key);
+    if (!n) { n = { id: 'n' + Date.now().toString(36) + (done % 36).toString(36), name: COLLECTIONS[col].npcs[key] || key.replace(/^[a-z]+_/, '').replace(/_/g, ' ').replace(/\b./g, (c) => c.toUpperCase()), key, keyTouched: true, collection: col, factionId: '', role: /^vil_/.test(key) ? 'vendor' : /^kid_/.test(key) ? 'kid' : 'villager', refs: {}, phase: 'draft' }; st.npcs.push(n); grpOpen[col] = true; }
+    if (n.buildId) { kept.push(f.name); continue; }
+    toast(`Adding pictures: ${done + 1} of ${list.length}`, 60000); await setImage(n.id, slot, f); done++;
+  }
+  save(); renderList();
+  toast(`${done} picture${done === 1 ? '' : 's'} added.${kept.length ? ` Already forged, left alone: ${kept.join(', ')}.` : ''}${bad.length ? ` Not recognised: ${bad.join(', ')}` : ''}`, bad.length || kept.length ? 12000 : 5000);
+}
+function pickMany() { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/png,image/jpeg,image/webp'; i.onchange = () => addPictures(i.files); i.click(); }
 function npc(id) { return st.npcs.find((n) => n.id === id); }
 function setField(id, f, v) {
   const n = npc(id); if (!n) return; n[f] = v; if ((f === 'name' || f === 'collection') && !n.keyTouched) n.key = guessKey(n.name, n.collection); if (f === 'key') { n.key = slug(v); n.keyTouched = true; }
