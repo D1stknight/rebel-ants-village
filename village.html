@@ -28525,14 +28525,15 @@ async function armVillageWeapon(r, body, pick, back) {
   const held = await RebelWeapon.holdAll({ scene, meshes: body, weapon: pick.weapon, H: back.info.H, onMaterial: capWeaponMaterial, alt: pick.hilt === 'L', groups });
   const hL = pick.hilt === 'L';
   // hands on the weapon: fingers closed on the handle, both fists on a great sword's hilt (runs after each frame's clips)
-  const grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: back.info.H });
+  const reach = window.activeRebel?.collectionKey === 'book_cast' ? 1.4 : 1;   // the book's characters: wide armour (rebel-weapon.js)
+  const grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: back.info.H, reach });
   // Dawn's Light: a live bowstring and real arrows that fly and stick
   const curClip = () => { const g = animGroups[animState]; if (!g) return null; const an = g.animatables && g.animatables[0]; const fps = (g.targetedAnimations[0] && g.targetedAnimations[0].animation.framePerSecond) || 30;
     return { name: g.name, frac: an ? (an.masterFrame - g.from) / ((g.to - g.from) || 1) : 0, dur: (g.to - g.from) / fps / (g.speedRatio || 1) }; };
   // weapon sounds follow the village's interaction volume (and its mute)
   const sfx = RebelWeapon.sfx({ scene, clip: curClip, kind: RebelWeapon.kindOf(pick.weapon.id), volume: () => (WeatherManager.interactionAudioEnabled ? WeatherManager.masterVolume * WeatherManager.interactionVolume * 1.4 * playerSound('effects') : 0) });
   const near = (d) => Math.min(1, 3 / (1 + d));
-  const archer = RebelWeapon.kindOf(pick.weapon.id) === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back, H: back.info.H, clip: curClip, ignore: (m) => m.isDescendantOf && m.isDescendantOf(charMesh),
+  const archer = RebelWeapon.kindOf(pick.weapon.id) === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back, H: back.info.H, reach, clip: curClip, ignore: (m) => m.isDescendantOf && m.isDescendantOf(charMesh),
     onNock: () => sfx.play('arrow_nock'), onRelease: () => { sfx.play('bow_release'); sfx.play('arrow_fly', { vol: 0.8 }); }, onHit: (p, d) => sfx.play('arrow_hit', { vol: near(d) }) }) : null;
   if (slot.bow_aim != null) animGroups[slot.bow_aim].speedRatio = 1.8;   // the power draw is a long charge: quicker in play
   window._villageWeapon = { set, slot, held, back, grip, archer, sfx, state: 'back', draw: slot[hL && set.drawL ? set.drawL : set.draw], stow: slot[hL && set.sheatheL ? set.sheatheL : set.sheathe], orig: null, cycle: -1 };

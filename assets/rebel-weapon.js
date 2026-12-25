@@ -475,7 +475,8 @@
   //  2. the left arm reaches the handle (two-bone IK) and the left fist turns onto it, whenever the clip has the left
   //     hand near the hilt; it lets go smoothly when the clip takes it away (one-handed swings).
   // Everything is measured where the body is drawn (bone x skinned mesh) and applied to the bones' transform nodes.
-  function twoHand({ scene, meshes, held, H = 1.8 }) {
+  // reach (Dec 25, the book's characters, wide armour): the clip's left hand may be that much farther off before it lets go
+  function twoHand({ scene, meshes, held, H = 1.8, reach = 1 }) {
     const V3 = B().Vector3, M = B().Matrix, Q = B().Quaternion;
     if (!held) return null;
     const sm = meshes.find((m) => m.skeleton); if (!sm) return null;
@@ -541,7 +542,7 @@
       // the great-sword clips are two-handed throughout; retargeting drifts the left fist up to ~20 cm off the hilt,
       // so it is pulled back whenever it is within reach of the hilt, and let go only when the clip takes it far away
       const dist = V3.Distance(L0.G, G.add(D.scale(Math.max(R0.grip2.sMin, Math.min(R0.grip2.sMax, along)))));
-      const near = dist < 0.13 * H ? 1 : dist > 0.2 * H ? 0 : 1 - (dist - 0.13 * H) / (0.07 * H);
+      const near = dist < 0.13 * H * reach ? 1 : dist > 0.2 * H * reach ? 0 : 1 - (dist - 0.13 * H * reach) / (0.07 * H * reach);
       wL += (near * wR - wL) * 0.3; dbg.before = perp; dbg.along = along; dbg.w = wL; dbg.after = null; if (wL < 0.01) return;
       let P = G.add(D.scale(Math.max(R0.grip2.sMin, Math.min(R0.grip2.sMax, along))));
       // the side the elbow bends to: the clip's own arm (its elbow off its shoulder -> wrist line), read before any turn this
@@ -588,7 +589,9 @@
   // Real arrows (Dawn's Light): a live bowstring (the model's own string is cut out) that the drawing hand pulls back,
   // an arrow taken from the quiver on Nock, laid on the string while drawing, and loosed on Loose: it flies with
   // gravity and sticks where it hits. clip() -> { name, frac } of the clip playing now.
-  function archer({ scene, meshes, held, back, H = 1.8, clip, ignore = () => false, onRelease, onNock, onHit }) {
+  // reach (Dec 25, as in twoHand): a wide body draws farther than the arrow is long; the hand still takes the string there and
+  // the arrow in the bow is drawn that much longer (one in flight keeps its length)
+  function archer({ scene, meshes, held, back, H = 1.8, reach = 1, clip, ignore = () => false, onRelease, onNock, onHit }) {
     const V3 = B().Vector3, M = B().Matrix, Q = B().Quaternion;
     const bow = held && held.left; if (!bow || !bow.bowPts) return null;
     const sm = meshes.find((m) => m.skeleton); if (!sm) return null;
@@ -649,10 +652,10 @@
       const backOff = V3.Dot(pinch.subtract(nock0), restPt.subtract(nock0).normalize());   // < 0 = pulled toward the archer
       // hooked: a drawing clip, the hand behind the string, near the bow's plane and within an arrow's length of the rest
       const aDir = restPt.subtract(nock0).normalize(), nPl = V3.Cross(cu, aDir).normalize();
-      const canHook = backOff < 0.02 * H && Math.abs(V3.Dot(pinch.subtract(restPt), nPl)) < 0.14 * H && V3.Distance(pinch, restPt) < AL * 1.02;
+      const canHook = backOff < 0.02 * H && Math.abs(V3.Dot(pinch.subtract(restPt), nPl)) < 0.14 * H && V3.Distance(pinch, restPt) < AL * 1.02 * reach;
       if (!hooked && !fired && canHook && ((name === 'bow_aim' || name === 'bow_aim_idle' || name === 'bow_shoot') || (name === 'bow_nock' && frac > 0.7))) hooked = true;
       if (!hooked && !fired && name === 'bow_shoot' && frac < 0.08) hooked = true;          // a loose starts at full draw
-      if (hooked && (V3.Distance(pinch, restPt) > AL * 1.05 || backOff > 0.05 * H)) hooked = false;
+      if (hooked && (V3.Distance(pinch, restPt) > AL * 1.05 * reach || backOff > 0.05 * H)) hooked = false;
       if (name === 'bow_nock' && frac > 0.3 && state === 'none') state = 'hand';
       if (hooked && state !== 'nocked') { state = 'nocked'; if (onNock) onNock(); }
       // loose
@@ -665,11 +668,11 @@
       }
       const nock = hooked ? pinch : nock0;
       rods.forEach((r) => r.setEnabled(true)); setRod(rods[0], tA, nock); setRod(rods[1], nock, tB);
-      if (state === 'nocked') { inHand.setEnabled(true); place(inHand, nock, restPt.subtract(nock).normalize()); }
+      if (state === 'nocked') { inHand.setEnabled(true); place(inHand, nock, restPt.subtract(nock).normalize()); if (reach > 1) inHand.scaling.y = Math.max(1, V3.Distance(nock, restPt) / (AL * 0.95)); }
       else if (state === 'hand') {
         const out = back && back.outDir ? back.outDir() : upB; const toBow = restPt.subtract(pinch).normalize();
         const k = Math.max(0, Math.min(1, Math.max(1 - V3.Distance(pinch, restPt) / (0.45 * H), name === 'bow_nock' ? (frac - 0.45) / 0.3 : 0)));
-        inHand.setEnabled(true); place(inHand, pinch, V3.Lerp(out.scale(-1), toBow, k).normalize());   // out of the quiver, then onto the bow
+        inHand.scaling.y = 1; inHand.setEnabled(true); place(inHand, pinch, V3.Lerp(out.scale(-1), toBow, k).normalize());   // out of the quiver, then onto the bow
       } else inHand.setEnabled(false);
     });
     return { dispose() { scene.onAfterAnimationsObservable.remove(obs); rods.forEach((r) => r.dispose()); inHand.dispose(); proto.dispose(); flying.forEach((f) => f.n.dispose()); }, flying, get state() { return state; } };

@@ -1208,13 +1208,14 @@ async function armWeapon(w, my) {
     if (my !== wpn.gen) { Object.values(held).forEach((x) => x.dispose()); return; }
     wpn.held = held; wpn.kind = RebelWeapon.kindOf(w.id); wpn.set = RebelWeapon.MOVESET[wpn.kind]; wpn.state = 'back';
     // hands closed on the weapon (+ both fists on a great sword), and for the bow a live string and real arrows
-    wpn.grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: wpn.cur.info.H });
+    const reach = COL === 'book_cast' ? 1.4 : 1;   // the book's characters: wide armour (rebel-weapon.js)
+    wpn.grip = RebelWeapon.twoHand({ scene, meshes: body, held, H: wpn.cur.info.H, reach });
     const curClip = () => { const g = rebel.cur; if (!g) return null; const an = g.animatables[0]; const fps = g.targetedAnimations[0]?.animation?.framePerSecond || 30;
       return { name: g.name, frac: an ? (an.masterFrame - g.from) / ((g.to - g.from) || 1) : 0, dur: (g.to - g.from) / fps / (g.speedRatio || rebel.speed || 1) }; };
     // sounds: the steel, the bow and the arrow land on the moment in each clip
     wpn.sfx = RebelWeapon.sfx({ scene, clip: curClip, kind: wpn.kind, play: (n, o) => Snd.play(n, o) });
     const near = (d) => Math.min(1, 3 / (1 + d));
-    wpn.archer = wpn.kind === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back: wpn.cur, H: wpn.cur.info.H, clip: curClip,
+    wpn.archer = wpn.kind === 'bow' ? RebelWeapon.archer({ scene, meshes: body, held, back: wpn.cur, H: wpn.cur.info.H, reach, clip: curClip,
       onNock: () => Snd.play('arrow_nock'), onRelease: () => { Snd.play('bow_release'); Snd.play('arrow_fly', { vol: 0.8 }); }, onHit: (p, d) => Snd.play('arrow_hit', { vol: near(d) }) }) : null;
     Object.values(held).forEach((x) => x.meshes.forEach((m) => { m.visibility = 1; rebel.meshes.push(m); }));
     weaponGroup();
@@ -3526,7 +3527,10 @@ function play(name, loop) {
   }
   const g = rebel.groups[name]; if (!g) return;
   if (wpn.set && isStowClip(name) && /_l$/.test(name) && wpn.state === 'hand') showInHand('alt');   // the left hand puts it away
-  if (rebel.cur && rebel.cur !== g) rebel.cur.stop();
+  // Dec 25 the old clip is let go before it is stopped: its stop fires onClipEnd, which took it for a move that had ended and
+  // started another one (putting the weapon away) under the new move: the sword stayed in the left hand, the right one empty
+  const was = rebel.cur; rebel.cur = null; if (was && was !== g) was.stop();
+  if (wpn.set && wpn.state === 'hand' && isWeaponClip(name) && !isDrawClip(name) && !isStowClip(name) && wpn.held && wpn.held._mode === 'alt') showInHand('main');   // picked while the left hand still drew it
   rebel.cur = g; rebel.paused = false; $('#cPlay').textContent = '❚❚';
   g.start(loop, rebel.speed, g.from, g.to, false);
 }
