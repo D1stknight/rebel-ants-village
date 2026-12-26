@@ -142,19 +142,37 @@
   // ---- to bed and up again
   const free = () => H.ride() && H.free() && !S.on && H.has('sleep');
   const byTent = () => { const T = tent(); if (!T || !H.me()) return false; const p = B.Vector3.TransformCoordinates(H.me().position, T.getWorldMatrix().clone().invert()); return Math.abs(p.x) < 3.2 && p.z > -6.4 && p.z < 1.5; };
-  function lie(o) {   // o: the bed (x, z, yaw, how high) or null: right where it stands
-    S.on = Object.assign(S.on || {}, { phase: 'lie', t: now(), pokes: 0, poked: -9 }); H.play('sleep', true); loadSnores();
+  function lie(o, blend) {   // o: the bed (x, z, yaw, how high) or null: right where it stands
+    S.on = Object.assign(S.on || {}, { phase: 'lie', t: now(), pokes: 0, poked: -9 }); H.play('sleep', true, 1, blend); loadSnores();
     if (o) Object.assign(S.on, o); S.snore = now() + (S.on.tent ? 5.2 : 6.4);
+  }
+  // into bed (Miguel: "he skated into the tent instead of walking in and laying down"): on foot to the bed, a turn to the door,
+  // down onto its edge, legs up, back onto the pillow; the same the other way in the morning, then out on foot. z = along the
+  // tent, r = how high he is raised (the bed is .5 high, a seat on its edge lower)
+  const EDGE = -1.05, PILLOW = 1.95, HEAD_BACK = 1.2;
+  function bedSteps(steps, end) { const o = S.on, p = B.Vector3.TransformCoordinates(new B.Vector3(o.x, 0, o.z), tent().getWorldMatrix().clone().invert()); Object.assign(o, { phase: 'bed', q: steps, k: 0, lz: p.z, lr: H.ride().raise || 0, qt: 0, end }); }
+  function bedFrame(o, r, t) {
+    const q = o.q[o.k]; if (!o.qt) { o.qt = t; o.z0 = o.lz; o.r0 = o.lr; o.y0 = o.yaw; q.d = q.go() || q.d; }
+    const u = Math.min(1, (t - o.qt) / q.d), e = ease(u); o.lz = o.z0 + (q.z - o.z0) * e; o.lr = o.r0 + (q.r - o.r0) * e; o.yaw = o.y0 + wrap(o.out - o.y0) * e; r.raise = o.lr; const p = inTent(0, 0, o.lz); o.x = p.x; o.z = p.z;
+    if (u >= 1) { o.qt = 0; if (++o.k >= o.q.length) o.end(o); }
+  }
+  function intoBed() {
+    bedSteps([{ z: EDGE - .6, r: 0, d: .8, foot: true, go: () => H.walk() }, { z: EDGE + .05, r: .2, d: 1.7, go: () => H.play('stand_to_sit', false, 1.3) }, { z: .25, r: .5, d: .85, go: () => { H.play('wake', true, 1, .045); } }],
+      o => { o.from = o.yaw; o.lie0 = o.lz; lie(null, .04); });
+  }
+  function outOfBed() {
+    bedSteps([{ z: EDGE + .05, r: .2, d: .8, go: () => { H.play('sit_idle', true, 1, .05); } }, { z: EDGE - .6, r: 0, d: 1.5, go: () => H.play('stand_to_sit', false, -1.45) }],
+      o => { const f = inTent(0, 0, -5); Object.assign(o, { phase: 'walk', path: [[o.x, o.z], [f.x, f.z], [f.x, f.z]], leg: 0, d: 0, wt: 0, done: true }); H.idle(); H.walk(); });
   }
   function toTent() {
     if (!free()) return false; const T = tent(), me = H.me(); makeDoors(); loadSnores(); H.stop();
-    const f = inTent(0, 0, -5), i = inTent(0, 0, .6), out = Math.atan2(f.x - i.x, f.z - i.z);
+    const f = inTent(0, 0, -5), i = inTent(0, 0, EDGE - .6), out = Math.atan2(f.x - i.x, f.z - i.z);
     S.on = { tent: true, phase: 'walk', t: now(), x: me.position.x, z: me.position.z, yaw: me.rotation.y, out, high: .5, path: [[me.position.x, me.position.z], [f.x, f.z], [i.x, i.z]], leg: 0 }; H.walk(); H.camera(out, .3); return true;
   }
   function here() { if (!free()) return false; const me = H.me(); H.stop(); S.on = { tent: false, x: me.position.x, z: me.position.z, yaw: me.rotation.y, high: 0 }; lie(); return true; }
   function nudge() {   // the first one is ignored, the second wakes it
     const o = S.on, t = now(); if (!o || o.phase === 'wake') return; if (o.phase === 'walk') { S.on = null; H.idle(); return; }
-    if (t - o.t < 1.2 || t - o.poked < 1.1) return; if (!o.pokes) { o.pokes = 1; o.poked = t; say('💤 …five more minutes…', 3); return; }
+    if (o.phase !== 'lie') return; if (t - o.t < 1.2 || t - o.poked < 1.1) return; if (!o.pokes) { o.pokes = 1; o.poked = t; say('💤 …five more minutes…', 3); return; }
     wake(false);
   }
   function wake(morning) {
@@ -171,18 +189,19 @@
     if (!H.still()) { S.on = null; r.raise = 0; if (S.leaf) S.leaf.off = t; return; }   // (a room, a game, the walk left)
     if (o.phase === 'walk') {
       const a = o.path[o.leg], b = o.path[o.leg + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || .01; o.d = (o.d || 0) + Math.min(.1, t - (o.wt || t)) * 3.1; o.wt = t; const u = Math.min(1, o.d / L);
-      o.x = a[0] + (b[0] - a[0]) * u; o.z = a[1] + (b[1] - a[1]) * u; if (L > .2) o.yaw += wrap(Math.atan2(b[0] - a[0], b[1] - a[1]) - o.yaw) * .2; r.raise = o.leg ? o.high * Math.max(0, Math.min(1, (u - .45) / .15)) : 0;
-      if (u >= 1) { o.leg++; o.d = 0; if (o.leg >= o.path.length - 1) { o.from = o.yaw; lie(); } }
+      o.x = a[0] + (b[0] - a[0]) * u; o.z = a[1] + (b[1] - a[1]) * u; if (L > .2) o.yaw += wrap(Math.atan2(b[0] - a[0], b[1] - a[1]) - o.yaw) * .2; r.raise = 0;
+      if (u >= 1) { o.leg++; o.d = 0; if (o.done) { S.on = null; H.idle(); return; } if (o.leg >= o.path.length - 1) intoBed(); }
+    } else if (o.phase === 'bed') { bedFrame(o, r, t);
     } else if (o.phase === 'lie') {
       const u = ease(Math.min(1, (t - o.t) / .9));
       if (o.tent) {   // turned to the door, its head on the pillow (measured from its own joints once it lies)
-        o.yaw = o.from + wrap(o.out - o.from) * u; r.raise = o.high;
-        if (u >= 1 && !o.set) { const f = [Math.sin(o.out), Math.cos(o.out)], h = head(), dh = (h.x - me.position.x) * f[0] + (h.z - me.position.z) * f[1], p = inTent(0, 0, 1.95); o.set = [o.x, o.z, p.x - f[0] * dh, p.z - f[1] * dh, t]; }
+        o.yaw = o.from + wrap(o.out - o.from) * u; r.raise = o.high; if (!o.set) { const p = inTent(0, 0, o.lie0 + (PILLOW - HEAD_BACK - o.lie0) * u); o.x = p.x; o.z = p.z; }
+        if (u >= 1 && !o.set) { const f = [Math.sin(o.out), Math.cos(o.out)], h = head(), dh = (h.x - me.position.x) * f[0] + (h.z - me.position.z) * f[1], p = inTent(0, 0, PILLOW); o.set = [o.x, o.z, p.x - f[0] * dh, p.z - f[1] * dh, t]; }
         if (o.set) { const q = ease(Math.min(1, (t - o.set[4]) / .8)); o.x = o.set[0] + (o.set[2] - o.set[0]) * q; o.z = o.set[1] + (o.set[3] - o.set[1]) * q; }
       } else if (t - o.t > 1.8 && !S.leaf) makeLeaf();
       if (t > S.snore) { S.snore = t + 3.6 + Math.random() * .4; snore(); }
       if (!o.tent && o.auto && !night()) wake(true);
-    } else if (t - o.t > o.len) { S.on = null; r.raise = 0; if (o.tent) { const f = inTent(0, 0, -5); H.put(f.x, f.z, o.out); H.camera(o.out + .35, .3); } H.idle(); return; }
+    } else if (t - o.t > o.len) { if (o.tent) outOfBed(); else { S.on = null; r.raise = 0; H.idle(); return; } }
     H.stop(); me.position.x = o.x; me.position.z = o.z; me.rotation.y = o.yaw;
   }
 
@@ -241,6 +260,7 @@ html.vt-touch #shCare{left:36px;bottom:auto;top:calc(262px + env(safe-area-inset
     dots: () => !H || !S.cubes || S.sugar >= (S.max || 12) ? [] : S.cubes.filter(q => !q.gone && !q.take).map(q => ({ x: q.x, z: q.z, color: '#ffffff' })),
     // hungry to the point of sulking and away from home: it will walk, it won't run
     tired() { if (!H || H.wild() || S.care?.state !== 'sulking' || H.playing()) return false; if (now() > S.say) say(pick(["😤 Run? On an empty stomach? No.", "😤 I'm walking. That's all you get.", '😤 Sugar first. Then we run.'])); return true; },
+    get walking() { return !!S.on && (S.on.phase === 'walk' || (S.on.phase === 'bed' && !!S.on.q[S.on.k]?.foot)); }, // (on foot by itself: the page keeps its walk going)
     get care() { return S.care; }, say, feed, _test: { S, here, toTent, nudge, wake, tent, shapeDoors, scatter, today, buy, homesick, SELLS, setCare, belly, murmur }
   };
 })();

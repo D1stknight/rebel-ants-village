@@ -88,10 +88,10 @@
     else if (V.state === 'sitting') { const u = Math.min(1, (t - V.t) / Math.min(.6, V.len)); V.x = V.to[0] + (V.to[2] - V.to[0]) * u; V.z = V.to[1] + (V.to[3] - V.to[1]) * u; if (t - V.t > V.len - .06) { play('sit_idle'); V.state = 'stay'; V.sat = true; V.nextTalk = t + 5; } }
     else if (V.state === 'stay') {
       const me = H.me().position, d = Math.hypot(me.x - V.x, me.z - V.z); if (V.chat) chat(t);
-      else if (H.seated() && t > (V.nextTalk || 0) && t < V.leave - 25) { let k; do k = Math.floor(Math.random() * TALKS.length); while (seen.includes(k)); seen.push(k); if (seen.length > 12) seen.shift(); V.chat = { l: TALKS[k], k: 0, at: 0 }; V.leave = Math.max(V.leave, t + 45); }
+      else if (H.seated() && !window.VillageAnthony?.fire && t > (V.nextTalk || 0) && t < V.leave - 25) { let k; do k = Math.floor(Math.random() * TALKS.length); while (seen.includes(k)); seen.push(k); if (seen.length > 12) seen.shift(); V.chat = { l: TALKS[k], k: 0, at: 0 }; V.leave = Math.max(V.leave, t + 45); }
       else if (d < 4.5 && !V.hi) { V.hi = true; say('👋 Hi!', 3); if (V.sat) play('sit_clap', false, 'sit_idle'); H.say(pick(['😊 A friend!', `👋 Hello, #${String(V.ant).padStart(4, '0')}!`]), 3); }
-      else if (!H.seated() && t > (V.asks || t - 1) && d < 14 && t > V.until + 3) { V.asks = t + 16 + Math.random() * 8; if (V.hi) say(pick(['🔥 Come sit with me!', '🔥 The fire is warm.', '📖 I have a story for you.']), 4); else V.asks = t + 4; }
-      if (t > V.leave && !V.chat) { V.state = 'up'; V.t = t; say('👋 Bye!', 4); const g = V.g.stand_to_sit; if (V.sat && g) { V.cur?.stop(); V.cur = g; g.start(false, -1, g.to, g.from); V.len = (g.to - g.from) / 60; } else V.len = .1; }
+      else if (!H.seated() && !window.VillageAnthony?.fire && t > (V.asks || t - 1) && d < 14 && t > V.until + 3) { V.asks = t + 16 + Math.random() * 8; if (V.hi) say(pick(['🔥 Come sit with me!', '🔥 The fire is warm.', '📖 I have a story for you.']), 4); else V.asks = t + 4; }
+      if (t > V.leave && !V.chat) { V.state = 'up'; V.t = t; say('👋 Bye!', 4); const g = V.g.stand_to_sit; if (V.sat && g) { V.cur?.stop(); V.cur = g; g.start(false, 1, g.to, g.from); V.len = (g.to - g.from) / 60; } else V.len = .1; }
     }
     else if (V.state === 'up') { if (V.to) { const u = Math.max(0, 1 - (t - V.t) / V.len); V.x = V.to[0] + (V.to[2] - V.to[0]) * u; V.z = V.to[1] + (V.to[3] - V.to[1]) * u; } if (t - V.t > V.len) { st?.leave('visitor'); V.cur = null; V.sat = false; V.path = V.back.slice(); V.state = 'out'; V.wait = 0; } }
     else if (V.state === 'out' && walk(dt)) { gone(); return; }
@@ -109,6 +109,7 @@
       H.scene.onBeforeAnimationsObservable.add(() => { const t = now(), dt = Math.min(.1, t - last); last = t; try { tick(dt); } catch (e) { if (!warned) { warned = true; console.warn('[visitors]', e); } } });
     },
     taken: (x, z) => !!V && ['turn', 'sitting', 'stay', 'up', 'in'].includes(V.state) && V.i >= 0 && Math.hypot(V.spot[0] - x, V.spot[1] - z) < .8,
+    join(text, sec, act) { if (!V?.sat) return; const t = now(); V.chat = null; V.nextTalk = Math.max(V.nextTalk || 0, t + 25); V.leave = Math.max(V.leave, t + 30); say(text, sec); if (act) play('sit_' + act, false, 'sit_idle'); }, // (Ant-Thony's conversation: api/_anthony-fire.mjs)
     get now() { return V && { ant: V.ant, state: V.state, sat: !!V.sat, text: V.text }; }, _test: { soon() { next = 0; }, leave() { if (V) V.leave = 0; }, get V() { return V; } }
   };
 })();
