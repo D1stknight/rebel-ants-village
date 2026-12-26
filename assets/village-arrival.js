@@ -269,7 +269,7 @@
         after:'We fought for every inch of this ground. We keep it.'
       },
       A:{ from:[-34, 26, -70], to:[-16, 18, -34], look:[0, 5, 36.2], look2:[0, 8, 36.2], fov:.62 },
-      B:{ orbit:{ c:[0, 0, 8], r:24, y:7, a0:-2.55, a1:-2.0 }, look:[0, 4, 30], fov:.7 },
+      B:{ orbit:{ c:[47, 0, 100], r:33, y:6, a0:3.75, a1:3.35 }, look:[47, 11.5, 100], fov:.8 },
       C:{ az:0, d:4.4, fov:.5 },
       D:{ look:[0, 4, 36.2] },
       grade:{ contrast:1.15, vignette:2.5, exposure:1.03, lanterns:.5 },
