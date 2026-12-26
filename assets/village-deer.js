@@ -4,8 +4,9 @@
 // run from a runner, never through a wall, a tree or water, and come home once it is quiet. Scenery: nothing to press, not solid.
 (() => {
   const MEADOW = ['stag', 'doe', 'doe', 'fawn'];
-  const HERDS = { kenshi: [{ at: [106, -20], r: 17, who: MEADOW }, { at: [-104, 74], r: 14, who: ['doe', 'fawn'] }],
-    hub: [{ at: [118, -36], r: 13, who: MEADOW }], samurai: [{ at: [-82, -44], r: 12, who: MEADOW }], bushi: [{ at: [-82, -12], r: 13, who: MEADOW }], ashigaru: [{ at: [-88, -42], r: 13, who: MEADOW }], sohei: [{ at: [83, -12], r: 13, who: MEADOW }], warrior: [{ at: [-82, -12], r: 13, who: MEADOW }], wokou: [{ at: [-36, 75], r: 10, who: MEADOW }], chumpz: [{ at: [77, 8], r: 12, who: MEADOW }], sherwood: [{ at: [18, 54], r: 12, who: MEADOW }],
+  const HERDS = { kenshi: [{ at: [13, -99], r: 6, tame: true, who: ['stag', 'doe'] }, { at: [106, -20], r: 17, who: MEADOW }, { at: [-104, 74], r: 14, who: ['doe', 'fawn'] }],
+    hub: [{ at: [-39, 90], r: 5, tame: true, who: ['doe', 'fawn'] }, { at: [118, -36], r: 13, who: MEADOW }], samurai: [{ at: [12, -67], r: 6, tame: true, who: ['doe', 'fawn'] }, { at: [-82, -44], r: 12, who: MEADOW }], bushi: [{ at: [-7, -103], r: 6, tame: true, who: ['stag', 'doe'] }, { at: [-82, -12], r: 13, who: MEADOW }], ashigaru: [{ at: [12, -109], r: 6, tame: true, who: ['doe', 'fawn'] }, { at: [-88, -42], r: 13, who: MEADOW }], sohei: [{ at: [12, -98], r: 6, tame: true, who: ['stag', 'doe'] }, { at: [83, -12], r: 13, who: MEADOW }], warrior: [{ at: [-12, -90], r: 6, tame: true, who: ['stag', 'doe'] }, { at: [-82, -12], r: 13, who: MEADOW }], wokou: [{ at: [-30, 24], r: 6, tame: true, who: ['doe', 'fawn'] }, { at: [-36, 75], r: 10, who: MEADOW }], chumpz: [{ at: [45, -12], r: 6, tame: true, who: ['stag', 'doe'] }, { at: [77, 8], r: 12, who: MEADOW }], sherwood: [{ at: [18, 54], r: 12, who: MEADOW }],
+    // (the first of a village's herds is the pair by its entrance: used to people)
     // no meadow inside their cliffs and streets: a pair that is used to people (tame), on a small lawn
     ronin: [{ at: [-42, 66], r: 5, tame: true, who: ['stag', 'doe'] }], shogun: [{ at: [54, -18], r: 5, tame: true, who: ['doe', 'fawn'] }], buke: [{ at: [-66, 48], r: 6, tame: true, who: ['stag', 'doe'] }], yamabushi: [{ at: [24, 63], r: 6, tame: true, who: ['doe', 'fawn'] }],
     'cute-creepy': [{ at: [48, -18], r: 5, tame: true, who: ['pale'] }], 'saints-la': [{ at: [132, 159], r: 9, who: MEADOW }] };
@@ -81,7 +82,7 @@
   }
   function start(host) {
     const L = HERDS[host.village]; if (!L || VD.on) return; VD.on = true; H = host; B = window.BABYLON; scene = host.scene;
-    mesh().then(src => { for (const h of H.lite ? L.slice(0, 1) : L) h.who.slice(0, H.lite ? 3 : 9).forEach((w, i) => deer(src, w, h, i)); }).catch(e => console.warn('[deer]', e));
+    mesh().then(src => { for (const h of H.lite ? L.slice(0, 2) : L) h.who.slice(0, H.lite ? 2 : 9).forEach((w, i) => deer(src, w, h, i)); }).catch(e => console.warn('[deer]', e));
     let last = performance.now() / 1000, at = 0, lp = null, mv = 0; const far = H.lite ? 75 : 115;
     scene.onBeforeRenderObservable.add(() => {
       const t = performance.now() / 1000, dt = Math.min(.1, t - last); last = t; if (!VD.all.length) return; const me = H.me(), out = !H.hidden(), eye = scene.activeCamera?.globalPosition;

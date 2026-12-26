@@ -7677,7 +7677,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 3.3,
+    "moveSpeed": 3,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -7691,7 +7691,7 @@
     },
     "animationSpeed": {
       "idle": 1,
-      "walk": 1,
+      "walk": 1.5,
       "talk": 1
     },
     "patrolPoints": [
@@ -7832,7 +7832,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 3.3,
+    "moveSpeed": 3,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -7846,7 +7846,7 @@
     },
     "animationSpeed": {
       "idle": 1,
-      "walk": 1,
+      "walk": 1.5,
       "talk": 1
     },
     "patrolPoints": [
@@ -7987,7 +7987,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 1.35,
+    "moveSpeed": 1.2,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -8142,7 +8142,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 1.35,
+    "moveSpeed": 1.2,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -8156,7 +8156,7 @@
     },
     "animationSpeed": {
       "idle": 1,
-      "walk": 1.5,
+      "walk": 1.35,
       "talk": 1
     },
     "patrolPoints": [
