@@ -1090,6 +1090,8 @@
   // ── materials ───────────────────────────────────────────────────────────
   const MAT = {
     ken_pond: { col: [.012, .03, .038], spec: [.75, .85, .9], power: 160 }, ken_steel: { col: [.44, .5, .53], em: [.045, .12, .13], spec: [.8, .85, .9], power: 70 }, ken_steel_d: { col: [.2, .24, .27], em: [.02, .07, .08], spec: [.5, .55, .6], power: 50 }, ken_edge: { col: [.78, .84, .87], em: [.16, .3, .32], spec: [1, 1, 1], power: 110 },
+    soh_red: { col: [.56, .13, .07], spec: [.12, .06, .05], power: 24 }, soh_orange: { col: [.86, .25, .05], spec: [.14, .08, .05], power: 26 }, soh_black: { col: [.07, .065, .07] }, soh_ash: { col: [.5, .48, .45] }, soh_ember: { col: [.9, .3, .08], em: [.9, .25, .05] }, soh_door: { col: [.34, .16, .08], spec: [.1, .06, .04], power: 20 }, soh_flag_r: { col: [.72, .16, .08] },
+    soh_maple: { col: [.82, .27, .06] }, soh_maple2: { col: [.68, .16, .05] }, soh_maple3: { col: [.92, .46, .1] },
     ken_lamp: { glow: [.62, .27, .06], pure: true }, ken_worn: { em: [.03, .1, .11], col: [.42, .45, .46], spec: [.4, .42, .44], power: 40 }, ken_rust: { col: [.36, .24, .17], spec: [.16, .14, .12], power: 24 },
     ken_line: { col: [.3, .85, .82], em: [.1, .62, .6] }, ken_wrap: { col: [.86, .84, .78] }, ken_cord: { col: [.05, .24, .24] }, ken_cloth: { col: [.09, .36, .36] }, ken_teal: { col: [.08, .33, .33] },
     ken_bamboo: { col: [.36, .5, .16] }, ken_bamboo2: { col: [.5, .54, .2] }, ken_node: { col: [.62, .62, .36] }, ken_bleaf: { col: [.2, .4, .1] }, ken_bleaf2: { col: [.36, .5, .14] }, ken_maple: { col: [.66, .1, .045] }, ken_maple2: { col: [.82, .27, .06] }, ken_glow: { glow: [.12, .7, .68] }, ken_leaf: { col: [.62, .13, .06] }, ken_leaf2: { col: [.8, .38, .1] },
@@ -3061,6 +3063,57 @@
       M.rod('rope', [0, 0, 4.75], [0, 0, 5.15], .05, 4);
       M.rod('bark', [-2.1, -1.6, 2.9], [-.9, -1.6, 2.9], .16, 7); for (const x of [-2, -1.1]) M.rod('rope', [x, -1.6, 2.95], [x, -1.6, 5.1], .02, 3);
     },
+    // ── Sohei, Dec 26: the pagoda, the gates up the hill, the shrine, the incense bowl, maples ──
+    // five storeys on a stone base, 41 m to the tip; its front faces the village
+    sohei_pagoda(M) {
+      M.block('stone', 0, 0, -1.2, 18.4, 18.4, 2.4); M.block('stone_dark', 0, 0, 1.1, 17.4, 17.4, .8); for (let i = 0; i < 5; i++) M.block('stone', 0, -9.1 - i * .52, -1.2, 5.2, .54, 2.72 - i * .38);
+      for (const s of [-1, 1]) { M.block('stone', s * 3, -10.2, -1.2, .8, 2.9, 2.6); M.block('hub_cap', s * 3, -10.2, 1.4, 1, 3.1, .16); }
+      for (const [x, y, l, h] of [[0, 8.4, 17, 0], [-8.4, 0, 17, 1], [8.4, 0, 17, 1], [-5.6, -8.4, 5.6, 0], [5.6, -8.4, 5.6, 0]]) { const a = h ? [.16, l, .16] : [l, .16, .16]; M.block('soh_red', x, y, 2.78, ...a); M.block('soh_red', x, y, 2.35, ...a.map((v, i) => i === 2 ? .1 : v)); const n = Math.round(l / 1.9); for (let k = 0; k <= n; k++) { const t = (k / n - .5) * l; M.block('soh_red', h ? x : x + t, h ? y + t : y, 1.9, .2, .2, 1.05); } }
+      for (let i = 0; i < 5; i++) {
+        const W = 11.6 - i * 1.3, z = 1.9 + i * 6.05, H = 4.1, R = W + 6.2 - i * .3; M.block('plaster', 0, 0, z, W - .3, W - .3, H); M.block('darkwood', 0, 0, z, W + .1, W + .1, .3);
+        for (let k = 0; k < 4; k++) { const t = (k / 3 - .5) * (W - .1); for (const s of [-1, 1]) { M.cyl('soh_red', [t, s * (W / 2 - .05), z], .24, H, 8); M.cyl('soh_red', [s * (W / 2 - .05), t, z], .24, H, 8); } }
+        for (const s of [-1, 1]) { M.block('soh_red', 0, s * (W / 2 - .02), z + H - .75, W, .26, .3); M.block('soh_red', s * (W / 2 - .02), 0, z + H - .75, .26, W, .3); const w = W / 3 - .75, b = z + (i ? 1.1 : .5), t = z + H - 1;
+          for (const c of [-1, 0, 1]) { const x = c * W / 3, y = s * (W / 2 - .12); if (i === 0 && c === 0 && s < 0) { M.quad('soh_door', [[-w / 2 - .2, y - .03, z + .2], [w / 2 + .2, y - .03, z + .2], [w / 2 + .2, y - .03, t + .1], [-w / 2 - .2, y - .03, t + .1]]); continue; }
+            const q = [[x - s * -w / 2, y + s * .02, b], [x + s * -w / 2, y + s * .02, b], [x + s * -w / 2, y + s * .02, t], [x - s * -w / 2, y + s * .02, t]]; M.quad('shoji_lit', q); M.quad('shoji_lit', q.map(([a, d, e]) => [-d, a, e])); } }
+        if (i) for (const s of [-1, 1]) { const B = W / 2 + .85; for (const zz of [.45, .85]) { M.block('soh_red', 0, s * B, z + zz, B * 2, .1, .1); M.block('soh_red', s * B, 0, z + zz, .1, B * 2, .1); } for (let k = 0; k <= 6; k++) { const t = (k / 6 - .5) * B * 2; M.block('soh_red', t, s * B, z, .13, .13, .98); M.block('soh_red', s * B, t, z, .13, .13, .98); } }
+        for (let k = 0; k < 3; k++) M.block(k % 2 ? 'soh_red' : 'darkwood', 0, 0, z + H + k * .26 - .12, W + .7 + k * 1.15, W + .7 + k * 1.15, .27); // the brackets under the eaves
+        M.roof(0, 0, z + H + .62, R, R, i === 4 ? 3 : 1.75, { lift: .95, gable: false, ornaments: false });
+        for (const a of [-1, 1]) for (const b of [-1, 1]) { const c = R / 2 - .1; M.cyl('gold', [a * c, b * c, z + H + .62 + .15], .2, .42, 8, .1); M.rod('gold', [a * c, b * c, z + H + .57], [a * c, b * c, z + H + .77], .03, 4); }
+      }
+      const T = 1.9 + 4 * 6.05 + 4.1 + .62 + 3; M.block('gold', 0, 0, T, 1.7, 1.7, .6); M.cyl('gold', [0, 0, T + .6], .75, .55, 14, .3); M.cyl('bronze', [0, 0, T + .6], .13, 7.4, 8, .07); for (let k = 0; k < 8; k++) M.cyl('gold', [0, 0, T + 1.7 + k * .6], .78 - k * .055, .13, 14); M.sphere('gold', [0, 0, T + 7.1], .32, 1.2, 10, 6); M.cyl('gold', [0, 0, T + 7.5], .16, .9, 8, .01);
+      for (const s of [-1, 1]) { lantern(M, s * 3.1, -6.9, 5.1, .42); }
+    },
+    // the way down from the dojo terrace to the pagoda, and a gate of the tunnel (its feet go deep: the hill is uneven)
+    sohei_back_steps(M) { gardenSteps(M, 21, 6.5, 'hub_cap'); },
+    sohei_orange_gate(M) {
+      for (const s of [-1, 1]) { M.cyl('soh_black', [s * 2.5, 0, -1.3], .34, 2.1, 10); M.cyl('soh_orange', [s * 2.5, 0, .75], .28, 5.9, 10, .24); }
+      M.box('soh_orange', [0, 0, 5.75], [6.1, .2, .36]); M.box('soh_orange', [0, 0, 6.75], [6.9, .42, .38]); M.box('soh_black', [0, 0, 7], [7.3, .54, .16]); M.box('soh_black', [0, 0, 6.25], [.55, .12, .62]);
+    },
+    sohei_path_slab(M) { M.block('hub_step', 0, 0, -.7, 3.3, 1.5, .76); },
+    // the shrine at the top of the gates: a stone foot that goes into the hill, a small hall, a bell to look at, its own lanterns
+    sohei_hill_shrine(M) {
+      M.block('stone', 0, 0, -3, 9, 8.4, 3.7); for (let i = 0; i < 15; i++) M.block('stone', 0, -4.4 - i * .4, -4.9, 3.4, .42, 5.6 - (i + 1) * .3); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) M.block('stone', s * 1.95, -4.8 - i * 1.2, -4.6, .5, 1.22, 5.75 - i * .92);
+      at0(M, 0, 1, () => { M.block('stone_dark', 0, 0, .7, 5.2, 4.2, .5); for (const x of [-2.1, 2.1]) for (const y of [-1.6, 1.6]) M.cyl('soh_orange', [x, y, 1.2], .17, 3.1, 8); M.block('plaster', 0, .5, 1.2, 3.9, 2.1, 2.7); M.quad('shoji_lit', [[-1.2, -.57, 1.5], [1.2, -.57, 1.5], [1.2, -.57, 3.4], [-1.2, -.57, 3.4]]); M.box('soh_orange', [0, -1.6, 4], [4.8, .22, .3]); M.roof(0, 0, 4.2, 7.2, 6, 2, { lift: .6 });
+        curveTube(M, 'thatch', [[-1.9, -1.72, 3.85], [0, -1.78, 3.35], [1.9, -1.72, 3.85]], [.07, .16, .07], { segs: 7, n: 4, ridge: .18, k: 3, twist: 4 }); M.sphere('gold', [0, -1.78, 3], .24, 1, 10, 6); M.rod('soh_flag_r', [0, -1.78, 2.8], [0, -1.78, 1.7], .05, 5); M.block('darkwood', 0, -1.25, 1.2, 1.6, .7, .7); });
+      for (const s of [-1, 1]) at0(M, s * 3.4, -3, () => { const L = {}; for (const q in M.parts) L[q] = M.parts[q].p.length; M.remap = { glow: 'ken_lamp' }; B.sam_stone_lantern(M); M.remap = null; for (const q in M.parts) { const P = M.parts[q].p; for (let i = L[q] || 0; i < P.length; i += 3) P[i + 1] += .7; } });
+    },
+    // the great incense bowl in the front court (its smoke: village-moments.js)
+    sohei_incense_bowl(M) {
+      M.cyl('stone', [0, 0, 0], 2.5, .3, 28); M.cyl('stone_dark', [0, 0, .3], 2, .28, 28);
+      for (let k = 0; k < 3; k++) { const a = k * 2.094 + .52; M.tube('bronze', [Math.cos(a) * 1.05, Math.sin(a) * 1.05, .55], [Math.cos(a) * .85, Math.sin(a) * .85, 1.35], .2, .28, 8); }
+      lathe(M, 'bronze', [[.1, 1.1], [.85, 1.15], [1.3, 1.45], [1.42, 1.9], [1.3, 2.25], [1.45, 2.4], [1.45, 2.52], [1.2, 2.5], [1.12, 2.2]], 26); M.cyl('soh_ash', [0, 0, 2.05], 1.18, .22, 22); for (const s of [-1, 1]) { curveTube(M, 'bronze', [[s * 1.38, 0, 1.9], [s * 1.85, 0, 2.15], [s * 1.8, 0, 2.8], [s * 1.45, 0, 2.95]], [.11, .12, .11, .07], { segs: 7, n: 3 }); }
+      for (let k = 0; k < 26; k++) { const a = k * 2.4, r = .95 * Math.sqrt(k / 26), x = Math.cos(a) * r, y = Math.sin(a) * r; M.rod('soh_red', [x, y, 2.2], [x * 1.06, y * 1.06, 2.75 + (k % 4) * .09], .018, 3); M.sphere('soh_ember', [x * 1.06, y * 1.06, 2.77 + (k % 4) * .09], .028, 1, 4, 3); }
+      for (const s of [-1, 1]) { M.cyl('soh_red', [s * 1.9, 0, .55], .14, 4, 8); } M.box('darkwood', [0, 0, 4.4], [4.4, .24, .24]); M.roof(0, 0, 4.5, 5.6, 4.2, 1.35, { lift: .45 });
+    },
+    // an autumn maple in a round stone bed
+    sohei_maple(M) {
+      lathe(M, 'stone', [[2.6, -.3], [2.6, .42], [2.25, .42], [2.2, .25]], 26); M.cyl('moss', [0, 0, -.2], 2.25, .5, 24);
+      curveTube(M, 'bark', [[.1, 0, .1], [-.15, .1, 1.7], [.35, -.1, 3.2], [.1, .1, 4.8]], [.46, .33, .26, .15], { segs: 9, n: 3 }); curveTube(M, 'bark', [[0, 0, 2.3], [-1.3, .5, 3.6], [-2.1, .7, 4.2]], [.2, .14, .08], { segs: 6, n: 3 }); curveTube(M, 'bark', [[.2, 0, 2.8], [1.5, -.6, 3.9], [2, -.9, 4.4]], [.18, .12, .07], { segs: 6, n: 3 });
+      for (const [x, y, z, r, k] of [[.1, .1, 6, 2.5, 0], [-2.1, .8, 4.9, 1.8, 1], [2, -.9, 5, 1.8, 1], [-.3, -1.6, 5.1, 1.6, 0], [.5, 1.7, 5.3, 1.6, 2], [-1, .2, 7, 1.4, 2]]) blob(M, ['soh_maple', 'soh_maple2', 'soh_maple3'][k], [x, y, z], r, r, r * .55, { amp: .3, freq: 2.5, seed: x * 5 + y * 3, segs: 15, rings: 8, flat: .5 });
+      for (let k = 0; k < 30; k++) { const a = k * 2.4, r = 2.05 * Math.sqrt(k / 30), x = Math.cos(a) * r, y = Math.sin(a) * r, c = Math.cos(k) * .15, d = Math.sin(k) * .15; M.poly(k % 2 ? 'soh_maple' : 'soh_maple3', [[x - c, y - d, .32], [x + d, y - c, .32], [x + c, y + d, .32], [x - d, y + c, .32]]); }
+      blob(M, 'granite', [1.2, 1, .5], .7, .55, .5, { amp: .2, seed: 5, segs: 9, rings: 6, flat: .3 });
+    },
+    sohei_flag_pole(M) { M.block('stone', 0, 0, -.2, .8, .8, .55); M.cyl('soh_red', [0, 0, .3], .17, 9.1, 8, .11); M.sphere('gold', [0, 0, 9.5], .22, 1.2, 8, 5); },
     // stairs (see STAIRS below): built at their placed size, so stretched stairs keep ~0.3 m steps
     kit_stairs_stone(M) { buildStairs(M, 'kit_stairs_stone'); },
     kit_stairs_wood(M) { buildStairs(M, 'kit_stairs_wood'); },
@@ -4517,6 +4570,12 @@
     for (let i = 0; i < count; i++) { const b = r(), [p, n] = at((r() - .5) * (1 - b * .55) + .5, b), a = Math.PI + (r() - .5) * 2, t = norm(cross([0, 0, 1], n)), w = cross(n, t); oakLeaf(M, r() < .3 ? 'sher_leaves_lt' : 'sher_leaves', p, norm(t.map((v, k) => v * Math.sin(a) + w[k] * Math.cos(a) + n[k] * .3)), n, size * (.6 + r() * .7)); }
   }
   // part of a ring: angles a0..a1, radii r0..r1, the top from z0 (at a0) to z1 (at a1), th thick
+  // broad garden steps down from a terrace: n steps over 11 m from H to the ground, low walls, lanterns (the terrace is at -y)
+  function gardenSteps(M, n, H, cap) {
+    const W = 5, D = 11; M.block('stone', 0, -D / 2 - 1.85, H - .6, W * 2, 3.8, .63); for (let i = 0; i < n; i++) { const y0 = -D / 2 + i * D / n, z = H - (i + 1) * H / n; M.block(i % 5 === 4 ? 'stone_dark' : 'stone', 0, y0 + D / n / 2, -.6, W * 2, D / n + .02, z + .6); }
+    for (const s of [-1, 1]) { const x = s * (W + .4); for (let i = 0; i < 5; i++) { const y0 = -D / 2 + i * D / 5, z = H - i * H / 5; M.block('stone', x, y0 + D / 10, -.6, .8, D / 5 + .02, z + .95); M.block(cap, x, y0 + D / 10, z + .35, 1, D / 5 + .1, .16); }
+      for (const y of [-D / 2, D / 2 + .3]) { const z = y < 0 ? H : 0; M.block('stone', x, y, z - .3, 1.05, 1.05, 1.7); M.block(cap, x, y, z + 1.4, 1.25, 1.25, .16); lantern(M, x, y, z + 2.45, .3); } }
+  }
   // worn swords in the grass round (0, 0): each its own lean, some with a strip of cloth, one broken
   function kenOldSwords(M, seed, n) {
     const h = i => { const v = Math.sin((i + seed * 17) * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -9672,7 +9731,8 @@ const HUB_ROOT_AT = [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
-    kenshi_lake_pier: [{ x: 0, z: 0, halfX: 2.02, halfZ: 17.3, y: 0, surface: 'wood' }, { x: 0, z: 21.5, halfX: 4.5, halfZ: 4.55, y: 0, surface: 'wood' }], kenshi_lake_steps: [{ x: 0, z: 0, halfX: 5, halfZ: 5.55, y0: 6, y1: 0, steps: 20, surface: 'stone' }, { x: 0, z: -6.5, halfX: 5, halfZ: 1.1, y: 6.03, surface: 'stone' }], kenshi_sword: [], kenshi_shrine_isle: [{ x: 0, z: 0, halfX: 4.3, halfZ: 5.5, y: .84, surface: 'stone' }, { x: 0, z: 0, halfX: 6.1, halfZ: 3.4, y: .84, surface: 'stone' }, { x: 0, z: 0, halfX: 5.3, halfZ: 4.6, y: .84, surface: 'stone' }, { x: 0, z: -7.3, halfX: 1.3, halfZ: 2, y0: -1.4, y1: .84, steps: 5, surface: 'stone' }],
+    kenshi_lake_pier: [{ x: 0, z: 0, halfX: 2.02, halfZ: 17.3, y: 0, surface: 'wood' }, { x: 0, z: 21.5, halfX: 4.5, halfZ: 4.55, y: 0, surface: 'wood' }], kenshi_lake_steps: [{ x: 0, z: 0, halfX: 5, halfZ: 5.55, y0: 6, y1: 0, steps: 20, surface: 'stone' }, { x: 0, z: -6.5, halfX: 5, halfZ: 1.1, y: 6.03, surface: 'stone' }], kenshi_sword: [], sohei_incense_bowl: [], sohei_maple: [], sohei_back_steps: [{ x: 0, z: 0, halfX: 5, halfZ: 5.55, y0: 6.5, y1: 0, steps: 21, surface: 'stone' }, { x: 0, z: -7.35, halfX: 5, halfZ: 1.95, y: 6.53, surface: 'stone' }],
+    sohei_pagoda: [{ x: 0, z: 0, halfX: 8.7, halfZ: 8.75, y: 1.9, surface: 'stone' }, { x: 0, z: -10.1, halfX: 2.6, halfZ: 1.35, y0: 0, y1: 1.9, steps: 5, surface: 'stone' }], sohei_hill_shrine: [{ x: 0, z: 0, halfX: 4.5, halfZ: 4.2, y: .7, surface: 'stone' }, { x: 0, z: -7.2, halfX: 1.7, halfZ: 3, y0: -3.8, y1: .7, steps: 15, surface: 'stone' }], kenshi_shrine_isle: [{ x: 0, z: 0, halfX: 4.3, halfZ: 5.5, y: .84, surface: 'stone' }, { x: 0, z: 0, halfX: 6.1, halfZ: 3.4, y: .84, surface: 'stone' }, { x: 0, z: 0, halfX: 5.3, halfZ: 4.6, y: .84, surface: 'stone' }, { x: 0, z: -7.3, halfX: 1.3, halfZ: 2, y0: -1.4, y1: .84, steps: 5, surface: 'stone' }],
     hub_grand_torii: [], hub_street: [], hub_hall: [], hub_stable: [], hub_broom: [], hub_crate: [], hub_knight_base: [],
     hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
@@ -9838,7 +9898,7 @@ const HUB_ROOT_AT = [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [
     }
     return walkTriangles(parts);
   }
-  window.SamuraiKit = { hubRoots: HUB_ROOTS, hubHall: HUB_HALL, hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
+  window.SamuraiKit = { cloth: (scene, id) => material(scene, 'banner_' + id).diffuseTexture, hubRoots: HUB_ROOTS, hubHall: HUB_HALL, hubBridgeTop: (x, z) => { const a = Math.abs(x), b = Math.abs(z), [u, v] = a < b ? [a, b] : [b, a]; return u < HUB_BR.W && Math.abs(v - HUB_BR.r) < HUB_BR.L / 2 ? hubArch(v - HUB_BR.r) : null; }, mill, horseTack, horseSaddle, owlPerch: OWL_PERCH, owlSky: { ...OWL_SKY, stars: OWL_STARS, lines: OWL_LINES }, build, setLightFactor, animate, actorAction, actorBusy, protoMeshes, decks, solids, hops, ladders, benches, treetops: { places: SHT, spans: SHT_SPANS, feastIn: SHT_FEAST_IN, yaw: sherYaw }, sherwood: { ...SHER, yaw: sherYaw, bridgeTop: (x, z) => Math.abs(x - SHB.x) < SHB.HL && Math.abs(z - SHB.z) < SHB.hw + .5 ? shbTop(x - SHB.x) : null, paddock: { x: -47, z: 6 },
     // the cart's round, a closed line: over the bridge, the hamlet, up the rock, round the yard and home; stops [x, z, look after this share of the way, seconds]
     cartRoad: [[-54, -35.6], [-62, -36], [-79, -36], [-96, -36], [-108, -35], [-119, -28], [-127, -17], [-131, -11], [-136.5, -12], [-142, -22], [-152, -34], [-152, -46], [-145, -56], [-144, -64], [-144, -72], [-140, -75], [-138.6, -79], [-141.5, -82.8], [-146.5, -82.8], [-149.4, -79], [-148, -75], [-144, -72], [-144, -64], [-145, -56], [-152, -46], [-152, -34], [-142, -22], [-136.5, -12], [-131, -11], [-127, -17], [-119, -28], [-108, -35], [-96, -36], [-79, -36], [-62, -36], [-54, -35.4], [-46, -34], [-41, -28], [-45, -22], [-51, -25], [-52, -32]], cartStops: [[-146.5, -82.8, 0, 9], [-59, -36, .5, 7]] }, rooms: ROOMS, stairsSteps, refreshStairs, types: Object.keys(B), walkEligible, walkTriangles, walkTrianglesOf, walkRoomParts,
     placed: () => { for (let i = placed.length - 1; i >= 0; i--) if (placed[i].root.isDisposed()) placed.splice(i, 1); return placed; },

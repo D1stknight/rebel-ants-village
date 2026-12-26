@@ -91,6 +91,8 @@ function saintsCity() {
   ];
 }
 
+// Sohei: the pagoda, the gates up the hill and the shrine are kept clear of trees and rocks ([x, z, r])
+const SOHEI_OPEN = [[10, 103, 6], [14, 107, 6], [17, 113, 6], [19, 119, 6], [22, 125, 6], [26, 130, 6], [30, 135, 6], [34, 140, 6], [39, 145, 6], [43, 150, 6], [45, 156, 6], [48, 161, 6], [50, 168, 6], [-30, 114, 17], [51, 175, 10], [0, 95, 9]];
 export const TERRAIN_RECIPES = {
   hub: {
     seed: 1337, dropSeed: 99, drops: 70000,
@@ -445,11 +447,11 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.14, 0.22, 0.07], tip: [0.62, 0.6, 0.3] },
     flowers: { count: 2600, stem: [0.14, 0.22, 0.07], petal: [0.96, 0.5, 0.16] },
-    pines: { file: 'pine_1.glb', count: 560, scale: [2.0, 3.6], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 200, scale: [1.0, 3.0], body: 0.75, settle: .9, sink: .1, tint: [1.02, 1.0, .96], minSq: 96 },
+    pines: { file: 'pine_1.glb', count: 560, keepOut: SOHEI_OPEN, scale: [2.0, 3.6], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 200, keepOut: SOHEI_OPEN, scale: [1.0, 3.0], body: 0.75, settle: .9, sink: .1, tint: [1.02, 1.0, .96], minSq: 96 },
     extras: [
-      { file: 'bamboo.glb', count: 240, scale: [.8, 1.3], body: .35, settle: .3, sink: .1, cull: 260, maxSlope: .5, minSq: 92, road: 0, clump: { freq: .014, ox: 53, above: .08 } },
-      { file: 'cherry_blossom.glb', count: 16, scale: [.65, .95], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 96, maxSq: 200, maxSlope: .35, road: 0, tint: [1.35, .62, .22] }, // autumn maples
+      { file: 'bamboo.glb', count: 240, keepOut: SOHEI_OPEN, scale: [.8, 1.3], body: .35, settle: .3, sink: .1, cull: 260, maxSlope: .5, minSq: 92, road: 0, clump: { freq: .014, ox: 53, above: .08 } },
+      { file: 'cherry_blossom.glb', count: 16, keepOut: SOHEI_OPEN, scale: [.65, .95], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 96, maxSq: 200, maxSlope: .35, road: 0, tint: [1.35, .62, .22] }, // autumn maples
       { file: 'pine_1.glb', count: 40, scale: [.9, 1.6], body: .3, settle: .35, sink: .15, minSq: 0, maxSq: 80, maxSlope: .3, road: 0, village: true } // garden pines
     ],
     fog: { density: .0014, day: [.86, .82, .7], night: [.04, .05, .1] },

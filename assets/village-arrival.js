@@ -237,7 +237,7 @@
         after:'Peace sounds best when you remember the noise before it.'
       },
       A:{ from:[30, 24, -52], to:[14, 18, -20], look:[-18, 8, 66], look2:[-22, 10, 66], fov:.62 },
-      B:{ orbit:{ c:[-46, 0, 69], r:20, y:6, a0:2.2, a1:1.55 }, look:[-46, 7, 69], fov:.7 },
+      B:{ orbit:{ c:[-46, 0, 69], r:21, y:7, a0:2.95, a1:2.45 }, look:[-39, 14, 84], fov:.8 },
       C:{ az:2.43, d:4.4, fov:.5 },
       D:{ look:[0, 5, 63] },
       grade:{ contrast:1.12, vignette:2.3, exposure:1.04, lanterns:.5 },
