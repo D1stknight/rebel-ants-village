@@ -2016,6 +2016,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/village-touch.js"></script>
 <script src="assets/hub-life.js"></script>
 <script src="assets/village-animals.js"></script>
+<script src="assets/village-leap.js"></script>
 <script>
 // Sherwood (Dec 25, Miguel: whoever steps through the door in the NFT comes out in Sherwood): the village is there for a player
 // who plays as their own Sherwood Rebel, and sealed for everyone else. The Rebel's holder is asked of the server as the page
@@ -12086,7 +12087,8 @@ function updateInteractionPrompt() {
 
   const chest = window._nearestTreasureChest;
   if (chest && chest.metadata?.opened === true && storyChestStep()) { setInteractionPrompt('Press O to Look in the Chest', true); return; }
-  setInteractionPrompt('Press O to Open', Boolean(chest && chest.metadata?.opened !== true));
+  if (chest && chest.metadata?.opened !== true) { setInteractionPrompt('Press O to Open', true); return; }
+  const leap = window.Leap?.prompt(); setInteractionPrompt(leap || '', !!leap); // (an edge or something high in front: a jump, when nothing else wants the O)
 }
 // the Hub Journey's find The Hidden Chest: after Start over the chests opened before stay opened, so one of them counts
 // for it (looked in, it pays nothing twice)
@@ -14402,7 +14404,7 @@ function climbPlaces() {
   return Climb.lads = lads.length || tops.length ? { lads, tops } : null;
 }
 const climbY = () => charMesh?._terrainY ?? charMesh?.position.y;
-function climbFree() { return walkMode && !adminMode && !!charMesh && !ActiveInterior && !Climb.on && !Seat.on && !(MiniGames.on && !MiniGames.roam) && !SWIM.on; }
+function climbFree() { return walkMode && !adminMode && !!charMesh && !ActiveInterior && !Climb.on && !window.Leap?.on && !Seat.on && !Ride.on && !(MiniGames.on && !MiniGames.roam) && !SWIM.on; }
 // the ladder in reach: its foot, or its head on the deck
 function nearLadder() {
   if (!climbFree()) return null; const pl = climbPlaces(); if (!pl) return null;
@@ -14440,9 +14442,10 @@ function climbEnd() { const k = Climb.on?.kind; Climb.on = null; _playerGroundCa
 function climbLand(y) { const P = charMesh.position; try { playFootstep(getFootstepSurfaceType(), true, 1.6); } catch (e) {} charMesh._terrainY = y; climbEnd(); }
 // every frame of the walk: the floor's height, or the climb's
 function climbFrame(floor, dt) {
+  { const y = window.Leap?.frame(dt); if (y != null) { charMesh._vel = 0; return y; } }
   const c = Climb.on, P = charMesh?.position; dt = Math.min(dt, .05);
   if (!c) { climbRing(); const was = charMesh?._terrainY; // off an edge: a fall, not a snap down
-    if (!Number.isFinite(floor) || !Number.isFinite(was) || was - floor < 1.15 || !climbPlaces() || !climbFree() || performance.now() < _playerDeckSnapUntil) return floor;
+    if (!Number.isFinite(floor) || !Number.isFinite(was) || was - floor < 1.15 || was - floor > 40 || !climbFree() || performance.now() < _playerDeckSnapUntil) return floor;
     Climb.on = { kind: 'fall', y: was, v: 0, vx: Math.sin(charMesh.rotation.y) * 2, vz: Math.cos(charMesh.rotation.y) * 2, drop: was - floor }; charMesh._vel = 0; climbLeap(.95); return was; }
   climbRing(true); charMesh._vel = 0; c.t += dt;
   const turnTo = a => { let d = a - charMesh.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); charMesh.rotation.y += d * (1 - Math.exp(-14 * dt)); };
@@ -14502,6 +14505,16 @@ function climbPose() {
     let p = m.arm ? new V(0, air ? -.4 : -1, 0).addInPlace(side.scale(out * .75)).addInPlace(f.scale(-.35)) : f.scale(.7).addInPlace(side.scale(out * .45)); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
     turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(h))); turn(m.b, at(m.c), A.add(v.scale(d)));
   }
+}
+// jumping down and up everywhere (assets/village-leap.js): what that module may ask this page
+function startLeap() {
+  const at = (x, z, y, fn) => { const w = _villageWalkerY; _villageWalkerY = y; try { return fn(); } finally { _villageWalkerY = w; } };
+  window.Leap?.init({
+    B: BABYLON, scene, me: () => charMesh, y: () => climbY(),
+    free: () => climbFree() && !filmOn() && !MiniGames.on && !QuestSpotRuntime.race && !QuestSpotRuntime.hold && !Pet.on && !Climb.aim && !DanceOff.on && !DanceOff.choosing && !activeNPCDialogue && !window.SherwoodLife?.on && !nearLadder(),
+    blocked: (x, z, y) => at(x, z, y, () => villagePointBlocked(x, z)), floors: (x, z) => [getVillageBaseGroundHeightAt(x, z), ...getVillageWalkableSurfaceHeightsAt(x, z)], water: (x, z) => villageWaterSurfaceAt(x, z),
+    group: n => { const i = miniGameClipSlot(n); return i != null ? animGroups[i] : null; }, play: (n, o) => { if (!playMiniGameClip(n, o)) switchAnim(4, false); }, begin: () => { stopEmote(); closeEmoteBar(); charMesh._vel = 0; }, land: y => climbLand(y)
+  });
 }
 // its own face on the round Rebel button and in the Rebel panel (Miguel, Dec 25: his Sherwood Rebel, not the starter picture):
 // one small picture of its head, taken from the model once it stands in the village; nothing is stored
@@ -17852,7 +17865,7 @@ window.PlayerSound = { get: playerSound, set: setPlayerSound, get levels() { pla
 // buttons, from the game's own key handling (keydown below, assets/village-touch.js, village-chat.js, village-voice.js)
 const CK = (...k) => k.map(x => x.startsWith('~') ? `<kbd class="m">${x.slice(1)}</kbd>` : /^[←↑↓→]$/.test(x) ? `<kbd class="a">${x}</kbd>` : `<kbd>${x}</kbd>`).join('');
 const CONTROLS_DESK = [
-  ['Move', [[CK('W', 'A', 'S', 'D'), 'Walk, the way the camera looks'], [CK('↑', '←', '↓', '→'), 'Walk with the arrow keys <small>(the same: away, left, toward, right)</small>'], [CK('R'), 'Run <small>(hold)</small>'], [CK('Space'), 'Jump'], [CK('~Drag'), 'Look around <small>(hold a mouse button and move)</small>'], [CK('Esc'), 'Close a window · again: aerial view <small>(the village from above)</small>']]],
+  ['Move', [[CK('W', 'A', 'S', 'D'), 'Walk, the way the camera looks'], [CK('↑', '←', '↓', '→'), 'Walk with the arrow keys <small>(the same: away, left, toward, right)</small>'], [CK('R'), 'Run <small>(hold)</small>'], [CK('Space'), 'Jump'], [CK('O'), 'Jump down or up, where a gold circle glows <small>(edges, walls, roofs)</small>'], [CK('~Drag'), 'Look around <small>(hold a mouse button and move)</small>'], [CK('Esc'), 'Close a window · again: aerial view <small>(the village from above)</small>']]],
   ['Do', [[CK('O'), 'Use: talk, open, enter, read, play <small>(the prompt on screen says which)</small>'], [CK('E'), 'Emotes, then <kbd>1</kbd>-<kbd>5</kbd> to pick one'], [CK('P'), 'Take a photo'], [CK('Shift', 'P'), 'Record a clip <small>(up to a minute; again to stop)</small>'], [CK('Tab'), 'Your Rebel: Journal, Sound, Gloves, Back to Lobby'], [CK('Q'), 'Draw or put away your weapon <small>(Rebels that carry one)</small>']]],
   ['Fight moves', [[CK('F'), 'Kicks <small>(press again for the next one)</small>'], [CK('G'), 'Punches <small>(press again for the next one)</small>'], [CK('T'), 'Fight stance on / off'], [CK('C', 'B', 'V'), 'Cartwheel · backflip · front flip'], [CK('H', 'K'), 'Get hit · get knocked down']]],
   ['Players', [[CK('Enter'), 'Chat: type, <kbd>Enter</kbd> sends, <kbd>Enter</kbd> again for the next line, <kbd>Esc</kbd> closes'], [CK('X'), 'Talk with your voice <small>(hold; or hold the 🎤 button, bottom left; signed in)</small>'], [CK('~Click'), 'A name in the chat: whisper, mute, block, report'], [CK('~Click'), 'A chat bubble over a head: answer in the chat']]],
@@ -17860,7 +17873,7 @@ const CONTROLS_DESK = [
 ];
 const CONTROLS_TOUCH = [
   ['Move', [[CK('~Stick'), 'Walk: the stick, bottom left <small>(push it to the rim to run)</small>'], [CK('~Drag'), 'Look around: drag anywhere else on the screen']]],
-  ['Do', [[CK('~Use'), 'Talk, open, enter, read, play <small>(the button says which)</small>'], [CK('~•••'), 'More: Jump, Hit, Talk, Emote, Photo, Clip <small>(a video, up to half a minute)</small>']]],
+  ['Do', [[CK('~Use'), 'Talk, open, enter, read, play <small>(the button says which)</small>'], [CK('~•••'), 'More: Jump, Hit, Talk, Emote, Photo, Clip <small>(a video, up to half a minute)</small>'], [CK('~Jump'), 'Down or up, where a gold circle glows <small>(edges, walls, roofs)</small>']]],
   ['Your Rebel', [[CK('~Round'), 'The round button, top left: Journal, Sound, Gloves, Controls, Back to Lobby'], [CK('~◆'), 'The gold circle under it: your mission'], [CK('~Map'), 'Tap the map to zoom in or out'], [CK('~Eye'), 'The eye at the map\'s lower left: aerial view']]],
   ['Players', [[CK('~💬'), 'Chat: the button at the top right'], [CK('~Talk'), 'Talk with your voice: hold Talk, under ••• <small>(signed in)</small>'], [CK('~Tap'), 'A name in the chat: whisper, mute, block, report']]]
 ];
@@ -31557,7 +31570,7 @@ document.addEventListener('keydown', async e => {
     enterInterior(selectedObject);
     return;
   }
-  if (!adminMode && key === 'o' && (!!Climb.on || (Seat.on && standUp()) || (!Ride.on && !!window.SherwoodLife?.use()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && interiorExitWins() && returnToVillageFromInterior()) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || HallOfVillages.use() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest())) {
+  if (!adminMode && key === 'o' && (!!Climb.on || !!window.Leap?.on || (Seat.on && standUp()) || (!Ride.on && !!window.SherwoodLife?.use()) || rideMount() || petHorse() || useLadder() || (!!Climb.aim && nearestSeat() == null && tryHop()) || (seatWins() && (sitDown(nearestSeat()), true)) || (ActiveInterior && interiorExitWins() && returnToVillageFromInterior()) || (ActiveInterior && walkMode && !!window.VillageAnthony?.homeUse?.()) || (ActiveInterior && getNearestInteriorNftFrameInRange() && inspectInteriorNftFrame(getNearestInteriorNftFrameInRange())) || (ActiveInterior && getNearestInteriorHotspotInRange() && interactInteriorHotspot(getNearestInteriorHotspotInRange())) || (ActiveInterior && getNearestInteriorVideoScreenInRange() && interactInteriorVideoScreen(getNearestInteriorVideoScreenInRange())) || (ActiveInterior && getNearestInteriorDisplayInRange() && interactInteriorDisplay(getNearestInteriorDisplayInRange())) || (ActiveInterior && getNearestInteriorExitInRange() && returnToVillageFromInterior()) || tryObserveTimeWeatherQuest() || tryTalkToNearbyQuestNpc() || tryEnterNearbyInterior() || tryOpenNearbyVillageGate() || HallOfVillages.use() || tryUseNearbyQuestSpot() || tryTalkToNearbySmallAnt() || (walkMode && !!window.VillageAnthony?.talk?.()) || tryTalkToNearbyNPC() || tryOpenNearbySign() || tryOpenNearbyTreasureChest() || !!window.Leap?.go())) {
     e.preventDefault();
     return;
   }
@@ -31606,7 +31619,7 @@ document.addEventListener('keydown', async e => {
   if (key === 'k' && !adminMode && window.forgeRigBundleInfo) { if (animGroups[22]) playForgeRigAction(22, 23); else playForgeRigAction(21); } // knocked down, then get up (a Sherwood Rebel: a hit)
    if (e.key === ' ') {
     e.preventDefault();
-    if (!adminMode && tryHop()) return; // (Sherwood: across to the next top)
+    if (!adminMode && (tryHop() || window.Leap?.go())) return; // (Sherwood: across to the next top; everywhere: down from an edge, up onto something high)
     if (window.forgePlayerForcedMode === 'jump' && window.forgePlayerForcedModeUntil && performance.now() < window.forgePlayerForcedModeUntil) return;
     if (window.forgeRigBundleInfo && playForgeRigAction(runKey && animGroups[10] ? 10 : 4)) return;   // Forge rigs: Mixamo jump / running jump
     switchAnim(4, false);
@@ -32246,6 +32259,7 @@ var _playerGroundCache = null;
 // (they are otherwise only built once the player moves)
 var _playerGroundLastXZ = null, _playerDeckSnapUntil = 0; // var: rebuildVillageCollisionBlockers may run before this line
 function getVillagePlayerGroundHeightAt(x, z) {
+  const ly = window.Leap?.floor(x, z); if (ly != null) { _playerGroundCache = null; return ly; } // (in a jump, or on a roof or a rock)
   const now = performance.now();
   if (!_playerGroundLastXZ || Math.hypot(_playerGroundLastXZ.x - x, _playerGroundLastXZ.z - z) > 3) _playerDeckSnapUntil = now + 2000;
   _playerGroundLastXZ = { x, z };
@@ -33397,6 +33411,7 @@ function villageLedgeBlocks(x0, z0, x1, z1) {
 
 function resolveVillagePlayerCollision(currentPosition, proposedPosition) {
   if (ActiveInterior) return resolveInteriorPlayerCollision(currentPosition, proposedPosition);
+  { const l = window.Leap?.step(currentPosition, proposedPosition); if (l) return l; } // (walking on a roof)
   refreshVillageCollisionBlockersIfNeeded();
   const cx = currentPosition.x, cz = currentPosition.z, wy = charMesh?._terrainY;
   const stops = (x, z) => { _villageWalkerY = Number.isFinite(wy) ? wy : NaN; _villageSwimmer = true; try { return villageSegmentBlocked(cx, cz, x, z) || villageLedgeBlocks(cx, cz, x, z); } finally { _villageWalkerY = NaN; _villageSwimmer = false; } };
@@ -33724,7 +33739,7 @@ engine.runRenderLoop(()=>{
     if (!Ride.on) { // (on a horse: rideMove above)
     const actionMovementSuppressed = isForgeActionMovementSuppressed();
     // turning right round (more than ~90 degrees still to go): nearly on the spot, then off at full speed
-    const tv=actionMovementSuppressed||!hasDir||Climb.on?0:moveSpeed*playerMoveSpeedK()*(Math.abs(_turnRest)>1.6?0.25:1); // slower wading and swimming
+    const tv=actionMovementSuppressed||!hasDir||Climb.on||window.Leap?.on?0:moveSpeed*playerMoveSpeedK()*(Math.abs(_turnRest)>1.6?0.25:1); // slower wading and swimming
     const _lf=tv!==0?0.22:0.28; charMesh._vel+=(tv-charMesh._vel)*_lf;
     if(Math.abs(charMesh._vel)>0.0001){
       const _currentPos = charMesh.position.clone();
@@ -33772,7 +33787,8 @@ engine.runRenderLoop(()=>{
     }
     // the camera keeps its distance when running (it used to back out to 13.5 m, so the character looked a third smaller)
     _orbitDist+=((Ride.on?12:9)-_orbitDist)*0.06; // (further back on a horse)
-    let dc=new BABYLON.Vector3(charMesh.position.x+Math.sin(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV),charMesh.position.y+_orbitDist*Math.sin(_orbitAngleV)+2,charMesh.position.z+Math.cos(_orbitAngleH)*_orbitDist*Math.cos(_orbitAngleV));
+    const _pv=Math.min(1,_orbitAngleV+(window.Leap?.tilt(dt)||0)); // (at an edge the camera looks down over it, to the landing)
+    let dc=new BABYLON.Vector3(charMesh.position.x+Math.sin(_orbitAngleH)*_orbitDist*Math.cos(_pv),charMesh.position.y+_orbitDist*Math.sin(_pv)+2,charMesh.position.z+Math.cos(_orbitAngleH)*_orbitDist*Math.cos(_pv));
     const _camTarget = new BABYLON.Vector3(charMesh.position.x,charMesh.position.y+2.8,charMesh.position.z);
     dc = applyHoldLook(dc, _camTarget, dt);
     const _shk = window.VillageOpening?.shake?.(); if (_shk) _camTarget.addInPlace(_shk); // (the ground shaking in the Hub's opening)
@@ -34519,6 +34535,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
   if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startStreetSteam(); HallOfVillages.start(); startHubLife(); }
+  schedulePostInteractiveStartupTask(startLeap, 300); // jumping down and up
   schedulePostInteractiveStartupTask(startVillageAnimals, 1800); // cats and koi
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
