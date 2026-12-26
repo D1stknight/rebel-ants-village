@@ -1859,6 +1859,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
     <div id="npcDialogueText"></div>
     <div id="npcDialogueActions">
       <button id="npcDialogueNextBtn" type="button" onclick="advanceNPCDialogue()">Next</button>
+      <button id="npcSugarBtn" type="button" style="display:none" onclick="buyNPCSugar(this)"></button>
       <button type="button" onclick="closeNPCDialogue()">Close</button>
     </div>
   </div>
@@ -2035,6 +2036,7 @@ try { window._sherwoodPlayer = JSON.parse(localStorage.getItem('selectedRebel') 
 <script src="assets/village-opening.js"></script>
 <script src="assets/village-arrival.js"></script>
 <script src="assets/sherwood-life.js"></script>
+<script src="assets/sherwood-visitors.js"></script>
 <script type="module">
 // The story save (Oct 25; assets/story-save.js, api/story-save.mjs): signed in, the story kept under the player's Rebel
 // Economy account joins this browser's before the game reads it, so another device starts where they left off and nothing
@@ -14522,7 +14524,9 @@ function sherwoodPortrait(tries = 0) {
 function startRebelLife() {
   if (!window._sherwoodRide || activeCharacter?.collectionKey !== 'sherwood') return;
   window.SherwoodLife?.init({
-    scene, ant:Number(activeCharacter.tokenId || activeRebel?.tokenId) || 0, me:() => charMesh, ride:() => window._sherwoodRide, hour:() => villageClockHour(), weather:() => String(WeatherManager.mode || ''),
+    scene, village:CURRENT_VILLAGE_ID, ant:Number(activeCharacter.tokenId || activeRebel?.tokenId) || 0,
+    ground:(x, z) => getVillageGroundHeightAt(x, z), outdoors:() => !ActiveInterior && !MiniGames.on && !adminMode && !filmOn(), playing:() => MiniGames.on || Ride.on, idleNow:() => animState === 0 && !moveForward && !moveBackward && !turnLeft && !turnRight && !Seat.on && !Ride.on && !activeNPCDialogue, towardCamera:() => _orbitAngleH,
+    home:() => { showToast('Going home to Sherwood...'); selectVillageGateDestination('sherwood'); }, paid:b => { if (Number.isFinite(b)) Econ.balance = b; refreshEcon(true); }, me:() => charMesh, ride:() => window._sherwoodRide, hour:() => villageClockHour(), weather:() => String(WeatherManager.mode || ''),
     has:n => seatSlot(n) != null, still:() => walkMode && !adminMode && !ActiveInterior && !MiniGames.on && !DanceOff.on,
     free:() => walkMode && !adminMode && !ActiveInterior && !MiniGames.on && !DanceOff.on && !DanceOff.choosing && !Seat.on && !Climb.on && !Ride.on && !SWIM.on && !activeNPCDialogue && !filmOn(),
     clear:() => walkMode && !adminMode && !MiniGames.on && !DanceOff.on && !DanceOff.choosing && !SkillBar.on && !filmOn() && !activeNPCDialogue && !isVillageGateMenuOpen() && !document.getElementById('playerStartupOverlay')?.classList.contains('on') && !document.getElementById('questCelebration')?.classList.contains('on') && !document.getElementById('badgeUnlockPopup')?.classList.contains('on'),
@@ -14535,6 +14539,14 @@ function startRebelLife() {
     camera:(yaw, pitch) => { _orbitAngleH = yaw; _orbitAngleV = pitch; }, happy:() => { if (Seat.on) seatMove('sit_clap'); else if (!Ride.on && !Climb.on && !SWIM.on) switchAnim(4, false), setTimeout(() => { if (animState === 4) switchAnim(0, true); }, 1000); },
     audio:() => footstepCtx(), level:() => WeatherManager.masterAudioEnabled ? WeatherManager.masterVolume * playerSound('effects') * 1.2 : 0
   });
+}
+// other Sherwood Rebels drop by Sherwood's campfire (assets/sherwood-visitors.js)
+function startSherwoodVisitors() {
+  if (CURRENT_VILLAGE_ID !== 'sherwood' || CRASH_LIGHT) return; const n = scene.transformNodes.find(n => n.metadata?.type === 'sher_campfire' && n.isEnabled() && n.position.y < 3); if (!n) return;
+  const fire = n.getAbsolutePosition().clone(), far = () => Math.hypot(charMesh.position.x - fire.x, charMesh.position.z - fire.z);
+  window.SherwoodVisitors?.init({ scene, fire, ant:window._sherwoodRide ? Number(activeCharacter.tokenId || activeRebel?.tokenId) || 0 : 0, me:() => charMesh, near:(r = 38) => !!charMesh && far() < r, shown:() => !ActiveInterior && !MiniGames.on && !filmOn(), ready:() => walkMode && !adminMode && !ActiveInterior && !MiniGames.on && !filmOn() && !filmSettling() && !window.SherwoodLife?.on,
+    stools:() => outSeats()?.stools || null, ground:(x, z) => getVillageBaseGroundHeightAt(x, z), clear:(x0, z0, x1, z1) => !villageSegmentBlocked(x0, z0, x1, z1), seated:() => !!Seat.on?.out && !Seat.up && far() < 7,
+    say:(text, sec, move) => { if (!window._sherwoodRide) return; window.SherwoodLife?.say(text, sec); if (move && Seat.on) seatMove('sit_' + move); } });
 }
 window._climb = { get on() { return Climb.on; }, places: climbPlaces, use: useLadder, hop: tryHop, target: hopTarget };
 // seats out of doors (Dec 24, Sherwood's campfire): two a sitting log (sher_log, its front toward the fire), and stools round
@@ -14561,6 +14573,7 @@ function seatList() { const o = outSeats(); if (o) return window._sherwoodRide &
 // the chairs' top over the room's floor (metres; the kit room's seatH)
 function seatTop() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seatH) || .48; }
 function seatTaken(sx, sz) {
+  if (window.SherwoodVisitors?.taken(sx, sz)) return true; // (a visitor by Sherwood's fire)
   try { for (const p of window.VillageMP?.peers?.values?.() || []) { const h = p.holder; if (h?.isEnabled?.() && Math.hypot(h.position.x - sx, h.position.z - sz) < SEAT_TAKEN_R) return true; } } catch (e) {}
   return false;
 }
@@ -23520,9 +23533,15 @@ function renderNPCDialogue() {
     ? `${CURRENT_VILLAGE.displayName || 'Village'} / small ant`
     : `${npc.metadata.factionId || 'village'} / ${npc.metadata.role || 'villager'}`;
   if (text) text.textContent = activeNPCDialogue.lines[activeNPCDialogue.index] || '';
+  { const b = document.getElementById('npcSugarBtn'), w = window.SherwoodLife?.sells?.(npc.metadata.npcId) || ''; if (b) { b.textContent = w; b.style.display = w ? '' : 'none'; } }
   if (next) next.textContent = activeNPCDialogue.index >= activeNPCDialogue.lines.length - 1 ? 'Finish' : 'Next';
 }
 
+// a shopkeeper sells sugar cubes to a player who is a Sherwood Rebel (assets/sherwood-life.js)
+window.buyNPCSugar = async function(b) {
+  const npc = activeNPCDialogue?.npc, text = document.getElementById('npcDialogueText'); if (!npc || b.disabled) return; b.disabled = true;
+  try { const line = await window.SherwoodLife.buy(); if (activeNPCDialogue?.npc === npc && text) text.textContent = line; } finally { b.disabled = false; }
+};
 function advanceNPCDialogue() {
   if (!activeNPCDialogue) return closeNPCDialogue();
   if (activeNPCDialogue.index < activeNPCDialogue.lines.length - 1) {
@@ -28828,6 +28847,7 @@ function rigFallbackToStarter(err) {
   // the stream, river, pool and pond don't take the walking light (Nov 3: at night it lit a bright green disc on the water)
   (window._newTerrain?.waterMeshes || []).forEach(m => { if (m.metadata?.walkLightOff) window.followLight.excludedMeshes.push(m); });
    setSt("Character: ready.");
+   try { startSherwoodVisitors(); } catch (e) { console.warn('[visitors]', e); }
    try { startRebelLife(); sherwoodPortrait(); } catch (e) { console.warn('[sherwood life]', e); }
 
      if (activeCharacter.activeGlbUrl) {
@@ -31520,6 +31540,8 @@ document.addEventListener('keydown', async e => {
   if (!walkMode) return;
   // a move key ends an emote first (a looping dance never "finishes", so the moves below would wait on it for ever)
   if (Emote.on && !adminMode && (key === 'r' || (key.length === 1 && ' fgcbvhkqt'.includes(key)))) stopEmote();
+  if (key === 'r' && !adminMode && !e.repeat && window.SherwoodLife?.tired?.()) return; // (a sulking Sherwood Rebel far from home won't run)
+  if (key === 'r' && !adminMode && e.repeat && !runKey && window.SherwoodLife?.care?.state === 'sulking') return;
   if (key === 'r' && !adminMode) { runKey=true; switchAnim(2, true); }
   if (key === 'q' && !adminMode && window._villageWeapon) { toggleVillageWeapon(); return; }
     if (key === 'f' && !adminMode) {
@@ -34300,7 +34322,7 @@ function initVillageHud() {
       covered: () => (MiniGames.on && !MiniGames.roam) || DanceOff.on || DanceOff.choosing || touchCovers.some(id => document.getElementById(id)?.classList.contains('on'))
         || document.body.classList.contains('rebel-panel-open'),
       inInterior: () => !!ActiveInterior,
-      friends: () => { try { const a = window.VillageGroup?.dots?.() || [], b = window.VillageStage?.dots?.() || [], c = window.VillageAnthony?.dots?.() || []; return a.length || b.length || c.length ? a.concat(b, c) : null; } catch (e) { return null; } },
+      friends: () => { try { const a = window.VillageGroup?.dots?.() || [], b = window.VillageStage?.dots?.() || [], c = (window.VillageAnthony?.dots?.() || []).concat(window.SherwoodLife?.dots?.() || []); return a.length || b.length || c.length ? a.concat(b, c) : null; } catch (e) { return null; } },
       questTarget: () => {
         // a roam game (a run, a chase): where it wants you next
         if (MiniGames.on && MiniGames.roam) { try { return MiniGames.inst?.target?.() || null; } catch (e) { return null; } }
