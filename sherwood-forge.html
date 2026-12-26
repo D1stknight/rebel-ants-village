@@ -666,6 +666,8 @@ function prepareHands(meshes) {
     }
     const got = Number.isFinite(c[0]); f.R = got ? (c[1] - c[0] + c[3] - c[2]) / 4 : 0.16 * f.L;
     f.G = f.W.add(f.x.scale(-0.006 * f.L / 0.19)); if (got) f.G.addInPlace(f.y.scale((c[0] + c[1]) / 2)).addInPlace(f.z.scale((c[2] + c[3]) / 2)); f.blend = 0.16 * f.L;
+    f.D = 1e-4;   // how deep the cylinder goes into the sleeve
+    for (const p of parts) for (let i = 0; i < p.side.length; i++) if (p.side[i] === si) f.D = Math.max(f.D, -V3.Dot(new V3(p.P0[3 * i], p.P0[3 * i + 1], p.P0[3 * i + 2]).subtract(f.G), f.x));
   }
   // the glove's own points behind its origin narrow / widen with the cuff as well: the rigger's cuff is the glove's
   // template behind its origin, and the material seam runs a little behind that (those seam points stood 2 cm proud of
@@ -758,8 +760,8 @@ function previewHands() {
       let tx = t.k * X + t.u.x, ty = t.k * Y + t.u.y, tz = t.k * Z + t.u.z;
       if (cuff[i]) {
         const rx = X - G.x, ry = Y - G.y, rz = Z - G.z, a = rx * x.x + ry * x.y + rz * x.z;   // along the arm (<= 0 in the cuff)
-        // behind G a true cylinder: its width is the cuff size alone, its length the cuff length; in front it becomes the hand (the hand's size) over f.blend
-        const g = Math.min(1, Math.max(0, a / f.blend)), e = g * g * (3 - 2 * g), ax = a < 0 ? a * t.cl : a * (1 + (t.k - 1) * e), px = rx - x.x * a, py = ry - x.y * a, pz = rz - x.z * a, kr = t.cs + (t.k - t.cs) * e;
+        // behind G a true cylinder: its width is the cuff size alone, its length the cuff length; a hand moved out leaves its back end in the sleeve (no gap); in front it becomes the hand (the hand's size) over f.blend
+        const g = Math.min(1, Math.max(0, a / f.blend)), e = g * g * (3 - 2 * g), ax = a < 0 ? a * t.cl + Math.max(0, V3.Dot(t.d, x)) * a / f.D : a * (1 + (t.k - 1) * e), px = rx - x.x * a, py = ry - x.y * a, pz = rz - x.z * a, kr = t.cs + (t.k - t.cs) * e;
         tx = G.x + t.d.x + x.x * ax + px * kr; ty = G.y + t.d.y + x.y * ax + py * kr; tz = G.z + t.d.z + x.z * ax + pz * kr;
       }
       // the glove's Hand bone already moves its share w of the point by T and the cuff bone its share wq by the move d:
