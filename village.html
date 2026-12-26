@@ -29743,7 +29743,7 @@ return Promise.resolve(true);
       updateLayoutCacheStatus();
       if (result.deployBranch) _layoutDeployBranch = result.deployBranch;
      showToast(result.deployBranch === 'main'
-       ? '✓ Saved to dev — ' + data.length + ' objects. Players here get it with the next merge to main.'
+       ? '✓ Saved to dev — ' + data.length + ' objects. Players here get it after Go live.'
        : '✓ Saved to GitHub — ' + data.length + ' objects');
       return true;
     } catch (e) {
@@ -29782,7 +29782,7 @@ function updateLayoutCacheStatus() {
   if (!el) return;
   const dirtyText = _layoutDirty ? 'Unsaved changes' : 'No unsaved changes';
   el.textContent = `${dirtyText} | Local cache: ${formatLayoutSaveTime(_lastLocalCacheAt)} | Hard save: ${formatLayoutSaveTime(_lastHardSaveAt)}`
-    + (_layoutDeployBranch === 'main' ? ' | Hard Save goes to dev: players here get it with the next merge to main' : '');
+    + (_layoutDeployBranch === 'main' ? ' | Hard Save goes to dev: players here get it after Go live' : '');
 }
 
 function cacheLayoutLocally() {
