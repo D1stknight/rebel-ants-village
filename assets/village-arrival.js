@@ -157,7 +157,7 @@
         after:'The plan held. Now we sharpen it for the next one.'
       },
       A:{ from:[30, 24, -60], to:[14, 17, -26], look:[0, 6, 38.6], look2:[0, 9, 38.6], fov:.62 },
-      B:{ orbit:{ c:[0, 0, 14], r:24, y:7, a0:2.55, a1:2.0 }, look:[0, 6, 38.6], fov:.7 },
+      B:{ orbit:{ c:[30, 0, 96], r:35, y:12, a0:3.75, a1:3.3 }, look:[30, 14.5, 96], fov:.8 },
       C:{ az:2.07, d:4.4, fov:.5 },
       D:{ look:[0, 5, 38.6] },
       grade:{ contrast:1.12, vignette:2.2, exposure:1.05, lanterns:.5 },

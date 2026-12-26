@@ -92,6 +92,7 @@ function saintsCity() {
 }
 
 // Sohei: the pagoda, the gates up the hill and the shrine are kept clear of trees and rocks ([x, z, r])
+const BUSHI_OPEN = [[-38,-90,25],[30,96,15],[27,79,8],[-12,-70,5],[12,-70,5],[-118,96,9],[-96,132,9],[-58,156,9],[-18,168,9],[26,160,9],[62,164,9],[98,150,9],[124,116,9]];
 const SOHEI_OPEN = [[10, 103, 6], [14, 107, 6], [17, 113, 6], [19, 119, 6], [22, 125, 6], [26, 130, 6], [30, 135, 6], [34, 140, 6], [39, 145, 6], [43, 150, 6], [45, 156, 6], [48, 161, 6], [50, 168, 6], [-30, 114, 17], [51, 175, 10], [0, 95, 9]];
 export const TERRAIN_RECIPES = {
   hub: {
@@ -499,8 +500,8 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 60000, base: [0.22, 0.21, 0.09], tip: [0.72, 0.62, 0.36] },
     flowers: { count: 1200, stem: [0.18, 0.22, 0.08], petal: [0.95, 0.84, 0.4] },
-    pines: { file: 'pine_1.glb', count: 420, scale: [1.4, 3.0], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 460, scale: [1.2, 4.4], body: 0.75, settle: .9, sink: .1, tint: [1.75, 1.68, 1.55], minSq: 74 }, // pale granite outcrops
+    pines: { file: 'pine_1.glb', count: 420, keepOut: BUSHI_OPEN, scale: [1.4, 3.0], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 460, keepOut: BUSHI_OPEN, scale: [1.2, 4.4], body: 0.75, settle: .9, sink: .1, tint: [1.75, 1.68, 1.55], minSq: 74 }, // pale granite outcrops
     fog: { density: .0011, day: [.8, .84, .86], night: [.04, .05, .1] },
     light: { sun: 1.12, hemi: .96, tint: [1.0, .95, .84] },
     sky: { turbidity: 4, luminance: 1, rayleigh: 2.6, mieCoefficient: .004 },
@@ -519,6 +520,7 @@ export const TERRAIN_RECIPES = {
         { r: [-6, 18, 6, 26], axis: 'z', from: 1.2, to: 4.4 }      // great stairs to the dojo
       ],
       pave: [['r', -60, -62, 60, -12.9], ['r', -60, 10.9, 60, 68], ['r', -60, -13, -15.9, 11], ['r', 15.9, -13, 60, 11], ['r', -5, -92, 5, -62]], // round the sand yard
+      beds: [[-55, -22, 3.6], [55, -21, 3.6], [-55.5, 24, 4.4], [55.5, 24, 4.4], [-54, 59, 3.4], [54, 59, 3.6], [-30, 60, 3.4], [30, 60, 2.6], [-14, 60, 4.4], [14, 60, 4.4], [-25, 30, 2.8], [25, 30, 2.8], [-28, -15, 2.4], [-23, -40.4, 2.6], [23, -40.4, 2.6], [-36, -40.4, 2.6], [36, -40.4, 2.6], [-21, 47, 3], [21, 47, 3]], // grass round the pines
       dirt: [['r', -15.5, -12.5, 15.5, 10.5]],
       rake: [{ ring: [0, -1, 9.5] }, { r: [-15.5, -12.5, 15.5, 10.5], axis: 'x' }],
       grass: 2400, flowers: 200
