@@ -14,12 +14,14 @@
 //   economy), so each is sent once; :lock:<u> keeps two saves at once from sending the same ones; :retry:<u> waits 5
 //   minutes after the economy said no or didn't answer
 // - never slows a save past its budget and never breaks it (a badge is a bonus): what didn't go is sent next time
-import { BADGE_IDS, LEDGER_CHECKS, ECONOMY_V1 } from './_universe-badges.mjs';
+import { BADGE_IDS as BASE_IDS, LEDGER_CHECKS as BASE_CHECKS, ECONOMY_V1 } from './_universe-badges.mjs';
+import { SHERWOOD_BADGE_IDS, SHERWOOD_CHECKS } from './_universe-badges-sherwood.mjs';
 import { econCall, redis } from './_econ.mjs';
 import { KEYS, oneTimeEarned } from './_econ-ledger.mjs';
 import { bump } from './_site-stats.mjs';
 import { renameBadges } from '../assets/story-save.js';
 
+const BADGE_IDS = { ...BASE_IDS, ...SHERWOOD_BADGE_IDS }, LEDGER_CHECKS = { ...BASE_CHECKS, ...SHERWOOD_CHECKS };
 const PROG = 'rebelAntsProgression:v1';
 export const PER_CALL = 40;
 const P = 'econ:v1:badges';
