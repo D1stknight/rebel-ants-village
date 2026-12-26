@@ -23,7 +23,8 @@ const pw = process.env.PLAYWRIGHT_DIR ? createRequire(path.join(path.resolve(pro
 const html = fs.readFileSync(path.join(ROOT, 'village.html'), 'utf8');
 const a = html.indexOf('const PROGRESSION_BADGE_CATEGORIES'), b = html.indexOf('// Quests that count toward a village crest');
 if (a < 0 || b < a) throw new Error('badge definitions not found in village.html');
-const defs = html.slice(a, b) + '\nwindow.BADGES = DEFAULT_BADGE_DEFINITIONS; window.CATS = PROGRESSION_BADGE_CATEGORIES;\n';
+// (Sherwood's ten are a list of their own: --only sher-outlaw,... draws them; a full run and badges.json leave them out)
+const defs = `var VILLAGE_REGISTRY = window.VILLAGE_REGISTRY || { ${only && [...only].some((id) => id.startsWith('sher-')) ? 'sherwood: {}' : ''} };\n` + html.slice(a, b) + '\nwindow.BADGES = DEFAULT_BADGE_DEFINITIONS; window.CATS = PROGRESSION_BADGE_CATEGORIES;\n';
 
 // the font, fetched once (a browser user agent gets woff2)
 const fonts = {};
