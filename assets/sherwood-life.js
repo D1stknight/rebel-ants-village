@@ -127,16 +127,58 @@
   }
 
   // ---- the leaf that drifts down over a sleeper out in the open
+  // where every point of its body is drawn now (hat, antennae and all)
+  function bodyPoints(each) {
+    const r = H.ride(), v = new B.Vector3(), o = new B.Vector3(), w = new B.Vector3(), M = new B.Matrix(); r.skeleton.prepare(true);
+    for (const m of r.bodies) {
+      const P = m.getVerticesData('position'), I = m.getVerticesData('matricesIndices'), W = m.getVerticesData('matricesWeights'); if (!P || !I || !W) continue;
+      const T = r.skeleton.getTransformMatrices(m), Q = m.computeWorldMatrix(true), n = P.length / 3, st = Math.max(1, Math.floor(n / 30000));
+      for (let i = 0; i < n; i += st) {
+        v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); o.set(0, 0, 0); let ws = 0;
+        for (let k = 0; k < 4; k++) { const x = W[i * 4 + k]; if (!x) continue; B.Matrix.FromArrayToRef(T, I[i * 4 + k] * 16, M); B.Vector3.TransformCoordinatesToRef(v, M, w); o.addInPlace(w.scaleInPlace(x)); ws += x; }
+        if (ws) { o.scaleInPlace(1 / ws); B.Vector3.TransformCoordinatesToRef(o, Q, w); each(w.x, w.y, w.z); }
+      }
+    }
+  }
+  const leafWide = v => Math.pow(Math.sin(Math.PI * Math.pow(Math.max(.0001, 1 - v), .8)), .45);   // the leaf's outline, stem (v 1) to tip
+  // Shaped on the body it lands on, as the NFT's is, but over all of it: the body seen from above is a field of heights, the leaf is let
+  // down on it like wet cloth (never steeper than SLOPE), and it is as big as it takes for its edge to reach the ground all round.
   function makeLeaf() {
-    const p = head(), s = H.scene, R = .62, nu = 16, nv = 22, X = R * 1.9, Z = R * 2.2, yaw = H.me().rotation.y, floor = H.me()._terrainY ?? H.me().position.y, P = [], U = [], I = [], top = p.y - floor + R * 1.12;
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv, w = Math.pow(Math.sin(Math.PI * Math.pow(Math.max(.0001, 1 - v), .8)), .45), x = u * w * X, z = (v * 2 - 1) * Z, d = Math.hypot(x, z) / (R * 1.42); P.push(x, .05 + top * Math.exp(-Math.pow(d, 3)) + .03 * (1 - Math.min(1, Math.abs(u) * 9)), z); U.push(i / nu, v); if (j < nv && i < nu) { const a = j * (nu + 1) + i; I.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); } }
-    const m = new B.Mesh('sherSleepLeaf', s), d = new B.VertexData(), N = []; B.VertexData.ComputeNormals(P, I, N); Object.assign(d, { positions: P, normals: N, uvs: U, indices: I }); d.applyToMesh(m); const k = m.material = new B.StandardMaterial('sherSleepLeaf', s); k.diffuseTexture = H.leafTexture(); k.specularColor = new B.Color3(.05, .06, .04); k.backFaceCulling = false; k.twoSidedLighting = true;
-    m.isPickable = false; m.metadata = { camSkip: true, _perfNeverFreeze: true }; m.rotationQuaternion = null; return S.leaf = { m, x: p.x, y: floor, z: p.z, yaw, t0: now(), seed: Math.random() * 6 };
+    const me = H.me(), s = H.scene, h = head(), hip = at(bone(/(^|[:_])Hips$/)), floor = me._terrainY ?? me.position.y, dx = h.x - hip.x, dz = h.z - hip.z, yaw = Math.hypot(dx, dz) < .05 ? me.rotation.y : Math.atan2(dx, dz), c = Math.cos(yaw), n = Math.sin(yaw);
+    const CELL = .05, SLOPE = 1.7, pts = []; let x0 = 1e3, x1 = -1e3, z0 = 1e3, z1 = -1e3, high = 0;
+    bodyPoints((x, y, z) => { const a = x - me.position.x, b = z - me.position.z, X = a * c - b * n, Z = a * n + b * c, Y = y - floor; pts.push(X, Y, Z); x0 = Math.min(x0, X); x1 = Math.max(x1, X); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z); high = Math.max(high, Y); });
+    if (!pts.length) return;
+    const pad = high / SLOPE + .3; x0 -= pad; x1 += pad; z0 -= pad; z1 += pad; const nx = Math.ceil((x1 - x0) / CELL) + 1, nz = Math.ceil((z1 - z0) / CELL) + 1, get = (F, x, z) => x < 0 || x >= nx || z < 0 || z >= nz ? 0 : F[z * nx + x];
+    let C = new Float32Array(nx * nz);
+    for (let i = 0; i < pts.length; i += 3) { const ix = Math.round((pts[i] - x0) / CELL), iz = Math.round((pts[i + 2] - z0) / CELL); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const k = (iz + b) * nx + ix + a; if (pts[i + 1] > C[k]) C[k] = pts[i + 1]; } }
+    const hard = C.slice(), d1 = SLOPE * CELL, d2 = d1 * 1.4142;
+    for (let t = 0; t < 2; t++) { for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) C[z * nx + x] = Math.max(C[z * nx + x], get(C, x - 1, z) - d1, get(C, x, z - 1) - d1, get(C, x - 1, z - 1) - d2, get(C, x + 1, z - 1) - d2); for (let z = nz - 1; z >= 0; z--) for (let x = nx - 1; x >= 0; x--) C[z * nx + x] = Math.max(C[z * nx + x], get(C, x + 1, z) - d1, get(C, x, z + 1) - d1, get(C, x + 1, z + 1) - d2, get(C, x - 1, z + 1) - d2); }
+    for (let t = 0; t < 3; t++) { const F = C.slice(); for (let z = 1; z < nz - 1; z++) for (let x = 1; x < nx - 1; x++) { const k = z * nx + x; C[k] = Math.max(hard[k], (F[k] * 2 + F[k - 1] + F[k + 1] + F[k - nx] + F[k + nx]) / 6); } }
+    // the smallest leaf whose outline goes round everything that stands off the ground
+    const up = []; let ux0 = 1e3, ux1 = -1e3, uz0 = 1e3, uz1 = -1e3; for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) if (C[z * nx + x] > .05) { const X = x0 + x * CELL, Z = z0 + z * CELL; up.push(X, Z); ux0 = Math.min(ux0, X); ux1 = Math.max(ux1, X); uz0 = Math.min(uz0, Z); uz1 = Math.max(uz1, Z); }
+    const mx = (ux0 + ux1) / 2, mz = (uz0 + uz1) / 2, half = (uz1 - uz0) / 2; let best = null;
+    for (let g = 1.04; g < 1.7; g += .06) for (let o = -.1; o < .11; o += .05) { const Z = half * g, zc = mz + o * half; let X = 0; for (let i = 0; i < up.length; i += 2) { const v = (up[i + 1] - zc + Z) / (2 * Z); X = v <= .004 || v >= .996 ? 1e3 : Math.max(X, Math.abs(up[i] - mx) / leafWide(v)); if (X > 50) break; } if (X < 50 && (!best || X * Z < best.X * best.Z)) best = { X, Z, zc }; }
+    if (!best) return; const X = best.X * 1.02, Z = best.Z, zc = best.zc, nu = 40, nv = 60, P = [], U = [], I = [], flat = [], lie = [], us = [], vs = []; let top = 0;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu * 2 - 1, v = j / nv, x = u * leafWide(v) * X, z = (v * 2 - 1) * Z, fx = Math.max(0, Math.min(nx - 1.001, (x + mx - x0) / CELL)), fz = Math.max(0, Math.min(nz - 1.001, (z + zc - z0) / CELL)), a = Math.floor(fx), b = Math.floor(fz), p = fx - a, q = fz - b, k = b * nx + a;
+      const y = (C[k] * (1 - p) + C[k + 1] * p) * (1 - q) + (C[k + nx] * (1 - p) + C[k + nx + 1] * p) * q, rib = .02 * (1 - Math.min(1, Math.abs(u) * 9)), wx = me.position.x + (x + mx) * c + (z + zc) * n, wz = me.position.z - (x + mx) * n + (z + zc) * c, gr = Math.max(-.3, Math.min(.3, H.ground(wx, wz) - floor));   // (uneven ground: its edge follows it)
+      lie.push(Math.max(y + .055, gr + .03) + rib); top = Math.max(top, y); flat.push(X * (.12 * u * u - .06 * Math.cos(v * 3.1)) + rib); us.push(u); vs.push(v); P.push(x, 0, z); U.push(i / nu, v); if (j < nv && i < nu) { const e = j * (nu + 1) + i; I.push(e, e + 1, e + nu + 2, e, e + nu + 2, e + nu + 1); }
+    }
+    for (let i = 0; i < flat.length; i++) flat[i] += top + .1;
+    const m = new B.Mesh('sherSleepLeaf', s), d = new B.VertexData(), N = new Array(P.length).fill(0); Object.assign(d, { positions: P, normals: N, uvs: U, indices: I }); d.applyToMesh(m, true); const k = m.material = new B.StandardMaterial('sherSleepLeaf', s); k.diffuseTexture = H.leafTexture(); k.specularColor = new B.Color3(.05, .06, .04); k.backFaceCulling = false; k.twoSidedLighting = true;
+    m.isPickable = false; m.metadata = { camSkip: true, _perfNeverFreeze: true }; m.rotationQuaternion = null; m.alwaysSelectAsActiveMesh = true;
+    return S.leaf = { m, P, N, I, flat, lie, us, vs, sm: -1, size: [X, Z, top], x: me.position.x + mx * c + zc * n, y: floor, z: me.position.z - mx * n + zc * c, yaw, t0: now(), seed: Math.random() * 6 };
+  }
+  // flat and soft in the air, its edges lagging behind each swing; it clings to the body as it lands
+  function shapeLeaf(L, sm, ph, e) {
+    if (L.sm === 1) return; const a = .16 * L.size[0] * e; for (let i = 0; i < L.us.length; i++) { const u = L.us[i], v = L.vs[i]; L.P[i * 3 + 1] = L.flat[i] + (L.lie[i] - L.flat[i]) * sm + (a ? a * (u * u * Math.sin(ph) + .7 * u * Math.cos(ph) * (1.2 - v) + .3 * Math.sin(v * 7 - ph * 3.1) * (.35 + Math.abs(u))) : 0); }
+    B.VertexData.ComputeNormals(L.P, L.I, L.N); L.m.updateVerticesData('position', L.P); L.m.updateVerticesData('normal', L.N); L.sm = sm;
   }
   function leafFrame() {
     const L = S.leaf; if (!L) return; if (L.off) { const u = (now() - L.off) / .7; if (u >= 1) { L.m.material.dispose(); L.m.dispose(); S.leaf = null; return; } L.m.position.set(L.x + u * 3, L.y + u * 2.4, L.z + u * 1.4); L.m.rotation.set(u * 2, L.yaw, u * 3); return; }
-    const u = Math.min(1, (now() - L.t0) / 4.6), e = 1 - Math.min(1, u / .86), ph = u * 9.9 + L.seed, sw = Math.sin(ph) * e, c = Math.cos(L.yaw), n = Math.sin(L.yaw);
-    L.m.position.set(L.x + sw * 1.2 * c, L.y + e * e * .7 + e * 4.4 - Math.abs(Math.cos(ph)) * e * .28 + .012 * Math.sin(now() * 1.3) * (1 - e), L.z - sw * 1.2 * n); L.m.rotation.set(Math.sin(ph * .5 + 1) * e * .28, L.yaw + e * .5 * Math.sin(ph * .31), -Math.cos(ph) * e * .62 - sw * .2);
+    const u = Math.min(1, (now() - L.t0) / 4.6), e = 1 - Math.min(1, u / .8), q = Math.max(0, Math.min(1, (u - .74) / .26)), ph = u * 9.9 + L.seed, sw = Math.sin(ph) * e, c = Math.cos(L.yaw), n = Math.sin(L.yaw);
+    shapeLeaf(L, u >= 1 ? 1 : ease(q), ph, e);
+    L.m.position.set(L.x + sw * 1.2 * c, L.y + e * e * .7 + e * 4.4 + .008 * (1 + Math.sin(now() * 1.3)) * (1 - e), L.z - sw * 1.2 * n); L.m.rotation.set(Math.sin(ph * .5 + 1) * e * .28, L.yaw + e * .5 * Math.sin(ph * .31), -Math.cos(ph) * e * .5 - sw * .2);
   }
 
   // ---- to bed and up again
@@ -261,6 +303,6 @@ html.vt-touch #shCare{left:36px;bottom:auto;top:calc(262px + env(safe-area-inset
     // hungry to the point of sulking and away from home: it will walk, it won't run
     tired() { if (!H || H.wild() || S.care?.state !== 'sulking' || H.playing()) return false; if (now() > S.say) say(pick(["😤 Run? On an empty stomach? No.", "😤 I'm walking. That's all you get.", '😤 Sugar first. Then we run.'])); return true; },
     get walking() { return !!S.on && (S.on.phase === 'walk' || (S.on.phase === 'bed' && !!S.on.q[S.on.k]?.foot)); }, // (on foot by itself: the page keeps its walk going)
-    get care() { return S.care; }, say, feed, _test: { S, here, toTent, nudge, wake, tent, shapeDoors, scatter, today, buy, homesick, SELLS, setCare, belly, murmur }
+    get care() { return S.care; }, say, feed, _test: { S, points: bodyPoints, here, toTent, nudge, wake, tent, shapeDoors, scatter, today, buy, homesick, SELLS, setCare, belly, murmur }
   };
 })();
