@@ -2018,6 +2018,7 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 <script src="assets/village-animals.js"></script>
 <script src="assets/village-leap.js"></script>
 <script src="assets/village-moments.js"></script>
+<script src="assets/village-deer.js"></script>
 <script>
 // Sherwood (Dec 25, Miguel: whoever steps through the door in the NFT comes out in Sherwood): the village is there for a player
 // who plays as their own Sherwood Rebel, and sealed for everyone else. The Rebel's holder is asked of the server as the page
@@ -31880,6 +31881,17 @@ function startVillageAnimals() {
   });
 }
 
+// Deer outside a village (assets/village-deer.js: HERDS)
+function startVillageDeer() {
+  if (!window.VillageDeer || CRASH_LIGHT > 0) return;
+  let disc = null; const shade = (n, w, l) => {
+    if (!disc) { const t = new BABYLON.DynamicTexture('deerShade', 64, scene, false), g = t.getContext(), q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.5)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); t.hasAlpha = true; t.update();
+      const m = new BABYLON.StandardMaterial('deerShade', scene); m.diffuseTexture = t; m.useAlphaFromDiffuseTexture = true; m.diffuseColor = m.specularColor = m.emissiveColor = BABYLON.Color3.Black(); m.disableLighting = true; m.zOffset = -2; disc = BABYLON.MeshBuilder.CreateGround('deerShade_glow', { width: 1, height: 1 }, scene); disc.material = m; disc.isVisible = false; disc.isPickable = false; }
+    const i = disc.createInstance('deerShade_glow_i'); i.parent = n; i.position.y = .06; i.scaling.set(w, 1, l); i.isPickable = false; i.metadata = { camSkip: true };
+  };
+  VillageDeer.start({ scene, village: CURRENT_VILLAGE_ID, lite: LITE_GRAPHICS, me: () => walkMode ? charMesh?.position : null, hidden: () => !!ActiveInterior, ground: (x, z) => getVillageBaseGroundHeightAt(x, z), shade, grass: (x, z) => /grass|dirt|sand/.test(window._newTerrain?.surfaceAt?.(x, z) || 'grass'), free: (x, z) => !villagePointBlocked(x, z, .7) && !villageOnKitDeck(x, z) });
+}
+
 // ── CHERRY BLOSSOM PETALS ─────────────────────
 (()=>{
   if (CURRENT_VILLAGE_ID !== 'hub') return;
@@ -34552,6 +34564,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(() => window.VillageMoments?.init({ B: BABYLON, scene, village: CURRENT_VILLAGE_ID, lite: LITE_GRAPHICS, me: () => charMesh, ground: (x, z) => getVillageBaseGroundHeightAt(x, z), outdoors: () => !ActiveInterior, night: () => getFakeLightStateFactor() }), 1500); // drifting leaves, lanterns on the water
   schedulePostInteractiveStartupTask(startLeap, 300); // jumping down and up
   schedulePostInteractiveStartupTask(startVillageAnimals, 1800); // cats and koi
+  schedulePostInteractiveStartupTask(startVillageDeer, 2600);
   schedulePostInteractiveStartupTask(startVillageAnthony, 2500); // Ant-Thony roaming the villages
   if (window._crashLightNew) schedulePostInteractiveStartupTask(() => { if (!window._resumed) showToast("Universe closed on this phone last time (it ran out of memory), so it's running lighter for a few days.", 9000); }, 2000);
   if (PlaytestNote) schedulePostInteractiveStartupTask(() => showToast(PlaytestNote, 9000), 2500); // a playtest jump says where it put you
