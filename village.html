@@ -10247,6 +10247,9 @@ configureRotationGizmoForScaledRoots();
 // ── CAMERAS ─────────────────────────────────
 const orbit=new BABYLON.ArcRotateCamera("o",-Math.PI/2.1,Math.PI/2.5,320,new BABYLON.Vector3(0,6,0),scene);
 orbit.lowerRadiusLimit=8; orbit.upperRadiusLimit=450; orbit.upperBetaLimit=Math.PI/2.05;
+// where the first view looks from, for the villages something stands in front of (Buke lies in a basin behind its hills, a
+// rock of Yamabushi's stood before the lens): [angle, how far down it looks, distance]
+{ const a = { buke:[-Math.PI/2.1, .74, 265], yamabushi:[-Math.PI/2.6, 1.0, 270] }[CURRENT_VILLAGE_ID]; if (a) { orbit.alpha = a[0]; orbit.beta = a[1]; orbit.radius = a[2]; } }
 orbit.wheelPrecision=2;
 orbit.inertia = 0.35;
 orbit.panningInertia = 0.35;
@@ -17980,7 +17983,8 @@ function updateWeatherAir() {
   const focus = walkMode && charMesh ? charMesh.position : (scene.activeCamera?.target || scene.activeCamera?.position);
   const bf = WeatherManager.baseFogColor || new BABYLON.Color3(.58, .74, .9), day = Math.max(.1, Math.min(1, (bf.r * .3 + bf.g * .59 + bf.b * .11) / .71));
   const fogC = (scene.fogColor || bf).scale(1.12);
-  W.fogBanks({ focus, amount: k('fog'), color: fogC, rooms });
+  W.fogBanks({ focus, amount: k('fog') * (scene.activeCamera === orbit && !walkMode ? 0 : 1), // (from above its puffs lay over the village like a lid)
+    color: fogC, rooms });
   W.heat({ cam: scene.activeCamera, amount: k('heat'), rooms });
   const cold = Math.max(k('cold'), k('snow'));
   if (cold > .5 && walkMode && charMesh && !rooms && performance.now() >= (W._breath?.next || 0)) { // only when a puff is due
@@ -18081,7 +18085,23 @@ function applyWeatherLighting() {
   skyMat.rayleigh = WeatherManager.baseSky.rayleigh * (1 - .7 * _rk);
   skyMat.luminance = WeatherManager.baseSky.luminance * (1 - .35 * _rk);
   if (_rk > 0 && !lightningActive && !cfg.warm && !cfg.cold) skyMat.turbidity = 5 + 13 * _rk;
+  applyAerialAir();
   applyOpeningGrade();
+}
+
+// From above (the page's first view, and the Aerial view button) the camera is 320 m away: the fog, snow and storm that feel
+// right on the ground hid the whole village there (Miguel, Dec 26). From up there they thin to a haze that still shows the
+// weather, and at night the village is lifted so its shape and its lights read. On the ground nothing changes; in the editor neither.
+const AerialAir = { exposure:null, last:null }; // (exposure: the look's own, put back on the ground; last: what this wrote, so a look set meanwhile is seen)
+function applyAerialAir() {
+  const on = scene.activeCamera === orbit && !walkMode && !adminMode && !ActiveInterior, ip = scene.imageProcessingConfiguration;
+  if (!on) { if (AerialAir.exposure != null) { setGradeValue(ip, 'exposure', AerialAir.exposure); AerialAir.exposure = null; } return; }
+  const far = Math.max(60, orbit.radius || 320) / 320, thin = .0014 / far;
+  if (scene.fogMode === BABYLON.Scene.FOGMODE_EXP2 && scene.fogDensity > thin) scene.fogDensity = thin + Math.min(.0009, (scene.fogDensity - thin) * .05);
+  let nk = 0; try { nk = Math.max(0, Math.min(1, getNaturalDarkness())); } catch (e) {}
+  if (AerialAir.exposure == null || Math.abs(ip.exposure - AerialAir.last) > 1e-4) AerialAir.exposure = ip.exposure;
+  AerialAir.last = AerialAir.exposure * (1 + .7 * nk); setGradeValue(ip, 'exposure', AerialAir.last);
+  hemi.intensity = Math.max(hemi.intensity * (1 + 2.4 * nk), .8 * nk); // (moonlight enough to see the ground by)
 }
 
 // The Hub's opening film (assets/village-opening.js): a golden sunset over the square whatever the hour, eased in under
