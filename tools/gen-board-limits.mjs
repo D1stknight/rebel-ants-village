@@ -61,9 +61,11 @@ const RUN = 8.4; // m/s, a running Rebel (nothing in Universe is faster on foot)
 const PUZZLE20 = ['akari', 'canals', 'channels', 'fleet', 'grants', 'hashi', 'hidato', 'kenken', 'loop', 'moons', 'pearls', 'pegs',
   'shadows', 'sky', 'tents', 'ferry', 'mahjong', 'iceslide', 'knight', 'nonogram', 'pipes', 'potion', 'push', 'silent', 'sudoku', 'valet',
   'graves', 'mastermind', 'scales']; // score (k + 1) * 20 (+ 10 for no hints / the fewest moves)
+const lineOf = (P) => { let n = 0; for (let i = 1; i < P.length; i++) n += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return n; };
 const RULES = {
   // time trials: the fastest time a run could take
-  course: (d) => ({ k: 't', min: round1(0.75 * d.length / RUN) }),   // its taut route at a run, less a quarter for gate corners
+  course: (d) => ({ k: 't', min: round1(0.75 * (d.length || lineOf([d.start, ...(d.gates || [])])) / RUN) }),   // its taut route at a run, less a quarter for gate corners (Sherwood's: gate to gate)
+  valleyrace: (d) => ({ k: 't', min: round1(0.75 * (lineOf([...d.trail, d.trail[0]])) / 13.3) }), // on horseback: a perfect ride goes 13.3 m/s
   chase: (d) => ({ k: 't', min: round1(0.45 * d.medals[0]) }),        // gold is a bot that follows the loop; no human halves it
   gather: (d) => ({ k: 't', min: round1(0.45 * d.medals[0]) }),
   stealth: (d) => ({ k: 't', min: round1(0.45 * d.medals[0]) }),
@@ -112,6 +114,11 @@ const RULES = {
   merge: () => ({ max: 500000 }),                                       // past a 32768 crate
   blocks: () => ({ max: 1000000 }),
   stack: () => ({ max: 1000 }),                                         // 3 a stone
+  cartrob: (d) => ({ max: 5 * (120 + Math.ceil(lineOf(d.road))) }),     // 5 carts: 100 + 20 + a point a metre of road left
+  giveback: (d) => ({ max: 5 * (10 * d.doors.length + 20) }),           // 5 days: 10 a door + 20 for all of them
+  staff: () => ({ max: 2000 }),                                         // 5 guards x (100 + 10 a heart left + 5 a block and a hit)
+  vault: () => ({ max: 500 + arrayOf('vault', 'BOLTS').reduce((n, b) => n + b.t, 0) }), // 5 bolts x 100 + the seconds left
+  horsebow: (d) => ({ max: (d.marks || 12) * (d.laps || 3) * (10 + 5) * 2 * 1.5 }),     // every target gold, at a gallop, in a row
   // level puzzles: the last level's points + its bonus
   memory: () => ({ max: scoreTop('memory', 'SCORE', k => 20 * (k + 1)) }),
   nim: () => ({ max: scoreTop('nim', 'SCORE', k => 25 * (k + 1)) }),

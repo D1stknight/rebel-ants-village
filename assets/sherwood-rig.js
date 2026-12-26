@@ -33,7 +33,7 @@
       if (bone) cards.push({ mesh: m, top, bone });
     }
     const bodies = meshes.filter(m => m && m.skeleton === sk);
-    return cards.length ? { body, bodies, skeleton: sk, cards } : null;
+    return { body, bodies, skeleton: sk, cards };   // (no cards: a masked Rebel without a talking mouth, #0106: its size, box and seat all the same)
   }
 
   // hang them on anchors under the body (call once the body is where it stays); { meshes: Set, dispose() } or null

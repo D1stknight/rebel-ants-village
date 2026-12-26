@@ -2002,7 +2002,7 @@ function enterVillage(url) {
 (function liveNow() {
   const el = document.getElementById('liveNow'); if (!el) return;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const VN = { hub: 'Hub', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru', kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy', chumpz: 'Chumpz', 'saints-la': 'Saints of LA' };
+  const VN = { hub: 'Hub', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru', kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy', chumpz: 'Chumpz', 'saints-la': 'Saints of LA', sherwood: 'Sherwood' };
   const where = ev => esc(ev.place?.label || '') + (ev.place?.room && ev.place.label ? ', ' + (VN[ev.place.village] || ev.place.village) : '');
   let wantTix = /^[A-Za-z0-9_-]{10}$/.test(new URLSearchParams(location.search).get('tickets') || '') ? new URLSearchParams(location.search).get('tickets') : '';
   async function look() {
@@ -2541,7 +2541,7 @@ refreshLobbyEcon(true);
     let r = n ? null : { ok: false, code: 'bad' };
     if (n) try { r = await (await fetch('/api/sherwood-check?n=' + n, { credentials: 'same-origin', cache: 'no-store' })).json(); } catch (e) {}
     const code = r?.code || 'unavailable';
-    if (r?.ok) return show(`${label} is ready`, ['Your Rebel walks into Universe from the great oak.'], [{ text: 'Enter Universe', cls: 'sw-main', on: enter }, free],
+    if (r?.ok) return show(`${label} is ready`, ['Your Rebel steps out of the great oak into Sherwood.'], [{ text: 'Enter Universe', cls: 'sw-main', on: enter }, free],
       r.door === 'closed' ? 'Admin: the door is closed to players. Only admins come in until it is opened (Admin Hub > Sherwood door).' : null);
     // closed (Dec 20): the door stays shut until Sherwood Rebels are ready in Universe (Admin Hub > Sherwood door)
     if (code === 'closed') return show('Sherwood Rebels are coming to Universe soon', [`The door from the Sherwood forest isn't open yet. ${label} can walk in as soon as it opens.`],
@@ -2569,7 +2569,7 @@ refreshLobbyEcon(true);
     const rebel = { id: 'sherwood_' + n, collectionKey: 'sherwood', tokenId: String(n), rebelId: 'sherwood_' + n, name: label, image: 'assets/lobby/ant_1.JPG', sherwood: true };
     try { localStorage.setItem('selectedRebel', JSON.stringify(rebel)); } catch (e) {}
     clearInterval(watching); bd.remove();
-    enterVillage('village.html');
+    enterVillage('village.html?village=sherwood');   // (Miguel, Dec 25: out of the door into Sherwood, not the Hub)
   }
   const hex = t => '0x' + Array.from(new TextEncoder().encode(t)).map(b => b.toString(16).padStart(2, '0')).join('');
   const post = async body => { const r = await fetch('/api/sherwood-wallet', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.json().catch(() => ({})); };

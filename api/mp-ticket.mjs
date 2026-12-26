@@ -22,7 +22,7 @@ import { bump } from './_site-stats.mjs';
 
 const TTL = 120;
 const ROOM_SERVERS = { prod: 'wss://rebel-universe-rooms.miguel-a-concepcion.workers.dev', dev: 'wss://rebel-universe-rooms-dev.miguel-a-concepcion.workers.dev' }; // the deployed realtime/ workers (MP_ROOMS_URL wins)
-const VILLAGES = new Set(['hub', 'ronin', 'samurai', 'shogun', 'bushi', 'buke', 'ashigaru', 'kenshi', 'yamabushi', 'sohei', 'wokou', 'warrior', 'cute-creepy', 'chumpz', 'saints-la']);
+const VILLAGES = new Set(['hub', 'ronin', 'samurai', 'shogun', 'bushi', 'buke', 'ashigaru', 'kenshi', 'yamabushi', 'sohei', 'wokou', 'warrior', 'cute-creepy', 'chumpz', 'saints-la', 'sherwood']);
 const FRIEND_KITS = { chumpz: 'chz_ape_racer' }; // an unforged friend NFT plays this kit character (village.html FRIEND_KIT_STANDIN)
 const STORE = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[A-Za-z0-9._~%\/-]{1,400}\.glb$/;
 const GUEST_KEY = /^[A-Za-z0-9_-]{22,43}$/;

@@ -19,7 +19,7 @@ const RECENT = 300, PER_IP = 120, IP_WINDOW_S = 600;
 const SIG_DAY = 1000, SIG_IP_DAY = 50, OTHER = '~other';
 // the villages a page may name and the startup problems it may report (anything else: no village / 'other'), so the
 // hourly counts' fields stay a fixed set
-export const VILLAGES = ['hub', 'ronin', 'samurai', 'shogun', 'bushi', 'buke', 'ashigaru', 'kenshi', 'yamabushi', 'sohei', 'wokou', 'warrior', 'cute-creepy', 'chumpz', 'saints-la'];
+export const VILLAGES = ['hub', 'ronin', 'samurai', 'shogun', 'bushi', 'buke', 'ashigaru', 'kenshi', 'yamabushi', 'sohei', 'wokou', 'warrior', 'cute-creepy', 'chumpz', 'saints-la', 'sherwood'];
 export const PROBLEMS = ['webgl', 'rig', 'crash', 'gl-lost', 'slow-start'];
 export const KINDS = ['err', 'prob', 'ready', 'load'];
 export const PAGES = ['village', 'lobby', 'forge', 'admin'];

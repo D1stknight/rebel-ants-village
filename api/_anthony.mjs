@@ -13,7 +13,7 @@ export const SITE = env('VERCEL_ENV') === 'production' ? 'prod' : 'dev';
 export const VILLAGE_NAMES = {
   hub: 'Hub Village', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru',
   kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy',
-  chumpz: 'Chumpz Cove', 'saints-la': 'Saints of LA'
+  chumpz: 'Chumpz Cove', 'saints-la': 'Saints of LA', sherwood: 'Sherwood'
 };
 export const ECON_USER = /^[a-z0-9]{10,40}$/i;   // (the economy's member.userId rule)
 const day = () => new Date().toISOString().slice(0, 10);
