@@ -1,0 +1,48 @@
+name: Site check
+
+# The Admin Hub's "Go live" page starts this (api/release.mjs): every village, the Forge, the NPC Forge and the tool pages of the
+# chosen version are opened once in a real browser (tools/babylon-smoke.mjs). Green = every page started without errors.
+# It changes nothing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-check
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the test browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Open every page
+        env:
+          PLAYWRIGHT_DIR: ${{ runner.temp }}/pw
+          SMOKE_CACHE: ${{ runner.temp }}/smoke-cache
+        run: |
+          node tools/babylon-smoke.mjs --shard ${{ matrix.part }}/4 --out "$RUNNER_TEMP/smoke"
+          node -e "const p=Object.values(require(process.env.RUNNER_TEMP+'/smoke/smoke.json').pages);const bad=p.filter(x=>!x.ok).map(x=>x.id);if(!p.length||bad.length){console.log('Not ok: '+(bad.join(', ')||'no pages'));process.exit(1)}"
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-${{ matrix.part }}
+          path: ${{ runner.temp }}/smoke
+          retention-days: 14

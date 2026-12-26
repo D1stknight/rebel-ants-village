@@ -289,6 +289,7 @@ details.how b{color:var(--fg)}
 @keyframes annTicker{0%{transform:translateX(100%);}100%{transform:translateX(-100%);}}
 #ann-status,#bdg-status,#bjs-status,#mpa-status{color:var(--teal);font-size:12px;min-width:0;overflow-wrap:anywhere}
 #ann-status.err,#bdg-status.err,#bjs-status.err,#mpa-status.err{color:var(--red)}
+.gl-list{margin:8px 0 12px 18px;font-size:13px;line-height:1.6;max-height:260px;overflow:auto}.gl-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line2);font-size:13px}.gl-row span{min-width:0;overflow-wrap:anywhere}.gl-row button{flex:none}
 #bjs-verdict{border-left:3px solid var(--line2);background:var(--card2);border-radius:0 8px 8px 0;padding:10px 14px;color:var(--fg);font-size:13px;line-height:1.6}
 #bjs-verdict.pass{border-color:var(--teal)}#bjs-verdict.review{border-color:var(--amber)}#bjs-verdict.fail{border-color:var(--red)}
 #bjs-verdict ul{margin:6px 0 0 18px;color:var(--muted);font-size:12px}
@@ -400,6 +401,7 @@ details.how b{color:var(--fg)}
       <a href="forge-collections.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span class="t">Collections</span><span class="ext" aria-hidden="true">↗</span></a>
     </div>
     <div class="grp"><span class="lbl">SYSTEM</span>
+      <a href="#golive" data-go="golive"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/></svg><span class="t">Go live</span></a>
       <a href="#saving" data-go="saving"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/></svg><span class="t">Where changes go</span></a>
       <a href="#babylon" data-go="babylon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="t">Babylon updates</span><span class="nb" id="nb-bjs"></span></a>
     </div>
@@ -681,6 +683,34 @@ details.how b{color:var(--fg)}
       </section>
     </section>
 
+    <!-- ===== Go live (Dec 26): dev -> the live site, and back (api/release.mjs) ===== -->
+    <section class="page" id="pg-golive" aria-labelledby="h-golive">
+      <header class="phead"><div><span class="k">What players see on rebeluniverse.io</span><h1 id="h-golive">Go live</h1></div></header>
+      <section class="card">
+        <h2>1. Look at what changed</h2>
+        <p id="gl-now">Looking…</p>
+        <ul id="gl-changes" class="gl-list"></ul>
+        <p><a class="btn" target="_blank" rel="noopener" href="https://rebel-ants-village-git-dev-miguel-concepcions-projects.vercel.app/">Try it on dev ↗</a> <button type="button" onclick="glLoad(true)">Look again</button></p>
+      </section>
+      <section class="card">
+        <h2>2. Check it</h2>
+        <p>A robot opens every village and both Forges once and looks for errors. It takes about 20 to 40 minutes and changes nothing. You can close this page meanwhile.</p>
+        <p id="gl-check"></p>
+        <button id="gl-run" type="button" onclick="glRun()">Check every page</button>
+      </section>
+      <section class="card">
+        <h2>3. Put it on the live site</h2>
+        <p>Players get it about two minutes later, the next time they load the page.</p>
+        <button id="gl-live" class="primary" type="button" onclick="glLive()" disabled>Go live</button>
+        <p id="gl-status" role="status"></p>
+      </section>
+      <section class="card">
+        <h2>Something broke? Go back</h2>
+        <p>Puts an earlier version of the live site back. Dev keeps all your work, and players keep their points, quests and forged characters. When it's fixed, press Go live again.</p>
+        <div id="gl-old"></div>
+      </section>
+    </section>
+
     <!-- ===== Babylon ===== -->
     <!-- ===== Where changes go: what saves where (Nov 4, Miguel: "so i dont forget them") ===== -->
     <section class="page" id="pg-saving" aria-labelledby="h-saving">
@@ -696,7 +726,7 @@ details.how b{color:var(--fg)}
             <li>Uploads: room models, music, videos, posters</li>
             <li>Babylon updates (Put it on dev)</li>
           </ul>
-          <p class="do">Do it in the <b>dev admin</b>. Check it on the dev preview, then ask Claude to push to main.</p>
+          <p class="do">Do it in the <b>dev admin</b>. Check it on the dev preview, then use <a href="#golive">Go live</a>.</p>
           <p class="small">Hard Save in the live admin also saves to dev. Signed in there, Universe shows you dev's villages; players still see the live ones.</p>
         </section>
         <section class="card">
@@ -1695,6 +1725,45 @@ async function limReset() {
   } catch (e) { limStatus(e.message, true); }
 }
 
+// ---- the Go live page (api/release.mjs) ----
+const GL = { d: null, busy: false };
+const glWhen = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
+function glSay(t, err) { const s = $('gl-status'); s.textContent = t || ''; s.style.color = err ? 'var(--red)' : 'var(--teal)'; }
+async function glPost(body) { const r = await fetch('/api/release', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), d = await r.json().catch(() => ({})); if (!d.ok) throw Object.assign(new Error(d.error || 'It did not answer'), d); return d; }
+async function glLoad(said) {
+  if (said) glSay('Looking…');
+  try { const d = await (await fetch('/api/release', { cache: 'no-store' })).json(); if (!d.ok) throw new Error(d.error); GL.d = d; glRender(); if (said) glSay(''); }
+  catch (e) { glSay(e.message || 'Could not look', true); if (!GL.d) $('gl-now').textContent = 'Could not look right now.'; }
+  clearTimeout(GL.t); const d = GL.d; if (d && PAGE === 'golive' && (d.live.build === 'building' || d.dev.build === 'building' || (d.check && d.check.status !== 'completed'))) GL.t = setTimeout(() => glLoad(), 20000);
+}
+function glRender() {
+  const d = GL.d, n = d.changes.length, more = d.dev.ahead > 0 || d.live.wentBack;
+  $('gl-now').textContent = (d.live.build === 'building' ? 'The live site is updating right now. ' : '') + (d.live.wentBack ? 'The live site is on an earlier version, since ' + glWhen(d.live.at) + '. Going live brings back everything on dev.' : more ? (n === 1 ? '1 change is' : n + ' changes are') + ' on dev and not on the live site yet.' : 'The live site has everything from dev. Nothing to do.') + (d.dev.build === 'building' ? ' Dev is still building.' : d.dev.build === 'failed' ? ' Dev did not build: ask Claude to look.' : '');
+  $('gl-changes').replaceChildren(...d.changes.map((c) => mk('li', null, c.title + ' · ' + glWhen(c.at))));
+  const c = d.check, ck = $('gl-check'); ck.replaceChildren();
+  ck.append(!more ? 'Nothing new to check.' : !c ? 'This version has not been checked yet.' : c.status !== 'completed' ? 'Checking since ' + glWhen(c.at) + '…' : c.conclusion === 'success' ? '✓ Every page started without errors (' + glWhen(c.at) + ').' : c.conclusion === 'cancelled' ? 'The check was stopped. Start it again.' : '✗ The check found a problem. Ask Claude to look before you go live.');
+  ck.style.color = c && c.status === 'completed' ? (c.conclusion === 'success' ? 'var(--teal)' : 'var(--red)') : '';
+  if (c) { const a = mk('a', null, ' See the details ↗'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener'; ck.append(a); }
+  $('gl-run').disabled = GL.busy || !more || !!(c && c.status !== 'completed'); $('gl-live').disabled = GL.busy || !more || d.dev.build !== 'ready';
+  const old = $('gl-old'); old.replaceChildren();
+  for (const v of d.versions.slice(0, 8)) { const row = mk('div', 'gl-row'), b = mk('button', 'sm', 'Go back to this'); b.type = 'button'; b.disabled = GL.busy; b.onclick = () => glBack(v); row.append(mk('span', null, glWhen(v.at) + ' · ' + v.title), b); old.append(row); }
+}
+async function glDo(fn) { GL.busy = true; glRender(); try { await fn(); } catch (e) { glSay(e.message, true); } GL.busy = false; await glLoad(); }
+const glRun = () => glDo(async () => { await glPost({ action: 'check' }); glSay('The check has started.'); await new Promise((r) => setTimeout(r, 5000)); });
+const glLive = () => {
+  const d = GL.d; if (!d || !confirm('Put dev on the live site?\n\nEvery player on rebeluniverse.io gets it in about two minutes.')) return;
+  return glDo(async () => {
+    const go = (confirm) => glPost({ action: 'live', sha: d.dev.sha, confirm });
+    try { await go(); } catch (e) { if (!e.needsConfirm) throw e; if (!window.confirm(e.message + '\n\nGo live anyway?')) return glSay('Nothing was changed.'); await go(true); }
+    glSay('Done. The live site is updating: about two minutes.');
+  });
+};
+const glBack = (v) => {
+  const d = GL.d; if (!confirm('Put the live site back to ' + glWhen(v.at) + '?\n\n' + v.title)) return;
+  if (!confirm('Are you sure? Everything that went live after that is gone from the live site until you press Go live again.')) return;
+  return glDo(async () => { await glPost({ action: 'back', sha: v.sha, live: d.live.sha }); glSay('Done. The live site is going back: about two minutes.'); });
+};
+
 // ---- pages: the address's #name picks one (#overview, #performance, #issues, #services, #players, #chat, #events,
 // #announcements, #badges, #babylon)
 // ---- the Leaderboards page (api/game-board.mjs: admin-list, remove, block, unblock) ----
@@ -1959,7 +2028,7 @@ async function fgShow(el, ver) {
   } catch (e) { if (!me.dead) { note.textContent = e?.message?.length < 90 ? e.message : 'The 3D could not be shown.'; if (!note.isConnected) el.append(note); } }
 }
 
-const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['sherwood'], forges: ['forges'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], saving: ['saving'] };
+const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['sherwood'], forges: ['forges'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], golive: ['golive'], saving: ['saving'] };
 let PAGE = 'overview', mpaReady = false;
 function route() {
   const key = (location.hash || '').slice(1), r = ROUTES[key] || ROUTES.overview, pg = r[0];
@@ -1968,6 +2037,7 @@ function route() {
   document.querySelectorAll('#side a[data-go]').forEach(a => { if (a.dataset.go === (ROUTES[key] ? key : 'overview')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('side').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false');
   if (pg === 'players' && r[1]) { if (mpaReady) mpaShow(r[1]).catch(e => mpaStatus(e.message, true)); else mpa.tab = r[1]; }
+  if (pg === 'golive') glLoad();
   if (pg === 'limits') limLoad().catch(e => limStatus(e.message, true));
   if (pg === 'boards') bdLoad().catch(e => bdStatus(e.message, true));
   if (pg === 'forges') { if (!FG.rows.length) fgLoad(); } else fgStop();
