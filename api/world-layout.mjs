@@ -392,6 +392,18 @@ export default async function handler(req, res) {
       throw new Error('Missing GITHUB_TOKEN environment variable');
     }
 
+    // an admin's older saves of this village (the Village Builder's Save tab): the list, and one of them to look at
+    if (req.method === 'GET' && (req.query?.history || req.query?.at)) {
+      if (!admin) return res.status(401).json({ ok: false, error: 'Admin only' });
+      if (req.query.at) {
+        const at = String(req.query.at); if (!/^[0-9a-f]{40}$/.test(at)) return res.status(400).json({ ok: false, error: 'Which save?' });
+        const { layout, sha } = await readWorldLayout(token, filePath, { ref: at }); return res.status(200).json({ ok: true, villageId, at, sha, layout });
+      }
+      const r = await fetch(`https://api.github.com/repos/${REPO}/commits?sha=${BRANCH}&path=${encodeURIComponent(filePath)}&per_page=30`, { cache: 'no-store', headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'rebel-ants-village' } });
+      if (!r.ok) throw new Error('Could not read the older saves. Status: ' + r.status);
+      return res.status(200).json({ ok: true, villageId, saves: (await r.json()).map((c) => ({ sha: c.sha, at: c.commit.committer?.date || c.commit.author?.date, title: String(c.commit.message || '').split('\n')[0].slice(0, 140) })) });
+    }
+
     if (req.method === 'GET') {
       // a player only gets here when this deploy has no copy of the file: the same content, from the deployed commit
       const ref = admin ? BRANCH : (process.env.VERCEL_GIT_COMMIT_SHA || BRANCH);
