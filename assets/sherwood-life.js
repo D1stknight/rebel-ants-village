@@ -74,7 +74,8 @@
   async function grab(q) {
     if (S.sugar >= (S.max || 12)) { S.fullT = now() + 12; say(`🍬 My pocket is full. ${S.sugar} cubes!`); return; }
     S.taking = true; const d = await jar({ action: 'find', village: H.village, spot: q.i }); S.taking = false;
-    if (!d?.ok) { S.fullT = now() + 6; return; } q.take = now(); chime(); if (d.got) say(pick(['🍬 Sugar!', '🍬 Ooh! Mine!', '🍬 Into the pocket.', `🍬 That makes ${d.sugar}!`]), 2.6);
+    if (!d?.ok) { S.fullT = now() + 6; return; } q.take = now(); chime(); if (d.got && S.care?.canFeed) { setTimeout(feed, 450); return; } // (hungry: eaten on the spot, so the bar goes up; full: into the pocket)
+    if (d.got) say(pick(['🍬 Sugar!', '🍬 Ooh! Mine!', '🍬 Into the pocket.', `🍬 That makes ${d.sugar}!`]), 2.6);
   }
   const SELLS = /^(hub-shop-|hub-town-corwin$|chumpz-(bartender|barnacle)$|saints-shopkeeper$|cc-mochi$|sher-tavernkeep$|[a-z]+-town-(?!(kid|maple|rowan|berry|taro|hana|kenta|pip)$))/;
   async function buy() {   // the same purchase id until the shop has answered for sure: never paid twice
