@@ -18,8 +18,8 @@
 // player's own. Out of those hours the note over his bed says where he is. ?ant=home: asleep now (tests); ?ant=awake: never
 (function () {
   'use strict';
-  const ROT = ['hub', 'samurai', 'chumpz', 'hub', 'ronin', 'saints-la', 'hub', 'kenshi', 'cute-creepy', 'hub', 'wokou', 'shogun', 'hub', 'bushi', 'yamabushi', 'hub', 'sohei', 'buke', 'hub', 'ashigaru', 'warrior'];
-  const NAMES = { hub: 'the Hub', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru', kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy', chumpz: 'Chumpz Cove', 'saints-la': 'Saints of LA' };
+  const ROT = ['hub', 'samurai', 'chumpz', 'hub', 'ronin', 'saints-la', 'hub', 'kenshi', 'cute-creepy', 'hub', 'wokou', 'shogun', 'hub', 'bushi', 'yamabushi', 'hub', 'sohei', 'buke', 'hub', 'ashigaru', 'warrior', 'sherwood'];   // (Sherwood: Miguel, Dec 25; he is the one visitor who needs no Sherwood Rebel)
+  const NAMES = { hub: 'the Hub', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru', kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy', chumpz: 'Chumpz Cove', 'saints-la': 'Saints of LA', sherwood: 'Sherwood' };
   const SLOT = 10 * 60e3, SPEED = 2.2, WALK_NATIVE = 4.2, SCALE = 1.9, TAG_Y = 3.95;
   const NEAR = 3.6, GREET_R = 7, SHOW_R = 150, AWAY = 9, ARRIVE = 2.2, LEAVE = 5;
   const ME = { col: 'battle_for_colony', tok: '1' };

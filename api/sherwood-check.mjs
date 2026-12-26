@@ -8,6 +8,7 @@
 import { enforceRateLimit } from './_guard.mjs';
 import { econSessionOf } from './_econ.mjs';
 import { isAdminRequest } from './_admin-auth.mjs';
+import { mayVisit } from './_sherwood-pass.mjs';
 import { rebelNumber, sherwoodCheck, doorState, noteDoorTry } from './_sherwood.mjs';
 
 export default async function handler(req, res) {
@@ -16,6 +17,8 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'sherwood-check', 60, 600, 'checks'))) return;
   const n = rebelNumber(req.query?.n), s = econSessionOf(req);
   let admin = false; try { admin = isAdminRequest(req); } catch (e) { admin = false; }
+  // ?pass=1: may this player walk into Sherwood as any character? (Miguel, Dec 25: only himself; everyone else comes as their own Sherwood Rebel)
+  if (req.query?.pass) return res.status(200).json({ ok: true, pass: admin || await mayVisit(s) });
   const r = await sherwoodCheck(s?.u || null, n, { admin });
   if (r.code === 'closed') await noteDoorTry(n);
   // One line per check in the runtime logs (the Rebel number, the answer and which side gave it; no account or wallet).
