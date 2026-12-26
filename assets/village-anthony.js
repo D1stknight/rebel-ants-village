@@ -16,6 +16,11 @@
 // O there to wake him: he sits up (the wake move), says a sleepy line (his brain's, kind wake) and his box opens; after the
 // talk he lies back down. Every page works the hours out from the clock (every player sees the same); waking him is each
 // player's own. Out of those hours the note over his bed says where he is. ?ant=home: asleep now (tests); ?ant=awake: never
+// By Sherwood's campfire (Dec 25, Miguel): when a player is at the fire during his stop there, he comes over, sits on a free
+// log and starts a short conversation with whoever is there (api/_anthony-fire.mjs: a visitor, the Captain, the Keeper, the
+// player's own Sherwood Rebel), his own lines in his voice. He stays while people do, also past the end of his 10 minutes
+// (FIRE_STAY at most). Host: fire() -> { x, z, seats: [[x, z, yaw]] free logs } | null, who() -> letters of who is there,
+// fireSay(who, text, seconds, move)
 (function () {
   'use strict';
   const ROT = ['hub', 'samurai', 'chumpz', 'hub', 'ronin', 'saints-la', 'hub', 'kenshi', 'cute-creepy', 'hub', 'wokou', 'shogun', 'hub', 'bushi', 'yamabushi', 'hub', 'sohei', 'buke', 'hub', 'ashigaru', 'warrior', 'sherwood'];   // (Sherwood: Miguel, Dec 25; he is the one visitor who needs no Sherwood Rebel)
@@ -178,7 +183,7 @@
     const c = await B.SceneLoader.LoadAssetContainerAsync('', H.viaSite ? H.viaSite(pack) : pack, H.scene, null, '.glb');
     const m = S.model; if (!m) { c.dispose(); return; }
     for (const src of c.animationGroups) {
-      if (!['wave', 'game_standup', 'game_cheer', 'dance_wave', 'sleep', 'wake'].includes(src.name) || m.groups[src.name]) continue;
+      if (!['wave', 'game_standup', 'game_cheer', 'dance_wave', 'sleep', 'wake', ...(H.village === 'sherwood' ? ['stand_to_sit', 'sit_idle', 'sit_talk', 'sit_talk_2', 'sit_laugh', 'sit_clap'] : [])].includes(src.name) || m.groups[src.name]) continue;
       const g = src.clone('antThony_' + src.name, (t) => (/^cloth_/.test(t?.name || '') ? null : m.joints.get(t?.name) || null));
       for (let j = g.targetedAnimations.length - 1; j >= 0; j--) if (!g.targetedAnimations[j].target) g.targetedAnimations.splice(j, 1);
       g.stop(); g.enableBlending = true; g.blendingSpeed = .1; m.groups[src.name] = g; m.extra.push(g);
@@ -240,7 +245,7 @@
     g.beginPath(); g.moveTo(364, top + hgt); g.lineTo(384, top + hgt + 28); g.lineTo(404, top + hgt); g.closePath(); g.fill();
     g.fillStyle = '#f6efd9'; g.textAlign = 'center'; g.textBaseline = 'top';
     shown.forEach((l, i) => g.fillText(l, 384, top + 22 + i * 42));
-    b.p.position.y = (HM.on ? (HM.awake ? 2.6 : 1.6) : TAG_Y + 1.25) / SCALE; // (in his house: over the bed, under the ceiling)
+    b.p.position.y = (HM.on ? (HM.awake ? 2.6 : 1.6) : TAG_Y + (FT.sat ? .25 : 1.25)) / SCALE; // (in his house: over the bed, under the ceiling)
     b.tex.update(); b.p.setEnabled(true); b.until = performance.now() + (ms || Math.min(14000, 4500 + text.length * 55));
   }
 
@@ -253,19 +258,22 @@
   }
   async function say(text, token) {
     if (!token || !text) return;
-    try {
-      const ctx = audio(); if (!ctx) return;
+    try { const buf = await voiceOf(text, token); if (buf) speakBuf(buf); } catch (e) { log('voice failed', e?.message); }
+  }
+  async function voiceOf(text, token) {
+      const ctx = audio(); if (!ctx) return null;
       const r = await fetch('/api/anthony-voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, token }) }); // (the token is this player's, good once)
-      if (!r.ok) { log('voice', r.status); return; }
-      const buf = await ctx.decodeAudioData(await r.arrayBuffer());
-      stopVoice();
+      if (!r.ok) { log('voice', r.status); return null; }
+      return ctx.decodeAudioData(await r.arrayBuffer());
+  }
+  function speakBuf(buf) {
+      const ctx = audio(); if (!ctx) return; stopVoice();
       const src = ctx.createBufferSource(); src.buffer = buf;
       const an = ctx.createAnalyser(); an.fftSize = 1024; const gain = ctx.createGain(); gain.gain.value = Math.max(0, H.volume?.() ?? 1);
       src.connect(an); an.connect(gain); gain.connect(ctx.destination);
       S.speak = { src, an, gain, data: new Float32Array(an.fftSize) };
       src.onended = () => { if (S.speak?.src === src) { S.speak = null; } };
       src.start();
-    } catch (e) { log('voice failed', e?.message); }
   }
   function stopVoice() { const s = S.speak; S.speak = null; if (s) { try { s.src.onended = null; s.src.stop(); } catch (e) {} } }
   function speakLevel() {
@@ -358,7 +366,7 @@ html.vt-touch #antTalk input{font-size:16px}`;
         if (!T.lines.length && !HM.on) addLine('him', "Yo! I'm Ant-Thony. Ask me anything about Universe: games, quests, where things are, or what to do when you're stuck.");
         if (!H.signedIn()) addLine('sys', 'Signed-in players can get a little something from Ant-Thony now and then.');
       }
-      if (!HM.on) play('idle', true); // (in bed he stays as he is)
+      if (!HM.on && !FT.state) play('idle', true); // (in bed or on his log he stays as he is)
     }
     if (!window.VillageTouch?.on) setTimeout(() => { try { T.input.focus(); } catch (e) {} }, 30);
     return true;
@@ -401,7 +409,8 @@ html.vt-touch #antTalk input{font-size:16px}`;
     // (busy elsewhere: on stage at the Comedy Club: off his rounds, the Rebel panel says where)
     const busy = H.busy?.() || null;
     const me = H.player(), sch = busy ? null : scheduled(), canSee = !!sch && !!me && H.canAct();
-    S.here = !!sch;
+    S.here = !!sch || !!FT.state;
+    if (fireTick(dt, now, sch, me)) return; // (by Sherwood's fire with people)
     if (!sch) { if (S.shown) hide(true); if (T.open) close(); return; }
     // (a phone in the lightest after-crash mode skips his model: he stays on the timetable and in the Rebel panel)
     if (!S.model) { if ((H.light || 0) < 2 && me && Math.hypot(me.x - sch.x, me.z - sch.z) < SHOW_R * 1.5 && !H.hold?.()) loadModel(); return; } // (hold: the page's turn for heavy work)
@@ -436,9 +445,78 @@ html.vt-touch #antTalk input{font-size:16px}`;
     if (dPlayer < GREET_R && !facing && !greetedToday() && !T.open && H.canAct()) greet();
     if (T.open && dPlayer > AWAY) close();
   }
+  // ---- by Sherwood's fire ----
+  const FIRE_IN = 11, FIRE_OUT = 17, FIRE_STAY = 20 * 60e3, FT = { state: null, sat: false, seen: [], next: 0, wait: 0, D: null };
+  const turnTo = (yaw, k) => { let d = yaw - S.yaw; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; S.yaw += d * k; return Math.abs(d); };
+  function fireEnd(vanish) { FT.D = null; FT.state = null; FT.sat = false; FT.seat = null; FT.next = performance.now() + 60e3; if (S.tag) S.tag.position.y = TAG_Y / SCALE; if (S.model && !vanish) play('idle', true); if (vanish) hide(true); }
+  // the way to a log's front: straight, or round by one point clear of everything; else he appears there in a flash, as he does in every village
+  function fireWay(F, to) {
+    if (H.clear(S.x, S.z, to[0], to[1])) return [to];
+    for (const r of [9, 13, 18]) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, p = [F.x + Math.sin(a) * r, F.z + Math.cos(a) * r]; if (H.clear(S.x, S.z, p[0], p[1]) && H.clear(p[0], p[1], to[0], to[1])) return [p, to]; }
+    return null;
+  }
+  function fireTick(dt, now, sch, me) {
+    const m = S.model;
+    if (!FT.state) {
+      if (!sch || sch.pose === 'arrive' || sch.pose === 'leave' || !S.shown || !me || now < FT.next || T.open || S.talking || S.greeting || !m?.groups.sit_idle || !m.groups.stand_to_sit || !H.canAct()) { FT.wait = 0; return false; }
+      const F = H.fire?.(); if (!F || Math.hypot(me.x - F.x, me.z - F.z) > FIRE_IN || !F.seats.length) { FT.wait = 0; return false; }
+      if ((FT.wait += dt) < 1.5) return false;
+      const s = F.seats[0], fr = [s[0] + Math.sin(s[2]) * 1.35, s[1] + Math.cos(s[2]) * 1.35];
+      FT.seat = s; FT.at = F; FT.path = fireWay(F, fr); FT.from = now; FT.sat = false; FT.talks = 0; FT.away = 0; FT.nextTalk = 0; FT.wait = 0;
+      if (!FT.path) { flash(); S.x = fr[0]; S.z = fr[1]; S.y = H.ground(S.x, S.z) || S.y; flash(); FT.path = []; }
+      FT.state = 'go'; fireAsk(); log('fire: a seat', s, FT.path.length);
+    }
+    if (!me || !H.canAct()) { fireEnd(true); return true; }
+    const s = FT.seat, sec = (now - FT.t) / 1000, lenOf = (g) => (g.to - g.from) / 60;
+    if (FT.state === 'go') {
+      const p = FT.path[0];
+      if (p) { const dx = p[0] - S.x, dz = p[1] - S.z, d = Math.hypot(dx, dz); if (d < .1) FT.path.shift(); else { const st = Math.min(d, SPEED * 1.25 * dt); S.x += dx / d * st; S.z += dz / d * st; turnTo(Math.atan2(dx, dz), Math.min(1, dt * 7)); play('walk', true, SPEED * 1.25 / WALK_NATIVE); } }
+      else { play('idle', true); if (turnTo(s[2], Math.min(1, dt * 7)) < .06) { S.yaw = s[2]; FT.to = [S.x, S.z]; FT.t = now; FT.state = 'down'; play('stand_to_sit', false, 1, .1, true); } }
+    } else if (FT.state === 'down') {
+      const L = lenOf(m.groups.stand_to_sit), u = Math.min(1, sec / Math.min(.7, L)); S.x = FT.to[0] + (s[0] - FT.to[0]) * u; S.z = FT.to[1] + (s[1] - FT.to[1]) * u;
+      if (sec > L - .05) { play('sit_idle', true); FT.state = 'on'; FT.sat = true; S.tag.position.y = (TAG_Y - 1) / SCALE; FT.nextTalk = now + 700; }
+    } else if (FT.state === 'on') {
+      const far = Math.hypot(me.x - FT.at.x, me.z - FT.at.z) > FIRE_OUT; FT.away = far ? FT.away + dt : 0;
+      if (T.open) { if (FT.D) { FT.D = null; } FT.nextTalk = now + 12e3; play(S.speak ? 'sit_talk' : 'sit_idle', true); }
+      else if (FT.D) fireTalk(now);
+      else if (now > FT.nextTalk && FT.talks < 4 && FT.got) { const g = FT.got; FT.got = null; if (g.lines?.length) { FT.seen.push(g.id); if (FT.seen.length > 8) FT.seen.shift(); FT.talks++; FT.D = { l: g.lines, k: 0, at: 0 }; } else FT.nextTalk = now + 30e3; }
+      else if (!FT.got && !FT.asking && now > FT.nextTalk - 12e3 && FT.talks < 4) fireAsk();
+      const over = !sch && !FT.D && !T.open && now - FT.from > 90e3 && (FT.talks >= 4 || now - FT.from > FIRE_STAY);
+      if ((FT.away > 3 && !T.open) || over) { FT.D = null; stopVoice(); if (!far) { showBubble("Alright, I've got a set in the next village. Keep the fire going, folks.", 4500); } const g = m.groups.stand_to_sit; m.cur?.stop(); m.cur = g; g.start(false, 1, g.to, g.from); FT.t = now; FT.state = 'up'; }
+    } else if (FT.state === 'up') {
+      const L = lenOf(m.groups.stand_to_sit), u = Math.min(1, sec / L); S.x = s[0] + (FT.to[0] - s[0]) * u; S.z = s[1] + (FT.to[1] - s[1]) * u;
+      if (sec > L - .05) { m.cur?.stop(); m.cur = null; FT.sat = false; S.tag.position.y = TAG_Y / SCALE;
+        if (!sch) { play('wave', false); FT.t = now; FT.state = 'bye'; }
+        else { if (!H.clear(S.x, S.z, sch.x, sch.z)) { flash(); S.x = sch.x; S.z = sch.z; } fireEnd(false); } }
+    } else if (FT.state === 'bye' && sec > 2.4) { flash(); fireEnd(true); return true; }
+    const gy = H.ground(S.x, S.z); if (Number.isFinite(gy)) S.y += (gy - S.y) * Math.min(1, dt * 10);
+    S.node.position.set(S.x, S.y, S.z); S.node.rotation.y = S.yaw;
+    const D = FT.D, lvl = S.speak ? speakLevel() : D?.mute && now < D.mute ? (Math.sin(now * .021) + Math.sin(now * .013)) * .3 + .25 : 0; // (no voice for a line: the jaw still talks)
+    S.jawK += (lvl - S.jawK) * Math.min(1, dt * (lvl > S.jawK ? 22 : 12)); jaw(S.jawK);
+    if (S.bubble && S.bubble.p.isEnabled() && now > S.bubble.until && !S.speak) S.bubble.p.setEnabled(false);
+    if (T.open && Math.hypot(me.x - S.x, me.z - S.z) > AWAY) close();
+    return true;
+  }
+  // the next conversation, his lines' voice fetched ahead (one after the other: each is made as it is asked for)
+  async function fireAsk() {
+    if (FT.asking) return; FT.asking = true;
+    try { const { ok, d } = await talkApi({ kind: 'fire', with: H.who?.() || [], not: FT.seen }); const g = ok ? d : { lines: [] }; FT.got = g;
+      let q = Promise.resolve(); for (const l of g.lines || []) if (l.token) { l.voice = q = q.then(() => voiceOf(l.t, l.token)).catch(() => null); l.voice.then((b) => { l.buf = b; l.done = true; }); } else l.done = true;
+    } catch (e) { FT.got = { lines: [] }; } finally { FT.asking = false; }
+  }
+  function fireTalk(now) {
+    const D = FT.D; if (now < D.at) return; const l = D.l[D.k]; play('sit_idle', true);
+    if (!l) { FT.D = null; FT.nextTalk = now + 26e3 + Math.random() * 14e3; return; }
+    if (!l.done) { D.since ||= now; if (now - D.since < (D.k ? 7e3 : 14e3)) return; } // (his voice is still being made: a pause, then without it)
+    D.since = 0; D.k++; const read = 1900 + l.t.length * 52;
+    if (l.w === 'a') { const ms = l.buf ? l.buf.duration * 1000 + 350 : read; if (l.buf) speakBuf(l.buf); else D.mute = now + ms - 500; showBubble(l.t, ms); play(l.a === 'laugh' && m2('sit_laugh') && l.t.length < 60 ? 'sit_laugh' : D.k % 4 === 3 && m2('sit_talk_2') ? 'sit_talk_2' : m2('sit_talk') ? 'sit_talk' : 'sit_idle', true); D.at = now + ms + 250; }
+    else { H.fireSay?.(l.w, l.t, read / 1000, l.a); D.at = now + read + 250; }
+  }
+  const m2 = (n) => !!S.model?.groups[n];
   function hide(gone) {
     S.shown = false; S.node?.setEnabled(false); if (S.bubble) S.bubble.p.setEnabled(false);
     if (gone) { stopVoice(); S.plan = null; }
+    if (FT.state) { FT.state = null; FT.D = null; FT.sat = false; FT.next = performance.now() + 20e3; if (S.tag) S.tag.position.y = TAG_Y / SCALE; }
   }
 
   // ---- his house: in bed from 2 to 7 a.m. New York time; woken by a player, he sits up and talks, then lies back down ----
@@ -556,7 +634,7 @@ html.vt-touch #antTalk input{font-size:16px}`;
     const w = where(), busy = H.busy?.() || null; let t;
     if (busy) t = busy;
     else if (w.home) t = `Asleep at home \u00b7 the Hub \u00b7 up at ${clock(wakesAt())}`;
-    else if (w.village === H.village) t = 'Here now';
+    else if (w.village === H.village || FT.state) t = FT.state ? 'By the campfire' : 'Here now';
     else { const nx = nextIn(H.village), min = nx ? Math.max(1, Math.round((nx - Date.now()) / 60000)) : null; t = `${w.name}${min ? ` \u00b7 here in ${min} min` : ''}`; }
     if (el.textContent !== t) el.textContent = t;
   }
@@ -573,6 +651,8 @@ html.vt-touch #antTalk input{font-size:16px}`;
   window.VillageAnthony = {
     start, where, nextIn, talk, near, dots, open: () => T.open, close, asleep, wakesAt, homePrompt, homeUse,
     get speaking() { return !!S.speak; },
+    sits: (x, z) => !!FT.state && !!FT.seat && Math.hypot(FT.seat[0] - x, FT.seat[1] - z) < .8, // (his log by the fire is taken)
+    get fire() { return FT.state && { state: FT.state, sat: FT.sat, seat: FT.seat, talks: FT.talks, line: FT.D ? FT.D.k : null, seen: FT.seen.slice() }; },
     get loading() { return !!S.loading || S.pack === 'loading'; }, // (his model on its way: the Hub's opening film waits on black for it)
     get state() { const me = H?.player?.(); return { here: S.here, shown: S.shown, loaded: !!S.model, x: S.x, z: S.z, y: S.y, yaw: S.yaw, pose: S.model?.cur?.name?.replace('antThony_', '') || null, talking: S.talking, open: T.open, lines: T.lines.slice(), speaking: !!S.speak, jaw: S.jawK, route: ROUTE ? ROUTE.length : 0, greeted: greetedToday(), dist: me ? Math.hypot(me.x - S.x, me.z - S.z) : null, moves: S.model ? Object.keys(S.model.groups) : [] }; },
     get home() { return { on: HM.on, awake: HM.awake, plank: HM.plank, asleep: asleep(), x: S.node?.position.x, y: S.node?.position.y, z: S.node?.position.z, rx: S.node?.rotation.x, ry: S.node?.rotation.y, enabled: !!S.node?.isEnabled(), pose: S.model?.cur?.name?.replace('antThony_', '') || null }; },

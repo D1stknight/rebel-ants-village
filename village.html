@@ -783,6 +783,8 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 #badgeUnlockPopup .badge-desc{color:rgba(255,255,255,.78);font-size:12px;line-height:1.45;margin-top:10px}
 @keyframes badgePulse{from{text-shadow:0 0 8px rgba(232,197,106,.25)}to{text-shadow:0 0 22px rgba(232,197,106,.62)}}
 @media (max-width:640px){#villageGateList,.journal-grid,.badge-gallery,.journal-tabs{grid-template-columns:1fr 1fr}#villageGatePanel,#progressionPanel{padding:22px}#interiorInfoOverlay.compact-info #interiorInfoPanel{grid-template-columns:1fr;grid-template-areas:"kicker" "title" "image" "description" "link";overflow:auto;max-height:82vh}#interiorInfoOverlay.compact-info #interiorInfoImage{max-height:220px;aspect-ratio:16/10}#questCelebrationTitle{font-size:18px}}
+
+.antFireSay{position:fixed;left:0;top:0;z-index:21;padding:7px 12px;border-radius:14px;background:rgba(12,30,20,.9);border:1px solid #e8c56a66;color:#f6efd9;font:600 14px system-ui,sans-serif;max-width:min(62vw,250px);width:max-content;text-align:center;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .25s}.antFireSay.on{opacity:1}
 </style>
 </head>
 <body>
@@ -14534,7 +14536,7 @@ function startRebelLife() {
     byFire:() => !!Seat.on?.out && CURRENT_VILLAGE_ID === 'sherwood' && Math.hypot(charMesh.position.x - 15, charMesh.position.z + 19) < 7,
     find:t => scene.transformNodes.find(n => n.metadata?.type === t && n.metadata.isClone === true && n.isEnabled()) || null, leafTexture:() => scene.getMaterialByName('samKit_sher_tent')?.diffuseTexture || null,
     stop:() => { stopEmote(); moveForward = moveBackward = turnLeft = turnRight = runKey = false; charMesh._vel = 0; }, walk:() => switchAnim(1, true), idle:() => { const g = animGroups[animState]; if (animState > 4 && g?.isPlaying) g.stop(); animState = -1; switchAnim(0, true); },
-    play:(n, loop) => { const slot = seatSlot(n), g = slot != null ? animGroups[slot] : null; if (!g) return 0; const prev = animGroups[animState]; if (prev && prev !== g && prev.isPlaying) prev.stop(); if (g.isPlaying) g.stop(); animState = slot; g.start(!!loop, 1, g.from, g.to); return (g.to - g.from) / 60; },
+    play:(n, loop, speed = 1, blend) => { const slot = seatSlot(n), g = slot != null ? animGroups[slot] : null; if (!g) return 0; const prev = animGroups[animState]; if (prev && prev !== g && prev.isPlaying) prev.stop(); if (g.isPlaying) g.stop(); animState = slot; if (blend) { g.enableBlending = true; g.blendingSpeed = blend; window.SherwoodRig?.unblend?.([g], window._sherwoodRide); } g.start(!!loop, Math.abs(speed), speed < 0 ? g.to : g.from, speed < 0 ? g.from : g.to); return (g.to - g.from) / 60 / Math.abs(speed); }, // (backwards: speed < 0)
     put:(x, z, yaw) => { charMesh.position.x = x; charMesh.position.z = z; charMesh.rotation.y = yaw; }, // (the camera stays in front: behind it stands the tent)
     camera:(yaw, pitch) => { _orbitAngleH = yaw; _orbitAngleV = pitch; }, happy:() => { if (Seat.on) seatMove('sit_clap'); else if (!Ride.on && !Climb.on && !SWIM.on) switchAnim(4, false), setTimeout(() => { if (animState === 4) switchAnim(0, true); }, 1000); },
     audio:() => footstepCtx(), level:() => WeatherManager.masterAudioEnabled ? WeatherManager.masterVolume * playerSound('effects') * 1.2 : 0
@@ -14573,7 +14575,7 @@ function seatList() { const o = outSeats(); if (o) return window._sherwoodRide &
 // the chairs' top over the room's floor (metres; the kit room's seatH)
 function seatTop() { const t = ActiveInterior?.root?.metadata?.kitRoom; return (t && window.SamuraiKit?.rooms?.[t]?.seatH) || .48; }
 function seatTaken(sx, sz) {
-  if (window.SherwoodVisitors?.taken(sx, sz)) return true; // (a visitor by Sherwood's fire)
+  if (window.SherwoodVisitors?.taken(sx, sz) || window.VillageAnthony?.sits?.(sx, sz)) return true; // (a visitor or Ant-Thony by Sherwood's fire)
   try { for (const p of window.VillageMP?.peers?.values?.() || []) { const h = p.holder; if (h?.isEnabled?.() && Math.hypot(h.position.x - sx, h.position.z - sz) < SEAT_TAKEN_R) return true; } } catch (e) {}
   return false;
 }
@@ -19616,7 +19618,7 @@ function createQuestTargetLabelTexture(root) {
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = labelTextColor;
-  ctx.font = 'bold 42px Cinzel, serif';
+  ctx.font = 'bold 42px Cinzel, serif'; { const w = ctx.measureText(String(labelText).slice(0, 26)).width; if (w > 430) ctx.font = `bold ${Math.floor(42 * 430 / w)}px Cinzel, serif`; } // (a long name stays inside its box)
   ctx.fillText(String(labelText).slice(0, 26), 256, 88);
   ctx.fillStyle = labelTextColor;
   ctx.font = 'bold 24px Cinzel, serif';
@@ -19676,8 +19678,19 @@ function getQuestTargetRadius(root) {
 }
 
 function getQuestTargetLabelHeight(root) {
-  const radius = getQuestTargetRadius(root);
-  return Math.min(10, Math.max(3.1, radius * .36 + 1.9));
+  const radius = getQuestTargetRadius(root), base = Math.min(10, Math.max(3.1, radius * .36 + 1.9)), meta = root?.metadata || {};
+  const npc = meta.targetType === 'NPC' && meta.targetNpcId ? getNPCById(meta.targetNpcId) : null, top = npc ? npcTopHeight(npc) : 0;
+  return top ? Math.max(base, top + .62) : base; // (the sign's own half height is .39: it stays clear of hats and antennae)
+}
+
+// How high an NPC reaches over its feet (hat, antennae), measured on what is drawn; again when its model changes (a forged one
+// replaces the stand-in) and every few seconds, never a mesh more than 7 m tall (an effect, not a body).
+function npcTopHeight(npc) {
+  const T = npc._topH || (npc._topH = { h: 0, at: 0, n: -1 }), t = performance.now(); if (t < T.at) return T.h;
+  T.at = t + 1500; const L = npc.getChildMeshes(false).filter(m => m.isVisible && m.isEnabled() && m.getTotalVertices() > 0 && !m.metadata?.questTargetPart); if (L.length === T.n) return T.h;
+  const y0 = npc.getAbsolutePosition().y; let h = 0;
+  for (const m of L) { try { if (m.skeleton) m.refreshBoundingInfo({ applySkeleton: true, updatePositionsArray: false }); m.computeWorldMatrix(true); const y = m.getBoundingInfo().boundingBox.maximumWorld.y - y0; if (y < 7) h = Math.max(h, y); } catch (e) {} }
+  T.n = L.length; T.h = h; return h;
 }
 
 function getQuestTargetEffectiveRadius(root) {
@@ -19713,7 +19726,7 @@ function applyQuestTargetMarkerVisual(root) {
   ringMat.emissiveColor = ringColor.scale(1.1);
   ringMat.specularColor = BABYLON.Color3.Black();
   ringMat.alpha = meta.enabled === false ? .22 : .78;
-  ringMat.backFaceCulling = false;
+  ringMat.backFaceCulling = false; ringMat.fogEnabled = false;
 
   const glowName = 'questTargetMarkerGlowMat_' + root.name;
   const glowMat = scene.getMaterialByName(glowName) || new BABYLON.StandardMaterial(glowName, scene);
@@ -19721,7 +19734,7 @@ function applyQuestTargetMarkerVisual(root) {
   glowMat.emissiveColor = glowColor.scale(1.1);
   glowMat.specularColor = BABYLON.Color3.Black();
   glowMat.alpha = meta.enabled === false ? .22 : .72;
-  glowMat.backFaceCulling = false;
+  glowMat.backFaceCulling = false; glowMat.fogEnabled = false;
 
   const radius = meta.radius;
   root.getChildMeshes?.(false).forEach(mesh => {
@@ -19742,7 +19755,7 @@ function applyQuestTargetMarkerVisual(root) {
       labelMat.opacityTexture = labelMat.diffuseTexture;
       labelMat.emissiveColor = BABYLON.Color3.White();
       labelMat.disableLighting = true;
-      labelMat.backFaceCulling = false;
+      labelMat.backFaceCulling = false; labelMat.fogEnabled = false;
       mesh.material = labelMat;
     }
   });
@@ -19853,11 +19866,15 @@ function setQuestTargetMarkerVisible(root, visible, active = false) {
   const alphaPulse = shouldPulse ? .62 + wave * .38 : 1;
   const radius = getQuestTargetRadius(root);
   const highlighted = active || isEditorVisualMode();
+  const cam = scene.activeCamera, wp = root.getAbsolutePosition(), farK = cam ? Math.max(1, Math.min(6, BABYLON.Vector3.Distance(cam.globalPosition, wp) / 16)) : 1, labelY = getQuestTargetLabelHeight(root) + .39 * (farK - 1), bob = Math.sin(performance.now() * .002) * .07 * farK;
   root.getChildMeshes?.(false).forEach(mesh => {
     const part = mesh.metadata?.questTargetPart;
-    if (part === 'ring') mesh.scaling.set(radius * pulse, radius * pulse, radius * pulse);
-    if (part === 'beacon') mesh.scaling.set(pulse, pulse, pulse);
-    if (part === 'label') mesh.position.y = getQuestTargetLabelHeight(root);
+    // in play the ring floats flat over the sign with the light in it, bigger the farther away, and nothing hides them (Miguel, Dec 25:
+    // "the arch should be above ... not hiding between trees"); in the editor it lies on the ground and shows the target's size
+    const edit = isEditorVisualMode(), over = !edit && part !== 'disc'; if (part !== 'disc' && mesh.renderingGroupId !== (over ? 1 : 0)) mesh.renderingGroupId = over ? 1 : 0;
+    if (part === 'ring') { mesh.rotation.x = 0; if (edit) { mesh.position.y = .12; mesh.scaling.set(radius * pulse, radius * pulse, radius * pulse); } else { const k = .62 * farK * pulse; mesh.position.y = labelY + .74 * farK + bob; mesh.scaling.set(k, k * 1.9, k); } }
+    if (part === 'beacon') { const k = edit ? pulse : .62 * farK * pulse; mesh.position.y = edit ? 1.25 : labelY + .74 * farK + bob; mesh.scaling.set(k, k, k); }
+    if (part === 'label') { mesh.position.y = edit ? getQuestTargetLabelHeight(root) : labelY; mesh.scaling.setAll(edit ? 1 : farK); }
     if (mesh.material && typeof mesh.material.alpha === 'number') {
       if (part === 'disc') mesh.material.alpha = highlighted ? .28 * alphaPulse : .2;
       if (part === 'ring') mesh.material.alpha = highlighted ? .94 * alphaPulse : .55;
@@ -22425,6 +22442,7 @@ function ensureHubGuideQuestMarker(root) {
   label.material = labelMat;
   label.isPickable = false;
   label.metadata = { npcQuestMarker:true };
+  for (const m of [orb, ring, label]) m.renderingGroupId = 1; // (never hidden behind a tree or a wall, as the other quest markers)
 
   const seed = Math.random() * Math.PI * 2;
   root.metadata.questMarkerObserver = scene.onBeforeRenderObservable.add(() => {
@@ -33712,6 +33730,7 @@ engine.runRenderLoop(()=>{
     // a roam game's own walk (ctx.player.walkAs: the sneak walk) takes the walk's place; running stays the run
     const _ws = MiniGames.on ? MiniGames.walkSlot : null;
     if (Ride.on) { if (animState !== 0) switchAnim(0, true); }
+    else if (window.SherwoodLife?.walking) { if (animState !== 1) switchAnim(1, true); } // (a Sherwood Rebel on its way to bed: without it the next line stopped its walk every frame and it slid)
     else if (Pet.on && Pet.on.far > .25 && Pet.on.t < Pet.on.walk * .92) { if (animState !== 1) switchAnim(1, true); } // (walking up to the horse)
     else if (SWIM.on && SWIM.slot != null && !MiniGames.on) playPlayerSwimClip(moveForward||moveBackward||turnLeft||turnRight||runKey);
     else if (_ws != null && animGroups[_ws]) { if (animState === _ws || animState < 3) { const mv = moveForward||moveBackward||turnLeft||turnRight; if (mv && runKey) { if (animState !== 2) switchAnim(2, true); } else if (mv) { if (animState !== _ws) switchAnim(_ws, true); } else if (animState !== 0) switchAnim(0, true); } }
@@ -34194,8 +34213,28 @@ function startVillageAnthony() {
     canActRoom: () => walkMode && !adminMode && !!ActiveInterior && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !Seat.on && !document.getElementById('panel')?.classList.contains('on'),
     read: o => openReadingPanel(o),
     doorOf: id => { const d = scene.transformNodes.find(n => n.metadata?.type === 'interior_entrance' && n.metadata.targetInteriorId === id); return d ? { x: d.position.x, z: d.position.z } : null; },
-    toast: m => showToast(m, 7000)
+    toast: m => showToast(m, 7000), fire: antFire, who: antFireWho, fireSay: antFireSay
   });
+}
+// Ant-Thony by Sherwood's campfire: its free log seats, who is there to talk with, and what they answer
+function antFire() {
+  const o = outSeats(), f = o && scene.transformNodes.find(n => n.metadata?.type === 'sher_campfire' && n.isEnabled() && n.position.y < 3); if (!f) return null; const p = f.getAbsolutePosition();
+  return { x:p.x, z:p.z, seats:o.seats.filter(s => Math.hypot(s[0] - p.x, s[1] - p.z) < 7 && s[4] < 3 && !seatTaken(s[0], s[1]) && !(Seat.on && Math.hypot(Seat.on.x - s[0], Seat.on.z - s[1]) < 1.2)).map(s => [s[0], s[1], s[2]]) };
+}
+const ANT_FIRE_NPC = { c:'sher-captain', k:'sher-keeper' };
+function antFireWho() {
+  const L = []; for (const k in ANT_FIRE_NPC) { const n = getNPCById(ANT_FIRE_NPC[k]); if (n?.isEnabled() && !n.metadata.dialogueOpen && Math.hypot(n.position.x - 15, n.position.z + 19) < 9) L.push(k); }
+  if (window.SherwoodVisitors?.now?.sat) L.push('g'); if (window._sherwoodRide && window.SherwoodLife && !window.SherwoodLife.on) L.push('m'); return L;
+}
+function antFireSay(who, text, sec, move) {
+  if (who === 'm') { window.SherwoodLife?.say(text, sec); if (move && Seat.on) seatMove('sit_' + move); return; }
+  if (who === 'g') { window.SherwoodVisitors?.join(text, sec, move); return; }
+  const n = getNPCById(ANT_FIRE_NPC[who]); if (!n || n.metadata.dialogueOpen) return; const G = n.metadata.gameHold = { clip:'talk' };
+  let el = document.getElementById('antFireSay_' + who); if (!el) { el = document.createElement('div'); el.id = 'antFireSay_' + who; el.className = 'antFireSay'; document.body.appendChild(el); }
+  el.textContent = text; el.classList.add('on'); const end = performance.now() + sec * 1000, o = scene.onAfterRenderObservable.add(() => {
+    const over = performance.now() > end || n.isDisposed() || n.metadata.dialogueOpen || ActiveInterior || !walkMode || MiniGames.on; if (over) { scene.onAfterRenderObservable.remove(o); el.classList.remove('on'); if (n.metadata?.gameHold === G) delete n.metadata.gameHold; return; }
+    const p = n.getAbsolutePosition(), q = BABYLON.Vector3.Project(new BABYLON.Vector3(p.x, p.y + 3.75, p.z), BABYLON.Matrix.Identity(), scene.getTransformMatrix(), scene.activeCamera.viewport.toGlobal(innerWidth, innerHeight)), w = el.offsetWidth / 2 + 8;
+    el.style.visibility = q.z > 0 && q.z < 1 ? '' : 'hidden'; el.style.transform = `translate(${Math.max(w, Math.min(innerWidth - w, q.x)).toFixed(1)}px,${Math.max(96, Math.min(innerHeight - 40, q.y)).toFixed(1)}px) translate(-50%,-100%)`; });
 }
 function startVillageMultiplayer() {
   if (!window.VillageMP || startVillageMultiplayer.on) return;
