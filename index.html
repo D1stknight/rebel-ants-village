@@ -2381,6 +2381,7 @@ async function refreshLobbyEcon(force) {
   lobbyEconAt = Date.now();
   let d = null;
   try { const r = await fetch('/api/econ-me', { credentials:'same-origin', cache:'no-store' }); d = await r.json(); } catch (e) { return; }
+  if (d?.ok) try { if (d.signedIn && d.sherwood) localStorage.setItem('rebelAntsSherwoodPass:v1', '1'); else localStorage.removeItem('rebelAntsSherwoodPass:v1'); } catch (e) {}   // (the gate shows open from the next page on; the server is asked again at Sherwood's own start)
   if (!d || !d.ok) return;
   Object.assign(LobbyEcon, { configured:!!d.configured, on:!!d.signedIn, kind:d.signedIn ? (d.kind || 'discord') : '', name:d.name || '', avatar:d.avatar || null,
     balance:d.signedIn ? (d.balance ?? LobbyEcon.balance) : null, today:d.today || 0, cap:d.cap || 2000, shopUrl:d.shopUrl || LobbyEcon.shopUrl });
@@ -2542,7 +2543,7 @@ refreshLobbyEcon(true);
     if (n) try { r = await (await fetch('/api/sherwood-check?n=' + n, { credentials: 'same-origin', cache: 'no-store' })).json(); } catch (e) {}
     const code = r?.code || 'unavailable';
     if (r?.ok) return show(`${label} is ready`, ['Your Rebel steps out of the great oak into Sherwood.'], [{ text: 'Enter Universe', cls: 'sw-main', on: enter }, free],
-      r.door === 'closed' ? 'Admin: the door is closed to players. Only admins come in until it is opened (Admin Hub > Sherwood door).' : null);
+      r.door === 'closed' ? 'Only you see this note: the door is still closed for players. To open it, go to Admin Hub > Sherwood door > Open the door.' : null);
     // closed (Dec 20): the door stays shut until Sherwood Rebels are ready in Universe (Admin Hub > Sherwood door)
     if (code === 'closed') return show('Sherwood Rebels are coming to Universe soon', [`The door from the Sherwood forest isn't open yet. ${label} can walk in as soon as it opens.`],
       [{ text: 'Back to the Sherwood Colony', href: COLONY }, { text: 'Play as a free character', cls: 'sw-main', on: close }]);

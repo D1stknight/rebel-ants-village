@@ -24,7 +24,7 @@
   // (Dec 20, Miguel: the line "is so fast I can't read it": the close-up lasts 5 s, the line 4.6 s, about 14 letters a second)
   const T = { fadeIn:1.0, title:.7, titleOut:3.95, B:4.4, C:7.2, say:7.45, sayEnd:12.05, D:12.2, settle:12.7, card:12.35, cardOut:14.05,
     end:14.2, skipAfter:1.0 };
-  const PREP = { max:8000, stall:2000, every:120, wait:900, work:6000 }; // (work: more time on black for the page's own, prepWork)
+  const PREP = { max:8000, stall:2000, every:120, wait:900, work:6000, cast:26000 }; // (work: more time on black for the page's own, prepWork)
   const B = () => window.BABYLON;
   const clamp01 = u => u <= 0 ? 0 : u >= 1 ? 1 : u;
   const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
@@ -363,7 +363,12 @@
     if (!S.film) return;
     if (S.film.T) Object.assign(T, S.film.T); // (a film with its own clock; one village a page)
     injectCss();
-    if (due(S.v)) loadScore();
+    if (due(S.v)) { loadScore(); warmCast(); }
+  }
+  // the real characters' files come into the browser's cache while the page still loads and the welcome card is up
+  function warmCast() {
+    const specs = Object.values(S.film.cast || {}).filter(c => c.npc || c.sherwood), seen = new Set();
+    setTimeout(async () => { for (const c of specs) try { const m = await S.H.castModel?.(c); for (const u of [m?.url, m?.moves]) if (u && !seen.has(u)) { seen.add(u); await (await fetch(u)).arrayBuffer(); } } catch (e) {} }, 400);
   }
   function walkStarted() { try { if (!S.on && wanted()) start(); } catch (e) { warnOnce('did not start', e); } }
 
@@ -874,6 +879,7 @@ void main(void) {
       // models were still downloading when the player walked, the hold never settled, and the minimap's picture then came
       // after the film (the hitch Miguel saw on his phone). The hold then waits for that alone, up to PREP.work more.
       if (!P.worked && !P.late) { P.late = true; let w = 0; try { w = Number(H.prepWork?.()) || 0; } catch (e) {} if (w) { P.worked = true; P.pending = { ...(P.pending || {}), work:w }; return false; } }
+      if (S.casting && now - P.at < PREP.cast) return false;   // (Dec 25: the real characters are still coming in: never the stand-ins in their place because of a slow first visit)
       P.why = 'cap'; return true;
     }
     if (now - P.last < PREP.every) return false;
@@ -881,7 +887,7 @@ void main(void) {
     if (P.late) { // (after the cap: only that picture)
       let w = 0; try { w = Number(H.prepWork?.()) || 0; } catch (e) {}
       P.pending = { ...(P.pending || {}), work:w };
-      if (!w) { P.why = 'cap'; return true; }
+      if (!w && !(S.casting && now - P.at < PREP.cast)) { P.why = 'cap'; return true; }
       return false;
     }
     let meshes = 0; try { meshes = notReady(); } catch (e) {}

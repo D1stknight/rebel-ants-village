@@ -145,6 +145,7 @@
       const p = Math.min(1, Math.max(0, (S.stand - hy) / (S.stand - S.sit)));
       L = want * Math.max(0, (p - STILL) / (1 - STILL));
     }
+    if (r.raise > 0) L = r.raise / k;   // (lying on a bed: assets/sherwood-life.js)
     if (Math.abs(L - r.lift) < 1e-4) return;
     r.lift = L; for (const b of r.bodies) b.position.y = L;
   }
