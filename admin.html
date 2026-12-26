@@ -62,6 +62,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 #content{flex:1 1 auto;min-width:0;padding:26px clamp(16px,3vw,36px) 48px;display:flex;flex-direction:column;gap:22px}
 .page{display:none;flex-direction:column;gap:22px}
 .page.on{display:flex}
+.hpart{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 18px}.hpart>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:16px 0;cursor:pointer;list-style:none}.hpart>summary::-webkit-details-marker{display:none}.hpart>summary h2{font-size:18px}.hpart>summary .sub{flex-basis:100%;font-size:13px;color:var(--muted)}.hpart>summary::after{content:'+';margin-left:auto;font-size:20px;order:1;color:var(--muted)}.hpart[open]>summary::after{content:'–'}.hpart .sub{order:2}
+.hin{display:flex;flex-direction:column;gap:22px;padding:4px 0 20px}.hs{font:600 12px var(--sans);padding:3px 10px;border-radius:99px;border:1px solid var(--line2)}.hs.ok,.hsay .ok{color:#7ddc9a}.hs.warn,.hsay .warn,.hpq .warn{color:#f0b84a}.hs.bad,.hsay .bad,#pg-help .bad{color:#ff8b8b}.hsay{display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#hp-q,#ht-q{flex:1;min-width:0;width:100%;min-height:42px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:var(--card2);color:var(--fg);font:16px var(--sans)}
+.card button.hprow{justify-content:space-between;width:100%;min-height:44px;gap:12px}.hpn{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.hpn div{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line);border-radius:10px}.hpn b{font-size:20px}
+.hpq{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px}.hpq>div{flex:1 1 260px;min-width:0}.hpq .dim{margin-left:8px}.hpq p{margin-top:4px;line-height:1.5}
+#ht-list{display:flex;flex-direction:column;gap:10px}.hto{display:block;padding:0 16px}.hto summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;cursor:pointer;list-style:none}.hto summary::-webkit-details-marker{display:none}.hto ol{padding:0 0 12px 22px;display:flex;flex-direction:column;gap:7px;line-height:1.5}.hto .btn{margin-bottom:16px}.plain{padding-left:20px;display:flex;flex-direction:column;gap:7px;line-height:1.5}
 .phead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .phead .k{font:500 11px var(--mono);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
 .phead h1{font:400 46px/1 var(--display);letter-spacing:.02em;margin-top:4px}
@@ -373,25 +379,20 @@ details.how b{color:var(--fg)}
     <a class="back" id="console-link" href="https://economy.rebelants.io/admin"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Back to the Rebel Console</a>
     <div class="grp"><span class="lbl">OVERVIEW</span>
       <a href="#overview" data-go="overview"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="t">Dashboard</span><span class="nb" id="nb-alerts"></span></a>
+      <a href="#howto" data-go="howto"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/></svg><span class="t">How do I…</span></a>
     </div>
-    <div class="grp"><span class="lbl">HEALTH</span>
-      <a href="#performance" data-go="performance"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="t">Performance</span><span class="nb" id="nb-perf"></span></a>
-      <a href="#issues" data-go="issues"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span class="t">Issues</span><span class="nb" id="nb-issues"></span></a>
-      <a href="#services" data-go="services"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="t">Services</span><span class="nb" id="nb-svc"></span></a>
-      <a href="#limits" data-go="limits"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="t">Limits</span></a>
-    </div>
-    <div class="grp"><span class="lbl">LIVE</span>
+    <div class="grp"><span class="lbl">PLAYERS</span>
       <a href="#players" data-go="players"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.6c2.4.3 4 1.9 4.5 4.9"/></svg><span class="t">Players online</span><span class="nb" id="nb-online"></span></a>
       <a href="#chat" data-go="chat"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="t">Chat and reports</span><span class="nb" id="nb-reports"></span></a>
+      <a href="#help" data-go="help"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/></svg><span class="t">Help a player</span></a>
       <a href="#events" data-go="events"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg><span class="t">Colony Stage</span><span class="nb" id="nb-stage"></span></a>
       <a href="#boards" data-go="boards"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="t">Leaderboards</span><span class="nb" id="nb-boards"></span></a>
-      <a href="#sherwood" data-go="sherwood"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V10a6 6 0 0 1 12 0v11"/><path d="M3 21h18M14.5 14.5v.01"/></svg><span class="t">Sherwood door</span><span class="nb" id="nb-sherwood"></span></a>
     </div>
-    <div class="grp"><span class="lbl">CONTENT</span>
-      <a href="#announcements" data-go="announcements"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10v4h4l7 5V5L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></svg><span class="t">Announcements</span></a>
+    <div class="grp"><span class="lbl">SITE</span>
+      <a href="#switches" data-go="switches"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V10a6 6 0 0 1 12 0v11"/><path d="M3 21h18M14.5 14.5v.01"/></svg><span class="t">Live switches</span><span class="nb" id="nb-sherwood"></span></a>
+      <a href="#limits" data-go="limits"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="t">Limits</span></a>
       <a href="#badges" data-go="badges"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14l-2 7 5.5-3 5.5 3-2-7"/></svg><span class="t">Badges</span></a>
       <a href="#anthony" data-go="anthony"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12h4"/></svg><span class="t">Ant-Thony</span></a>
-      <a href="npc-forge.html#free"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg><span class="t">Free to play</span><span class="ext" aria-hidden="true">↗</span></a>
     </div>
     <div class="grp"><span class="lbl">FORGE AND WORLD</span>
       <a href="#forges" data-go="forges"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2C11 8.500 10.500 5.500 12 3z"/></svg><span class="t">Forges</span><span class="nb" id="nb-forges"></span></a>
@@ -401,6 +402,7 @@ details.how b{color:var(--fg)}
       <a href="forge-collections.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span class="t">Collections</span><span class="ext" aria-hidden="true">↗</span></a>
     </div>
     <div class="grp"><span class="lbl">SYSTEM</span>
+      <a href="#health" data-go="health"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="t">Health</span><span class="nb" id="nb-health"></span></a>
       <a href="#golive" data-go="golive"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/><path d="M5 21h14"/></svg><span class="t">Go live</span></a>
       <a href="#saving" data-go="saving"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/></svg><span class="t">Where changes go</span></a>
       <a href="#babylon" data-go="babylon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span class="t">Babylon updates</span><span class="nb" id="nb-bjs"></span></a>
@@ -456,8 +458,11 @@ details.how b{color:var(--fg)}
     </section>
 
     <!-- ===== Performance ===== -->
-    <section class="page" id="pg-performance" aria-labelledby="h-perf">
-      <header class="phead"><div><span class="k">How the game runs on players' screens</span><h1 id="h-perf">Performance</h1></div><div class="ctrls"><div class="seg" role="group" aria-label="Time range"><button type="button" data-h="24" aria-pressed="true">24 hours</button><button type="button" data-h="168" aria-pressed="false">7 days</button><button type="button" data-h="336" aria-pressed="false">14 days</button></div><button class="ibtn" type="button" onclick="dashLoad(true)" aria-label="Refresh now">↻</button></div></header>
+    <section class="page" id="pg-health" aria-labelledby="h-health">
+      <header class="phead"><div><span class="k">Is Universe running well?</span><h1 id="h-health">Health</h1></div><div class="ctrls"><div class="seg" role="group" aria-label="Time range"><button type="button" data-h="24" aria-pressed="true">24 hours</button><button type="button" data-h="168" aria-pressed="false">7 days</button><button type="button" data-h="336" aria-pressed="false">14 days</button></div><button class="ibtn" type="button" onclick="dashLoad(true)" aria-label="Refresh now">↻</button></div></header>
+      <div id="health-say" class="hsay"></div>
+      <details class="hpart" id="hp-performance"><summary><h2 id="h-performance">Smoothness</h2><span class="hs" id="hs-performance"></span><span class="sub">How the game runs on players’ screens: frames, freezes, connection</span></summary><div class="hin">
+      
       <p class="note">Every Universe page that is in the rooms sends a short report once a minute while it is played: its frames a second, its slow frames (over 50 ms) and freezes (over a second), its ping to the rooms and dropped connections. Numbers only, no names. Under <b>30 fps</b> feels choppy; a ping of <b>200 ms</b> or more feels laggy.</p>
       <details class="how"><summary>How many players fit without lag</summary><div class="hb">
         <p><b>50 players in one place</b> (one copy of a village) play without lag. Past 50, Universe opens another copy of that village by itself.</p>
@@ -486,11 +491,9 @@ details.how b{color:var(--fg)}
       <section class="cc" aria-labelledby="p-vil-h"><div class="ch"><div><h2 id="p-vil-h">By village</h2><span class="sub" id="p-vil-sub"></span></div></div><div class="dt" id="p-villages"></div></section>
       <section class="cc" aria-labelledby="p-dev-h"><div class="ch"><div><h2 id="p-dev-h">By device</h2><span class="sub">which phones and browsers struggle</span></div></div><div class="dt" id="p-devices"></div></section>
       <section class="cc" aria-labelledby="p-crowd-h"><div class="ch"><div><h2 id="p-crowd-h">By crowd</h2><span class="sub" id="p-crowd-sub">frame rate by how many other players were round the page, and the lighter mode a phone runs after a crash</span></div></div><div class="dt" id="p-crowd"></div></section>
-    </section>
-
-    <!-- ===== Issues ===== -->
-    <section class="page" id="pg-issues" aria-labelledby="h-issues">
-      <header class="phead"><div><span class="k">What went wrong on players' screens</span><h1 id="h-issues">Issues</h1></div><div class="ctrls"><div class="seg" role="group" aria-label="Time range"><button type="button" data-h="24" aria-pressed="true">24 hours</button><button type="button" data-h="168" aria-pressed="false">7 days</button><button type="button" data-h="336" aria-pressed="false">14 days</button></div><button class="ibtn" type="button" onclick="dashLoad(true)" aria-label="Refresh now">↻</button></div></header>
+    </div></details>
+      <details class="hpart" id="hp-issues"><summary><h2 id="h-issues">Problems</h2><span class="hs" id="hs-issues"></span><span class="sub">Errors, crashes and slow starts on players’ screens</span></summary><div class="hin">
+      
       <p class="note">Universe, the lobby and the Forge send what goes wrong: script errors (each kind once a page, with how often), startup problems, and how long each village took to be ready. Messages only (addresses' queries, wallets and ids taken out). Use these lines when you ask Claude to fix something.</p>
       <div class="grid">
         <div class="tile"><span class="l">Script errors</span><span class="v" id="i-err">–</span><span class="s" id="i-err-s">&nbsp;</span></div>
@@ -505,11 +508,9 @@ details.how b{color:var(--fg)}
       </div>
       <section class="cc" aria-labelledby="i-ready-h"><div class="ch"><div><h2 id="i-ready-h">How long villages take to be ready</h2><span class="sub">from the address being opened to the village on screen</span></div></div><div class="dt" id="i-readyt"></div></section>
       <section class="cc" aria-labelledby="i-recent-h"><div class="ch"><h2 id="i-recent-h">Latest reports</h2></div><div class="dt" id="i-recent"></div></section>
-    </section>
-
-    <!-- ===== Services ===== -->
-    <section class="page" id="pg-services" aria-labelledby="h-svc">
-      <header class="phead"><div><span class="k">What Universe needs to run, checked each time this page reads</span><h1 id="h-svc">Services</h1></div><div class="ctrls"><button class="ibtn" type="button" onclick="dashLoad(true)" aria-label="Check again">↻ Check again</button></div></header>
+    </div></details>
+      <details class="hpart" id="hp-services"><summary><h2 id="h-services">Services</h2><span class="hs" id="hs-services"></span><span class="sub">What Universe needs to run, and the Forge</span></summary><div class="hin">
+      
       <div class="svc" id="s-list"></div>
       <section class="cc"><div class="ch"><h2>The Forge</h2><span class="sub" id="s-forge-sub"></span></div><div class="dt kv" id="s-forge"></div>
         <h3 class="fh">Waiting for the Forge</h3><div class="dt" id="s-forge-wait"></div>
@@ -517,7 +518,14 @@ details.how b{color:var(--fg)}
         <p class="note">Each version of a Rebel takes about 30 Meshy credits: 90 for the three a forge makes, up to 270 if the player asks for all nine. Under 270 credits the Forge rests by itself: new forges are refused before anything is charged, and it opens again within a minute of a top-up at meshy.ai. It also rests while OpenAI (the drawings) refuses the account: out of credit, a spending limit, or the key refused. OpenAI has no balance to read, so the Forge checks it with a one-line question (a fraction of a cent) before a forge takes points when OpenAI's last answer is over 10 minutes old, and every 10 minutes while it is refused; it opens again by itself once OpenAI works. Holders who come to forge while it rests are listed above, one line a wallet.</p></section>
       <section class="cc"><div class="ch"><h2>This site</h2></div><div class="dt" id="s-site"></div>
         <p class="note">The multiplayer rooms run on Cloudflare (one set for the live site, one for the dev preview); the database is Upstash Redis; Rebel Points, accounts and the Badge Wall are the Rebel Economy. A red line here is also a red alert on the Dashboard.</p></section>
+    </div></details>
     </section>
+
+    <!-- ===== Issues ===== -->
+    
+
+    <!-- ===== Services ===== -->
+    
 
     <!-- ===== Limits: what Universe allows, how many fit ===== -->
     <section class="page" id="pg-limits" aria-labelledby="h-limits">
@@ -578,8 +586,12 @@ details.how b{color:var(--fg)}
     </section>
 
     <!-- ===== Sherwood door (api/sherwood-door.mjs) ===== -->
-    <section class="page" id="pg-sherwood" aria-labelledby="h-sherwood">
-      <header class="phead"><div><span class="k">The door from the Sherwood forest into Universe</span><h1 id="h-sherwood">Sherwood door</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div><div class="ctrls"><button class="ibtn" type="button" onclick="swdLoad(true)" aria-label="Read again">↻</button></div></header>
+    <section class="page" id="pg-switches" aria-labelledby="h-switches">
+      <header class="phead"><div><span class="k">What you can switch on this site right now</span><h1 id="h-switches">Live switches</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div><div class="ctrls"><button class="ibtn" type="button" onclick="swdLoad(true)" aria-label="Read again">↻</button></div></header>
+      <section class="card" aria-labelledby="h-swd-state"><h2 id="h-swd-state">Sherwood door</h2>
+        <div class="swd-state"><span id="swd-pill" class="swd-pill">Reading…</span><span id="swd-since" class="note"></span></div>
+        <div class="row"><button type="button" id="swd-btn" disabled>…</button><span id="swd-status" class="note"></span></div>
+        <div id="swd-confirm" class="swd-confirm" hidden></div>
       <details class="how"><summary>How the door works</summary><div class="hb">
         <ul>
           <li>Each Sherwood Rebel NFT has a door on its great oak that opens Universe as that Rebel (rebeluniverse.io/?sherwood=N).</li>
@@ -589,14 +601,40 @@ details.how b{color:var(--fg)}
           <li>Before you open it, tell the Colony, so the door inside the NFTs says the same.</li>
           <li>Each site keeps its own: the live admin opens the live site's door. A change reaches every player within 15 seconds.</li>
         </ul>
-      </div></details>
-      <section class="card" aria-labelledby="h-swd-state"><h2 id="h-swd-state">The door</h2>
-        <div class="swd-state"><span id="swd-pill" class="swd-pill">Reading…</span><span id="swd-since" class="note"></span></div>
-        <div class="row"><button type="button" id="swd-btn" disabled>…</button><span id="swd-status" class="note"></span></div>
-        <div id="swd-confirm" class="swd-confirm" hidden></div></section>
+      </div></details></section>
       <section class="card" aria-labelledby="h-swd-tries"><h2 id="h-swd-tries">Knocking while closed</h2>
         <p>Sherwood Rebels turned away by the closed door, the last 7 days (Rebel numbers only, no accounts or wallets).</p>
         <div id="swd-days" class="bd-list"><p class="dim">Reading…</p></div></section>
+      <section id="ann" class="card">
+        <h2>Announcements<a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></h2>
+        <p>The line scrolling along the bottom of the landing page (where players connect their wallet). One announcement per line, up to 12; each shows after a ✦. Saved here, it shows to everyone within a minute.</p>
+        <textarea id="ann-lines" spellcheck="true" placeholder="Season 1 Now Live&#10;New dojos coming soon"></textarea>
+        <div class="row"><label for="ann-speed">Speed: one loop in <b id="ann-sec">30</b> s</label><input id="ann-speed" type="range" min="12" max="120" step="1" value="30"></div>
+        <div id="ann-preview"><span id="ann-preview-text"></span></div>
+        <div class="row">
+          <button id="ann-save" class="primary" type="button" onclick="saveAnnouncements()">Save</button>
+          <button id="ann-reset" type="button" onclick="resetAnnouncements()">Use the page's own lines</button>
+          <span id="ann-status"></span>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="h-swo"><h2 id="h-swo">The other live switches</h2>
+        <ul class="plain"><li><a href="npc-forge.html#free">Free to play</a>: which Rebels anyone can play</li><li><a href="#chat-settings">Chat</a>: on or off, slow mode, the word filter, voice</li><li><a href="#limits">Limits</a>: copies of a village, tries a wifi gets, Ant-Thony’s day</li><li><a href="#events">Colony Stage</a>: events, tickets and shows</li></ul></section>
+    </section>
+
+    <!-- ===== Help a player (api/player-help.mjs) ===== -->
+    <section class="page" id="pg-help" aria-labelledby="h-help">
+      <header class="phead"><div><span class="k">Look someone up, and get them unstuck</span><h1 id="h-help">Help a player</h1><div class="tags"><a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></div></div></header>
+      <section class="card"><form class="row" id="hp-form"><label for="hp-q" class="sr">Player’s name</label><input id="hp-q" type="search" placeholder="Player’s name (Discord, or name and PIN)" autocomplete="off"><button class="primary" type="submit">Find</button></form>
+        <p class="note">Signed-in players only: a guest’s story stays in their own browser. A player shows up here the first time they play after this page arrived on the site.</p>
+        <div id="hp-list" class="bd-list" aria-live="polite"></div></section>
+      <section class="card" id="hp-one" hidden aria-live="polite"></section>
+    </section>
+
+    <!-- ===== How do I ===== -->
+    <section class="page" id="pg-howto" aria-labelledby="h-howto">
+      <header class="phead"><div><span class="k">The jobs you do most, button by button</span><h1 id="h-howto">How do I…</h1></div></header>
+      <div class="card"><label for="ht-q" class="sr">Find a job</label><input id="ht-q" type="search" placeholder="Find a job, like sign, words or stuck" autocomplete="off"></div>
+      <div id="ht-list"></div>
     </section>
 
     <!-- ===== Forges (api/forge-review.mjs) ===== -->
@@ -644,20 +682,8 @@ details.how b{color:var(--fg)}
 
     <!-- ===== Content: announcements, badges ===== -->
     <section class="page" id="pg-content" aria-labelledby="h-content">
-      <header class="phead"><div><span class="k">What players see on the landing page and the Badge Wall</span><h1 id="h-content">Content</h1></div></header>
-      <section id="ann" class="card">
-        <h2>Announcements<a class="wtag live" href="#saving" title="Where changes go">Live right away · this site only</a></h2>
-        <p>The line scrolling along the bottom of the landing page (where players connect their wallet). One announcement per line, up to 12; each shows after a ✦. Saved here, it shows to everyone within a minute.</p>
-        <textarea id="ann-lines" spellcheck="true" placeholder="Season 1 Now Live&#10;New dojos coming soon"></textarea>
-        <div class="row"><label for="ann-speed">Speed: one loop in <b id="ann-sec">30</b> s</label><input id="ann-speed" type="range" min="12" max="120" step="1" value="30"></div>
-        <div id="ann-preview"><span id="ann-preview-text"></span></div>
-        <div class="row">
-          <button id="ann-save" class="primary" type="button" onclick="saveAnnouncements()">Save</button>
-          <button id="ann-reset" type="button" onclick="resetAnnouncements()">Use the page's own lines</button>
-          <span id="ann-status"></span>
-        </div>
-      </section>
-      <section id="bdg" class="card">
+      <header class="phead"><div><span class="k">Badges and Ant-Thony</span><h1 id="h-content">Content</h1></div></header>
+            <section id="bdg" class="card">
         <h2>Badges on the Badge Wall</h2>
         <p>Universe's badges show on the Rebel Economy's Badge Wall with every other app's, and on the Rebel Console's Badges page. A signed-in player's badges go there when their story saves. Send everyone's sends the badges already in every saved story now, for players who haven't played since (each badge goes once). Chest and game badges wait until Universe's own points record has those chests and first clears.</p>
         <div class="row">
@@ -2028,22 +2054,24 @@ async function fgShow(el, ver) {
   } catch (e) { if (!me.dead) { note.textContent = e?.message?.length < 90 ? e.message : 'The 3D could not be shown.'; if (!note.isConnected) el.append(note); } }
 }
 
-const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['sherwood'], forges: ['forges'], performance: ['performance'], issues: ['issues'], services: ['services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['content', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], golive: ['golive'], saving: ['saving'] };
+const ROUTES = { overview: ['overview'], boards: ['boards'], sherwood: ['switches', 'h-swd-state'], switches: ['switches'], health: ['health'], help: ['help'], howto: ['howto'], 'chat-settings': ['players', 'settings'], forges: ['forges'], performance: ['health', 'performance'], issues: ['health', 'issues'], services: ['health', 'services'], limits: ['limits'], players: ['players', 'online'], chat: ['players', 'log'], reports: ['players', 'reports'], events: ['players', 'events'], announcements: ['switches', 'ann'], badges: ['content', 'bdg'], anthony: ['content', 'ant'], babylon: ['babylon'], golive: ['golive'], saving: ['saving'] };
 let PAGE = 'overview', mpaReady = false;
 function route() {
   const key = (location.hash || '').slice(1), r = ROUTES[key] || ROUTES.overview, pg = r[0];
   PAGE = pg;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'pg-' + pg));
-  document.querySelectorAll('#side a[data-go]').forEach(a => { if (a.dataset.go === (ROUTES[key] ? key : 'overview')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('#side a[data-go]').forEach(a => { const G = { performance: 'health', issues: 'health', services: 'health', sherwood: 'switches', announcements: 'switches', 'chat-settings': 'chat', reports: 'chat' }; if (a.dataset.go === (ROUTES[key] ? G[key] || key : 'overview')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('side').classList.remove('open'); $('menu-btn').setAttribute('aria-expanded', 'false');
   if (pg === 'players' && r[1]) { if (mpaReady) mpaShow(r[1]).catch(e => mpaStatus(e.message, true)); else mpa.tab = r[1]; }
   if (pg === 'golive') glLoad();
   if (pg === 'limits') limLoad().catch(e => limStatus(e.message, true));
   if (pg === 'boards') bdLoad().catch(e => bdStatus(e.message, true));
   if (pg === 'forges') { if (!FG.rows.length) fgLoad(); } else fgStop();
-  if (pg === 'sherwood') swdLoad().catch(e => swdStatus(e.message, true));
-  if (pg === 'content' && r[1]) requestAnimationFrame(() => $(r[1]).scrollIntoView({ block: 'start' }));
-  else window.scrollTo(0, 0);
+  if (pg === 'help') hpFind(); if (pg === 'howto') htShow();
+  if (pg === 'health' && r[1]) { const p = $('hp-' + r[1]); p.open = true; requestAnimationFrame(() => p.scrollIntoView({ block: 'start' })); }
+  if (pg === 'switches') swdLoad().catch(e => swdStatus(e.message, true));
+  if ((pg === 'content' || pg === 'switches') && r[1]) requestAnimationFrame(() => $(r[1]).scrollIntoView({ block: 'start' }));
+  else if (!(pg === 'health' && r[1])) window.scrollTo(0, 0);
   hideTip(); dashRender();
 }
 function toggleMenu() { const s = $('side'), on = !s.classList.contains('open'); s.classList.toggle('open', on); $('menu-btn').setAttribute('aria-expanded', String(on)); }
@@ -2074,7 +2102,7 @@ document.querySelectorAll('.seg button[data-h]').forEach(b => b.onclick = () => 
   document.querySelectorAll('.seg button[data-h]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.h === D.hours)));
   dashLoad(true);
 });
-setInterval(() => { if (!document.hidden && ['overview', 'performance', 'issues', 'services'].includes(PAGE)) dashLoad(); }, 30000);
+setInterval(() => { if (!document.hidden && ['overview', 'health'].includes(PAGE)) dashLoad(); }, 30000);
 
 // ---- the step grid of the rooms' series (steps with no report hold no players and no numbers)
 function perfGrid() {
@@ -2093,9 +2121,7 @@ function dashRender() {
   $('site-line').textContent = `${d.site === 'prod' ? 'rebeluniverse.io · live site' : 'dev preview'} · updated ${new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${d.deploy?.commit ? ' · ' + d.deploy.commit : ''}`;
   sideBadges();
   if (PAGE === 'overview') renderOverview();
-  if (PAGE === 'performance') renderPerformance();
-  if (PAGE === 'issues') renderIssues();
-  if (PAGE === 'services') renderServices();
+  if (PAGE === 'health') { renderHealth(); if ($('hp-performance').open) renderPerformance(); if ($('hp-issues').open) renderIssues(); if ($('hp-services').open) renderServices(); }
 }
 const ICON_WARN = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>';
 const ICON_DOWN = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>';
@@ -2127,13 +2153,79 @@ function sideBadges() {
   const al = d.alerts || [], n = area => al.filter(a => area.includes(a.area));
   const red = al.filter(a => a.level === 'red').length;
   setBadge('nb-alerts', al.length ? String(al.length) : '', red ? 'bad' : al.length ? 'warn' : '');
-  setBadge('nb-perf', n(['fps', 'lag', 'drops']).length ? '!' : '', n(['fps', 'lag', 'drops']).length ? 'warn' : '');
-  setBadge('nb-issues', n(['errors', 'start']).length ? '!' : '', n(['errors', 'start']).length ? 'warn' : '');
-  const down = (d.health || []).filter(h => !h.ok).length, f = d.forge?.ok ? d.forge : null;
-  const low = f && f.meshy.ok && f.meshy.balance < f.dayNeed;
-  setBadge('nb-svc', down ? String(down) + ' down' : f?.resting ? 'resting' : low ? 'low' : '', down || f?.resting ? 'bad' : low ? 'warn' : '');
+  const down = (d.health || []).filter(h => !h.ok).length, f = d.forge?.ok ? d.forge : null, low = f && f.meshy.ok && f.meshy.balance < f.dayNeed;
+  const H = { performance: n(['fps', 'lag', 'drops']).length ? ['needs a look', 'warn'] : ['good', 'ok'], issues: n(['errors', 'start']).length ? ['needs a look', 'warn'] : ['good', 'ok'],
+    services: down ? [down + ' down', 'bad'] : f?.resting ? ['the Forge is resting', 'bad'] : low ? ['Meshy credits low', 'warn'] : ['all working', 'ok'] };
+  for (const k in H) { const e = $('hs-' + k); e.textContent = H[k][0]; e.className = 'hs ' + H[k][1]; }
+  const worst = Object.values(H).some(x => x[1] === 'bad') ? 'bad' : Object.values(H).some(x => x[1] === 'warn') ? 'warn' : '';
+  setBadge('nb-health', worst ? (down ? down + ' down' : '!') : '', worst);
   setBadge('nb-online', d.online?.ok ? String(d.online.total) : '');
 }
+// Health: what it comes down to, in a line; the parts below hold the numbers
+function renderHealth() {
+  const box = $('health-say'), al = (D.data?.alerts || []).filter(a => AREA_PAGE[a.area] !== 'players');
+  if (D.err) { box.replaceChildren(mk('p', 'bad', D.err)); return; } if (!D.data) { box.replaceChildren(mk('p', '', 'Reading…')); return; }
+  box.replaceChildren(...(al.length ? al.map(a => { const q = mk('p', a.level === 'red' ? 'bad' : 'warn'); q.append(mk('b', '', a.text)); if (a.todo) q.append(document.createTextNode(' What to do: ' + a.todo)); return q; }) : [mk('p', 'ok', 'All good. Open a part below for the numbers.')]));
+}
+document.querySelectorAll('.hpart').forEach(p => p.addEventListener('toggle', () => { if (p.open) dashRender(); }));
+
+// Help a player (api/player-help.mjs)
+const hpApi = async (q, opt) => { const r = await fetch('/api/player-help' + q, { cache: 'no-store', ...opt }), d = await r.json().catch(() => ({})); if (r.status === 401) { location.href = 'index.html'; throw new Error('Signed out'); } if (!r.ok || !d.ok) throw new Error(d.error || 'It did not work (' + r.status + ')'); return d; };
+const hpAgo = t => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'just now' : m < 90 ? m + ' minutes ago' : m < 2880 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago'; };
+const placeName = v => ({ hub: 'the Hub', 'saints-la': 'Saints of LA', 'cute-creepy': 'Cute & Creepy' })[v] || (v ? v[0].toUpperCase() + v.slice(1) : '');
+async function hpFind(e) {
+  e?.preventDefault(); const box = $('hp-list'); $('hp-one').hidden = true; box.replaceChildren(mk('p', 'dim', 'Looking…'));
+  try { const d = await hpApi('?q=' + encodeURIComponent($('hp-q').value.trim()));
+    box.replaceChildren(...(d.players.length ? d.players.map(p => { const b = mk('button', 'hprow'); b.type = 'button'; b.append(mk('b', '', p.n), mk('span', 'dim', 'played ' + hpAgo(p.at))); b.onclick = () => hpOpen(p.u); return b; }) : [mk('p', 'dim', d.total ? 'Nobody by that name here. Try part of the name.' : 'Nobody yet: players show up here as they play.')]));
+  } catch (x) { box.replaceChildren(mk('p', 'bad', x.message)); }
+}
+async function hpOpen(u) {
+  const c = $('hp-one'); c.hidden = false; c.replaceChildren(mk('p', 'dim', 'Reading…')); c.scrollIntoView({ block: 'start' });
+  try { const d = await hpApi('?u=' + encodeURIComponent(u)), p = d.player, st = d.story, words = q => (p.now?.main?.q === q ? p.now.main : (p.now?.side || []).find(x => x.q === q)) || null;
+    const out = [mk('h2', '', p.n), mk('p', 'note', `Played ${hpAgo(p.at)}${p.now?.village ? ' in ' + placeName(p.now.village) : ''}.`)];
+    if (st) { const g = mk('div', 'hpn'); for (const [k, v] of [['Quests done', st.done], ['Chests', st.chests], ['Secrets', st.secrets], ['Finds', st.finds], ['Games won', `${st.games.cleared} of ${st.games.played} played`], ['Badges', st.badges]]) { const x = mk('div'); x.append(mk('b', '', String(v)), mk('span', 'dim', k)); g.append(x); } out.push(g);
+      if (st.badgeNames.length) { const w = mk('details', 'how'); w.append(mk('summary', '', 'Their badges'), mk('p', 'note', st.badgeNames.join(' · '))); out.push(w); } }
+    out.push(mk('h3', 'fh', 'What they are doing now'));
+    const L = [...(st?.main && !st.main.finished ? [[st.main, 'Main story']] : []), ...(st?.side || []).map(x => [x, 'Side quest'])];
+    if (!L.length) out.push(mk('p', 'dim', st ? 'No quest is running.' : 'No story saved yet.'));
+    for (const [q, kind] of L) { const w = words(q.q), here = w && w.step === q.step, box = mk('div', 'hpq'), t = mk('div'); t.append(mk('b', '', w?.title || q.q.replace(/-/g, ' ')), mk('span', 'dim', kind), mk('p', '', here ? w.text : 'Step: ' + String(q.step || '').replace(/-/g, ' '))); box.append(t);
+      if (p.waiting?.q === q.q && p.waiting.step === q.step) { const b = mk('button', '', 'Take it back'); b.type = 'button'; b.onclick = () => hpDo(u, { cancel: true }); box.append(mk('span', 'warn', 'Waiting for their game'), b); }
+      else { const b = mk('button', 'primary', 'Finish this step for them'); b.type = 'button'; b.onclick = () => { if (b.dataset.sure) return hpDo(u, { q: q.q, step: q.step }); b.dataset.sure = 1; b.textContent = 'Press again to finish it'; }; box.append(b); }
+      out.push(box); }
+    if (p.helped) out.push(mk('p', 'note', `Last helped ${hpAgo(p.helped.at)}: ${p.helped.q.replace(/-/g, ' ')}.`));
+    out.push(mk('p', 'note', 'Their own game finishes the step, so they get everything a finished step gives. It happens within a minute or so while they play, or as they come back, and only if they are still on that step. Stuck behind a wall? Reloading the page puts them back at the village entrance.'));
+    c.replaceChildren(...out);
+  } catch (x) { c.replaceChildren(mk('p', 'bad', x.message)); }
+}
+async function hpDo(u, b) { try { await hpApi('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u, ...b }) }); await hpOpen(u); } catch (x) { $('hp-one').prepend(mk('p', 'bad', x.message)); } }
+$('hp-form').addEventListener('submit', hpFind);
+
+// How do I…: [job, which admin, steps, link]
+const DEV = 'dev admin', LIVE = 'live admin', ANY = 'either admin', HOWTO = [
+  ['Put a new building or thing in a village', DEV, ['Village Builder (menu on the left), then press <b>M</b> in the village', '<b>Build</b> tab: pick a piece, then click where it should go', 'Move, turn or size it with the buttons that show up at the top', '<b>Hard Save</b>', 'Then do “Put my changes on the live site”'], 'village.html'],
+  ['Move or delete something', DEV, ['Village Builder, press <b>M</b>', 'Click the thing. Its name shows at the top of the panel', '<b>Move</b>, <b>Turn</b>, <b>Size</b>, <b>Copy</b> or <b>Delete</b>. <b>Undo</b> is at the bottom', '<b>Hard Save</b>'], 'village.html'],
+  ['Get an older version of a village back', DEV, ['Village Builder in that village, press <b>M</b>', '<b>Save</b> tab: <b>Older saves of this village</b>', '<b>Look at it</b> shows it. Nothing changes for anyone yet', 'Happy? <b>Hard Save</b>. Not happy? Reload the page'], 'village.html'],
+  ['Change what a villager says', DEV, ['Village Builder in their village, press <b>M</b>', '<b>People</b> tab: change the words, then <b>Keep</b>', '<b>Hard Save</b>'], 'village.html'],
+  ['Change the words of a quest', DEV, ['Village Builder in any village, press <b>M</b>', '<b>Quests</b> tab: find the quest, change the words', '<b>Save these words</b>', 'Then do “Put my changes on the live site”'], 'village.html'],
+  ['Change a sign', DEV, ['Village Builder, press <b>M</b>', 'Click the sign, then <b>More</b> at the top of the panel', 'Change the words, <b>Apply to Sign</b>, then <b>Hard Save</b>'], 'village.html'],
+  ['Put my changes on the live site', ANY, ['<b>Go live</b>', '<b>Check every page</b> and wait for the result (20 to 40 minutes)', '<b>Go live</b>, and confirm'], '#golive'],
+  ['Undo a Go live', ANY, ['<b>Go live</b>', 'Under the older live versions, pick the one to go back to', 'Players’ saves and points stay as they are'], '#golive'],
+  ['Help a player who is stuck', LIVE, ['<b>Help a player</b>: type their name', 'Open them, then <b>Finish this step for them</b>'], '#help'],
+  ['Mute, kick or ban someone', LIVE, ['<b>Players online</b> (or <b>Chat and reports</b> for someone who left)', 'Use the buttons beside their name'], '#players'],
+  ['Tell every player something', LIVE, ['<b>Players online</b>: <b>Message everyone</b>', 'Or a line on the landing page: <b>Live switches</b>, Announcements'], '#players'],
+  ['Hold a town hall or a show', LIVE, ['<b>Colony Stage</b>: make the event, add your hosts', '<b>Go live now</b>, or let it start at its time'], '#events'],
+  ['Open or close the Sherwood door', LIVE, ['<b>Live switches</b>: Sherwood door'], '#switches'],
+  ['Choose which Rebels are free to play', LIVE, ['NPC Forge: the <b>Free to play</b> box', 'Tick or untick them. It saves by itself'], 'npc-forge.html#free'],
+  ['Make a new villager', DEV, ['<b>NPC Forge</b>: + New, then drop the picture in', 'Draw the views, check them, then Forge (about 30 Meshy credits)', 'Look at every move, then <b>Approve → village</b>'], 'npc-forge.html'],
+  ['Give a player a free redo of their forge', LIVE, ['<b>Forges</b>: open the forge', '<b>Give a free redo</b>'], '#forges'],
+  ['See if anything is wrong', LIVE, ['<b>Dashboard</b> says what needs you', '<b>Health</b> has the numbers'], '#health'],
+  ['Update the 3D engine', DEV, ['<b>Babylon updates</b>: only when the robot says it passed', '<b>Put it on dev</b>, try the dev site, then Go live'], '#babylon'] ];
+function htShow() {
+  const q = $('ht-q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), L = HOWTO.filter(h => q.every(w => (h[0] + ' ' + h[2].join(' ')).toLowerCase().includes(w)));
+  $('ht-list').replaceChildren(...(L.length ? L.map(([t, where, steps, href]) => { const d = mk('details', 'card hto'), sm = mk('summary'); sm.append(mk('b', '', t), mk('span', 'wtag ' + (where === LIVE ? 'live' : where === DEV ? 'after' : 'both'), where)); const ol = mk('ol'); steps.forEach(x => { const li = mk('li'); li.innerHTML = x; ol.append(li); }); const a = mk('a', 'btn', 'Take me there'); a.href = href; d.append(sm, ol, a); if (q.length && L.length < 4) d.open = true; return d; }) : [mk('p', 'dim', 'No job like that here. Ask Claude, and it can be added.')]));
+}
+$('ht-q').addEventListener('input', htShow);
+
 // reports open and an event live: read on their own (the Players page's tools would redraw what the admin is typing)
 async function sideRooms() {
   try {
