@@ -205,7 +205,7 @@
         after:'The blade is sheathed. The practice never is.'
       },
       A:{ from:[-30, 24, -55], to:[-14, 17, -22], look:[0, 7, 73], look2:[0, 9, 73], fov:.62 },
-      B:{ orbit:{ c:[0, 0, 34], r:20, y:6, a0:-2.6, a1:-2.05 }, look:[0, 3, 40], fov:.7 },
+      B:{ orbit:{ c:[0, 0, -46], r:19, y:4.5, a0:2.5, a1:1.95 }, look:[0, 12.5, -46], fov:.95 }, // the giant sword
       C:{ az:2.6, d:4.4, fov:.5 },
       D:{ look:[0, 5, 73] },
       grade:{ contrast:1.1, vignette:2.2, exposure:1.03, lanterns:.5 },
