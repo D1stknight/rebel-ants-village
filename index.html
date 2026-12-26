@@ -1185,7 +1185,7 @@ async function selectAnt(id) {
 
     setStatus('Loading Rebel details...');
   if (rebel.playerModel) { // a friend playable: its Forge character (if any) was attached when the cards loaded
-    try { localStorage.setItem('selectedRebel', JSON.stringify(rebel)); } catch(e) {}
+    if (!window._sherwoodGoing) try { localStorage.setItem('selectedRebel', JSON.stringify(rebel)); } catch(e) {}
     setStatus(rebel.formLabel || 'ready to play', true);
     return;
   }
@@ -1226,7 +1226,7 @@ async function selectAnt(id) {
   }
 
   try {
-    localStorage.setItem('selectedRebel', JSON.stringify(forgeReadyRebel));
+    if (!window._sherwoodGoing) localStorage.setItem('selectedRebel', JSON.stringify(forgeReadyRebel)); // (on the way through the Sherwood door: the cards still loading must not pick somebody else)
     if (forgeReadyRebel.playableType === 'forge_build') {
       console.log('Landing selected saved Forge playable:', {
         buildId: forgeReadyRebel.buildId || forgeReadyRebel.activeForgeCharacter?.activeForgeBuildId || null,
@@ -2567,6 +2567,8 @@ refreshLobbyEcon(true);
     show("We couldn't check right now", ['Try again in a minute.'], [again, free]);
   }
   function enter() {
+    window._sherwoodGoing = true; window.addEventListener('pageshow', () => { window._sherwoodGoing = false; }, { once: true }); // (back with the browser's Back button: picking works again)
+    try { sessionStorage.setItem('rebelAntsSherwoodDoor:v1', '1'); } catch (e) {} // (came by the door: Universe tells its start check once, for the Console's count)
     const rebel = { id: 'sherwood_' + n, collectionKey: 'sherwood', tokenId: String(n), rebelId: 'sherwood_' + n, name: label, image: 'assets/lobby/ant_1.JPG', sherwood: true };
     try { localStorage.setItem('selectedRebel', JSON.stringify(rebel)); } catch (e) {}
     clearInterval(watching); bd.remove();

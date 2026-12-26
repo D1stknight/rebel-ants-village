@@ -10,6 +10,7 @@ import { econSessionOf } from './_econ.mjs';
 import { isAdminRequest } from './_admin-auth.mjs';
 import { mayVisit } from './_sherwood-pass.mjs';
 import { rebelNumber, sherwoodCheck, doorState, noteDoorTry } from './_sherwood.mjs';
+import { bump } from './_site-stats.mjs';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
   if (req.query?.pass) return res.status(200).json({ ok: true, pass: admin || await mayVisit(s) });
   const r = await sherwoodCheck(s?.u || null, n, { admin });
   if (r.code === 'closed') await noteDoorTry(n);
+  if (r.ok && s?.u && req.query?.door) await bump({}, { nftdoor: 'u:' + s.u }); // (walked in from the NFT's door: the Rebel Console's numbers)
   // One line per check in the runtime logs (the Rebel number, the answer and which side gave it; no account or wallet).
   const line = JSON.stringify({ n: n || null, code: r.code, why: r.why || null, signedIn: !!s?.u, admin });
   if (r.code === 'unavailable') console.warn('[sherwood-check] unavailable', line); else console.info('[sherwood-check]', line);
