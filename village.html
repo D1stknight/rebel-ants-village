@@ -7677,6 +7677,7 @@ kenshi_sword: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, abs
 kenshi_garden: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_bamboo: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_lake_steps: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+kenshi_gate_rocks: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_step_stone: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_path_gate: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_lake_pier: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -14519,7 +14520,8 @@ function startLeap() {
   const at = (x, z, y, fn) => { const w = _villageWalkerY; _villageWalkerY = y; try { return fn(); } finally { _villageWalkerY = w; } };
   window.Leap?.init({
     B: BABYLON, scene, me: () => charMesh, y: () => climbY(),
-    free: () => climbFree() && !filmOn() && !MiniGames.on && !QuestSpotRuntime.race && !QuestSpotRuntime.hold && !Pet.on && !Climb.aim && !DanceOff.on && !DanceOff.choosing && !activeNPCDialogue && !window.SherwoodLife?.on && !nearLadder(),
+    swimming: () => SWIM.on, deep: (x, z) => { if (!villageSwimAllowedAt(x, z)) return null; const w = villageWaterSurfaceAt(x, z), g = w == null ? NaN : window._newTerrain.heightAt(x, z); if (!(w - g > SWIM.in + .1)) return null; _villageSwimmer = true; try { return at(x, z, w, () => villagePointBlocked(x, z)) || getVillageWalkableSurfaceHeightsAt(x, z).some(f => f > w - .5) ? null : w; } finally { _villageSwimmer = false; } }, // (deep, open water: its surface)
+    free: () => (climbFree() || (SWIM.on && walkMode && !adminMode && !!charMesh && !ActiveInterior && !window.Leap.on)) && !filmOn() && !MiniGames.on && !QuestSpotRuntime.race && !QuestSpotRuntime.hold && !Pet.on && !Climb.aim && !DanceOff.on && !DanceOff.choosing && !activeNPCDialogue && !window.SherwoodLife?.on && !nearLadder(),
     blocked: (x, z, y) => at(x, z, y, () => villagePointBlocked(x, z)), floors: (x, z) => [getVillageBaseGroundHeightAt(x, z), ...getVillageWalkableSurfaceHeightsAt(x, z)], water: (x, z) => villageWaterSurfaceAt(x, z),
     group: n => { const i = miniGameClipSlot(n); return i != null ? animGroups[i] : null; }, play: (n, o) => { if (!playMiniGameClip(n, o)) switchAnim(4, false); }, begin: () => { stopEmote(); closeEmoteBar(); charMesh._vel = 0; }, land: y => climbLand(y)
   });
@@ -33021,7 +33023,7 @@ function villageSeaBlocks(x, z) {
 // The open sea more than SWIM.maxR from the village's middle stays out of bounds, and during a game the water stops the
 // player as before (a run or a chase never swims across the bay). Rebels without the crawl stand in it up to the chest.
 var _villageSwimmer = false; // the player's own move is being resolved
-const SWIM = { in:1.7, out:1.4, wade:.35, maxR:180, on:false, wading:false, waterY:null, base:null, slot:null, speed0:null, ringAt:0, rings:[] };
+const SWIM = { in:1.7, out:1.4, wade:.35, maxR:250, on:false, wading:false, waterY:null, base:null, slot:null, speed0:null, ringAt:0, rings:[] };
 window._swim = SWIM; // tests
 function villageWaterSurfaceAt(x, z) {
   const NT = window._newTerrain; if (!NT) return null;

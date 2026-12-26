@@ -2972,6 +2972,8 @@
 },
     // one flat stone of the lake path
     kenshi_step_stone(M) { blob(M, 'stone', [0, 0, .01], 1.2, .95, .17, { amp: .1, seed: 3.3, segs: 12, rings: 4 }); },
+    // rocks round the legs of the gate in the lake (origin = the gate's; the water is at 0)
+    kenshi_gate_rocks(M) { for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const a = k * 1.05 + s, q = .7 + (k * 3 % 4) * .2; blob(M, k % 3 === 1 ? 'moss' : 'granite', [s * 8.7 + Math.cos(a) * 1.35, Math.sin(a) * 1.25, -.12 + (k % 2) * .12], q * 1.2, q, q * .75, { amp: .24, freq: 1.7, seed: k * 5.7 + s, segs: 10, rings: 7, flat: .3 }); } },
     // the pier on the lake, 34 m, with a platform at its end (the deck is at 0)
     kenshi_lake_pier(M) {
       const L = 17, W = 2; for (let i = 0; i < 46; i++) { const y = -L + (i + .5) * 2 * L / 46; M.box(i % 4 === 1 ? 'hub_wood' : 'wood', [0, y, -.09], [W * 2, 2 * L / 46 - .05, .16]); }

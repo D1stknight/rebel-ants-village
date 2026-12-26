@@ -3,7 +3,8 @@
 // Close to an edge or to something high, facing it: a glowing circle lies where the Rebel would land; O (when nothing else wants it) or
 // Space leaps there. Landings are the floors the walk knows (terraces, decks, the ground) and the tops of solid things
 // (roofs, walls, boulders), found with short rays against the pieces near by. On such a top the Rebel "perches": it walks on
-// what the rays find, stops at the edge, and jumps off. A drop never hurts. No jumps in games, races, the saddle or rooms.
+// what the rays find, stops at the edge, and jumps off. A drop never hurts. From a pier or a quay it dives into deep water, and
+// from the water it climbs back up. No jumps in games, races, the saddle or rooms.
 (() => {
   const L = window.Leap = { on: null, perch: null, aim: null };
   const UP = 7.2, DOWN = 16, FAR = 7.6, G = 22, STEP = .85, FLAT = .6, SKIP = /leaf|leaves|foliage|blossom|canopy|tree|pine|grass|flower|glow|halo|beam|ray|mist|fog|smoke|fire|flame|water|sea|sky|star|moon|particle|npc|quest|marker|glint|banner|noren|rope|cloth|net|shadow|terrain|gnd|ground|skirt|footprint|print|bird|petal|rain|snow|spark|portal|vortex|player|leap|climbRing|proxy|collision/i;
@@ -57,7 +58,7 @@
     for (let d = .4; d <= 3.01 && !edge && !wall; d += .2) {
       const x = P.x + Math.sin(yaw) * d, z = P.z + Math.cos(yaw) * d;
       if (L.perch) { const t = topAt(x, z, hy + .8, 1.6); if (t) hy = t.y; else if (topAt(x, z, hy + 3.4, 2.7)) wall = d; else edge = d; } // (up a slope it just walks)
-      else if (H.blocked(x, z, y)) wall = d; else { const f = H.floors(x, z).filter((q) => q <= y + STEP); if (Math.max(...f, -99) < y - 1.15) edge = d; else if (H.floors(x, z).some((q) => q > y + STEP && q < y + 2.6)) wall = d; }
+      else if (H.blocked(x, z, y)) wall = d; else { const f = H.floors(x, z).filter((q) => q <= y + STEP); if (Math.max(...f, -99) < y - 1.15) edge = d; else if (H.floors(x, z).some((q) => q > y + STEP && q < y + (H.swimming() ? 4.4 : 2.6))) wall = d; }
     }
     const near = edge || wall; if (!near) return null;
     const down = () => {
@@ -66,8 +67,9 @@
         const a = yaw + da, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, c = [];
         const t = perches(x, z, y + .6, DOWN + 1, y - DOWN, y - 1.15); if (t) c.push({ y: t.y, n: t.n, perch: true });
         for (const f of H.floors(x, z)) if (f <= y - 1.15 && f >= y - DOWN) c.push({ y: f });
+        const w = H.deep(x, z); if (w != null && w < y - .8 && w > y - DOWN) c.push({ y: w, water: true }); // (a dive)
         c.sort((p, q) => q.y - p.y);
-        for (const k of c.slice(0, 2)) { if (!k.perch && !stands(x, z, k.y)) continue; if (k.perch && c.some((q) => !q.perch && Math.abs(q.y - k.y) < .3)) continue;
+        for (const k of c.slice(0, 2)) { if (!k.perch && !k.water && !stands(x, z, k.y)) continue; if (k.perch && c.some((q) => !q.perch && Math.abs(q.y - k.y) < .3)) continue;
           if (!open(new V3(P.x, y + 1.9, P.z), new V3(x, y + 1.9, z)) || !open(new V3(x, y + 1.9, z), new V3(x, k.y + .6, z))) break; return { x, z, ...k, up: false }; }
       }
       return null;
@@ -84,7 +86,7 @@
       }
       return null;
     };
-    return edge ? down() || up() : up() || down();
+    return H.swimming() ? up() : edge ? down() || up() : up() || down();
   }
   function show(t) {
     if (!t) { mark?.setEnabled(false); return; }
@@ -137,7 +139,7 @@
     const f = c.t - c.wind; if (f <= 0) return c.y;
     const k = Math.min(1, f / c.T), kx = c.to.up ? (() => { const q = Math.max(0, (k - .1) / .9); return q * q * (3 - 2 * q); })() : k;
     me.position.x = c.x + (c.to.x - c.x) * kx; me.position.z = c.z + (c.to.z - c.z) * kx;
-    if (k >= 1) { L.on = null; L.aim = null; scanAt = performance.now() + 350; show(null); if (c.to.perch) L.perch = { y: c.to.y }; H.land(c.to.y); return c.to.y; }
+    if (k >= 1) { L.on = null; L.aim = null; scanAt = performance.now() + 350; show(null); if (c.to.perch) L.perch = { y: c.to.y }; H.land(c.to.y - (c.to.water ? .7 : 0)); return c.to.y - (c.to.water ? .7 : 0); }
     return c.y + c.v * f - G * f * f / 2;
   };
   // on a top the walk doesn't know: its height under the Rebel (null = the walk's own floors count)
@@ -155,6 +157,6 @@
   // how much further down the camera looks (radians): over the edge, while a jump down is offered and through its flight
   let tl = 0; L.tilt = (dt) => { const t = L.on ? L.on.to : L.aim, w = t && !t.up ? Math.min(.42, .22 + (H.y() - t.y) * .03) : 0; tl += (w - tl) * (1 - Math.exp(-3 * Math.min(dt, .1))); return tl < .002 ? 0 : tl; };
   L.reset = () => { L.on = L.perch = L.aim = null; show(null); };
-  L.prompt = () => (L.aim && !L.on ? (L.aim.up ? 'Press O to Jump up' : 'Press O to Jump down') : null);
+  L.prompt = () => (L.aim && !L.on ? (L.aim.up ? (H.swimming() ? 'Press O to Climb out' : 'Press O to Jump up') : L.aim.water ? 'Press O to Dive in' : 'Press O to Jump down') : null);
   L._test = { look, solids: () => solids().length, airOf, topAt };
 })();
