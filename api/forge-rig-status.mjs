@@ -4,6 +4,7 @@
 import { put } from '@vercel/blob';
 import { Sandbox, creds, JOB_DIR, JOB_TIMEOUT_MS, redis, loadBuild, updateRigging, readText, sanitize, body, rerigPutBack, rerigQaError, settleRerig } from './_forge-rig.mjs';
 import { keepForge } from './_forge-charge.mjs';
+import { noteForged } from './_app-stats.mjs';
 
 // Rebel Forge gloves (rigger 2.33): a gloves re-rig that fails puts the rig back as it was (its file, options and QA) with
 // the error on the gloves note; one that succeeds links every rig the build had to the new file (forge-rig-latest), so
@@ -129,6 +130,7 @@ export default async function handler(req, res) {
     }, { forgeRigGlbUrl: blob.url, ...(thumbUrl ? { forgeRigThumbUrl: thumbUrl } : {}) });
     // a paid forge keeps its points once a rig started in its window finishes (not a gloves re-rig, not an admin re-rig,
     // not an NPC). Dec 18: the rig's start time, whichever build it rigs (was the build's creation time)
+    if (!gj && !rj) await noteForged(rec); // (the Rebel Console's count of forged characters)
     if (!gj && !rj && rec.collectionKey && rec.collectionKey !== 'npc' && !fr.options?.npc && !rec.master001) {   // (#001's own body: an admin rig, never a forge)
       try { await keepForge(rec.collectionKey, String(rec.tokenId), Date.parse(fr.startedAt || '') || Date.now()); } catch (e) { console.warn('[forge-rig-status] keep', e.message); }
     }

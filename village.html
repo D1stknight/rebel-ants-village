@@ -27115,7 +27115,7 @@ let sherwoodMovesUrl = null; // its moves pack's link, as the check gave it now:
 if (activeRebel?.collectionKey === 'sherwood') {
   activeRebel.name = sherwoodLabel(activeRebel); delete activeRebel.activeForgeCharacter;
   let r = null;
-  try { const res = await fetch('/api/sherwood-check?n=' + encodeURIComponent(activeRebel.tokenId || ''), { credentials: 'same-origin', cache: 'no-store' }); r = await res.json(); } catch (e) {}
+  try { let door = ''; try { if (sessionStorage.getItem('rebelAntsSherwoodDoor:v1')) { door = '&door=1'; sessionStorage.removeItem('rebelAntsSherwoodDoor:v1'); } } catch (e) {} const res = await fetch('/api/sherwood-check?n=' + encodeURIComponent(activeRebel.tokenId || '') + door, { credentials: 'same-origin', cache: 'no-store' }); r = await res.json(); } catch (e) {}
   if (r?.ok && typeof r.rigUrl === 'string') { activeRebel.activeForgeCharacter = { forgeRigGlbUrl: r.rigUrl, sherwood: true }; sherwoodMovesUrl = typeof r.movesUrl === 'string' ? r.movesUrl : null; }
   else {
     showStartupProblem(...(SHERWOOD_FAIL[r?.code] || SHERWOOD_FAIL.unavailable)(sherwoodLabel(activeRebel)), sherwoodBack(activeRebel));

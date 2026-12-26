@@ -55,6 +55,9 @@
     "api/forge-sweep.mjs": {
       "maxDuration": 300
     },
+    "api/app-stats.mjs": {
+      "maxDuration": 120
+    },
     "api/forge-rig-moves.mjs": {
       "maxDuration": 120
     },
@@ -124,6 +127,10 @@
     {
       "path": "/api/forge-sweep",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/app-stats",
+      "schedule": "*/15 * * * *"
     }
   ],
   "headers": [

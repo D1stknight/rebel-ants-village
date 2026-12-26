@@ -113,7 +113,7 @@ export default async function handler(req, res) {
       const { ticketClaim } = await import('./golden-ticket.mjs'), { isAdminRequest } = await import('./_admin-auth.mjs');
       if (await ticketClaim(ev, s?.u || null, isAdminRequest(req)).catch(() => false)) payload.tix = [ev];
     }
-    await bump({ tickets: 1, ['village:' + village]: 1 }, { players: who.sub, [s ? 'signed' : 'guests']: who.sub }); // (the dashboard: players a day)
+    await bump({ tickets: 1, ['village:' + village]: 1 }, { players: who.sub, [s ? 'signed' : 'guests']: who.sub, ...(s && village === 'sherwood' ? { sherwood: who.sub } : {}) }); // (the dashboard: players a day)
     return res.status(200).json({ ok: true, ticket: signTicket(payload, site), url, site, exp: payload.exp, you: { name: who.n, kind: who.k } });
   } catch (e) {
     return res.status(e.status || 500).json({ ok: false, error: e.status ? e.message : 'Could not make a room ticket' });

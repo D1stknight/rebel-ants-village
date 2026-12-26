@@ -12,9 +12,15 @@ export const ENV = process.env.VERCEL_ENV === 'production' ? 'prod' : 'dev';
 const P = `stats:v1:${ENV}:`;
 const KEEP_S = 40 * 86400;
 export const UNIQUES = ['players', 'signed', 'guests', 'savers'];
+// distinct players by the Eastern day too, and since the start (the Rebel Console's numbers: api/app-stats.mjs):
+// stats:v1:<env>:e:<name>:<YYYY-MM-DD, New York> and stats:v1:<env>:all:<name>; sherwood = entered the Sherwood village,
+// nftdoor = came in by the door in their NFT
+export const EASTERN = ['players', 'sherwood', 'nftdoor'];
+export const etDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+export const etKey = (name, day) => `${P}e:${name}:${day}`, allKey = (name) => `${P}all:${name}`, utcKey = (name, d) => `${P}u:${name}:${d}`;
 const dayOf = (t = Date.now()) => Math.floor(t / 86400000);
 
-async function redis(commands, ms) {
+export async function redis(commands, ms) {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
   if (!url || !token) throw new Error('Redis is not configured');
@@ -33,9 +39,12 @@ export async function bump(counts = {}, uniques = {}, now = Date.now()) {
     for (const [k, v] of Object.entries(counts)) { const n = Math.round(+v); if (n && /^[a-z0-9:_-]{1,40}$/.test(k)) cmds.push(['HINCRBY', D, k, n]); }
     if (cmds.length) cmds.push(['EXPIRE', D, KEEP_S]);
     for (const [name, member] of Object.entries(uniques)) {
-      if (!UNIQUES.includes(name) || !member) continue;
+      if (!member) continue;
+      const who = crypto.createHash('sha256').update('rebel-universe:stats:' + member).digest('base64url').slice(0, 16);
+      if (EASTERN.includes(name)) { const E = etKey(name, etDay(now)); cmds.push(['PFADD', E, who], ['EXPIRE', E, KEEP_S], ['PFADD', allKey(name), who]); }
+      if (!UNIQUES.includes(name)) continue;
       const U = `${P}u:${name}:${day}`;
-      cmds.push(['PFADD', U, crypto.createHash('sha256').update('rebel-universe:stats:' + member).digest('base64url').slice(0, 16)], ['EXPIRE', U, KEEP_S]);
+      cmds.push(['PFADD', U, who], ['EXPIRE', U, KEEP_S]);
     }
     if (cmds.length) await redis(cmds, 600);
   } catch (e) { /* (a count lost is no reason to fail the request) */ }
