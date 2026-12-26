@@ -227,7 +227,7 @@ small{color:var(--dim)}
           </div>
           <div class="row hands" style="margin-top:6px">
             <label>Glove <input type="color" id="hfGlove" oninput="handColour('glove')"></label><label><input type="checkbox" id="hfGloveAuto" onchange="handColour('glove')"> from the sculpt</label>
-            <label>Cuff <input type="color" id="hfCuff" oninput="handColour('cuff')"></label><label><input type="checkbox" id="hfCuffAuto" onchange="handColour('cuff')"> from the sculpt</label>
+            
             <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Keep these hands</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
           <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Keep these hands saves them with this character; Copy for Claude hands them over to be built into the rig. One step is about half a centimetre.</div>
@@ -615,7 +615,7 @@ function handsSame(a, b) {   // the same gloves (no fit = the rigger's automatic
 const HF_STEP = 0.025, HF0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1 };
 let handSide = 'both';
 function prepareHands(meshes) {
-  const gm = meshes.filter((m) => /^Glove/.test(m.material?.name || '') && m.getTotalVertices() > 0);
+  const gm = meshes.filter((m) => /^Glove$/.test(m.material?.name || '') && m.getTotalVertices() > 0);
   const sk = meshes.find((m) => m.skeleton)?.skeleton; if (!gm.length || !sk) return null;
   const V3 = BABYLON.Vector3, bone = (nm) => sk.bones.find((x) => x.name === 'mixamorig_' + nm);
   const bindOf = (b) => { const M = b.getAbsoluteInverseBindMatrix().clone(); M.invert(); return M.getTranslation(); };
@@ -657,13 +657,22 @@ function prepareHands(meshes) {
   // the glove's own origin, which the rigger scales the glove about: the front of the cuff, on its axis
   for (const { m, P0, side } of parts) if (/Cuff/.test(m.material.name)) for (let i = 0; i < side.length; i++) { const f = frames[side[i] ? 'Right' : 'Left']; f.front = Math.max(f.front, (P0[3 * i] - f.c.x) * f.x.x + (P0[3 * i + 1] - f.c.y) * f.x.y + (P0[3 * i + 2] - f.c.z) * f.x.z); }
   // (rigger 2.21 puts the hand's pivot there exactly: rigs with a cuff bone use it)
-  for (const f of Object.values(frames)) f.G = f.cb ? f.W.clone() : Number.isFinite(f.front) ? f.c.add(f.x.scale(f.front)) : f.W.clone();
+  // the cylinder's middle, 6 mm behind the wrist joint (the hand begins to widen just in front of it), and its radius
+  for (const [s, f] of Object.entries(frames)) {
+    const c = [Infinity, -Infinity, Infinity, -Infinity], si = s === 'Left' ? 0 : 1;
+    for (const p of parts) for (let i = 0; i < p.side.length; i++) {
+      if (p.side[i] !== si) continue; const v = new V3(p.P0[3 * i] - f.W.x, p.P0[3 * i + 1] - f.W.y, p.P0[3 * i + 2] - f.W.z), a = V3.Dot(v, f.x), y = V3.Dot(v, f.y), z = V3.Dot(v, f.z);
+      if (Math.abs(a + 0.008 * f.L / 0.19) < 0.004 * f.L / 0.19) { c[0] = Math.min(c[0], y); c[1] = Math.max(c[1], y); c[2] = Math.min(c[2], z); c[3] = Math.max(c[3], z); }
+    }
+    const got = Number.isFinite(c[0]); f.R = got ? (c[1] - c[0] + c[3] - c[2]) / 4 : 0.16 * f.L;
+    f.G = f.W.add(f.x.scale(-0.006 * f.L / 0.19)); if (got) f.G.addInPlace(f.y.scale((c[0] + c[1]) / 2)).addInPlace(f.z.scale((c[2] + c[3]) / 2)); f.blend = 0.16 * f.L;
+  }
   // the glove's own points behind its origin narrow / widen with the cuff as well: the rigger's cuff is the glove's
   // template behind its origin, and the material seam runs a little behind that (those seam points stood 2 cm proud of
   // a 10 % cuff on the Saints hooper)
   for (const p of parts) if (!/Cuff/.test(p.m.material.name)) for (let i = 0; i < p.side.length; i++) {
     const f = frames[p.side[i] ? 'Right' : 'Left'], G = f.G;
-    p.cuff[i] = (p.P0[3 * i] - G.x) * f.x.x + (p.P0[3 * i + 1] - G.y) * f.x.y + (p.P0[3 * i + 2] - G.z) * f.x.z < 0 ? 1 : 0;
+    p.cuff[i] = (p.P0[3 * i] - G.x) * f.x.x + (p.P0[3 * i + 1] - G.y) * f.x.y + (p.P0[3 * i + 2] - G.z) * f.x.z < f.blend ? 1 : 0;   // the cylinder and the stretch where it becomes the hand
   }
   // each cuff point's 15 deg bin round the arm (the rigger's 24, from its y / z): the rigger gives the deep cuff one
   // radius per bin (the sleeve's shape x the cuff size), which previewHands reads off the rig (cuffDeep)
@@ -708,7 +717,7 @@ function renderHands() {
   [['hfAlong', f.along], ['hfThumb', f.thumb], ['hfBack', f.back]].forEach(([id, v]) => { $('#' + id).value = Math.round(v / HF_STEP); $('#' + id + 'V').textContent = (v > 0 ? '+' : '') + Math.round(v / HF_STEP); });
   [['hfSize', f.size], ['hfCuffS', f.cuffSize], ['hfCuffL', f.cuffLen]].forEach(([id, v]) => { $('#' + id).value = Math.round(v * 100); $('#' + id + 'V').textContent = Math.round(v * 100) + '%'; });
   document.querySelectorAll('#handSide button').forEach((b) => b.classList.toggle('on', b.dataset.hs === handSide));
-  for (const k of ['glove', 'cuff']) {
+  for (const k of ['glove']) {
     const auto = !h[k], id = k === 'glove' ? 'hfGlove' : 'hfCuff'; $('#' + id + 'Auto').checked = auto;
     $('#' + id).value = h[k] || (view.hands.mats[k] ? view.hands.mats[k].c0.toGammaSpace().toHexString().toLowerCase() : '#5a3e2b');
   }
@@ -727,24 +736,6 @@ function handColour(k) {
   const n = npc(selId); if (!n) return; const h = handFitNow(n); const id = k === 'glove' ? 'hfGlove' : 'hfCuff';
   h[k] = $('#' + id + 'Auto').checked ? null : $('#' + id).value.toLowerCase(); n.handsAt = 0; save(n); previewHands(); paintStatus();
 }
-// the deep cuff's radius per bin (past 0.07 of the glove's template into the sleeve, where the rigger makes it the
-// sleeve's shape x the cuff size): bins without a deep point take their neighbours'
-function cuffDeep(H, side, sL, cl0) {
-  const f = H.frames[side], si = side === 'Left' ? 0 : 1, G = f.G, x = f.x, per = [...Array(24)].map(() => []);
-  for (const p of H.parts) for (let i = 0; i < p.side.length; i++) {
-    if (p.side[i] !== si || !p.cuff[i]) continue;
-    const rx = p.P0[3 * i] - G.x, ry = p.P0[3 * i + 1] - G.y, rz = p.P0[3 * i + 2] - G.z, a = rx * x.x + ry * x.y + rz * x.z;
-    if (a < -0.07 * sL * cl0) per[p.bin[i]].push(Math.hypot(rx - x.x * a, ry - x.y * a, rz - x.z * a));
-  }
-  const med = per.map((v) => (v.length ? v.sort((p, q) => p - q)[v.length >> 1] : NaN)), have = med.map((v, b) => (Number.isFinite(v) ? b : -1)).filter((b) => b >= 0);
-  if (!have.length) return null;
-  return Float32Array.from(med, (v, b) => {
-    if (Number.isFinite(v)) return v;
-    let lo = have[0], hi = have[0];
-    for (const h of have) { if ((b - h + 24) % 24 < (b - lo + 24) % 24) lo = h; if ((h - b + 24) % 24 < (hi - b + 24) % 24) hi = h; }
-    const dl = (b - lo + 24) % 24, dh = (hi - b + 24) % 24; return dl + dh ? (med[lo] * dh + med[hi] * dl) / (dl + dh) : med[lo];
-  });
-}
 function previewHands() {
   const n = npc(selId), H = view.hands; if (!n || !H) return;
   const V3 = BABYLON.Vector3, h = handFitNow(n), built = (null) || null;
@@ -757,8 +748,6 @@ function previewHands() {
     return { f, k, d, u, sL: f.L / 0.95, cs: now.cuffSize / (was.cuffSize || 1), cl: now.cuffLen / (was.cuffLen || 1), cl0: was.cuffLen || 1 };
   });
   // (the glove's tip is 0.939 of its template: the deep cuff starts 0.07 of it in)
-  const bk = tf.map((t) => `${t.cl0}:${t.f.L}`).join();
-  if (H.bKey !== bk) { tf.forEach((t, i) => { t.f.B = cuffDeep(H, i ? 'Right' : 'Left', t.f.L / 0.939, t.cl0); }); H.bKey = bk; }
   for (const { m, P0, side, wh, wc, cuff, bin } of H.parts) {
     const P = new Float32Array(P0.length);
     for (let i = 0; i < side.length; i++) {
@@ -769,10 +758,8 @@ function previewHands() {
       let tx = t.k * X + t.u.x, ty = t.k * Y + t.u.y, tz = t.k * Z + t.u.z;
       if (cuff[i]) {
         const rx = X - G.x, ry = Y - G.y, rz = Z - G.z, a = rx * x.x + ry * x.y + rz * x.z;   // along the arm (<= 0 in the cuff)
-        const kk = Math.min(1, Math.max(0, -a / (0.07 * t.sL * t.cl0))), ax = a * t.k * t.cl;
-        // its radius r = (1 - kk) the glove's wrist + kk the deep radius B: the wrist part takes the size, B the cuff size
-        const px = rx - x.x * a, py = ry - x.y * a, pz = rz - x.z * a, r = Math.hypot(px, py, pz), B = f.B ? f.B[bin[i]] : r;
-        const kr = r > 1e-7 ? t.k + kk * (t.cs - t.k) * B / r : t.k;
+        // behind G a true cylinder: its width is the cuff size alone, its length the cuff length; in front it becomes the hand (the hand's size) over f.blend
+        const g = Math.min(1, Math.max(0, a / f.blend)), e = g * g * (3 - 2 * g), ax = a < 0 ? a * t.cl : a * (1 + (t.k - 1) * e), px = rx - x.x * a, py = ry - x.y * a, pz = rz - x.z * a, kr = t.cs + (t.k - t.cs) * e;
         tx = G.x + t.d.x + x.x * ax + px * kr; ty = G.y + t.d.y + x.y * ax + py * kr; tz = G.z + t.d.z + x.z * ax + pz * kr;
       }
       // the glove's Hand bone already moves its share w of the point by T and the cuff bone its share wq by the move d:
