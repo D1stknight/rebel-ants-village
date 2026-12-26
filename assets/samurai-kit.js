@@ -1090,6 +1090,7 @@
   // ── materials ───────────────────────────────────────────────────────────
   const MAT = {
     ken_pond: { col: [.012, .03, .038], spec: [.75, .85, .9], power: 160 }, ken_steel: { col: [.44, .5, .53], em: [.045, .12, .13], spec: [.8, .85, .9], power: 70 }, ken_steel_d: { col: [.2, .24, .27], em: [.02, .07, .08], spec: [.5, .55, .6], power: 50 }, ken_edge: { col: [.78, .84, .87], em: [.16, .3, .32], spec: [1, 1, 1], power: 110 },
+    ken_lamp: { glow: [.62, .27, .06], pure: true }, ken_worn: { em: [.03, .1, .11], col: [.42, .45, .46], spec: [.4, .42, .44], power: 40 }, ken_rust: { col: [.36, .24, .17], spec: [.16, .14, .12], power: 24 },
     ken_line: { col: [.3, .85, .82], em: [.1, .62, .6] }, ken_wrap: { col: [.86, .84, .78] }, ken_cord: { col: [.05, .24, .24] }, ken_cloth: { col: [.09, .36, .36] }, ken_teal: { col: [.08, .33, .33] },
     ken_bamboo: { col: [.36, .5, .16] }, ken_bamboo2: { col: [.5, .54, .2] }, ken_node: { col: [.62, .62, .36] }, ken_bleaf: { col: [.2, .4, .1] }, ken_bleaf2: { col: [.36, .5, .14] }, ken_maple: { col: [.66, .1, .045] }, ken_maple2: { col: [.82, .27, .06] }, ken_glow: { glow: [.12, .7, .68] }, ken_leaf: { col: [.62, .13, .06] }, ken_leaf2: { col: [.8, .38, .1] },
     roof: { tex: 'roof' }, wood: { tex: 'wood' }, darkwood: { tex: 'darkwood' }, plaster: { tex: 'plaster' }, stone: { tex: 'stone' },
@@ -2974,6 +2975,35 @@
     kenshi_step_stone(M) { blob(M, 'stone', [0, 0, .01], 1.2, .95, .17, { amp: .1, seed: 3.3, segs: 12, rings: 4 }); },
     // rocks round the legs of the gate in the lake (origin = the gate's; the water is at 0)
     kenshi_gate_rocks(M) { for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const a = k * 1.05 + s, q = .7 + (k * 3 % 4) * .2; blob(M, k % 3 === 1 ? 'moss' : 'granite', [s * 8.7 + Math.cos(a) * 1.35, Math.sin(a) * 1.25, -.12 + (k % 2) * .12], q * 1.2, q, q * .75, { amp: .24, freq: 1.7, seed: k * 5.7 + s, segs: 10, rings: 7, flat: .3 }); } },
+    // the field of old swords west of the wall: worn blades standing in the grass, a patch of five or six (two kinds of patch)
+    kenshi_old_swords(M) { kenOldSwords(M, 1, 6); },
+    kenshi_old_swords_b(M) { kenOldSwords(M, 5, 5); },
+    // the stone in the middle of them: a tall slab with the clan's mark, a rope round it, a small bowl of incense
+    kenshi_sword_stone(M) {
+      for (const x of [-3.1, 3.1]) at0(M, x, -1.1, () => { M.remap = { glow: 'ken_lamp' }; B.sam_stone_lantern(M); M.remap = null; }); // two lanterns: the field shows after dark
+      blob(M, 'granite', [0, .1, .1], 1.9, 1.5, .55, { amp: .2, seed: 3.1, segs: 13, rings: 7, flat: .4 }); blob(M, 'moss', [-.9, -.3, .25], .9, .7, .3, { amp: .2, seed: 8, segs: 9, rings: 5, flat: .4 });
+      M.block('stone', 0, .1, -.4, 1.7, .62, 4.1, .03); M.block('stone', 0, .1, 3.6, 1.42, .5, .42, .03); M.quad('banner_kenshi', [[-.55, -.225, 1.5], [.55, -.225, 1.5], [.55, -.225, 3.2], [-.55, -.225, 3.2]], [[.08, .3], [.92, .3], [.92, .78], [.08, .78]]);
+      curveTube(M, 'thatch', [[-.95, -.3, 1.2], [0, -.36, 1.08], [.95, -.3, 1.2], [.95, .5, 1.24], [0, .56, 1.24], [-.95, .5, 1.24], [-.95, -.3, 1.2]], [.1, .1], { segs: 6, n: 2, ridge: .18, k: 3, twist: 4 });
+      for (const x of [-.5, 0, .5]) for (let k = 0; k < 2; k++) M.poly('hub_paper', [[x - .08 + k * .07, -.4, 1.02 - k * .22], [x + .08 + k * .07, -.4, 1.02 - k * .22], [x + .08 + k * .07, -.4, .8 - k * .22], [x - .08 + k * .07, -.4, .8 - k * .22]]);
+      lathe({ __proto__: M, poly: (m, p, u, n) => M.poly(m, p.map(q => [q[0], q[1] - 1.5, q[2]]), u, n) }, 'iron', [[.02, .42], [.26, .46], [.36, .62], [.34, .78], [.28, .78], [.26, .7]], 12); for (const [x, y] of [[-.08, 0], [.07, .06], [.02, -.09]]) { M.rod('ken_leaf', [x, -1.5 + y, .68], [x * 1.4, -1.5 + y, 1.12], .012, 4); M.sphere('teal_glow', [x * 1.4, -1.5 + y, 1.13], .02, 1, 5, 4); }
+    },
+    // the little island in the lake: rock and moss, a small shrine, a bent pine, one lantern. Origin = the water's surface
+    kenshi_shrine_isle(M) {
+      lathe(M, 'granite', [[10.4, -10], [9.2, -4], [8.3, -1.4], [7.5, -.1], [6.9, .5]], 26); lathe(M, 'moss', [[6.95, .46], [6.4, .74], [5.2, .82], [.02, .84]], 26);
+      for (let k = 0; k < 15; k++) { const a = k * .419 + .2; if (Math.abs(Math.atan2(Math.sin(a + 1.57), Math.cos(a + 1.57))) < .42) continue; const q = .7 + (k * 7 % 5) * .17, r = 7 + (k % 3) * .35; blob(M, k % 4 === 1 ? 'moss' : 'granite', [Math.cos(a) * r, Math.sin(a) * r, .18 + (k % 2) * .2], q * 1.35, q * 1.1, q * .85, { amp: .24, freq: 1.6, seed: k * 4.7, segs: 11, rings: 7, flat: .3 }); }
+      for (let i = 0; i < 5; i++) M.block('stone', 0, -8.94 + i * .72, -2.2, 2.6, .74, .8 + i * .45); // five steps out of the water, at the front
+      for (let k = 0; k < 4; k++) blob(M, 'stone', [(k % 2 ? .22 : -.2), -4.9 + k * 1.15, .84], .62, .48, .1, { amp: .1, seed: k * 3, segs: 10, rings: 4 });
+      at0(M, 0, 1.6, () => { // the shrine: a stone foot, a little wooden house under a curved roof
+        M.block('stone', 0, 0, .6, 3, 2.6, .6); M.block('stone_dark', 0, 0, 1.2, 2.5, 2.1, .2); for (const x of [-.85, .85]) for (const y of [-.65, .65]) M.block('darkwood', x, y, 1.4, .18, .18, 1.75);
+        M.block('wood', 0, .1, 1.4, 1.6, 1.15, 1.6); M.block('darkwood', 0, -.5, 1.5, 1.05, .08, 1.35); M.quad('shoji_lit', [[-.45, -.55, 1.58], [.45, -.55, 1.58], [.45, -.55, 2.75], [-.45, -.55, 2.75]]); M.roof(0, 0, 3.1, 3.5, 3.1, 1.25, { lift: .32 }); M.sphere('gold', [0, 0, 4.4], .16, 1.4, 8, 5);
+        curveTube(M, 'thatch', [[-.95, -.8, 2.95], [0, -.86, 2.72], [.95, -.8, 2.95]], [.05, .1, .05], { segs: 6, n: 3, ridge: .18, k: 3, twist: 3 }); for (const x of [-.45, 0, .45]) M.poly('hub_paper', [[x - .07, -.9, 2.68], [x + .07, -.9, 2.68], [x + .07, -.9, 2.34], [x - .07, -.9, 2.34]]);
+        M.block('stone', 0, -1.7, .8, .9, .5, .5); });
+      // the pine, bent by the wind over the water
+      curveTube(M, 'bark', [[-3.6, 1.2, .6], [-3.9, 1.1, 2], [-3.1, .7, 3.3], [-3.9, .1, 4.6], [-5.2, -.6, 5.3]], [.42, .32, .25, .17, .08], { segs: 9, n: 4 }); curveTube(M, 'bark', [[-3.2, .75, 3.2], [-2, 1.4, 3.9], [-1.5, 1.9, 4.1]], [.16, .1, .06], { segs: 6, n: 3 }); curveTube(M, 'bark', [[-3.8, .9, 2.2], [-5.1, 1.7, 2.8]], [.14, .07], { segs: 6, n: 2 });
+      for (const [x, y, z, r] of [[-5.4, -.7, 5.5, 1.35], [-4, .2, 5.2, 1.2], [-1.6, 1.9, 4.4, 1.05], [-5.3, 1.8, 3.05, 1], [-3.1, .3, 4.1, .8]]) blob(M, r > 1.1 ? 'needles' : 'needles_dark', [x, y, z], r, r, r * .42, { amp: .28, freq: 2.6, seed: x * 5 + z, segs: 13, rings: 7, flat: .55 });
+      // one stone lantern by the steps
+      { const L = {}; for (const q in M.parts) L[q] = M.parts[q].p.length; M.remap = { glow: 'ken_lamp' }; B.sam_stone_lantern(M); M.remap = null; for (const q in M.parts) { const P = M.parts[q].p; for (let i = L[q] || 0; i < P.length; i += 3) { P[i] += 2.5; P[i + 1] += .82; P[i + 2] -= 3.9; } } }
+    },
     // the pier on the lake, 34 m, with a platform at its end (the deck is at 0)
     kenshi_lake_pier(M) {
       const L = 17, W = 2; for (let i = 0; i < 46; i++) { const y = -L + (i + .5) * 2 * L / 46; M.box(i % 4 === 1 ? 'hub_wood' : 'wood', [0, y, -.09], [W * 2, 2 * L / 46 - .05, .16]); }
@@ -4487,6 +4517,19 @@
     for (let i = 0; i < count; i++) { const b = r(), [p, n] = at((r() - .5) * (1 - b * .55) + .5, b), a = Math.PI + (r() - .5) * 2, t = norm(cross([0, 0, 1], n)), w = cross(n, t); oakLeaf(M, r() < .3 ? 'sher_leaves_lt' : 'sher_leaves', p, norm(t.map((v, k) => v * Math.sin(a) + w[k] * Math.cos(a) + n[k] * .3)), n, size * (.6 + r() * .7)); }
   }
   // part of a ring: angles a0..a1, radii r0..r1, the top from z0 (at a0) to z1 (at a1), th thick
+  // worn swords in the grass round (0, 0): each its own lean, some with a strip of cloth, one broken
+  function kenOldSwords(M, seed, n) {
+    const h = i => { const v = Math.sin((i + seed * 17) * 78.233) * 43758.5453; return v - Math.floor(v); };
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.2 + seed, r = .5 + 2.6 * Math.sqrt(i / n), x = Math.cos(a) * r, y = Math.sin(a) * r, L = 2.1 + h(i) * .7, la = h(i + 30) * 6.28, ln = .06 + h(i + 60) * .26, D = [Math.cos(la) * ln, Math.sin(la) * ln, 1], q = Math.hypot(...D), d = D.map(v => v / q), f = h(i + 90) * 3.14, u = [Math.cos(f), Math.sin(f), 0], w = [-Math.sin(f), Math.cos(f), 0], P = (t, s, o) => [x + d[0] * t + u[0] * s + w[0] * o, y + d[1] * t + u[1] * s + w[1] * o, d[2] * t];
+      const steel = i % 3 === 1 ? 'ken_rust' : 'ken_worn', short = i === 3, top = short ? L * .55 : L, W = .095, T = .024, K = 5;
+      for (let k = 0; k < K; k++) { const t0 = -.7 + (top + .7) * k / K, t1 = -.7 + (top + .7) * (k + 1) / K, c0 = Math.sin(k / K * 2.6) * .07, c1 = Math.sin((k + 1) / K * 2.6) * .07;
+        for (const s of [-1, 1]) { const A = [P(t0, c0 - W, 0), P(t0, c0, s * T), P(t1, c1, s * T), P(t1, c1 - W, 0)], B = [P(t0, c0, s * T), P(t0, c0 + W, 0), P(t1, c1 + W, 0), P(t1, c1, s * T)]; M.poly(steel, s > 0 ? A.reverse() : A); M.poly(steel, s > 0 ? B.reverse() : B); } }
+      if (short) { M.poly(steel, [P(top, -W, 0), P(top, 0, T), P(top + .16, W, 0), P(top, 0, -T)]); continue; }
+      M.tube('iron', P(top, .02, 0), P(top + .05, .02, 0), .2, .2, 10); M.tube(i % 2 ? 'ken_cord' : 'darkwood', P(top + .05, .02, 0), P(top + .75, .05, 0), .062, .055, 7); M.tube('ken_node', P(top + .75, .05, 0), P(top + .82, .05, 0), .07, .06, 7);
+      if (i % 2 === 0) { const c = P(top + .02, .1, 0), g = []; for (let k = 0; k <= 4; k++) { const t = k / 4; g.push([[c[0] + t * .75, c[1] + Math.sin(t * 4 + i) * .1, c[2] - t * t * .55], [c[0] + t * .72, c[1] + Math.sin(t * 4 + i) * .1 + .03, c[2] - t * t * .55 - .24 + t * .08]]); } for (let k = 0; k < 4; k++) { const Q = [g[k][0], g[k + 1][0], g[k + 1][1], g[k][1]]; M.poly(i % 4 ? 'ken_leaf' : 'ken_cloth', Q); M.poly(i % 4 ? 'ken_leaf' : 'ken_cloth', Q.slice().reverse()); } }
+    }
+  }
 /*KEN2B*/
   // Kenshi's bamboo (kenshi_bamboo, _garden, _path_gate): n culms in a clump rx by ry
   function kenBamboo(M, n, rx, ry, seed) {
@@ -9629,7 +9672,7 @@ const HUB_ROOT_AT = [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [
     chz_bar: [{ x: 0, z: -1.6, halfX: 13, halfZ: 8.6, y: .7 }, { x: 0, z: -7 - 3.2 - .45, halfX: 4, halfZ: .45, y0: 0, y1: .7, steps: 2, surface: 'wood' }],
     chz_bait_shop: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }], chz_dice_hall: [{ x: 0, z: -1, halfX: 6.5, halfZ: 5, y: .5 }],
     chz_dock: [{ x: 0, z: 0, halfX: 4.05, halfZ: 3.05, y: 0 }], chz_pier: [{ x: 0, z: 0, halfX: 1.55, halfZ: 5.05, y: 0 }],
-    kenshi_lake_pier: [{ x: 0, z: 0, halfX: 2.02, halfZ: 17.3, y: 0, surface: 'wood' }, { x: 0, z: 21.5, halfX: 4.5, halfZ: 4.55, y: 0, surface: 'wood' }], kenshi_lake_steps: [{ x: 0, z: 0, halfX: 5, halfZ: 5.55, y0: 6, y1: 0, steps: 20, surface: 'stone' }, { x: 0, z: -6.5, halfX: 5, halfZ: 1.1, y: 6.03, surface: 'stone' }], kenshi_sword: [],
+    kenshi_lake_pier: [{ x: 0, z: 0, halfX: 2.02, halfZ: 17.3, y: 0, surface: 'wood' }, { x: 0, z: 21.5, halfX: 4.5, halfZ: 4.55, y: 0, surface: 'wood' }], kenshi_lake_steps: [{ x: 0, z: 0, halfX: 5, halfZ: 5.55, y0: 6, y1: 0, steps: 20, surface: 'stone' }, { x: 0, z: -6.5, halfX: 5, halfZ: 1.1, y: 6.03, surface: 'stone' }], kenshi_sword: [], kenshi_shrine_isle: [{ x: 0, z: 0, halfX: 4.3, halfZ: 5.5, y: .84, surface: 'stone' }, { x: 0, z: 0, halfX: 6.1, halfZ: 3.4, y: .84, surface: 'stone' }, { x: 0, z: 0, halfX: 5.3, halfZ: 4.6, y: .84, surface: 'stone' }, { x: 0, z: -7.3, halfX: 1.3, halfZ: 2, y0: -1.4, y1: .84, steps: 5, surface: 'stone' }],
     hub_grand_torii: [], hub_street: [], hub_hall: [], hub_stable: [], hub_broom: [], hub_crate: [], hub_knight_base: [],
     hub_grand_stairs: (({ H, W, D, run }) => [{ x: 0, z: -D + run / 2, halfX: W, halfZ: run / 2, y0: 0, y1: H / 2, steps: 10, surface: 'stone' }, { x: 0, z: -D / 2, halfX: W, halfZ: D / 2 - run + .05, y: H / 2, surface: 'stone' }, { x: 0, z: -run / 2, halfX: W, halfZ: run / 2, y0: H / 2, y1: H, steps: 10, surface: 'stone' }, { x: 0, z: 7.2, halfX: 12.8, halfZ: 7.5, y: H + .06, surface: 'stone' }])(HUB_GS),
     hub_square: [45, 225].flatMap(g => Array.from({ length: 6 }, (_, i) => { const [x, z] = spol(48.9 + i * 1.24, g + (i % 2 ? .5 : -.5), 0); return { x, z, halfX: .72, halfZ: .72, ry: Math.PI / 4, y: -.08, surface: 'stone' }; })), hub_garden: [], hub_roots: [],
@@ -9758,6 +9801,7 @@ const HUB_ROOT_AT = [[8, 19, .9], [42, 15, .7], [77, 20, .95], [112, 14, .65], [
   const SUBPART_TYPES = new Set(Object.values(SUBPARTS).flat().map(s => s[0]));
   function walkEligible(type) {
     if (/^sher_(owl(_fly|_wing_[lr])?|film_\w+|run_\w+)$/.test(type)) return false; // (birds, props in a hand and the film's people: nothing to stand on)
+    if (type.startsWith('kenshi_old_swords')) return false; // (thin blades in the grass: walked through, nobody gets caught in them)
     return !!B[type] && !type.startsWith('room_') && !type.includes('__') && !type.startsWith('chz_ape_') && !CHAR[type] && !FLOAT.has(type) && !STAIRS[type] && !decks[type] && !SUBPART_TYPES.has(type);
   }
   // the solid triangles of a type (from a Kit's parts, or from its built template meshes) and their signature (count + size)
