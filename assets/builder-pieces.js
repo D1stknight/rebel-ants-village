@@ -35,7 +35,7 @@ window.BUILDER_PIECES = [
     ["buke_footbridge", "Stone Footbridge"], ["buke_canal_spout", "Canal Spout"], ["buke_post_lantern", "Post Lantern"], ["buke_tunnel_door", "Tunnel Door"]
   ]],
   ["ashigaru", "Ashigaru", [
-    ["ashi_great_dojo", "Fort Dojo"], ["ashi_archive", "Archive"], ["ashi_strategy_hall", "Strategy Hall"], ["ashi_house", "House (thatch)"], ["ashi_house_tile", "House (tile)"], ["ashi_house_brown", "House (red tile)"],
+    ["ashi_windmill", "Windmill"], ["ashi_windmill_sails", "Windmill Sails (turn)"], ["ashi_rice_terraces", "Rice Terraces"], ["ashi_wheel_frame", "Water Wheel Stand"], ["ashi_water_wheel", "Water Wheel (turns)"], ["ashi_ox_cart", "Ox Cart"], ["ashi_harvest_table", "Harvest Table"], ["ashi_lantern_pole", "Lantern Pole"], ["ashi_great_dojo", "Fort Dojo"], ["ashi_archive", "Archive"], ["ashi_strategy_hall", "Strategy Hall"], ["ashi_house", "House (thatch)"], ["ashi_house_tile", "House (tile)"], ["ashi_house_brown", "House (red tile)"],
     ["ashi_gate", "Tower Gate"], ["ashi_watchtower", "Watchtower"], ["ashi_palisade", "Palisade (8 m)"], ["ashi_palisade_banner", "Palisade + Banner"], ["ashi_bridge", "Moat Bridge (20 m)"], ["ashi_workshop", "Workshop Shed"],
     ["ashi_banner_pole", "Crimson Banner"], ["ashi_barricade", "Barricade"], ["ashi_stake_fence", "Stake Fence (3 m)"], ["ashi_target", "Archery Target"], ["ashi_log_pile", "Log Pile"], ["ashi_lookout_logs", "Log Lookout (climb)"],
     ["ashi_sprout", "Sprout"]

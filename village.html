@@ -7669,6 +7669,14 @@ war_siege_wreck: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, 
 war_burnt_tree: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 war_field_debris: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 war_torn_pole: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_windmill: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_windmill_sails: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_rice_terraces: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_wheel_frame: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_water_wheel: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_ox_cart: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_harvest_table: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+ashi_lantern_pole: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 war_fire_basket: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_shrine_isle: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_step_stone: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -14579,14 +14587,15 @@ window._climb = { get on() { return Climb.on; }, places: climbPlaces, use: useLa
 // the fire for Sherwood Rebels (SHER_FIRE_STOOLS, as in the Comedy Club); looked up once the village's pieces stand
 const SHER_FIRE_STOOLS = [[18.3, -18.2], [16.2, -22.7], [14.2, -22.7]];
 function outSeats() {
-  if (CURRENT_VILLAGE_ID !== 'sherwood' || ActiveInterior) return null;
+  if (ActiveInterior) return null; const sher = CURRENT_VILLAGE_ID === 'sherwood'; // (elsewhere: the stools at a village's feast tables, SamuraiKit.benches)
   if (outSeats.v || performance.now() < (outSeats.at || 0)) return outSeats.v || null;
   outSeats.at = performance.now() + 1500;
   const logs = scene.transformNodes.filter(n => n.metadata?.type === 'sher_log' && n.isEnabled()), fire = scene.transformNodes.find(n => n.metadata?.type === 'sher_campfire' && n.isEnabled() && n.position.y < 3);
-  if (logs.length < 2 || !fire) return null;
+  if (sher && (logs.length < 2 || !fire)) return null;
   const seats = logs.flatMap(n => { const p = n.getAbsolutePosition(), r = n.rotationQuaternion ? n.rotationQuaternion.toEulerAngles().y : n.rotation.y; return [-1.05, 1.05].map(d => [p.x + Math.cos(r) * d, p.z - Math.sin(r) * d, r + Math.PI, false, p.y]); });
   for (const n of scene.transformNodes) { const b = window.SamuraiKit?.benches?.[n.metadata?.type]; if (!b || n.metadata.isClone !== true || !n.isEnabled()) continue; // the Feast deck's benches, up on their deck
     const p = n.getAbsolutePosition(), r = n.rotationQuaternion ? n.rotationQuaternion.toEulerAngles().y : n.rotation.y; for (const z of b.z) for (const x of b.x) seats.push([p.x + Math.cos(r) * x + Math.sin(r) * z, p.z - Math.sin(r) * x + Math.cos(r) * z, r + (z > 0 ? Math.PI : 0), false, p.y]); }
+  if (!sher) return seats.length ? outSeats.v = { seats, list: [], stools: null, all: seats } : null;
   const f = fire.getAbsolutePosition(), list = SHER_FIRE_STOOLS.map(([x, z]) => [x, z, Math.atan2(f.x - x, f.z - z)]);
   let stools = null;
   if (window.SherwoodRig?.stools) { const holder = new BABYLON.TransformNode('sherFireStools', scene), mat = n => scene.getMaterialByName('samKit_' + ({ cushion:'sher_drape', lacquer_black:'sher_timber' }[n] || n)); stools = window.SherwoodRig.stools(holder, list, { scene, mat }); }
@@ -33143,6 +33152,7 @@ function villagePointBlocked(x, z, padding = VILLAGE_MANUAL_BLOCKER_COLLISION_PA
   if (villageSeaBlocks(x, z)) return true; // no wading into the sea
   if (saintsTrafficBlocks(x, z, padding)) return true; // the Saints' moving cars
   if (sherLifeBlocks(x, z, padding)) return true; // Sherwood's horses and cart
+  if (window.VillageMoments?.blocks(x, z, padding)) return true; // an ox cart on its way
   if (window.VillageAnimals?.blocks(x, z, padding, Number.isNaN(_villageWalkerY) ? null : charMesh?.position)) return true; // a cat asleep on the ground
   const cachedBlockerHit = villageCollisionBlockers.some(blocker => {
     if (blocker.kind === 'group') {
@@ -34587,7 +34597,7 @@ function markVillageStartupInteractive() {
   schedulePostInteractiveStartupTask(buildVillageHudMap, 1200); // (the minimap's picture before any walk: see buildVillageHudMap)
   schedulePostInteractiveStartupTask(startVillageMultiplayer, 1500); // the other players (VillageMP)
   if (CURRENT_VILLAGE_ID === 'hub') { growGreatTree(); startStreetSteam(); HallOfVillages.start(); startHubLife(); }
-  schedulePostInteractiveStartupTask(() => window.VillageMoments?.init({ B: BABYLON, scene, village: CURRENT_VILLAGE_ID, lite: LITE_GRAPHICS, me: () => charMesh, ground: (x, z) => getVillageBaseGroundHeightAt(x, z), outdoors: () => !ActiveInterior, night: () => getFakeLightStateFactor(), weak: CRASH_LIGHT > 0, cloth: id => SamuraiKit.cloth(scene, id) }), 1500); // leaves, lanterns, flags, smoke, fires, candles
+  schedulePostInteractiveStartupTask(() => window.VillageMoments?.init({ B: BABYLON, scene, village: CURRENT_VILLAGE_ID, lite: LITE_GRAPHICS, me: () => charMesh, ground: (x, z) => getVillageBaseGroundHeightAt(x, z), outdoors: () => !ActiveInterior, night: () => getFakeLightStateFactor(), weak: CRASH_LIGHT > 0, cloth: id => SamuraiKit.cloth(scene, id), busy: () => MiniGames.on && !MiniGames.roam, kit: (type, name) => { const n = new BABYLON.TransformNode(name, scene); n.metadata = {}; SamuraiKit.build(n, type, scene, null, true); n.getChildMeshes(false).forEach(m => { m.isPickable = false; m.metadata = { ...(m.metadata || {}), camSkip: true }; }); return n; } }), 1500); // leaves, lanterns, flags, smoke, fires, candles
   schedulePostInteractiveStartupTask(startLeap, 300); // jumping down and up
   schedulePostInteractiveStartupTask(startVillageAnimals, 1800); // cats and koi
   schedulePostInteractiveStartupTask(startVillageDeer, 2600);

@@ -92,6 +92,7 @@ function saintsCity() {
 }
 
 // Sohei: the pagoda, the gates up the hill and the shrine are kept clear of trees and rocks ([x, z, r])
+const ASHI5_OPEN = [[57,-124,40],[34,-128,30],[80,-128,30],[19,-113,8],[95,-112,8],[106,-123,5],[105,-109,5],[100,-102,5],[93,-97,5],[81,-94,5],[57,-93,5],[33,-94,5],[21,-97,5],[14,-102,5],[9,-109,5],[8,-123,5],[9,-138,5],[14,-145,5],[21,-150,5],[33,-153,5],[57,-153,5],[81,-153,5],[93,-150,5],[100,-145,5],[105,-138,5]];
 const WARRIOR_OPEN = [[-55,-106,36],[47,98,20],[24,83,9]];
 const BUSHI_OPEN = [[-38,-90,25],[30,96,15],[27,79,8],[-12,-70,5],[12,-70,5],[-118,96,9],[-96,132,9],[-58,156,9],[-18,168,9],[26,160,9],[62,164,9],[98,150,9],[124,116,9]];
 const SOHEI_OPEN = [[10, 103, 6], [14, 107, 6], [17, 113, 6], [19, 119, 6], [22, 125, 6], [26, 130, 6], [30, 135, 6], [34, 140, 6], [39, 145, 6], [43, 150, 6], [45, 156, 6], [48, 161, 6], [50, 168, 6], [-30, 114, 17], [51, 175, 10], [0, 95, 9]];
@@ -541,10 +542,10 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.24, 0.24, 0.08], tip: [0.78, 0.68, 0.34] },
     flowers: { count: 1200, stem: [0.2, 0.24, 0.08], petal: [0.96, 0.82, 0.3] },
-    pines: { file: 'pine_1.glb', count: 300, scale: [1.6, 3.2], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 220, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, tint: [1.06, 1.02, .96], minSq: 100 },
+    pines: { file: 'pine_1.glb', count: 300, keepOut: ASHI5_OPEN, scale: [1.6, 3.2], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 220, keepOut: ASHI5_OPEN, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, tint: [1.06, 1.02, .96], minSq: 100 },
     extras: [
-      { file: 'tree_1.glb', count: 150, scale: [.8, 1.4], body: .5, settle: .5, sink: .15, cull: 280, maxSlope: .45, minSq: 100, road: 0, clump: { freq: .012, ox: 17, above: -.05 } }
+      { file: 'tree_1.glb', count: 150, keepOut: ASHI5_OPEN, scale: [.8, 1.4], body: .5, settle: .5, sink: .15, cull: 280, maxSlope: .45, minSq: 100, road: 0, clump: { freq: .012, ox: 17, above: -.05 } }
     ],
     fog: { density: .0011, day: [.82, .84, .82], night: [.04, .05, .1] },
     light: { sun: 1.12, hemi: .96, tint: [1.0, .94, .8] },
