@@ -30730,11 +30730,17 @@ function ridePose(r, h, w, own, root) {
     }
     const T = H.add(up.scale(.17 * size)).addInPlace(f.scale((.215 + .07 * (r.short || 0)) * size)).addInPlace(side.scale(out * .05 * size));
     const lead = m === r.limbs[0]; if (bow && lead) V.LerpToRef(A.add(side.scale(-.16 * size)).addInPlace(up.scale(-.2 * size)).addInPlace(f.scale(.17 * size)), A.add(bd.scale((la + lb) * .94)), bw, T);
-    else if (bow && grip) V.LerpToRef(T, grip.subtract(bd.scale((.16 + .84 * bow.pull) * (la + lb) * 1.02)).addInPlace(up.scale(.02 * size)), Math.min(1, bw * 1.4), T);
+    else if (bow && grip) V.LerpToRef(T, grip.subtract(bd.scale(.16 * (la + lb) * (1 - bow.pull) + Math.max(.3 * (la + lb), V.Dot(grip.subtract(A), bd) - .02 * size) * bow.pull + .045 * size)).addInPlace(up.scale(-.012 * size)), Math.min(1, bw * 1.4), T);
     const G = V.Lerp(C, T, w), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min(la + lb - .003, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), y = Math.sqrt(Math.max(0, la * la - x * x));
     const p = up.scale(-.8).addInPlace(side.scale(out * .6)).addInPlace(f.scale(-.35)); if (bow && !lead) V.LerpToRef(p, bd.scale(-1).addInPlace(up.scale(.25)).addInPlace(V.Cross(up, bd).scale(.5)), bw, p); p.subtractInPlace(v.scale(V.Dot(p, v))); p.normalize();
-    turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); if (bow && lead) { const E = at(m.c); grip = E.add(E.subtract(at(m.b)).normalize().scale(.045 * size)); Object.assign(bow, { grip, dir: bd, up, f, side }); } else { if (bow) bow.nock = at(m.c).add(bd.scale(.035 * size)); hands.push([at(m.c), out]); }
+    turn(m.a, Bq, A.add(v.scale(x)).addInPlace(p.scale(y))); turn(m.b, at(m.c), A.add(v.scale(d))); if (bow && lead) { const E = at(m.c); grip = E.add(E.subtract(at(m.b)).normalize().scale(.045 * size)); Object.assign(bow, { grip, dir: bd, up, f, side }); } else {
+      if (bow) { // the string hand: fingers toward the bow, the first finger on top, so the wrist never flips over and the fist is on the arrow
+        const J = r.bowHand ||= ['Middle1', 'Index1', 'Pinky1', 'Ring1'].map(n => { const b = r.sk.bones.find(x => x.name.endsWith('RightHand' + n)), t = b?.getTransformNode?.(); return b && t ? { bone: b, node: t } : null; }), mid = J[0], lo = J[2] || J[3]; let W = at(m.c);
+        if (mid && J[1] && lo && bw > .02) { const mv = at(mid).subtract(W).normalize(); turn(m.c, W.add(mv), W.add(V.Lerp(mv, bd, bw).normalize())); const a = at(J[1]).subtract(at(lo)), fl = w => w.subtract(bd.scale(V.Dot(w, bd))).normalize(), a1 = fl(a), u1 = fl(up), t1 = V.Lerp(a1, u1, bw); if (t1.length() > .05) turn(m.c, W.add(a1), W.add(t1.normalize())); bow.nock = V.Lerp(at(J[1]), at(mid), .5).addInPlace(bd.scale(.012 * size)); } else bow.nock = W.add(bd.scale(.035 * size));
+      }
+      hands.push([at(m.c), out]); }
   }
+  if (bow && window.RebelWeapon?.fingerCurl) { const c = r.bowCurl ||= ['Left', 'Right'].map(q => RebelWeapon.fingerCurl(r.sk.bones, q)); c[0].set(bw); c[1].set(bow.open ? 0 : bw); } // fingers round the bow and the arrow until the shot
   own.hands = hands; own.L = L; if (bow && bw > .3) hands.length = 0; rideRopes(own, true, hands, h, L); bow?.after?.(size);
 }
 // reins from the bit to the hands and stirrup leathers to the feet: one thin rod, stretched
