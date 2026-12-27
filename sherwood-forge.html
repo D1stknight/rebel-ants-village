@@ -191,6 +191,7 @@ small{color:var(--dim)}
     <div id="drop" role="button" tabindex="0" onclick="pickFiles()">Drop files here, or tap to choose<br><small>a set's zip, or any number of GLB files named like sherwood-1627.glb</small></div>
     <div id="upBox"></div>
     <div class="row" style="margin-bottom:8px"><input id="find" class="grow" placeholder="Find a number" inputmode="numeric" oninput="renderList()"><select id="stFilter" onchange="renderList()"><option value="">Every status</option></select></div>
+    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button></div>
     <div id="charList"><span class="state">Loading...</span></div>
   </aside>
   <section id="main">
@@ -591,10 +592,18 @@ async function approve() {
   if (w && !(await askFor(`Approve #${n.id}?`, w, null, 'Approve anyway'))) return; n.status = 'approved'; n.approvedAt = Date.now(); n.approvedSha = n.files.rig.sha; await push(n); renderList(); paintDock(); toast(`#${n.id} approved`);
 }
 function needsFix() { const n = npc(selId); if (!n) return; n.status = 'fix'; n.approvedAt = 0; n.approvedSha = ''; push(n); renderList(); paintDock(); }
-async function copyForClaude() {
-  const n = npc(selId); if (!n) return; const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long`; };
-  const t = [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : [])] : [])].join('\n');
-  try { await navigator.clipboard.writeText(t); toast('Copied. Paste it to Claude.'); } catch (e) { const v = await askFor('Copy this for Claude', '', t, 'Done'); }
+function claudeText(n) {
+  const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long`; };
+  return [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : [])] : [])].join('\n');
+}
+async function copyForClaude() { const n = npc(selId); if (n) await copyOut(claudeText(n), 'Copied. Paste it to Claude.'); }
+async function copyAllNotes() {   // every character with open notes or changed hands, in one go
+  const l = chars.filter((n) => (n.notes || []).some((x) => !x.done) || (n.hands && !handsSame(n.hands, null))).sort((a, b) => a.id.localeCompare(b.id));
+  if (!l.length) { toast('No open notes yet'); return; }
+  await copyOut(l.map(claudeText).join('\n\n'), `Copied the notes of ${l.length} character${l.length > 1 ? 's' : ''}. Paste them to Claude.`);
+}
+async function copyOut(t, done) {
+  try { await navigator.clipboard.writeText(t); toast(done); } catch (e) { const v = await askFor('Copy this for Claude', '', t, 'Done'); }
 }
 
 /* ---------- hands (the NPC Forge's own controls) ---------- */
