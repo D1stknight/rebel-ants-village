@@ -191,7 +191,7 @@ small{color:var(--dim)}
     <div id="drop" role="button" tabindex="0" onclick="pickFiles()">Drop files here, or tap to choose<br><small>a set's zip, or any number of GLB files named like sherwood-1627.glb</small></div>
     <div id="upBox"></div>
     <div class="row" style="margin-bottom:8px"><input id="find" class="grow" placeholder="Find a number" inputmode="numeric" oninput="renderList()"><select id="stFilter" onchange="renderList()"><option value="">Every status</option></select></div>
-    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button onclick="dropAllDone()">Delete fixed notes</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button></div>
     <div id="charList"><span class="state">Loading...</span></div>
   </aside>
   <section id="main">
@@ -280,7 +280,7 @@ function save(n = npc(selId)) { if (!n) return; clearTimeout(timers[n.id]); time
 async function push(n) {
   clearTimeout(timers[n.id]); if (saving[n.id]) { saving[n.id].again = true; return saving[n.id].p; }
   const s = saving[n.id] = { again: false };
-  s.p = (async () => { try { do { s.again = false; const { files, ...body } = n; await api('/api/sherwood-forge', { op: 'save', record: body }); } while (s.again); } catch (e) { toast(`#${n.id} was not saved: ${e.message}`, 7000); } finally { delete saving[n.id]; } })();
+  s.p = (async () => { let ok = true; try { do { s.again = false; const { files, ...body } = n; await api('/api/sherwood-forge', { op: 'save', record: body }); } while (s.again); } catch (e) { ok = false; toast(`#${n.id} was not saved: ${e.message}`, 7000); } finally { delete saving[n.id]; } return ok; })();
   return s.p;
 }
 addEventListener('beforeunload', (e) => { if (up.on || Object.keys(saving).length) { e.preventDefault(); e.returnValue = ''; } });
@@ -293,7 +293,7 @@ async function loadChars() {
 let open = (() => { try { return JSON.parse(localStorage.getItem('sherwoodForge:sets') || '{}') || {}; } catch (e) { return {}; } })();
 function setToggle(el) { open[el.dataset.g] = el.open; try { localStorage.setItem('sherwoodForge:sets', JSON.stringify(open)); } catch (e) {} }
 const chip = (c) => `<span class="st st-${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>`;
-function renderList() {
+function renderList() { const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
   const q = $('#find').value.replace(/\D/g, ''), sf = $('#stFilter').value, sets = {};
   chars.filter((c) => (!q || c.id.includes(q)) && (!sf || c.status === sf)).forEach((c) => (sets[c.set || 'No set yet'] ||= []).push(c));
   const keys = Object.keys(sets).sort((a, b) => { const p = (k) => (sets[k].some((c) => c.paid && c.status !== 'approved') ? 0 : 1); return p(a) - p(b) || (parseFloat(b) || 0) - (parseFloat(a) || 0); });
@@ -590,7 +590,7 @@ function paintDock() {
   $('#qaBox').innerHTML = (!q ? 'The results of the full checks come with the character\'s files.' : (rs.length ? `<ul style="margin:6px 0;padding-left:18px">${rs.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : 'Nothing found.')) + (f.pics?.length ? '<div class="pics" id="pics"></div>' : '');
   if (f.pics?.length) { const no = ++picNo; (async () => { for (const p of f.pics) { try { const u = await getFile(p); if (no !== picNo) return; const i = new Image(); i.src = URL.createObjectURL(new Blob([u])); i.alt = p.name; i.title = p.name; i.onclick = () => bigView(i.src); $('#pics')?.appendChild(i); } catch (e) {} } })(); }
   $('#noteSum').textContent = ns.length ? `${todo} open of ${ns.length}` : '';
-  $('#noteBox').innerHTML = (ns.length > 1 ? `<div class="row" style="padding-bottom:7px">${todo ? '<button onclick="allDone()">All fixed</button>' : ''}${ns.length - todo ? '<button onclick="dropDone()">Delete fixed</button>' : ''}</div>` : '') + ns.map((x) => `<div class="note ${x.done ? 'done' : ''}"><button onclick="goNote('${esc(x.id)}')">Show</button><div><div class="nw">${esc(x.clip ? `${x.clip.replace(/_/g, ' ')} · ${Number(x.t).toFixed(2)} s` : 'whole character')}</div><div class="nt">${esc(x.text)}</div></div><div class="row"><button onclick="doneNote('${esc(x.id)}')">${x.done ? 'Open again' : 'Fixed'}</button><button aria-label="Delete note" onclick="dropNote('${esc(x.id)}')">✕</button></div></div>`).join('') || '<span class="state">Pause on what looks wrong and press Mark this spot. The note keeps the move, the moment and the angle.</span>';
+  $('#noteBox').innerHTML = (ns.length > 1 ? `<div class="row" style="padding-bottom:7px">${todo ? '<button onclick="allDone()">All fixed</button>' : ''}${ns.length - todo ? '<button onclick="dropDone()">Delete fixed</button>' : ''}<button onclick="dropEvery()">Delete all</button></div>` : '') + ns.map((x) => `<div class="note ${x.done ? 'done' : ''}"><button onclick="goNote('${esc(x.id)}')">Show</button><div><div class="nw">${esc(x.clip ? `${x.clip.replace(/_/g, ' ')} · ${Number(x.t).toFixed(2)} s` : 'whole character')}</div><div class="nt">${esc(x.text)}</div></div><div class="row"><button onclick="doneNote('${esc(x.id)}')">${x.done ? 'Open again' : 'Fixed'}</button><button aria-label="Delete note" onclick="dropNote('${esc(x.id)}')">✕</button></div></div>`).join('') || '<span class="state">Pause on what looks wrong and press Mark this spot. The note keeps the move, the moment and the angle.</span>';
   $('#approveBtn').disabled = !f.rig || n.status === 'approved'; $('#fixBtn').disabled = !f.rig || n.status === 'fix'; $('#approveBtn').textContent = n?.status === 'approved' ? 'Approved ✓' : 'Approve'; $('#approveBtn').classList.toggle('done', n?.status === 'approved');
   $('#approveInfo').textContent = !n ? '' : n.status === 'approved' ? `Approved ${when(n.approvedAt)}` : !f.rig ? '' : !f.moves ? 'The Universe moves pack is not here yet' : 'Rig and moves pack together';
   paintStatus();
@@ -604,11 +604,14 @@ function goNote(id) { const x = npc(selId)?.notes.find((y) => y.id === id); if (
 function doneNote(id) { const x = npc(selId)?.notes.find((y) => y.id === id); if (!x) return; x.done = !x.done; save(); renderList(); paintDock(); }
 function allDone() { const n = npc(selId); for (const x of n.notes || []) x.done = true; save(n); renderList(); paintDock(); }
 function dropDone() { const n = npc(selId); n.notes = (n.notes || []).filter((y) => !y.done); save(n); renderList(); paintDock(); }
-async function dropAllDone() {   // every character's crossed-out notes
-  const l = chars.filter((n) => (n.notes || []).some((x) => x.done)), k = l.reduce((a, n) => a + n.notes.filter((x) => x.done).length, 0); if (!k) { toast('No fixed notes to delete'); return; }
-  if (!(await askFor(`Delete ${k} fixed note${k > 1 ? 's' : ''}?`, `They are crossed out on ${l.length} character${l.length > 1 ? 's' : ''}. Open notes stay.`, null, 'Delete them'))) return;
-  for (const n of l) { n.notes = n.notes.filter((x) => !x.done); await push(n); } renderList(); if (selId) paintDock(); toast('Fixed notes deleted');
+const fixedCount = () => chars.reduce((a, n) => a + (n.notes || []).filter((x) => x.done).length, 0);
+async function dropAllDone() {   // every character's crossed-out notes; a character whose save was refused keeps them on screen
+  const l = chars.filter((n) => (n.notes || []).some((x) => x.done)), k = fixedCount(); if (!k) { toast('No note is crossed out. Press Fixed on a note first, or Delete all in its notes.', 6000); return; }
+  const b = $('#dropAll'); b.disabled = true; b.textContent = 'Deleting...'; const bad = []; let gone = 0;
+  for (const n of l) { const was = n.notes; n.notes = was.filter((x) => !x.done); if (await push(n)) gone += was.length - n.notes.length; else { n.notes = was; bad.push('#' + n.id); } }
+  b.disabled = false; renderList(); if (selId) paintDock(); toast(bad.length ? `Not deleted on ${bad.join(', ')}: the site refused the save. Load the page again and retry.` : `${gone} fixed note${gone > 1 ? 's' : ''} deleted`, bad.length ? 9000 : 4000);
 }
+async function dropEvery() { const n = npc(selId), k = (n?.notes || []).length; if (!k || !(await askFor(`Delete all ${k} notes on #${n.id}?`, 'Open notes too.', null, 'Delete all'))) return; const was = n.notes; n.notes = []; if (!(await push(n))) n.notes = was; renderList(); paintDock(); }
 function dropNote(id) { const n = npc(selId); n.notes = n.notes.filter((y) => y.id !== id); save(n); renderList(); paintDock(); }
 async function approve() {
   const n = npc(selId); if (!n?.files?.rig) return; const todo = (n.notes || []).filter((x) => !x.done).length, w = [todo ? `${todo} note${todo > 1 ? 's are' : ' is'} still open.` : '', n.files.moves ? '' : 'Its moves pack is not here yet.', n.qa?.verdict === 'fail' ? 'Its checks failed.' : '', n.hands && !handsSame(n.hands, null) ? 'You changed the hands and they are not built into this rig yet.' : ''].filter(Boolean).join(' ');
