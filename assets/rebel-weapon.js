@@ -659,10 +659,12 @@
       const backOff = V3.Dot(pinch.subtract(nock0), restPt.subtract(nock0).normalize());   // < 0 = pulled toward the archer
       // hooked: a drawing clip, the hand behind the string, near the bow's plane and within an arrow's length of the rest
       const aDir = restPt.subtract(nock0).normalize(), nPl = V3.Cross(cu, aDir).normalize();
-      const canHook = backOff < 0.02 * H && Math.abs(V3.Dot(pinch.subtract(restPt), nPl)) < 0.14 * H && V3.Distance(pinch, restPt) < AL * 1.02 * reach;
+      const canHook = backOff < 0.02 * H && Math.abs(V3.Dot(pinch.subtract(restPt), nPl)) < 0.14 * H && V3.Distance(pinch, restPt) < AL * (name === 'bow_nock' ? 1.02 : 1.35) * reach;
       if (!hooked && !fired && canHook && ((name === 'bow_aim' || name === 'bow_aim_idle' || name === 'bow_shoot') || (name === 'bow_nock' && frac > 0.7))) hooked = true;
       if (!hooked && !fired && name === 'bow_shoot' && frac < 0.08) hooked = true;          // a loose starts at full draw
-      if (hooked && (V3.Distance(pinch, restPt) > AL * 1.05 * reach || backOff > 0.05 * H)) hooked = false;
+      // once taken, the string stays in the hand until the loose, however far this body draws (Miguel: "the hand in the back already let
+      // go the string": long arms drew past the arrow's length and it slipped); only a hand that goes past the bow lets go of it
+      if (hooked && backOff > 0.05 * H) hooked = false;
       if (name === 'bow_nock' && frac > 0.3 && state === 'none') state = 'hand';
       if (hooked && state !== 'nocked') { state = 'nocked'; if (onNock) onNock(); }
       // loose
@@ -676,7 +678,7 @@
       const nock = hooked ? pinch : nock0;
       curlW = Math.max(0, Math.min(1, curlW + (state !== 'none' ? dt / 0.12 : -dt / 0.06))); curl.set(curlW); // closed on the arrow from the quiver to the shot
       rods.forEach((r) => r.setEnabled(true)); setRod(rods[0], tA, nock); setRod(rods[1], nock, tB);
-      if (state === 'nocked') { inHand.setEnabled(true); place(inHand, nock, restPt.subtract(nock).normalize()); if (reach > 1) inHand.scaling.y = Math.max(1, V3.Distance(nock, restPt) / (AL * 0.95)); }
+      if (state === 'nocked') { inHand.setEnabled(true); place(inHand, nock, restPt.subtract(nock).normalize()); inHand.scaling.y = Math.max(1, V3.Distance(nock, restPt) / (AL * 0.95)); }
       else if (state === 'hand') {
         const out = back && back.outDir ? back.outDir() : upB; const toBow = restPt.subtract(pinch).normalize();
         const k = Math.max(0, Math.min(1, Math.max(1 - V3.Distance(pinch, restPt) / (0.45 * H), name === 'bow_nock' ? (frac - 0.45) / 0.3 : 0)));
