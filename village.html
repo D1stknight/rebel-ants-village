@@ -10361,6 +10361,7 @@ orbit.inertia = 0.35;
 orbit.panningInertia = 0.35;
 orbit.attachControl(canvas,true);
 const walk = new BABYLON.UniversalCamera("w", new BABYLON.Vector3(0, 8, 35), scene);
+delete walk.inputs.attached.gamepad; walk.inputs.rebuildInputCheck(walk); // (Babylon's own controller reader stays off: assets/village-pad.js is the only one)
 walk.speed = 0;
 walk.angularSensibility = 999999;
 walk.keysUp = [];

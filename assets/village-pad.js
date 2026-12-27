@@ -12,7 +12,7 @@
     ps: { a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', menu: 'Options', view: 'Create' },
     switch: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR', menu: '+', view: '−' }
   };
-  const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15, logo: 16 };
+  const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 }; // (the button with the logo, 16, is the computer's own: a Mac opens its games screen on it)
   P.name = k => NAMES[P.kind][k] || k;
   // the game's words name the keyboard's keys: with the controller in hand they name its buttons
   P.text = t => P.on ? String(t).replace(/\b([Pp]ress|[Tt]ap) (O|Use)\b/g, (m, w) => (w[0] === 'P' || w[0] === 'T' ? 'Press ' : 'press ') + P.name('x')) : t;
@@ -21,11 +21,20 @@
   const st = document.createElement('style');
   st.textContent = `.pad-focus{outline:3px solid #ffd877!important;outline-offset:3px;box-shadow:0 0 18px rgba(255,216,119,.55)!important}
 body.pad-on #vtouch{display:none!important}
-body.pad-on #wb:not(.on)::after{content:" · " var(--pad-a,"A");opacity:.7}
+body.pad-on:not(:has(.pad-focus:not(#wb))) #wb:not(.on)::after{content:" · " var(--pad-a,"A");opacity:.7}
+#padAir{position:fixed;z-index:12;left:50%;transform:translateX(-50%);display:none;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;padding:7px 14px;border-radius:9px;background:rgba(5,10,28,.86);border:1px solid rgba(255,216,119,.45);color:#f3ead0;font:600 13px/1.4 -apple-system,'Segoe UI',Arial,sans-serif;pointer-events:none}
+#padAir b{color:#ffd877}
 #padTip{position:fixed;z-index:75;display:none;transform:translate(-50%,0);padding:5px 10px;border-radius:7px;background:rgba(5,10,28,.95);border:1px solid rgba(255,216,119,.7);color:#ffe9b0;font:600 13px/1.25 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;pointer-events:none}
 body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebrationContinue::after,body.pad-on #playerStartupEnter::after{content:" · " var(--pad-a,"A")!important;opacity:.7}`;
   document.head.appendChild(st);
   const tip = document.createElement('div'); tip.id = 'padTip';
+  const air = document.createElement('div'); air.id = 'padAir'; // the aerial view's own controls, over Enter Village
+  function airHint(on) {
+    if (!on) { if (air.style.display !== 'none') air.style.display = 'none'; return; }
+    if (!air.isConnected) document.body.appendChild(air); const n = P.name;
+    const h = `<b>Sticks</b> look around &nbsp; <b>${n('rt')}</b> zoom in &nbsp; <b>${n('lt')}</b> zoom out &nbsp; <b>${n('view')}</b> other buttons &nbsp; <b>${n('a')}</b> enter`; if (air._h !== h) { air._h = h; air.innerHTML = h; }
+    air.style.display = 'block'; const w = $('wb')?.getBoundingClientRect(); air.style.bottom = (w ? innerHeight - w.top + 12 : 90) + 'px';
+  }
 
   const kindOf = id => /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(id) ? 'ps' : /057e|nintendo|switch|pro controller/i.test(id) ? 'switch' : 'xbox';
   const $ = id => document.getElementById(id);
@@ -41,7 +50,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   function setOn(on) {
     if (P.on === on) return; P.on = on;
     document.body.classList.toggle('pad-on', on); document.body.style.setProperty('--pad-a', JSON.stringify(P.name('a')));
-    if (!on) { release(); unfocus(); }
+    if (!on) { release(); unfocus(); hud = false; airHint(false); }
   }
   // the keyboard, the mouse or a finger takes over again (the keys sent from here are not trusted events)
   addEventListener('keydown', e => { if (e.isTrusted) setOn(false); }, true);
@@ -52,7 +61,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   const seen = el => { if (!el) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; return el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : getComputedStyle(el).visibility !== 'hidden'; };
   // the buttons of the screen itself, with their names under the frame (most are only a picture)
   const HUD = document.createElement('div'); HUD.id = 'padHud'; let hud = false;
-  const HUD_NAMES = { questBtn: 'Your mission', rebelHudBtn: 'Your Rebel', returnHubBtn: 'Return to Hub', ctrlBtn: 'Controls', vcBtn: 'Chat', clipBtn: 'Record a video', photoBtn: 'Take a photo', miniMap: 'Map: zoom in or out', wb: 'Aerial view', econBadge: 'Your account' };
+  const HUD_NAMES = { questBtn: 'Your mission', rebelHudBtn: 'Your Rebel', returnHubBtn: 'Return to Hub', ctrlBtn: 'Controls', vcBtn: 'Chat', clipBtn: 'Record a video', photoBtn: 'Take a photo', backToLobbyBtn: 'Back to Lobby', miniMap: 'Map: zoom in or out', wb: 'Aerial view', econBadge: 'Your account' };
   const hudItems = () => [...Object.keys(HUD_NAMES).map($), ...document.querySelectorAll('#vsLive button, #vsBar button, #vcSay button, #mapGamesHint .x')].filter(e => e && !e.disabled && seen(e));
   function layer() {
     for (const id of LAYERS) { const e = $(id); if (e && (e.classList.contains('on') || id === 'gtWrap' || id === 'ldProblem') && seen(e)) return e; }
@@ -68,7 +77,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   function name(e) {
     if (inLayer !== HUD) { tip.style.display = 'none'; return; }
     if (!tip.isConnected) document.body.appendChild(tip);
-    tip.textContent = e.id === 'clipBtn' && e.classList.contains('rec') ? 'Stop the video' : HUD_NAMES[e.id] || e.title || e.textContent.trim(); tip.style.display = 'block';
+    tip.textContent = e.id === 'wb' && !e.classList.contains('on') ? 'Enter the village' : e.id === 'clipBtn' && e.classList.contains('rec') ? 'Stop the video' : HUD_NAMES[e.id] || e.title || e.textContent.trim(); tip.style.display = 'block';
     const r = e.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, r.left + r.width / 2)) + 'px';
     tip.style.top = (r.bottom + h + 14 < innerHeight ? r.bottom + 9 : r.top - h - 9) + 'px';
   }
@@ -118,25 +127,23 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
       const dirs = () => ({ l: bt(B.left) || lx < -.55 && Math.abs(lx) > Math.abs(ly), r: bt(B.right) || lx > .55 && Math.abs(lx) > Math.abs(ly), u: bt(B.up) || ly < -.55 && Math.abs(ly) >= Math.abs(lx), d: bt(B.down) || ly > .55 && Math.abs(ly) >= Math.abs(lx) });
       if (s.admin) { release(); return; }
       if (up(B.lb)) key('x', false);
-      // the button with the logo (Miguel: "that should open the controllers settings"): the controls list, again to close it. The
-      // computer may open a screen of its own on it too: D-pad right, held, does the same
-      if (hit(B.logo) && !s.film && (!L || L.id === 'ctrlWrap')) { release(); hud = false; unfocus(); eat(); window.toggleControlsCard?.(); return; }
       if (L) { // a window is open: the frame
-        release(); const D = dirs(); if (inLayer !== L) { unfocus(); inLayer = L; if (L.id !== 'antTalk') focus(first(L)); }
+        release(); airHint(false); const D = dirs(); if (inLayer !== L) { unfocus(); inLayer = L; if (L.id !== 'antTalk') focus(first(L)); }
         if (cur && !cur.isConnected) { cur = null; const l = items(L); focus(l[Math.min(curI, l.length - 1)]); } // (a list drawn again: the same place in it)
-        if (L === HUD && (hit(B.view) || !s.walking)) { hud = false; unfocus(); eat(); return; }
+        if (L === HUD && (hit(B.view) || s.film)) { hud = false; unfocus(); eat(); return; }
         if (L.id === 'progressionOverlay' && (hit(B.lb) || hit(B.rb))) { const l = [...L.querySelectorAll('.journal-tab')], i = l.findIndex(e => e.classList.contains('active')); l[(i + (hit(B.rb) ? 1 : l.length - 1)) % l.length]?.click(); focus(L.querySelector('.journal-tab.active')); return; }
         if (repeat('l', D.l, now)) nav(L, -1, 0); if (repeat('r', D.r, now)) nav(L, 1, 0); if (repeat('u', D.u, now)) nav(L, 0, -1); if (repeat('d', D.d, now)) nav(L, 0, 1);
         if (Math.abs(ry) > .1) scroll(L, ry * 900 * dt);
-        if (hit(B.a)) { const c = cur && seen(cur) ? cur : first(L); if (c && L === HUD) { eat(); c.click(); if (c.id !== 'miniMap') { hud = false; unfocus(); } } else if (c?.id === 'vcIn' && c.value.trim()) c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); else if (c) { if (c.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),textarea')) c.focus(); else { eat(); c.click(); } setTimeout(() => { if (inLayer && layer() === inLayer && (!cur || !cur.isConnected || !seen(cur))) focus(first(inLayer)); }, 120); } }
+        if (hit(B.a)) { const c = cur && seen(cur) ? cur : first(L); if (c && L === HUD) { eat(); c.click(); if (c.id !== 'miniMap' || !s.walking) { hud = false; unfocus(); } } else if (c?.id === 'vcIn' && c.value.trim()) c.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); else if (c) { if (c.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]),textarea')) c.focus(); else { eat(); c.click(); } setTimeout(() => { if (inLayer && layer() === inLayer && (!cur || !cur.isConnected || !seen(cur))) focus(first(inLayer)); }, 120); } }
         if (hit(B.b) || hit(B.menu)) { const v = L; unfocus(); eat(); back(v); }
         if (L.id === 'npcDialogueOverlay' && hit(B.x)) items(L).find(e => e.id === 'npcDialogueNextBtn')?.click();
         return;
       }
       if (inLayer) unfocus();
+      airHint(!s.walking && !s.game && !s.film && !s.card);
       if (s.film) { release(); if (hit(B.a) || hit(B.b)) { eat(); tap(' '); } return; }
       if (s.card && (hit(B.a) || hit(B.b))) { eat(); key('Enter', true); key('Enter', false); return; } // a badge or quest card: the walk goes on under it
-      if (!s.walking && !s.game) { release(); if (hit(B.a) || hit(B.x) || hit(B.menu)) { eat(); $('wb')?.click(); } else H.orbit?.((lx + rx) * 1.5 * dt, (ly + ry) * .9 * dt, ((bt(B.lt) ? 1 : 0) - (bt(B.rt) ? 1 : 0)) * dt); return; } // the aerial view: the sticks fly round it, the triggers zoom
+      if (!s.walking && !s.game) { release(); if (hit(B.view)) { hud = true; inLayer = HUD; focus([$('backToLobbyBtn'), $('returnHubBtn')].find(seen) || hudItems()[0]); eat(); return; } if (hit(B.a) || hit(B.x) || hit(B.menu)) { eat(); $('wb')?.click(); } else H.orbit?.((lx + rx) * 1.5 * dt, (ly + ry) * .9 * dt, ((bt(B.lt) ? 1 : 0) - (bt(B.rt) ? 1 : 0)) * dt); return; } // the aerial view: the sticks fly round it, the triggers zoom
       if (s.keys) { // a board game or a dance-off: the keys most of them know
         P.axis = null; const D = dirs(), n = new Set(); if (D.l) n.add('ArrowLeft'); if (D.r) n.add('ArrowRight'); if (D.u) n.add('ArrowUp'); if (D.d) n.add('ArrowDown'); if (bt(B.a)) n.add(' '); hold(n);
         if (hit(B.x)) tap('o'); if (hit(B.y)) tap('Enter'); if (hit(B.b)) tap('Escape'); return;
@@ -155,7 +162,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
       press2(B.down, () => $('miniMap')?.click(), () => $('wb')?.click());
       press2(B.left, () => H.journal?.(), () => H.chat?.());
       press2(B.right, () => H.weapon?.(), () => window.toggleControlsCard?.(true));
-      if (hit(B.r3)) H.behind?.();
+      if (hit(B.r3)) H.behind?.(); if (hit(B.l3) && !lm) { release(); window.toggleControlsCard?.(true); return; }
     }
   }
   const start = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
@@ -169,5 +176,5 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
     [K(n('a')), 'Jump <small>(in a window: choose)</small>'], [K(n('x')), 'Use: talk, open, ride, play'], [K(n('b')), 'Close, go back, get off'], [K(n('y'), n('rt')), 'Kicks · punches'], [K(n('lt')), 'Fight stance on / off'],
     [K(n('rb')), 'Emotes'], [K(n('lb')), 'Talk with your voice <small>(hold)</small>'], [K(n('menu')), 'Your Rebel panel'], [K(n('view')), 'Your mission · hold: pick any button on the screen'],
     [K('~↑'), 'Photo · hold: record a video, again to stop'], [K('~↓'), 'Map zoom · hold: aerial view'], [K('~←'), `Journal <small>(${n('lb')} / ${n('rb')} change the page)</small> · hold: chat`], [K('~→'), `Draw or put away your sword <small>(${n('y')} and ${n('rt')} strike)</small> · hold: this list`],
-    [K('~Logo'), `This list <small>(the ${P.kind === 'ps' ? 'PS' : P.kind === 'switch' ? 'Home' : 'Xbox'} button in the middle)</small>`]]]; };
+    [K('~Left stick'), 'Pressed in while you stand still: this list'], [K('~Aerial view'), `Sticks: fly · ${n('rt')} / ${n('lt')}: zoom in / out · ${n('view')}: the buttons on the screen, Back to Lobby too`]]]; };
 })();
