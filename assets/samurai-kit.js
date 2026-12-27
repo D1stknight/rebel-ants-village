@@ -3092,14 +3092,14 @@
       for (const [x, y, q] of [[4.6, -2.2, .5], [-4.9, 1.6, .62], [2.2, 4.9, .42], [-3.6, -3.9, .36]]) blob(M, 'granite', [x, y, .4], q * 1.4, q, q * .8, { amp: .2, seed: x * 3, segs: 9, rings: 6, flat: .3 });
       for (let k = 0; k < 34; k++) { const a = k * 2.399, r = 2.9 + (k * 37 % 100) / 100 * 3.4, x = Math.cos(a) * r, y = Math.sin(a) * r, s = .13 + (k % 3) * .04, c = Math.cos(k), d = Math.sin(k); M.poly(k % 4 ? 'ken_leaf' : 'ken_leaf2', [[x - s * c, y - s * d, .435], [x + s * d, y - s * c, .435], [x + s * c, y + s * d, .435], [x - s * d, y + s * c, .435]]); } // fallen leaves on the water
       M.quad('ken_glow', [[-9.5, -9.5, .7], [9.5, -9.5, .7], [9.5, 9.5, .7], [-9.5, 9.5, .7]]); // (teal light over the pond at night)
-      // the blade: point in the rock, a slow curve, a flat with a groove, the bevel to the edge (+x)
-      const N = 22, Z0 = 1.9, Z1 = 17.4, at = i => { const t = i / N, z = Z0 + (Z1 - Z0) * t; return { z, c: -.95 * Math.sin(Math.PI * (t * .82 + .06)) + .62, w: .74 + .16 * t, d: .15 + .05 * t }; };
+      // the blade: point in the rock, a slow curve, a flat with a groove, the bevel to the edge (+x: the outside of the curve)
+      const N = 22, Z0 = 1.9, Z1 = 17.4, at = i => { const t = i / N, z = Z0 + (Z1 - Z0) * t; return { z, c: .95 * Math.sin(Math.PI * (t * .82 + .06)) - .62, w: .74 + .16 * t, d: .15 + .05 * t }; };
       for (let i = 0; i < N; i++) { const a = at(i), b = at(i + 1), v0 = i / N * 3, v1 = (i + 1) / N * 3;
         for (const s of [-1, 1]) { const Q = (m, xa0, da0, xa1, da1) => { const P = [[a.c + a.w * xa0, s * a.d * da0, a.z], [a.c + a.w * xa1, s * a.d * da1, a.z], [b.c + b.w * xa1, s * b.d * da1, b.z], [b.c + b.w * xa0, s * b.d * da0, b.z]]; M.poly(m, s < 0 ? P : P.reverse()); };
           Q('ken_steel_d', -1, .82, -.72, 1); Q('ken_steel', -.72, 1, .28, 1); Q('ken_line', .28, 1.02, .36, .96); Q('ken_edge', .36, .95, 1, .04); }
         M.poly('ken_steel_d', [[a.c - a.w, a.d * .82, a.z], [a.c - a.w, -a.d * .82, a.z], [b.c - b.w, -b.d * .82, b.z], [b.c - b.w, b.d * .82, b.z]]); }
       // collar, guard, the wrapped handle and its cap
-      const g = at(N), X = g.c, tilt = .055; M.box('gold', [X, 0, Z1 + .2], [g.w * 2.16, .62, .7]);
+      const g = at(N), X = g.c, tilt = -.055; M.box('gold', [X, 0, Z1 + .2], [g.w * 2.16, .62, .7]);
       lathe({ __proto__: M, poly: (m, p, u, n) => M.poly(m, p.map(q => [q[0] + X, q[1] * .8, q[2]]), u, n) }, 'iron', [[.02, Z1 + .5], [1.75, Z1 + .5], [1.92, Z1 + .62], [1.92, Z1 + .78], [1.75, Z1 + .9], [.02, Z1 + .9]], 26);
       lathe({ __proto__: M, poly: (m, p, u, n) => M.poly(m, p.map(q => [q[0] + X, q[1] * .8, q[2]]), u, n) }, 'gold', [[1.9, Z1 + .6], [2, Z1 + .66], [2, Z1 + .74], [1.9, Z1 + .8]], 26);
       const H0 = Z1 + .9, H1 = H0 + 5.9, hx = z => X + (z - H0) * tilt; for (let k = 0; k < 6; k++) { const z = H0 + k * (H1 - H0) / 6, z2 = z + (H1 - H0) / 6; M.tube('ken_wrap', [hx(z), 0, z], [hx(z2), 0, z2], .56, .54, 12, false); }
