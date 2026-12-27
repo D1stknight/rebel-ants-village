@@ -22,7 +22,7 @@
   st.textContent = `.pad-focus{outline:3px solid #ffd877!important;outline-offset:3px;box-shadow:0 0 18px rgba(255,216,119,.55)!important}
 body.pad-on #vtouch{display:none!important}
 body.pad-on:not(:has(.pad-focus:not(#wb))) #wb:not(.on)::after{content:" · " var(--pad-a,"A");opacity:.7}
-#padAir{position:fixed;z-index:12;left:50%;transform:translateX(-50%);display:none;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;padding:7px 14px;border-radius:9px;background:rgba(5,10,28,.86);border:1px solid rgba(255,216,119,.45);color:#f3ead0;font:600 13px/1.4 -apple-system,'Segoe UI',Arial,sans-serif;pointer-events:none}
+#padAir{position:fixed;z-index:12;left:50%;transform:translateX(-50%);display:none;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center;padding:7px 14px;border-radius:9px;background:rgba(5,10,28,.86);border:1px solid rgba(255,216,119,.45);color:#f3ead0;font:600 13px/1.4 -apple-system,'Segoe UI',Arial,sans-serif;pointer-events:none}
 #padAir b{color:#ffd877}
 #padTip{position:fixed;z-index:75;display:none;transform:translate(-50%,0);padding:5px 10px;border-radius:7px;background:rgba(5,10,28,.95);border:1px solid rgba(255,216,119,.7);color:#ffe9b0;font:600 13px/1.25 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;pointer-events:none}
 body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebrationContinue::after,body.pad-on #playerStartupEnter::after{content:" · " var(--pad-a,"A")!important;opacity:.7}`;
