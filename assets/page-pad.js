@@ -23,15 +23,16 @@
   document.head.appendChild(st);
   const bar = document.createElement('div'); bar.id = 'pagePad'; bar.setAttribute('role', 'status');
   function paint(html) { if (!bar.isConnected) document.body.appendChild(bar); if (bar._h !== html) { bar._h = html; bar.innerHTML = html; } bar.style.display = P.on && html ? 'block' : 'none'; }
-  const hint = () => paint(H?.hint ? H.hint(k => `<b>${name(k)}</b>`, root) : '');
+  const hint = () => paint(H?.hint ? H.hint(k => `<b>${name(k)}</b>`, root, cur) : '');
   function say(t) { clearTimeout(sayT); sayOn = true; paint(t); sayT = setTimeout(() => { sayOn = false; hint(); }, 3200); }
 
   const seen = el => { if (!el?.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(el).pointerEvents === 'none') return false; return el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : true; };
-  const items = R => R ? [...R.querySelectorAll(H.pick ? PICK + ',' + H.pick : PICK)].filter(e => !e.disabled && seen(e) && !e.matches(H.skip || '#none') && !e.querySelector(PICK)) : [];
+  const items = R => R ? [...R.querySelectorAll(H.pick ? PICK + ',' + H.pick : PICK), ...(R === document.body && H.extra ? H.extra().filter(Boolean) : [])].filter(e => !e.disabled && seen(e) && !e.matches(H.skip || '#none') && !e.querySelector(PICK)) : [];
   const layer = () => { for (const q of H.layers || []) { const e = document.querySelector(q); if (e && seen(e)) return e; } return document.querySelector(H.base || 'body'); };
   const keyOf = e => e.id || [...e.attributes].filter(a => a.name.startsWith('data-')).map(a => a.name + a.value).join() || null;
-  function unfocus() { cur?.classList.remove('pad-focus'); cur = null; }
-  function focus(e, own) { if (!e) return; auto = !own; if (e !== cur) { unfocus(); cur = e; e.classList.add('pad-focus'); } curKey = keyOf(e); e.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
+  const inShadow = e => e?.getRootNode?.() !== document; // (the help bubble: the page's own styles don't reach in there)
+  function unfocus() { if (cur) { cur.classList.remove('pad-focus'); if (inShadow(cur)) cur.style.outline = cur.style.outlineOffset = ''; } cur = null; }
+  function focus(e, own) { if (!e) return; auto = !own; if (e !== cur) { unfocus(); cur = e; e.classList.add('pad-focus'); if (inShadow(e)) { e.style.outline = '3px solid #ffd877'; e.style.outlineOffset = '3px'; } if (!sayOn) hint(); } curKey = keyOf(e); e.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
   const isClose = e => /^\s*(✕|×|close|done)\s*$/i.test(e.textContent || '') || /close/i.test(e.getAttribute('aria-label') || '');
   // the main button of what is shown; the page itself without one yet (a step still playing): no frame, so a quick press never leaves it
   const first = R => { const l = items(R), h = H.first?.(R); return h && l.includes(h) ? h : R === document.querySelector(H.base || 'body') ? null : l.find(e => !isClose(e)) || l[0]; };
@@ -49,12 +50,16 @@
       if (go < 6 || (dx ? go < Math.abs(ey - y) * .4 : go < Math.abs(ex - x) * .25)) continue; const d = go + (dx ? Math.abs(ey - y) : Math.abs(ex - x)) * 3; if (d < bd) { bd = d; b = e; } }
     if (b) focus(b, true); else scroll(dy * 70);
   }
+  // LB / RB: from one thing of the page to the next, past the long list in the middle (Miguel: "toggle between all the things you can select")
+  function jump(d) { const l = (H.stops?.() || []).filter(e => e && !e.disabled && seen(e)); if (!l.length) return; const inn = l.findIndex(e => e === cur), list = H.pick && cur?.matches(H.pick) ? l.findIndex(e => e.matches(H.pick)) : -1, i = inn >= 0 ? inn : list; focus(l[i < 0 ? 0 : (i + d + l.length) % l.length], true); }
+  P.jump = jump;
   function scroll(d) { if (!d || !cur) return; let e = cur.parentElement; while (e && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; (e || document.scrollingElement).scrollTop += d; }
   const send = (e, t, d) => { const r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: d ? 1 : 0, view: window })); };
   function press() {
     const e = cur; if (!e) return;
     if (e.matches('textarea,input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=color])')) { e.focus(); say('Type it on your keyboard'); return; }
     if (e.matches('a[target=_blank],input[type=color]') && !navigator.userActivation?.isActive) { say('This one needs your mouse'); return; }
+    if (H.needClick && e.matches(H.needClick) && navigator.userActivation && !navigator.userActivation.hasBeenActive) { say('Click the page once with your mouse first: the browser wants that before it plays sound'); return; }
     down = e; send(e, 'pointerdown', true);
   }
   function letGo(click) { const e = down; if (!e) return; down = null; send(e, 'pointerup', false); if (click && e.isConnected && !e.disabled) e.click(); }
@@ -89,5 +94,5 @@
   addEventListener('gamepaddisconnected', () => { if (![...(navigator.getGamepads?.() || [])].some(p => p?.connected)) { setOn(false); cancelAnimationFrame(raf); raf = 0; prev = []; } });
   P.init = host => { H = host; try { if ([...(navigator.getGamepads?.() || [])].some(p => p?.connected)) start(); } catch (e) {} };
   P.focus = e => focus(e, true);
-  P._ = { items: () => items(layer()), cur: () => cur, root: () => root }; // tests
+  P._ = { nav: (x, y) => { keep(); nav(x, y); return cur; }, focus: e => focus(e, true), items: () => items(layer()), cur: () => cur, root: () => root }; // tests
 })();

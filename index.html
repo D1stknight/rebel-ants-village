@@ -799,9 +799,12 @@ window.PagePad?.init({
   layers: ['#ltWrap', '#gtWrap', '#swBackdrop', '#admin-modal-backdrop.open', '#wallet-modal-backdrop.open', '#econMenu.open'], pick: '.ant-card', skip: '#admin-ant,#swBackdrop,#wallet-modal-backdrop,#admin-modal-backdrop',
   first: R => R === document.body ? document.querySelector('.ant-card.selected') || document.getElementById('btn-enter') : R.id === 'ltWrap' ? [...R.querySelectorAll('.la button')].pop() : null,
   wait: () => { const l = document.getElementById('loading'); return !!l && !l.classList.contains('hidden') && getComputedStyle(l).display !== 'none'; },
-  back: R => { if (R.id === 'econMenu') { R.classList.remove('open'); return true; } return R === document.body; },
-  buttons: { menu: () => enterVillage(), y: () => enterForge(), x: () => lobbyEconChip() },
-  hint: (n, R) => R === document.body ? `${n('a')} choose &nbsp; ${n('menu')} Enter Village &nbsp; ${n('y')} Forge &nbsp; ${n('x')} your account` : `${n('a')} choose &nbsp; ${n('b')} close`
+  back: R => { if (R.id === 'econMenu') { R.classList.remove('open'); return true; } if (R === document.body) { window.RebelSupport?.close?.(); return true; } },
+  extra: () => [document.getElementById('rebel-support')?.shadowRoot?.querySelector('.fab')],
+  stops: () => [document.querySelector('.ant-card.selected') || document.querySelector('.ant-card'), ...['btn-wallet', 'btn-forge', 'btn-enter'].map(i => document.getElementById(i)), document.getElementById('rebel-support')?.shadowRoot?.querySelector('.fab'), document.getElementById('btn-landing-audio'), ...document.querySelectorAll('#liveNow button,#liveNow a'), document.getElementById('econChip'), document.getElementById('lobbyHelp')],
+  needClick: '#btn-landing-audio',
+  buttons: { menu: () => enterVillage(), y: () => enterForge(), x: () => lobbyEconChip(), lb: () => PagePad.jump(-1), rb: () => PagePad.jump(1) },
+  hint: (n, R, c) => R === document.body ? `${n('a')} ${c?.id === 'econChip' ? (LobbyEcon.on ? 'your account' : 'sign in') : c?.id === 'btn-landing-audio' ? 'music on / off' : c?.id === 'lobbyHelp' ? 'how the lobby works' : c && c.getRootNode() !== document ? 'ask for help' : c?.matches?.('.ant-card') ? 'pick this one' : 'press'} &nbsp; ${n('lb')} / ${n('rb')} jump to the next thing &nbsp; ${n('menu')} Enter Village &nbsp; ${n('y')} Forge` : `${n('a')} choose &nbsp; ${n('b')} close`
 });
 </script>
 <!-- Rebel Support (Nov 2): the help bubble every Rebel Ants app has, served by the economy (lobby only, not in the 3D world).

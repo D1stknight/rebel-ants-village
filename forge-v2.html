@@ -3633,9 +3633,9 @@ window.PagePad?.init({
   layers: ['#ftWrap'], skip: '#sheetGrip,#chooser:not(.show) *,#dock:not(.show) *,#views:not(.show) *,#cmp:not(.show) *,#panel.hidden *', wait: () => !!document.getElementById('loader'),
   first: R => { if (R.id === 'ftWrap') return [...R.querySelectorAll('button')].filter(b => !/close|turn off|skip/i.test((b.getAttribute('aria-label') || '') + b.textContent)).pop(); const ok = e => e && !e.disabled && e.offsetWidth; return [document.getElementById('awakenBtn'), document.querySelector('#chooser.show .chv.on'), document.querySelector('#chooser.show .chv'), document.querySelector('#glSide button.on'), document.getElementById('makeMine'), document.getElementById('enterV'), ...document.querySelectorAll('#card .btn.fire,#card .btn.shu,#card .btn')].find(ok); },
   back: R => { if (R.id === 'ftWrap') return false; const b = ['#cmpX', '#glBack', '#payBack', '#viewsBack'].map(q => document.querySelector(q)).find(e => e && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden'); if (b) b.click(); else PagePad.focus(document.getElementById('lobbyExit')); return true; /* (one press never leaves the Forge) */ },
-  look: (x, y, z, dt) => window.ForgePad?.look(x, y, z, dt),
+  needClick: '#sndBtn', look: (x, y, z, dt) => window.ForgePad?.look(x, y, z, dt),
   buttons: (() => { const tap = q => () => { if (document.querySelector('#dock.show')) document.querySelector(q)?.click(); }; return { lb: tap('#cPrev'), rb: tap('#cNext'), x: tap('#cPlay'), y: tap('#cKata') }; })(),
-  hint: (n, R) => R.id === 'ftWrap' ? `${n('a')} next &nbsp; ${n('b')} close` : `${n('a')} choose, hold where it says hold &nbsp; ${n('b')} back &nbsp; <b>Right stick</b> turn &nbsp; ${n('rt')} / ${n('lt')} zoom &nbsp; ${n('lb')} / ${n('rb')} moves`
+  hint: (n, R, c) => R.id === 'ftWrap' ? `${n('a')} next &nbsp; ${n('b')} close` : `${n('a')} ${{ forgeHelp: 'tips for this step', sndBtn: 'sound on / off', ptsPill: 'your Rebel Points' }[c?.id] || 'choose, hold where it says hold'} &nbsp; ${n('b')} back &nbsp; <b>Right stick</b> turn &nbsp; ${n('rt')} / ${n('lt')} zoom &nbsp; ${n('lb')} / ${n('rb')} moves`
 });
 </script>
 <script src="assets/forge-tour.js"></script><!-- the tips for each step (Nov 3): bubbles the first time, the ? in the header -->
