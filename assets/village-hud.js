@@ -382,7 +382,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     }
     const touch = !!window.VillageTouch?.on;
     el.innerHTML = `<button class="x" type="button" aria-label="Close">✕</button><b>${HUD.markSVG('game', 20)}Games on your map</b>`
-      + `<p>Each ${HUD.markSVG('game')} is a game. Walk to it and ${touch ? 'tap <kbd>Use</kbd>' : 'press <kbd>O</kbd>'} to play. ${HUD.markSVG('done')} means you've cleared it.</p>`
+      + `<p>Each ${HUD.markSVG('game')} is a game. Walk to it and ${window.VillagePad?.on ? `press <kbd>${window.VillagePad.name('x')}</kbd>` : touch ? 'tap <kbd>Use</kbd>' : 'press <kbd>O</kbd>'} to play. ${HUD.markSVG('done')} means you've cleared it.</p>`
       + `<p>Every mark on the map is listed in Controls${touch ? ' (in your Rebel panel)' : ' (the round button, top right)'}.</p>`;
     el.style.display = 'block'; HINT.on = true; HINT.at = performance.now();
     placeHint();

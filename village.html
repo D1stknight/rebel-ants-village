@@ -1982,6 +1982,7 @@ html:not(.vt-touch) #badgeUnlockPopup .badge-popup-close::after,html:not(.vt-tou
 <script src="assets/photo-share.js"></script>
 <script src="assets/clip-recorder.js"></script>
 <script src="assets/village-touch.js"></script>
+<script src="assets/village-pad.js"></script>
 <script src="assets/hub-life.js"></script>
 <script src="assets/village-animals.js"></script>
 <script src="assets/village-leap.js"></script>
@@ -10738,7 +10739,7 @@ if (selectedObject?.metadata?.type === 'interior_video_screen') {
 function showToast(msg, duration) {
   const t = document.getElementById('toast');
   if (!t) return;
-  t.textContent = msg;
+  t.textContent = window.VillagePad?.text(msg) ?? msg;
   t.classList.add('on');
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => t.classList.remove('on'), duration || 5000);
@@ -10748,7 +10749,8 @@ function setInteractionPrompt(text, visible) {
   const prompt = document.getElementById('interactionPrompt');
   if (!prompt) return;
   const VT = window.VillageTouch;
-  if (VT?.on) {
+  if (window.VillagePad?.on) { VT?.useHint?.(null); prompt.textContent = window.VillagePad.text(text || ''); } // (a controller in hand: its own button's name)
+  else if (VT?.on) {
     // touch screens press O with the Use button (assets/village-touch.js). The button names the action ("Talk", "Open",
     // "Play" ...); once the player has used it, the "Tap Use to ..." line up top stays away. Other lines (exits, holds,
     // races, sealed doors) still show.
@@ -12120,14 +12122,14 @@ function updateInteractionPrompt() {
   if (walkMode && document.getElementById('panel')?.classList.contains('on')) { setInteractionPrompt('', false); return; } // a sign / reading card is open (O closes it)
 
   const _life = window.SherwoodLife?.prompt(); if (_life || window.SherwoodLife?.on) { setInteractionPrompt(_life || '', !!_life); return; } // (a Sherwood Rebel asleep, or by its tent)
-  if (Seat.on) { setInteractionPrompt(window.VillageTouch?.on ? 'Press O to Stand up' : 'Seated \u00b7 1 Clap \u00b7 2 Laugh \u00b7 E More \u00b7 O Stand up', true); return; }
+  if (Seat.on) { setInteractionPrompt(window.VillageTouch?.on || window.VillagePad?.on ? 'Press O to Stand up' : 'Seated \u00b7 1 Clap \u00b7 2 Laugh \u00b7 E More \u00b7 O Stand up', true); return; }
   if (ActiveInterior && interiorExitWins()) {
     setInteractionPrompt('Exit', true);
     return;
   }
 
   if (Climb.on) { setInteractionPrompt('', false); return; }
-  if (Ride.on) { setInteractionPrompt(window.VillageTouch?.on ? 'Press O to Dismount' : 'Riding \u00b7 R Gallop \u00b7 O Get off', true); return; }
+  if (Ride.on) { setInteractionPrompt(window.VillageTouch?.on || window.VillagePad?.on ? 'Press O to Dismount' : 'Riding \u00b7 R Gallop \u00b7 O Get off', true); return; }
   if (Pet.on) { setInteractionPrompt('', false); return; } if (nearRide()) { setInteractionPrompt('Press O to Ride the horse', true); return; } if (nearHorse()) { setInteractionPrompt('Press O to Pet the horse', true); return; }
   { const h = nearLadder(); if (h) { setInteractionPrompt(h.up ? 'Press O to Climb up' : 'Press O to Climb down', true); return; } }
   if (Climb.aim && nearestSeat() == null) { setInteractionPrompt('Press O to Jump across', true); return; }
@@ -18015,7 +18017,7 @@ function controlsMapRows(touch) {
 }
 function paintControlsCard() {
   const card = document.getElementById('ctrlCard'); if (!card) return;
-  const touch = document.documentElement.classList.contains('vt-touch'), list = (touch ? CONTROLS_TOUCH : CONTROLS_DESK).concat(controlsMapRows(touch));
+  const touch = document.documentElement.classList.contains('vt-touch'), list = (window.VillagePad?.connected ? [window.VillagePad.rows(CK)] : []).concat(touch ? CONTROLS_TOUCH : CONTROLS_DESK, controlsMapRows(touch));
   card.innerHTML = '<button class="cc-close" type="button" aria-label="Close" onclick="toggleControlsCard(false)">✕</button><h4>Controls</h4>'
     + `<div class="cc-sub">${touch ? 'Tap anywhere outside this card to close it.' : 'Esc or a click outside this card closes it.'}</div>`
     + '<div class="cc-grid">' + list.map(([h, rows]) => `<section><h5>${h}</h5>` + rows.map(([k, w]) => `<div class="cc-row"><span class="cc-keys">${k}</span><span class="cc-what">${w}</span></div>`).join('') + '</section>').join('') + '</div>';
@@ -30623,7 +30625,7 @@ function rideMount() {
   if (Ride.on) { if (!Ride.on.step) Ride.on.getOff = true; return true; } const h = nearRide(); if (!h) return false; const rig = riderRig(charMesh.getChildMeshes(false)); if (!rig) { showToast('This character can’t ride yet.', 4000); return true; }
   petEnd(); stopEmote(); closeEmoteBar(); charMesh._vel = 0; const p = charMesh.position; h.go = null; h.away = 0; h.home = false; h.n.metadata.graze = 0; h.n.metadata.pet = 0;
   Ride.on = { h, rig, t: 0, x: h.x, z: h.z, a: h.h, v: 0, fx: p.x, fy: p.y, fz: p.z, refuse: 0, beat: 0, i: SherLife.horses.indexOf(h) }; rideStep(Ride.on, -1, (p.x - h.x) * Math.cos(h.h) - (p.z - h.z) * Math.sin(h.h) < 0 ? 1 : -1, [p.x, p.y, p.z], charMesh.rotation.y); if (!Ride.obs) Ride.obs = scene.onAfterAnimationsObservable.add(ridePoses, undefined, true);
-  if (animState !== 0) switchAnim(0, true); setTimeout(() => horseSound('snort', h.x, h.z, .6), 900); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
+  if (animState !== 0) switchAnim(0, true); setTimeout(() => horseSound('snort', h.x, h.z, .6), 900); badgeStat('rides', 1); if (!Ride.told) { Ride.told = true; showToast(window.VillagePad?.on ? `Stick to ride, push it all the way to gallop. ${window.VillagePad.name('x')} to get off.` : window.VillageTouch?.on ? 'Stick to ride, push it all the way to gallop. Tap the big button to get off.' : 'W A S D to ride, hold R to gallop, O to get off.', 6000); }
   return true;
 }
 // a free place beside the horse to stand on
@@ -30669,7 +30671,7 @@ function rideMove(dt, hasDir, dirX, dirZ) {
   const c = Ride.on; dt = Math.min(dt, .05); c.t += dt; if (adminMode || ActiveInterior || MiniGames.on || c.h.n.isDisposed()) { rideOff(); return; } if (c.lost) { rideOff('Someone else got on this horse first.'); return; } 
   if (c.step) { charMesh._vel = 0; c.v = 0; Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v: 0 }); if (rideStepTick(c.step, dt)) { const st = c.step; c.step = null; if (st.dir > 0) { rideOff(null, st.G); playFootstep(getFootstepSurfaceType(), false, 1); } } return; }
   if (c.getOff) { hasDir = false; if (c.v < .3) { const at = rideSpot(c); if (!at) { rideOff(); return; } const sd = at[3] > 0 ? -1 : 1; rideStep(c, 1, sd, at, c.a + sd * 1.15); return; } } // it stops first, then the rider climbs down
-  const m = window.VillageTouch?.axis?.m, full = runKey ? RIDE.gallop : m != null && m < .6 ? RIDE.walk : RIDE.trot; let want = hasDir ? full : 0, d = 0;
+  const m = (window.VillageTouch?.axis || window.VillagePad?.axis)?.m, full = runKey ? RIDE.gallop : m != null && m < .6 ? RIDE.walk : RIDE.trot; let want = hasDir ? full : 0, d = 0;
   if (hasDir) { d = Math.atan2(dirX, dirZ) - c.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 1.1) want = Math.min(want, 2.6); }
   const rate = 2.9 - Math.min(1, c.v / RIDE.gallop) * 1.15, st = Math.max(-rate * dt, Math.min(rate * dt, d * Math.min(1, dt * 7))); SherLife.skip = c.h.n; const y = rideGround(c.x, c.z);
   c.a += st; c.v += Math.max(-(hasDir ? 7 : c.getOff ? 16 : 9) * dt, Math.min((c.v < 3 ? 5.5 : 4.6) * dt, want - c.v)); if (!hasDir && c.v < .08) c.v = 0;
@@ -33948,7 +33950,7 @@ engine.runRenderLoop(()=>{
     // angle) instead of steering round in a wide arc. R alone runs straight ahead.
     const inF = (moveForward ? 1 : 0) - (moveBackward ? 1 : 0), inR = (turnRight ? 1 : 0) - (turnLeft ? 1 : 0);
     let dirX = 0, dirZ = 0;
-    const _keysNow = inF + ',' + inR, _ax = (inF || inR) ? window.VillageTouch?.axis : null;
+    const _keysNow = inF + ',' + inR, _ax = (inF || inR) ? window.VillageTouch?.axis || window.VillagePad?.axis : null;
     if (_ax) {
       // Nov 3 the phone stick walks at its own angle (VillageTouch.axis), always from the screen as it is: up is away
       // from the camera, right is to the screen's right, wherever the thumb goes (no 8 directions, no jumps). The
@@ -34330,6 +34332,15 @@ async function loadForgeCollectionsConfig() {
 const touchCovers = ['npcDialogueOverlay', 'panel', 'glovePanel', 'soundPanel', 'ctrlWrap', 'antTalk'];
 setInterval(() => window.VillageTouch?.update({ walking: !!walkMode && !adminMode && !(MiniGames.on && !MiniGames.roam) && !DanceOff.on && !DanceOff.choosing && !filmOn()
   && !touchCovers.some(id => document.getElementById(id)?.classList.contains('on')) && !document.body.classList.contains('rebel-panel-open') && !document.body.classList.contains('vc-open') }), 250);
+// a game controller (assets/village-pad.js): what is going on, the camera it turns, and what it opens
+window.VillagePad?.init({
+  state: () => { const board = MiniGames.on && !MiniGames.roam; return { admin: adminMode, walking: walkMode, game: !!MiniGames.on, keys: board || DanceOff.on || SkillBar.on, film: filmOn(), card: questCelebrationActive || badgePopupActive, sitting: !!(Seat.on || Ride.on || window.SherwoodLife?.on) }; },
+  look: (dx, dy) => { _orbitAngleH += dx; _orbitAngleV = Math.max(.08, Math.min(.85, _orbitAngleV + dy)); _camManualUntil = performance.now() + 1500; },
+  behind: () => { if (charMesh) { _orbitAngleH = charMesh.rotation.y + Math.PI; _orbitAngleV = .35; } },
+  journal: () => openProgressionJournal(),
+  connected: () => showToast(`Controller connected. Left stick: walk. ${window.VillagePad.name('a')}: jump. ${window.VillagePad.name('x')}: use. ${window.VillagePad.name('menu')}: your Rebel.`, 7000),
+  gone: () => showToast('Controller disconnected.', 4000)
+});
 // the Hub's opening scene (assets/village-opening.js, Dec 16): a new player's first walk in the Hub: the tremor, birds, red
 // dust from the roots, the scout, the Hub Guide's "The tunnels have started breathing again." It also keeps the Hub Guide
 // by the great tree while the Hub Journey's first step lasts (talking to him is the step)

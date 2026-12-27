@@ -113,7 +113,13 @@ const HOW = {
   treasure: 'follow the beeps and dig up the chests',
   trick: 'knock on every door before the moon sets',
   tug: 'pull as the ring swells, heaves count double',
-  valet: 'slide the cars out of the way to free yours'
+  valet: 'slide the cars out of the way to free yours',
+  cartrob: 'drop on the Sheriff\'s cart, take coins while the guard looks ahead',
+  giveback: 'a purse to each door before the tax man comes',
+  staff: 'block high, hop low, strike when he is open',
+  vault: 'turn the wheels, listen for the click',
+  horsebow: 'shoot the targets from a galloping horse',
+  valleyrace: 'race the Sheriff on horseback, jump the logs'
 };
 // game kinds every village has: explained once (KINDS), a short tag in the lists
 const KIND_TAG = { riddle: 'riddle set', course: 'run', dance: 'dance-off', chase: 'chase', tend: 'keep-lit', gather: 'collect run',
@@ -187,6 +193,9 @@ Other players walk the same villages live (up to 50 in a village copy, more open
 
 CONTROLS ON A COMPUTER
 W A S D or the arrow keys walk the way the camera looks, R runs, Space jumps, drag with the mouse to look around. O: use (talk, open, enter, read, play). E emotes, P photo, Shift+P clip, Tab your Rebel (Journal, Sound, Gloves, Back to Lobby), Q draws a weapon. F kicks, G punches, T fight stance, C cartwheel, B backflip, V front flip. Enter chat, X voice. Esc closes a window; again stops walking. The circle at the top right opens the full controls guide.
+
+CONTROLS WITH A CONTROLLER
+Xbox and PS5 controllers work for walking, looking, jumping, talking, riding and menus: connect it by cable or Bluetooth and press any button. Left stick walks (all the way runs), right stick looks, A or Cross jumps, X or Square uses, B or Circle goes back, Y or Triangle kicks, Menu or Options opens your Rebel. The controls circle lists the rest.
 
 CONTROLS ON A PHONE
 The stick at the bottom left walks (push to the rim to run); drag elsewhere to look. Use names its action (Talk, Open, Play). The ••• button opens Jump, Hit, Talk, Emote, Photo and Clip. The round button at the top left: Journal, Sound, Gloves, Controls, Back to Lobby. The gold circle under it shows the mission. Chat is the button at the top right. Games with buttons show them on screen.
