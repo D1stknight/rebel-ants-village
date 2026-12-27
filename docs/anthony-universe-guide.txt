@@ -58,7 +58,7 @@ CONTROLS ON A COMPUTER
 W A S D or the arrow keys walk the way the camera looks, R runs, Space jumps, drag with the mouse to look around. O: use (talk, open, enter, read, play). E emotes, P photo, Shift+P clip, Tab your Rebel (Journal, Sound, Gloves, Back to Lobby), Q draws a weapon. F kicks, G punches, T fight stance, C cartwheel, B backflip, V front flip. Enter chat, X voice. Esc closes a window; again stops walking. The circle at the top right opens the full controls guide.
 
 CONTROLS WITH A CONTROLLER
-Xbox and PS5 controllers work for walking, looking, jumping, talking, riding and menus: connect it by cable or Bluetooth and press any button. Left stick walks (all the way runs), right stick looks, A or Cross jumps, X or Square uses, B or Circle goes back, Y or Triangle kicks, Menu or Options opens your Rebel. The controls circle lists the rest.
+Xbox and PS5 controllers work for walking, looking, jumping, talking, riding and menus: connect it by cable or Bluetooth and press any button. Left stick walks (all the way runs), right stick looks, A or Cross jumps, X or Square uses, B or Circle goes back, Y or Triangle kicks, Menu or Options opens your Rebel. All the games work too: the line at the bottom names the buttons, puzzles have a gold pointer on the stick. The controls circle lists the rest.
 
 CONTROLS ON A PHONE
 The stick at the bottom left walks (push to the rim to run); drag elsewhere to look. Use names its action (Talk, Open, Play). The ••• button opens Jump, Hit, Talk, Emote, Photo and Clip. The round button at the top left: Journal, Sound, Gloves, Controls, Back to Lobby. The gold circle under it shows the mission. Chat is the button at the top right. Games with buttons show them on screen.

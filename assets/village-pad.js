@@ -4,7 +4,10 @@
 // the left stick gives the walk its own angle (VillagePad.axis, like the phone's stick); with a window open the left stick or
 // the d-pad moves a gold frame from button to button, A presses, B goes back, the right stick scrolls.
 // View: the mission; held, the gold frame goes round the buttons of the screen itself (HUD). The d-pad has their short ways: a tap or a hold.
-// In a board game the stick and d-pad are the arrow keys, A Space, X O, Y Enter, B Esc (games of their own come in step 2).
+// Games (step 2): three ways, by the game's type (KEYED, FOUR; every other game is pointed at): the stick and d-pad are the arrow
+// keys and A is Space; the d-pad or the four buttons are the four arrows (dances); a gold pointer on the left stick, A
+// presses (a real pointer press where it stands). EXTRA = the other buttons' keys (undo, hint, brush) with their words. B
+// twice (or Menu twice) quits. A NEW GAME TYPE that isn't pointed at goes into KEYED or FOUR, with its line in SAY.
 (() => {
   const P = window.VillagePad = { on: false, kind: 'xbox', axis: null, connected: false };
   const NAMES = {
@@ -26,6 +29,10 @@ body.pad-on:not(:has(.pad-focus:not(#wb))) #wb:not(.on)::after{content:" · " va
 #padAir b{color:#ffd877}
 #padTip{position:fixed;z-index:75;display:none;transform:translate(-50%,0);padding:5px 10px;border-radius:7px;background:rgba(5,10,28,.95);border:1px solid rgba(255,216,119,.7);color:#ffe9b0;font:600 13px/1.25 -apple-system,'Segoe UI',Arial,sans-serif;white-space:nowrap;pointer-events:none}
 body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebrationContinue::after,body.pad-on #playerStartupEnter::after{content:" · " var(--pad-a,"A")!important;opacity:.7}`;
+  st.textContent += `#padDot{position:fixed;left:-15px;top:-15px;width:30px;height:30px;z-index:2147483600;display:none;pointer-events:none;box-sizing:border-box;border-radius:50%;border:3px solid #ffd877;box-shadow:0 0 0 1.5px rgba(20,12,0,.75),0 0 14px rgba(255,216,119,.7),inset 0 0 0 1.5px rgba(20,12,0,.55)}
+#padDot::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(20,12,0,.75)}
+#padDot.down{border-color:#fff;background:rgba(255,216,119,.35)}
+#gameHowTo .pad-how{margin:10px 0 0;padding:9px 12px;border-radius:9px;background:rgba(255,216,119,.12);border:1px solid rgba(255,216,119,.4);color:#ffe9b0;font-size:13px;line-height:1.5}`;
   document.head.appendChild(st);
   const tip = document.createElement('div'); tip.id = 'padTip';
   const air = document.createElement('div'); air.id = 'padAir'; // the aerial view's own controls, over Enter Village
@@ -50,7 +57,8 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   function setOn(on) {
     if (P.on === on) return; P.on = on;
     document.body.classList.toggle('pad-on', on); document.body.style.setProperty('--pad-a', JSON.stringify(P.name('a')));
-    if (!on) { release(); unfocus(); hud = false; airHint(false); }
+    if (!on) { release(); unfocus(); hud = false; airHint(false); dotOff(); }
+    P.rehint?.();
   }
   // the keyboard, the mouse or a finger takes over again (the keys sent from here are not trusted events)
   addEventListener('keydown', e => { if (e.isTrusted) setOn(false); }, true);
@@ -62,7 +70,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   // the buttons of the screen itself, with their names under the frame (most are only a picture)
   const HUD = document.createElement('div'); HUD.id = 'padHud'; let hud = false;
   const HUD_NAMES = { questBtn: 'Your mission', rebelHudBtn: 'Your Rebel', returnHubBtn: 'Return to Hub', ctrlBtn: 'Controls', vcBtn: 'Chat', clipBtn: 'Record a video', photoBtn: 'Take a photo', backToLobbyBtn: 'Back to Lobby', miniMap: 'Map: zoom in or out', wb: 'Aerial view', econBadge: 'Your account' };
-  const hudItems = () => [...Object.keys(HUD_NAMES).map($), ...document.querySelectorAll('#vsLive button, #vsBar button, #vcSay button, #mapGamesHint .x')].filter(e => e && !e.disabled && seen(e));
+  const hudItems = () => (document.body.classList.contains('in-game') || window._danceOff?.on ? [...document.querySelectorAll('#gameHud button, #danceOff button')] : [...Object.keys(HUD_NAMES).map($), ...document.querySelectorAll('#vsLive button, #vsBar button, #vcSay button, #mapGamesHint .x')]).filter(e => e && !e.disabled && seen(e));
   function layer() {
     for (const id of LAYERS) { const e = $(id); if (e && (e.classList.contains('on') || id === 'gtWrap' || id === 'ldProblem') && seen(e)) return e; }
     if ($('vcChat')?.classList.contains('open') && seen($('vcChat'))) return $('vcChat');
@@ -105,7 +113,79 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
     key('Escape', true); key('Escape', false);
   }
 
+  // ── the games ──
+  const set = t => new Set(t.split(' '));
+  const KEYED = set('bamboo blocks book bowling cartrob chop claw fishing forge guard highlow hoops iceslide leaves lock lookout merge plant pong push quickdraw rake relay siege silent skip spar stack staff surf toss tug valleyrace vault skill');
+  const FOUR = set('crossing dance danceoff drill drums roots stones tameshigiri');
+  const STEP = set('blocks highlow iceslide lock merge push rake silent'); // (one step a press, a held direction repeats)
+  const ARROWS = set('canals channels dig fleet four grants graves hidato kenken memory mirrors nim nonogram pipes queens reversi shadows sky slide sprouts sudoku tents valet'); // (pointed at, and the d-pad moves their own frame)
+  const U = ['u', 'undo'], HI = ['h', 'hint'], TAB = ['Tab', 'other brush'];
+  const EXTRA = {
+    akari: { x: TAB, y: U, lb: HI }, blocks: { x: ['z', 'turn back'], y: ['x', 'turn'], rb: ['Enter', 'start'] }, canals: { x: TAB, y: U, lb: HI }, channels: { y: U, lb: HI }, ferry: { x: [' ', 'cross'], y: U, lb: HI },
+    fleet: { x: TAB, y: U, lb: HI }, grants: { y: U, lb: HI }, graves: { x: TAB, lb: HI }, hashi: { y: U, lb: HI }, hidato: { x: ['Backspace', 'rub out'], y: U, lb: HI }, horsebow: { x: ['r', 'gallop or trot'] }, iceslide: { y: U },
+    kenken: { x: ['n', 'pencil'], y: U, lb: HI, rb: ['0', 'rub out'] }, knight: { y: U, lb: HI }, lookout: { x: ['z', 'spyglass'] }, loop: { x: TAB, y: U, lb: HI }, mahjong: { x: ['s', 'shuffle'], y: U, lb: HI },
+    mastermind: { x: ['Enter', 'send'], y: ['Backspace', 'take one back'], lb: HI }, mirrors: { x: ['g', 'gong'] }, moons: { y: U, lb: HI }, mural: { x: ['r', 'turn the tile'], lb: HI }, nonogram: { x: TAB, lb: HI }, pearls: { x: TAB, y: U, lb: HI },
+    pegs: { y: U, lb: HI }, pipes: { lb: HI }, potion: { y: U, lb: HI }, push: { y: U }, rake: { y: U }, scales: { x: ['w', 'weigh'], y: ['c', 'clear the pans'], lb: ['h', 'heavier'], rb: ['l', 'lighter'], lt: ['n', 'name the false one'] },
+    shadows: { x: TAB, y: U, lb: HI }, silent: { y: U }, sky: { x: ['n', 'pencil'], y: U, lb: HI, rb: ['0', 'rub out'] }, sprouts: { lb: HI }, sudoku: { x: ['n', 'pencil'], y: U, lb: HI, rb: ['0', 'rub out'] }, tents: { x: TAB, y: U, lb: HI },
+    tiles: { lb: HI }, valet: { x: ['Tab', 'next car'], y: U }, valleyrace: { x: ['Shift', 'spur'] }
+  };
+  // what the hint line says with a controller ({a} = the button's name); no line here = the game's own words, its keys changed
+  const SAY = {
+    archery: 'Stick: aim · hold {a} to draw, let go to loose · aim a little high far away', bamboo: '{a}: cut through the gold band · never the lanterns', claw: 'Stick: steer the claw · {a}: drop and grab', crossing: 'Hop with the stick, the d-pad or the four buttons · reach the gold line, then cross back',
+    dance: 'D-pad or {x} {y} {b} {a}: press as the arrow reaches the ring', drill: 'D-pad or {x} {y} {b} {a}: strike the lit dummy · five in a row doubles', drums: 'D-pad or {x} {a} {y} {b}: strike as the notes cross the line', ghosts: 'Stick: point · {a}: catch a ghost · leave the lucky cat alone',
+    giveback: 'Push the stick all the way to run · take a purse at the sack, leave it on a doorstep', guard: 'Stick or d-pad left / right: guard the side the ring shows', highlow: 'Up: higher · down: lower', hoops: 'Hold {a} to rise, let go in the gold · the last ball of each rack is the money ball', horsebow: 'Stick: aim · hold {a} to draw, let go to shoot',
+    koi: 'Stick: point · {a}: toss a pellet near a hungry koi (red ring)', leaves: 'Stick: carry the basket · red 1, gold 3, silver 5 · keep off the burrs', lock: 'Left / right: pick a dial · up / down: turn it · {a}: try the lock', lookout: 'Stick: look round · {a}: call the scout in the ring', merge: 'Stick or d-pad: slide every crate', roots: 'D-pad or {x} {y} {b} {a}: strike a root inside the gold ring · gold roots take two',
+    shuriken: 'Stick: aim · {a}: throw · red hands score, blue friends cost', siege: 'Left / right: turn · up / down: angle · hold {a} to wind, let go to throw', silent: 'Stick or d-pad: step · {a}: wait a turn · keep out of the light', spar: 'Block: left, right or down · {a}: strike while it reels · let a feint be', staff: 'Up: block high · down: hop · {a}: strike while he is open', stones: 'Watch the path, then cross with the stick or the d-pad',
+    surf: 'Stick up / down: climb and drop on the wave · low is fast', tameshigiri: 'D-pad or {x} {y} {b} {a}: cut the way the arrow shows', treasure: 'Walk the beach with the detector · {a}: dig', trick: 'Run to each lit pumpkin · {a}: knock', valleyrace: 'Stick: steer · {a}: jump', vault: '{lb} / {rb}: pick a wheel · stick: turn it · {a}: set it', bowl: 'Walk to the goal · {lt} / {rt}: keep the bowl level · running makes it slop',
+    iceslide: 'Stick or d-pad: slide', push: 'Stick or d-pad: walk and push the stones', rake: 'Stick or d-pad: move the rake', blocks: 'Left / right: move · down: faster · {a}: drop', channels: 'Hold {a} on a gate and drag its channel', grants: 'Hold {a} and drag from corner to corner', nonogram: '{a}: ink, hold it to drag', bowling: '', fishing: '', forge: '', cartrob: '', skip: '', toss: '', chop: '', plant: '', pong: '', quickdraw: '', stack: '', tug: '', relay: '', book: '', course: '', chase: '', tend: '', gather: '', stealth: ''
+  };
+  const fill = t => t.replace(/\{(\w+)\}/g, (m, k) => `<kbd>${P.name(k)}</kbd>`);
+  const PRESS = '(?:<kbd>(?:Space|Enter|O|Click)</kbd>|(?:a )?click(?: / tap)?(?: again)?|the mouse|a tap|press and hold)';
+  function swap(h) { // the game's own line with the buttons' names
+    return h.replace(new RegExp(PRESS + '(?:\\)?(?:,| or| /)? ?\\(?(?:or )?' + PRESS + ')*', 'gi'), m => /kbd|click/i.test(m) ? `<kbd>${P.name('a')}</kbd>` : m).replace(/ \((?:or )?(?:click \/ tap|the mouse|press and hold)\)/gi, '').replace(/<kbd>W<\/kbd> ?<kbd>A<\/kbd> ?<kbd>S<\/kbd> ?<kbd>D<\/kbd>/, 'stick').replace(/<kbd>A<\/kbd> ?<kbd>D<\/kbd>/, 'Stick').replace(/\(?hold <kbd>R<\/kbd>\)?/i, 'push the stick all the way').replace(/<kbd>Esc<\/kbd>/g, `<kbd>${P.name('b')}</kbd>`);
+  }
+  function gameHint(type, raw) {
+    if (!raw) return ''; const say = SAY[type], ex = Object.entries(EXTRA[type] || {}).map(([b, [, w]]) => fill(`{${b}}: `) + w).join(' · ');
+    return (say ? fill(say) : say === '' ? swap(raw) : fill('Stick: point · {a}: press')) + (ex ? ' · ' + ex : '');
+  }
+  let rawHint = '', gType = null, tapHud = false, saidOn = null, saidFor = null;
+  function watchHud() { // the hint line and the messages go through here
+    const G = window.RebelGames?.HUD, el = document.querySelector('#gameHud .gh-hint'); if (!G) return;
+    if (tapHud) { if (rawHint && (saidOn !== P.on || saidFor !== gType)) P.rehint(); return; } tapHud = true; const hint = G.hint, msg = G.msg;
+    G.hint = h => { rawHint = h || ''; gType = H?.state().type || gType; saidOn = P.on; saidFor = gType; hint(P.on ? gameHint(gType, rawHint) : rawHint); };
+    G.msg = (t, ...a) => msg(P.on && t === 'Esc again to quit' ? `${P.name(FOUR.has(gType) ? 'menu' : 'b')} again to quit` : t, ...a);
+    P.rehint = () => { const k = document.querySelector('#gameHud .gh-quit kbd'); if (k) k.textContent = P.on ? P.name(FOUR.has(gType) ? 'menu' : 'b') : 'Esc'; saidOn = P.on; saidFor = gType; if (rawHint) hint(P.on ? gameHint(gType, rawHint) : rawHint); };
+    if (el?.innerHTML) { rawHint = el.innerHTML; P.rehint(); } // (a game that began before this)
+  }
+  // the pointer
+  const dot = document.createElement('div'); dot.id = 'padDot'; let px = null, py = 0, downOn = null, hov = null;
+  const send = (el, t, down) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, composed: true, clientX: px, clientY: py, screenX: px, screenY: py, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: t === 'pointermove' ? -1 : 0, buttons: down ? 1 : 0, view: window }));
+  const under = () => document.elementFromPoint(px, py) || document.body;
+  const pushable = e => e.closest?.('button,a[href],input,[role=button],[onclick]');
+  function dotOff() { if (downOn) { send(downOn, 'pointerup', false); downOn = null; } if (dot.style.display !== 'none') dot.style.display = 'none'; hov?.classList.remove('pad-focus'); hov = null; }
+  function dotOn(dx, dy) {
+    if (!dot.isConnected) document.body.appendChild(dot); if (px == null) { px = innerWidth / 2; py = innerHeight / 2; }
+    dot.style.display = 'block'; const x = Math.max(4, Math.min(innerWidth - 4, px + dx)), y = Math.max(4, Math.min(innerHeight - 4, py + dy)), moved = x !== px || y !== py; px = x; py = y;
+    dot.style.transform = `translate(${px}px,${py}px)`; dot.classList.toggle('down', !!downOn);
+    if (moved) send(downOn || under(), 'pointermove', !!downOn);
+    const h = downOn ? hov : pushable(under()) || null; if (h !== hov) { hov?.classList.remove('pad-focus'); hov = h; hov?.classList.add('pad-focus'); }
+  }
+  function press1(down) {
+    if (down) { downOn = under(); send(downOn, 'pointerdown', true); return; }
+    const d = downOn; if (!d) return; downOn = null; send(d, 'pointerup', false); const u = under(), b = pushable(d); let t = b && b === pushable(u) ? b : u === d ? d : null; if (t?.disabled) t = t.parentElement; // (a card that goes on with a click anywhere)
+    if (t) t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX: px, clientY: py, view: window }));
+  }
+  // the d-pad takes the pointer from button to button of a card (a riddle's answers)
+  function hop(x, y) {
+    const l = [...document.querySelectorAll('#gameHud button')].filter(e => !e.closest('.gh-tools') && !e.disabled && seen(e)); if (l.length < 2 || !l.every(e => e.parentElement === l[0].parentElement) || document.querySelector('#gameHud button[data-i]') == null) return false;
+    let b = null, bd = 1e9; for (const e of l) { const r = e.getBoundingClientRect(), ex = r.left + r.width / 2 - px, ey = r.top + r.height / 2 - py, go = x ? ex * Math.sign(x) : ey * Math.sign(y); if (go > 6 && go < bd) { bd = go; b = r; } }
+    if (!b) return hov != null && l.includes(hov); dotOn(b.left + b.width / 2 - px, b.top + b.height / 2 - py); return true;
+  }
+  // a level to pick (its numbered buttons), in a game that has no pointer: the gold frame goes round them
+  function picker() { const b = [...document.querySelectorAll('#gameHud button[data-k]')].find(e => /^\d+$/.test(e.dataset.k) && !e.disabled && seen(e)); if (!b) return null; let e = b.parentElement; while (e.parentElement && e.parentElement.id !== 'gameHud' && e.querySelectorAll('button').length < 2) e = e.parentElement; return e; }
+
   // ── every frame while a controller is connected ──
+  let frameKeys = false, wheel = 0;
   const eaten = new Set(), downAt = {}, rep = {}; // held directions repeat in menus
   function repeat(id, down, now) { const r = rep[id]; if (!down) { rep[id] = 0; return false; } if (!r) { rep[id] = now + 380; return true; } if (now > r) { rep[id] = now + 120; return true; } return false; }
   function frame(now) {
@@ -123,7 +203,10 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
     // a tap does one thing (as the button comes up), a hold of .45 s another
     function press2(i, short, long) { if (hit(i)) downAt[i] = now; if (bt(i) && downAt[i] && now - downAt[i] > 450) { downAt[i] = 0; eaten.add(i); long(); } else if (!raw(i) && was(i) && downAt[i]) { const d = now - downAt[i]; downAt[i] = 0; if (d > 450) long(); else short(); } }
     function act() {
-      const s = H.state(), L = s.admin ? null : layer();
+      const s = H.state(), type = s.type, pointed = s.keys && !KEYED.has(type) && !FOUR.has(type); if (type) gType = type; watchHud();
+      const L = s.admin ? null : layer() || (s.keys && !pointed ? picker() : null);
+      if (L || !pointed) dotOff();
+      if (L?.id === 'gameHowTo') { const c = L.querySelector('.ht-card'); if (c && !c.querySelector('.pad-how')) { const d = document.createElement('div'); d.className = 'pad-how'; d.innerHTML = '<b>With your controller</b><br>' + (SAY[gType] === '' ? fill('{a}: press at the right moment, hold it where the game says hold') : gameHint(gType, 'x')); c.appendChild(d); } }
       const dirs = () => ({ l: bt(B.left) || lx < -.55 && Math.abs(lx) > Math.abs(ly), r: bt(B.right) || lx > .55 && Math.abs(lx) > Math.abs(ly), u: bt(B.up) || ly < -.55 && Math.abs(ly) >= Math.abs(lx), d: bt(B.down) || ly > .55 && Math.abs(ly) >= Math.abs(lx) });
       if (s.admin) { release(); return; }
       if (up(B.lb)) key('x', false);
@@ -144,19 +227,34 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
       if (s.film) { release(); if (hit(B.a) || hit(B.b)) { eat(); tap(' '); } return; }
       if (s.card && (hit(B.a) || hit(B.b))) { eat(); key('Enter', true); key('Enter', false); return; } // a badge or quest card: the walk goes on under it
       if (!s.walking && !s.game) { release(); if (hit(B.view)) { hud = true; inLayer = HUD; focus([$('backToLobbyBtn'), $('returnHubBtn')].find(seen) || hudItems()[0]); eat(); return; } if (hit(B.a) || hit(B.x) || hit(B.menu)) { eat(); $('wb')?.click(); } else H.orbit?.((lx + rx) * 1.5 * dt, (ly + ry) * .9 * dt, ((bt(B.lt) ? 1 : 0) - (bt(B.rt) ? 1 : 0)) * dt); return; } // the aerial view: the sticks fly round it, the triggers zoom
-      if (s.keys) { // a board game or a dance-off: the keys most of them know
-        P.axis = null; const D = dirs(), n = new Set(); if (D.l) n.add('ArrowLeft'); if (D.r) n.add('ArrowRight'); if (D.u) n.add('ArrowUp'); if (D.d) n.add('ArrowDown'); if (bt(B.a)) n.add(' '); hold(n);
-        if (hit(B.x)) tap('o'); if (hit(B.y)) tap('Enter'); if (hit(B.b)) tap('Escape'); return;
+      if (s.keys) { // a game
+        P.axis = null; const D = dirs(), ex = EXTRA[type] || {};
+        if (hit(B.menu)) tap('Escape'); press2(B.view, () => {}, () => { release(); hud = true; inLayer = HUD; focus(hudItems()[0]); eat(); }); if (hud) return;
+        for (const b of ['x', 'y', 'lb', 'rb', 'lt']) if (ex[b]) { const k = ex[b][0]; if (k === 'Shift') { if (hit(B[b]) || b === 'x' && hit(B.rt)) key(k, true); if (up(B[b]) || b === 'x' && up(B.rt)) key(k, false); } else if (hit(B[b])) tap(k); }
+        if (pointed) {
+          hold(new Set()); dotOn((lx * lm * 1150 + rx * rm * 420) * dt, (ly * lm * 1150 + ry * rm * 420) * dt);
+          if (hit(B.a) || hit(B.rt)) press1(true); if ((up(B.a) || up(B.rt)) && !bt(B.a) && !bt(B.rt)) press1(false);
+          const q = [['l', B.left, 'ArrowLeft', -26, 0], ['r', B.right, 'ArrowRight', 26, 0], ['u', B.up, 'ArrowUp', 0, -26], ['d', B.down, 'ArrowDown', 0, 26]]; for (const [id, b, k, x, y] of q) if (repeat(id, bt(b), now)) { if (ARROWS.has(type)) { tap(k); frameKeys = true; } else if (!hop(x, y)) dotOn(x, y); }
+          if (lm || rm || hit(B.a)) frameKeys = false; if (frameKeys && hit(B.x) && !ex.x) tap(' ');
+          if (hit(B.b)) tap('Escape'); return;
+        }
+        const n = new Set(), four = FOUR.has(type), f = four && type === 'drums' ? { x: 'l', a: 'd', y: 'u', b: 'r' } : { x: 'l', y: 'u', b: 'r', a: 'd' };
+        if (four) { for (const b in f) if (bt(B[b])) D[f[b]] = true; } else { if (bt(B.a)) n.add(' '); if (hit(B.b)) tap('Escape'); }
+        const K = { l: 'ArrowLeft', r: 'ArrowRight', u: 'ArrowUp', d: 'ArrowDown' }; if (type === 'vault') { if (hit(B.lb) || hit(B.rb)) { wheel = (wheel + (hit(B.rb) ? 1 : 2)) % 3; tap(String(wheel + 1)); } }
+        for (const d in K) if (STEP.has(type)) { if (repeat(d, D[d], now)) tap(K[d]); } else if (D[d]) n.add(K[d]);
+        hold(n); return;
       }
       // walking, riding, swimming: the stick's own angle; the keys go down for everything that asks whether the Rebel walks
       const n = new Set(); if (document.activeElement?.matches?.('input,textarea')) document.activeElement.blur();
       if (lm > 0) { const a = Math.atan2(lx, -ly), q = { 0: 'w', 1: 'wd', 2: 'd', 3: 'sd', 4: 's', '-4': 's', '-3': 'sa', '-2': 'a', '-1': 'wa' }[Math.round(a / (Math.PI / 4))] || ''; for (const k of q) n.add(k); if (lm > (held.has('r') ? .8 : .9)) n.add('r'); P.axis = { a, m: Math.min(1, lm) }; } else P.axis = null;
       if (bt(B.a)) n.add(' '); hold(n);
       if (rm > 0) H.look(rx * Math.abs(rx) * 2.7 * dt, ry * Math.abs(ry) * 1.7 * dt);
-      if (hit(B.x)) tap('o');
+      if (hit(B.x) && !s.game) tap('o');
+      if (s.type === 'bowl') { for (const [b, k] of [['lt', 'q'], ['rt', 'e']]) { if (hit(B[b])) key(k, true); if (up(B[b])) key(k, false); } if (hit(B.b) || hit(B.menu)) tap('Escape'); return; }
+      if (s.game) { if (hit(B.b) || hit(B.menu)) tap('Escape'); return; } // (a game on foot)
       if (hit(B.y)) tap('f'); if (hit(B.rt)) tap('g'); if (hit(B.lt)) tap('t'); if (hit(B.rb)) tap('e');
       if (hit(B.lb)) key('x', true);
-      if (hit(B.b)) { const h = $('mapGamesHint'); if (h?.classList.contains('on')) h.click(); else if (s.game) tap('Escape'); else if (s.sitting) tap('o'); }
+      if (hit(B.b)) { const h = $('mapGamesHint'); if (h?.classList.contains('on')) h.click(); else if (s.sitting) tap('o'); }
       if (hit(B.menu)) tap('Tab'); press2(B.view, () => $('questBtn')?.click(), () => { hud = true; inLayer = HUD; focus($('questBtn') && seen($('questBtn')) ? $('questBtn') : hudItems()[0]); eat(); }); if (hud) return;
       press2(B.up, () => $('clipBtn')?.classList.contains('rec') ? window.toggleVillageClip?.() : tap('p'), () => window.toggleVillageClip?.());
       press2(B.down, () => $('miniMap')?.click(), () => $('wb')?.click());
@@ -176,5 +274,5 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
     [K(n('a')), 'Jump <small>(in a window: choose)</small>'], [K(n('x')), 'Use: talk, open, ride, play'], [K(n('b')), 'Close, go back, get off'], [K(n('y'), n('rt')), 'Kicks · punches'], [K(n('lt')), 'Fight stance on / off'],
     [K(n('rb')), 'Emotes'], [K(n('lb')), 'Talk with your voice <small>(hold)</small>'], [K(n('menu')), 'Your Rebel panel'], [K(n('view')), 'Your mission · hold: pick any button on the screen'],
     [K('~↑'), 'Photo · hold: record a video, again to stop'], [K('~↓'), 'Map zoom · hold: aerial view'], [K('~←'), `Journal <small>(${n('lb')} / ${n('rb')} change the page)</small> · hold: chat`], [K('~→'), `Draw or put away your sword <small>(${n('y')} and ${n('rt')} strike)</small> · hold: this list`],
-    [K('~Left stick'), 'Pressed in while you stand still: this list'], [K('~Aerial view'), `Sticks: fly · ${n('rt')} / ${n('lt')}: zoom in / out · ${n('view')}: the buttons on the screen, Back to Lobby too`]]]; };
+    [K('~Left stick'), 'Pressed in while you stand still: this list'], [K('~Games'), `The line at the bottom says which buttons. Puzzles: a gold pointer on the stick, ${n('a')} presses. ${n('b')} twice quits <small>(dances: ${n('menu')} twice)</small>, ${n('view')} held: Restart and How to play`], [K('~Aerial view'), `Sticks: fly · ${n('rt')} / ${n('lt')}: zoom in / out · ${n('view')}: the buttons on the screen, Back to Lobby too`]]]; };
 })();

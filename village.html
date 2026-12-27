@@ -34335,7 +34335,7 @@ setInterval(() => window.VillageTouch?.update({ walking: !!walkMode && !adminMod
   && !touchCovers.some(id => document.getElementById(id)?.classList.contains('on')) && !document.body.classList.contains('rebel-panel-open') && !document.body.classList.contains('vc-open') }), 250);
 // a game controller (assets/village-pad.js): what is going on, the camera it turns, and what it opens
 window.VillagePad?.init({
-  state: () => { const board = MiniGames.on && !MiniGames.roam; return { admin: adminMode, walking: walkMode, game: !!MiniGames.on, keys: board || DanceOff.on || SkillBar.on, film: filmOn(), card: questCelebrationActive || badgePopupActive, sitting: !!(Seat.on || Ride.on || window.SherwoodLife?.on) }; },
+  state: () => { const board = MiniGames.on && !MiniGames.roam; return { type: DanceOff.on ? 'danceoff' : SkillBar.on ? 'skill' : MiniGames.on ? MiniGames.def?.type : null, admin: adminMode, walking: walkMode, game: !!MiniGames.on, keys: board || DanceOff.on || SkillBar.on, film: filmOn(), card: questCelebrationActive || badgePopupActive, sitting: !!(Seat.on || Ride.on || window.SherwoodLife?.on) }; },
   look: (dx, dy) => { _orbitAngleH += dx; _orbitAngleV = Math.max(.08, Math.min(.85, _orbitAngleV + dy)); _camManualUntil = performance.now() + 1500; },
   behind: () => { if (charMesh) { _orbitAngleH = charMesh.rotation.y + Math.PI; _orbitAngleV = .35; } },
   journal: () => openProgressionJournal(),

@@ -55,6 +55,7 @@ body.rebel-panel-open #questLine{display:none!important}
   background:rgba(5,10,28,.95);border:1px solid rgba(157,123,255,.8);border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.5);
   color:#e8eeee;font:400 13px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease}
 #mapGamesHint.on{opacity:1;transform:none}
+body.in-game #mapGamesHint,body.game-roam #mapGamesHint{display:none}
 #mapGamesHint b{display:flex;align-items:center;gap:7px;color:#cdbdff;font:700 12.5px/1.2 'Cinzel Decorative',Georgia,serif;letter-spacing:.6px;margin-bottom:5px}
 #mapGamesHint p{margin:0}
 #mapGamesHint p+p{margin-top:4px;color:#aab4c8;font-size:12px}
