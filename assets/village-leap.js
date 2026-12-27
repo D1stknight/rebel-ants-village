@@ -8,6 +8,11 @@
 (() => {
   const L = window.Leap = { on: null, perch: null, aim: null };
   const UP = 7.2, DOWN = 16, FAR = 7.6, G = 22, STEP = .85, FLAT = .6, SKIP = /leaf|leaves|foliage|blossom|canopy|tree|pine|grass|flower|glow|halo|beam|ray|mist|fog|smoke|fire|flame|water|sea|sky|star|moon|particle|npc|quest|marker|glint|banner|noren|rope|cloth|net|shadow|terrain|gnd|ground|skirt|footprint|print|bird|petal|rain|snow|spark|portal|vortex|player|leap|climbRing|proxy|collision/i;
+  // the tops it may land on (Dec 26, Miguel, on a food truck: "weird things that he will get stuck on no"): buildings, walls and
+  // boulders. Not carts, cars, stalls, chests, wells, lamps, statues, trees, tables or anything else small or odd.
+  const TOP = /house|hut|shack|cottage|hall|dojo|library|archive|forge$|storehouse|_bar$|bait_shop|smokehouse|casino|manor|crypt|_gate$|gatehouse|_wall|palisade|tower|turret|keep|castle|cliff|rock_1|burrow|pagoda|shrine|stable|_mill$|boathouse|workshop|apartments|garage$|_hq$|arena|lookout|nest|snag|shroom|lighthouse|dragon_ship|_pier|_dock|hub_street|comedy_club|barn|stores$|toll_booth/;
+  const NOT = /truck|car_|stall|market|chest|_door|window|lantern|lamp|wheel|sails|path_gate|orange_gate|village_gate|banner|sign|neon|cart|crane|statue|giant|target|table|command_hall/;
+  const okTop = (m) => { let n = m, t = ''; for (; n; n = n.parent) t = n.metadata?.type || (/^(.+?)RootClone/.exec(n.name || '') || [])[1] || t; return !!t && TOP.test(t) && !NOT.test(t); };
   let H = null, V3, list = [], listAt = 0, scanAt = 0, mark = null, turn = 0, lx = 1e9, lz = 1e9; const air = new Map();
   L.init = (host) => { H = host; V3 = H.B.Vector3; };
 
@@ -19,21 +24,21 @@
       const bb = m.getBoundingInfo().boundingBox, a = bb.minimumWorld, b = bb.maximumWorld;
       if (a.x > p.x + 11 || b.x < p.x - 11 || a.z > p.z + 11 || b.z < p.z - 11 || b.x - a.x > 140 || b.z - a.z > 140) continue;
       if (SKIP.test(m.name || '') || SKIP.test(m.material?.name || '') || (m.material && m.material.alpha < .6)) continue;
-      list.push({ m, a, b });
+      list.push({ m, a, b, ok: okTop(m) });
     }
     return list;
   }
   function ray(from, dir, len) {
     const r = new H.B.Ray(from, dir, len), x1 = from.x + dir.x * len, y1 = from.y + dir.y * len, z1 = from.z + dir.z * len; let best = null;
-    for (const { m, a, b } of solids()) {
+    for (const { m, a, b, ok } of solids()) {
       if (Math.max(from.x, x1) < a.x || Math.min(from.x, x1) > b.x || Math.max(from.z, z1) < a.z || Math.min(from.z, z1) > b.z || Math.max(from.y, y1) < a.y || Math.min(from.y, y1) > b.y || m.isDisposed()) continue;
-      const h = r.intersectsMesh(m, false); if (h.hit && h.distance <= len && (!best || h.distance < best.distance)) best = h;
+      const h = r.intersectsMesh(m, false); if (h.hit && h.distance <= len && (!best || h.distance < best.distance)) { best = h; best.okTop = ok; }
     }
     return best;
   }
   const DN = () => new V3(0, -1, 0);
   // the top of whatever is under (x, z), looking down from y0; { y, n }
-  function topAt(x, z, y0, len) { const h = ray(new V3(x, y0, z), DN(), len); if (!h) return null; let n = h.getNormal(true); if (!n) return null; if (n.y < 0) n = n.scale(-1); return { y: y0 - h.distance, n }; }
+  function topAt(x, z, y0, len) { const h = ray(new V3(x, y0, z), DN(), len); if (!h) return null; let n = h.getNormal(true); if (!n) return null; if (n.y < 0) n = n.scale(-1); return { y: y0 - h.distance, n, ok: h.okTop }; }
   const open = (from, to) => { const d = to.subtract(from), l = d.length(); return l < .05 || !ray(from, d.scale(1 / l), l); };
   // a floor the walk knows, wide enough to land on
   function stands(x, z, y) {
@@ -44,7 +49,7 @@
     for (let i = 0; i < 2; i++) { // (a second look under an eave or a beam that is too high)
       const t = topAt(x, z, y0, len); if (!t) return null;
       if (t.y > hi) { len -= y0 - t.y + .3; y0 = t.y - .3; if (len <= 0) return null; continue; }
-      if (t.y < lo || t.n.y < FLAT) return null;
+      if (t.y < lo || t.n.y < FLAT || !t.ok) return null;
       for (const [a, b] of [[.42, 0], [-.42, 0], [0, .42], [0, -.42]]) { const q = topAt(x + a, z + b, t.y + .7, 1.4); if (!q || Math.abs(q.y - t.y) > .5) return null; }
       return t;
     }

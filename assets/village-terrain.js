@@ -1791,6 +1791,7 @@ async function buildDecor(scene, T, avoid) {
         // the long stray triangles, and pines/rocks/flowers in the wrong places).
         const m = new BABYLON.Mesh(`${name}_${t}_${pi}`, scene);
         BABYLON.VertexData.ExtractFromMesh(proto).applyToMesh(m);
+        m.sideOrientation = proto.sideOrientation; // (which side of a face is the outside: without it the rocks and trunks from files were drawn inside out)
         m.material = proto.material; m.useVertexColors = proto.useVertexColors; m.hasVertexAlpha = proto.hasVertexAlpha;
         m.isVisible = true; m.setEnabled(true);
         m.thinInstanceSetBuffer('matrix', buffers[t].slice(0, counts[t] * 16), 16, true);
