@@ -793,6 +793,17 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ci
 <script src="assets/wallet-auth.js"></script>
 <script src="assets/golden-ticket.js"></script>
 <script src="assets/lobby-tour.js"></script>
+<script src="assets/page-pad.js"></script><!-- game controllers (Dec 27) -->
+<script>
+window.PagePad?.init({
+  layers: ['#ltWrap', '#gtWrap', '#swBackdrop', '#admin-modal-backdrop.open', '#wallet-modal-backdrop.open', '#econMenu.open'], pick: '.ant-card', skip: '#admin-ant,#swBackdrop,#wallet-modal-backdrop,#admin-modal-backdrop',
+  first: R => R === document.body ? document.querySelector('.ant-card.selected') || document.getElementById('btn-enter') : R.id === 'ltWrap' ? [...R.querySelectorAll('.la button')].pop() : null,
+  wait: () => { const l = document.getElementById('loading'); return !!l && !l.classList.contains('hidden') && getComputedStyle(l).display !== 'none'; },
+  back: R => { if (R.id === 'econMenu') { R.classList.remove('open'); return true; } return R === document.body; },
+  buttons: { menu: () => enterVillage(), y: () => enterForge(), x: () => lobbyEconChip() },
+  hint: (n, R) => R === document.body ? `${n('a')} choose &nbsp; ${n('menu')} Enter Village &nbsp; ${n('y')} Forge &nbsp; ${n('x')} your account` : `${n('a')} choose &nbsp; ${n('b')} close`
+});
+</script>
 <!-- Rebel Support (Nov 2): the help bubble every Rebel Ants app has, served by the economy (lobby only, not in the 3D world).
      async, so a slow or blocked economy never holds the lobby (it starts on DOMContentLoaded); #ui keeps the buttons clear of it.
      data-bottom 48 (Nov 3, Miguel: "the support bubble is on top of the scrolling message"): above the news ticker (39 px) -->
