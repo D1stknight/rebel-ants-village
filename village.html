@@ -4325,8 +4325,7 @@ function completeSideQuest(questId) {
     kicker:questSeriesOf(questId)?.series.done || 'Side Quest Complete',
     title:quest.title || 'Side Quest',
     body:quest.journalEntry ? escapeHTML(quest.journalEntry) : '',
-    chips:[{ label:`+${reward} XP`, tone:'gold' }, ...(badge ? [{ label:`Badge: ${badge}` }] : [])],
-    duration:6500
+    chips:[{ label:`+${reward} XP`, tone:'gold' }, ...(badge ? [{ label:`Badge: ${badge}` }] : [])]
   });
   saveSideQuestState();
 }
@@ -5939,7 +5938,7 @@ let lastUploadedBadgeImagePath = '';
 // out of sight. Enter closes them too: it is heard here before the chat, which opens on the same key.
 const CARD_MS = 10000;
 function cardClock(root, ms, close) {
-  cardClockStop(root); if (!(ms > 0)) return;
+  cardClockStop(root); if (!(ms > 0)) { root.querySelector('.card-clock')?.remove(); return; }
   let bar = root.querySelector('.card-clock'); if (!bar) { bar = document.createElement('i'); bar.className = 'card-clock'; root.appendChild(bar); }
   let left = ms, at = performance.now(); bar.style.transform = 'scaleX(1)';
   root._cardClock = setInterval(() => {
@@ -5967,6 +5966,7 @@ function queueQuestCelebration(event) {
 }
 
 function processQuestCelebrationQueue() {
+  if (questCelebrationActive && questCelebrationQueue.length && activeQuestCelebrationRoot?._stay && !cardsCovered()) { dismissQuestCelebration(); return; }
   if (questCelebrationActive || !questCelebrationQueue.length) return;
   if (cardsCovered() || badgePopupActive) { kickCardQueues(); return; }
   const event = questCelebrationQueue.shift();
@@ -5986,7 +5986,7 @@ function processQuestCelebrationQueue() {
   root.classList.add('on');
   root.setAttribute('aria-hidden', 'false');
   if (event.sound) playInteractionAudio(event.sound); // the card's own sound, the moment it shows
-  cardClock(document.getElementById('questCelebrationPanel'), event.duration > 0 ? event.duration : CARD_MS, dismissQuestCelebration);
+  cardClock(document.getElementById('questCelebrationPanel'), event.stay ? 0 : event.duration > 0 ? event.duration : CARD_MS, dismissQuestCelebration); root._stay = !!event.stay; // (a riddle stays until it is closed, or until the next card comes)
 }
 
 function dismissQuestCelebration() {
@@ -12939,7 +12939,7 @@ function readPlaceRiddle(cfg) {
   const R = cfg.riddle, all = (ProgressionState.riddles ||= {}), r = (all[R.id] ||= { asked:false, part:0, solved:false });
   // signed in, solved follows the account: a riddle solved here as a guest can be solved once more for it
   if (r.solved && Econ.on && R.points && !econClaimed('riddle', R.id)) Object.assign(r, { solved:false, part:0 });
-  if (r.solved) { queueQuestCelebration({ sound:'questComplete', kicker:'Riddle Solved', title:R.title, body:escapeHTML(R.solvedText || 'You found every answer.'), chips:[], duration:6000 }); return true; }
+  if (r.solved) { queueQuestCelebration({ sound:'questComplete', kicker:'Riddle Solved', title:R.title, body:escapeHTML(R.solvedText || 'You found every answer.'), chips:[] }); return true; }
   r.asked = true; r.part = Math.min(r.part || 0, R.parts.length - 1); r.at = Date.now();
   if (R.travels) r.def = { id:R.id, title:R.title, parts:R.parts, points:R.points, solvedText:R.solvedText, reset:R.reset, travels:true };
   saveProgressionState();
@@ -12948,7 +12948,7 @@ function readPlaceRiddle(cfg) {
 }
 function showPlaceRiddlePart(R, k) {
   queueQuestCelebration({ kicker:R.parts.length > 1 ? `Riddle · ${k + 1} of ${R.parts.length}` : 'Riddle', title:R.title, body:escapeHTML(R.parts[k].text).replace(/\n/g, '<br>'),
-    chips:[{ label:'Find the answer, then press O there', tone:'gold' }], duration:16000 });
+    chips:[{ label:'Find the answer, then press O there', tone:'gold' }], stay:true });
 }
 function findPlaceRiddle(id) {
   for (const root of getQuestSpotRoots()) { const c = root.metadata?.spotConfig; if (c?.riddle?.id === id) return c.riddle; }
@@ -12983,7 +12983,7 @@ function answerPlaceRiddle(cfg) {
   checkAutoBadges();
   try { window.dispatchEvent(new CustomEvent('rebelAntsRiddle', { detail:{ riddleId:R.id, villageId:CURRENT_VILLAGE_ID } })); } catch (e) {}
   MoonTaleSounds.fx?.('gamewin');
-  queueQuestCelebration({ sound:'questComplete', kicker:'Riddle Solved', title:R.title, body:escapeHTML(A.text || R.solvedText || ''), chips:pts ? [{ label:`+${pts} ${Econ.on || !Econ.configured ? 'Rebel' : 'practice'} points`, tone:'gold' }] : [], duration:7000 });
+  queueQuestCelebration({ sound:'questComplete', kicker:'Riddle Solved', title:R.title, body:escapeHTML(A.text || R.solvedText || ''), chips:pts ? [{ label:`+${pts} ${Econ.on || !Econ.configured ? 'Rebel' : 'practice'} points`, tone:'gold' }] : [] });
   return true;
 }
 window._placeRiddles = { read:readPlaceRiddle, answer:answerPlaceRiddle }; // tests
@@ -12999,8 +12999,7 @@ function recordQuestSpotSecret(cfg) {
     kicker: 'Secret Found',
     title: cfg.secretName || getSecretDefinition(cfg.secretId)?.name || 'A hidden secret',
     body: cfg.text ? escapeHTML(cfg.text) : '',
-    chips: [{ label:`${ProgressionState.secretsFound.length} / ${total} secrets`, tone:'gold' }, { label:`+${PROGRESSION_POINTS.secret} XP` }],
-    duration: 6500
+    chips: [{ label:`${ProgressionState.secretsFound.length} / ${total} secrets`, tone:'gold' }, { label:`+${PROGRESSION_POINTS.secret} XP` }]
   });
   return true;
 }

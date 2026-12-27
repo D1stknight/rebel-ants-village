@@ -357,7 +357,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
   // the first time game marks show on the map (once a device): a card beside the map saying what they are, the map's ring
   // glowing violet and the marks pulsing meanwhile. It waits until the map has shown for two seconds and nothing covers
   // the view (a card, a talk box, a game, a film: opts.canHint), sits where no button is (left of the map, else above it
-  // and what sits above it), and goes after 14 s, a tap or the ✕. Seen = on screen 4 s, or closed.
+  // and what sits above it), and goes on a tap or the ✕ (never by itself: Miguel, Dec 27). Seen = on screen 4 s, or closed.
   const HINT = { on: false, el: null, at: 0, mapAt: 0, placedAt: 0 };
   function hintSeen() { try { return localStorage.getItem(HINT_KEY) === '1'; } catch (e) { return false; } }
   function markHintSeen() { try { localStorage.setItem(HINT_KEY, '1'); } catch (e) {} }
@@ -366,7 +366,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     if (!HINT.mapAt) HINT.mapAt = now;
     if (HINT.on) {
       if (now - HINT.at > 4000) markHintSeen();
-      if (now - HINT.at > 10000 || !clearView() || opts.canHint?.() === false) return hideHint();
+      if (!clearView() || opts.canHint?.() === false) return hideHint();
       if (now - HINT.placedAt > 500) placeHint();
       return;
     }
