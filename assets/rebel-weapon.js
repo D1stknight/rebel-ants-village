@@ -322,9 +322,10 @@
       const tip = pca(wv.filter((_, i) => Math.abs(ts[i] - 0.5) > 0.44)).m;   // limb tips sit on the string side
       if (V3.Dot(tip.subtract(Pgrip), w2) < 0) w2 = w2.scale(-1);
     } else {
-      const mid = slice(0.35, 0.55), bl = mid.length ? pca(mid).m : c;       // the blade bulges toward its edge
-      const off = bl.subtract(Pgrip); off.subtractInPlace(h.scale(V3.Dot(off, h)));
-      if (off.length() > 0.004 * len && V3.Dot(off, w2) < 0) w2 = w2.scale(-1);
+      // a sword's point lies on its back's side: the edge sweeps up to meet it (Miguel: "his blades are backwards";
+      // the middle of the blade, which decided this before, is off by too little on a nearly straight one)
+      const d2 = (p) => V3.Dot(p.subtract(Pgrip), w2), near = slice(0.03, 0.15).map(d2); let ti = 0; ts.forEach((t, i) => { if (u(t) < u(ts[ti])) ti = i; });
+      if (near.length && d2(wv[ti]) > (Math.min(...near) + Math.max(...near)) / 2) w2 = w2.scale(-1);
     }
     const w3 = V3.Cross(h, w2).normalize();
     let bowPts = null;
