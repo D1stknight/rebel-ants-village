@@ -44,7 +44,7 @@ const num = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ?
 const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : null);
 const okId = (v) => /^\d{4}$/.test(String(v || ''));
 const okFile = (v) => /^[a-f0-9]{24}$/.test(String(v || ''));
-const fit = (o) => (o && typeof o === 'object' ? { along: num(o.along, -0.6, 0.6, 0), thumb: num(o.thumb, -0.6, 0.6, 0), back: num(o.back, -0.6, 0.6, 0), size: num(o.size, 0.01, 2, 1), cuffSize: num(o.cuffSize, 0.01, 2, 1), cuffLen: num(o.cuffLen, 0.01, 2, 1) } : null);
+const fit = (o) => (o && typeof o === 'object' ? { along: num(o.along, -1, 1, 0), thumb: num(o.thumb, -1, 1, 0), back: num(o.back, -1, 1, 0), size: num(o.size, 0.01, 2, 1), cuffSize: num(o.cuffSize, 0.01, 3, 1), cuffLen: num(o.cuffLen, 0.01, 5, 1), roll: num(o.roll, -180, 180, 0), tilt: num(o.tilt, -180, 180, 0), swing: num(o.swing, -180, 180, 0), wf: num(o.wf, -1, 1, 0), wb: num(o.wb, -1, 1, 0) } : null);
 const hands = (h) => (h && typeof h === 'object' ? { Left: fit(h.Left), Right: fit(h.Right), glove: hex(h.glove), cuff: hex(h.cuff) } : null);
 const note = (n) => ({ id: text(n?.id, 20), text: text(n?.text, 600), clip: text(n?.clip, 40), t: num(n?.t, 0, 600, 0), part: text(n?.part, 12), at: num(n?.at, 0, 9e15, 0), done: !!n?.done,
   cam: Array.isArray(n?.cam) && n.cam.length === 6 ? n.cam.map((x) => num(x, -1000, 1000, 0)) : null });
