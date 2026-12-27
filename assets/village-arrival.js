@@ -157,7 +157,7 @@
         after:'The plan held. Now we sharpen it for the next one.'
       },
       A:{ from:[30, 24, -60], to:[14, 17, -26], look:[0, 6, 38.6], look2:[0, 9, 38.6], fov:.62 },
-      B:{ orbit:{ c:[0, 0, 14], r:24, y:7, a0:2.55, a1:2.0 }, look:[0, 6, 38.6], fov:.7 },
+      B:{ orbit:{ c:[30, 0, 96], r:35, y:12, a0:3.75, a1:3.3 }, look:[30, 14.5, 96], fov:.8 },
       C:{ az:2.07, d:4.4, fov:.5 },
       D:{ look:[0, 5, 38.6] },
       grade:{ contrast:1.12, vignette:2.2, exposure:1.05, lanterns:.5 },
@@ -205,7 +205,7 @@
         after:'The blade is sheathed. The practice never is.'
       },
       A:{ from:[-30, 24, -55], to:[-14, 17, -22], look:[0, 7, 73], look2:[0, 9, 73], fov:.62 },
-      B:{ orbit:{ c:[0, 0, 34], r:20, y:6, a0:-2.6, a1:-2.05 }, look:[0, 3, 40], fov:.7 },
+      B:{ orbit:{ c:[0, 0, -46], r:19, y:4.5, a0:2.5, a1:1.95 }, look:[0, 12.5, -46], fov:.95 }, // the giant sword
       C:{ az:2.6, d:4.4, fov:.5 },
       D:{ look:[0, 5, 73] },
       grade:{ contrast:1.1, vignette:2.2, exposure:1.03, lanterns:.5 },
@@ -237,7 +237,7 @@
         after:'Peace sounds best when you remember the noise before it.'
       },
       A:{ from:[30, 24, -52], to:[14, 18, -20], look:[-18, 8, 66], look2:[-22, 10, 66], fov:.62 },
-      B:{ orbit:{ c:[-46, 0, 69], r:20, y:6, a0:2.2, a1:1.55 }, look:[-46, 7, 69], fov:.7 },
+      B:{ orbit:{ c:[-46, 0, 69], r:21, y:7, a0:2.95, a1:2.45 }, look:[-39, 14, 84], fov:.8 },
       C:{ az:2.43, d:4.4, fov:.5 },
       D:{ look:[0, 5, 63] },
       grade:{ contrast:1.12, vignette:2.3, exposure:1.04, lanterns:.5 },
@@ -269,7 +269,7 @@
         after:'We fought for every inch of this ground. We keep it.'
       },
       A:{ from:[-34, 26, -70], to:[-16, 18, -34], look:[0, 5, 36.2], look2:[0, 8, 36.2], fov:.62 },
-      B:{ orbit:{ c:[0, 0, 8], r:24, y:7, a0:-2.55, a1:-2.0 }, look:[0, 4, 30], fov:.7 },
+      B:{ orbit:{ c:[47, 0, 100], r:33, y:6, a0:3.75, a1:3.35 }, look:[47, 11.5, 100], fov:.8 },
       C:{ az:0, d:4.4, fov:.5 },
       D:{ look:[0, 4, 36.2] },
       grade:{ contrast:1.15, vignette:2.5, exposure:1.03, lanterns:.5 },

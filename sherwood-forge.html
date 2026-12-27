@@ -228,9 +228,9 @@ small{color:var(--dim)}
           <div class="row hands" style="margin-top:6px">
             <label>Glove <input type="color" id="hfGlove" oninput="handColour('glove')"></label><label><input type="checkbox" id="hfGloveAuto" onchange="handColour('glove')"> from the sculpt</label>
             
-            <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Keep these hands</button><span class="info" id="handsState" style="margin-top:0"></span>
+            <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
-          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Keep these hands saves them with this character; Copy for Claude hands them over to be built into the rig. One step is about half a centimetre.</div>
+          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre.</div>
         </div>
       </details>
     </div>
@@ -423,19 +423,11 @@ async function showChar(id, again) {
     const res = await importBytes(u); if (no !== loadNo) { res.animationGroups.forEach((g) => g.dispose()); res.meshes[0].dispose(false, true); return; }
     const root = res.meshes[0]; res.animationGroups.forEach((g) => { g.stop(); g.enableBlending = false; view.groups[g.name] = g; });   // no blending: the poses are the file's own, and the mouths never half shrink
     view.root = root; view.url = f.file; try { view.cloth = createForgeClothSprings(scene, root); } catch (e) { console.warn('cloth springs', e); } showCloth(n);
-    flatGlove(res.meshes); try { view.hands = prepareHands(res.meshes); } catch (e) { console.warn('hands preview', e); view.hands = null; }
+    try { view.hands = prepareHands(res.meshes); } catch (e) { console.warn('hands preview', e); view.hands = null; }
     root.computeWorldMatrix(true); const b = root.getHierarchyBoundingVectors(true); view.H = b.max.y - b.min.y || 1.8; view.bones = null;
     $('#viewMsg').style.display = 'none'; view.part = 'all'; renderClips(); playClip('idle'); camView('front', true); renderHands();
     if (n.files.moves) loadMoves(n, no);
   } catch (e) { if (no === loadNo) $('#viewMsg').textContent = 'Could not load the rig: ' + (e.message || e); }
-}
-// the glove's one colour comes with its points: put it on the material instead, so the colour box shows it and can change it
-function flatGlove(meshes) {
-  for (const m of meshes) {
-    if (!/^Glove/.test(m.material?.name || '') || !m.material.albedoColor) continue; const c = m.getVerticesData(BABYLON.VertexBuffer.ColorKind); if (!c) continue;
-    const n = m.getTotalVertices(), k = c.length / n, a = [0, 0, 0]; for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) a[q] += c[i * k + q] / n;
-    m.useVertexColors = false; m.hasVertexAlpha = false; m.material.albedoColor = m.material.albedoColor.multiply(new BABYLON.Color3(...a));
-  }
 }
 async function loadMoves(n, no) {   // the Universe pack holds only a skeleton and its moves: each move goes on this rig by the joint's name
   try {
@@ -651,7 +643,16 @@ function prepareHands(meshes) {
       const f = frames[s ? 'Right' : 'Left'];
       if (cuff) { f.c.addInPlace(v); f.n++; } else f.L = Math.max(f.L, V3.Dot(v.subtract(f.W), f.x));
     }
-    return { m, P0, side, wh, wc, cuff: new Uint8Array(nv).fill(cuff ? 1 : 0) };
+    // loose pieces: points that share a place are one; a piece no finger holds is the sleeve's opening
+    const up = Int32Array.from({ length: nv }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, at = new Map(), ix = m.getIndices(), seam = new Map();
+    for (let i = 0; i < ix.length; i += 3) { up[top(ix[i])] = top(ix[i + 1]); up[top(ix[i + 1])] = top(ix[i + 2]); }
+    for (let i = 0; i < nv; i++) { const k = [0, 1, 2].map((c) => Math.round(P0[3 * i + c] * 1e5)).join(), a = top(i), o = at.get(k); if (o === undefined) at.set(k, a); else if (o !== a) { const s = Math.min(a, o) + ':' + Math.max(a, o); seam.set(s, (seam.get(s) || 0) + 1); } }
+    for (const [s, c] of seam) if (c >= 10) { const [a, o] = s.split(':').map(Number); up[top(a)] = top(o); }   // joined all round, not touching at a point
+    const finger = new Set(sk.bones.filter((b) => /Hand(Thumb|Index|Middle|Ring|Pinky)/.test(b.name)).map(idxOf)), held = new Set(), still = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) for (let k = 0; k < 4; k++) if (sets[0][1][4 * i + k] > 0.3 && finger.has(sets[0][0][4 * i + k])) held.add(top(i));
+    if (held.size) for (let i = 0; i < nv; i++) still[i] = held.has(top(i)) ? 0 : 1;
+    const C0 = m.getVerticesData(VB.ColorKind), ck = C0 ? C0.length / nv : 0; m.hasVertexAlpha = false;
+    return { m, P0, side, wh, wc, still, C0: C0 && Float32Array.from(C0), ck, cuff: new Uint8Array(nv).fill(cuff ? 1 : 0) };
   });
   for (const f of Object.values(frames)) { if (f.n) f.c.scaleInPlace(1 / f.n); else f.c.copyFrom(f.W); }
   // the glove's own origin, which the rigger scales the glove about: the front of the cuff, on its axis
@@ -661,13 +662,13 @@ function prepareHands(meshes) {
   for (const [s, f] of Object.entries(frames)) {
     const c = [Infinity, -Infinity, Infinity, -Infinity], si = s === 'Left' ? 0 : 1;
     for (const p of parts) for (let i = 0; i < p.side.length; i++) {
-      if (p.side[i] !== si) continue; const v = new V3(p.P0[3 * i] - f.W.x, p.P0[3 * i + 1] - f.W.y, p.P0[3 * i + 2] - f.W.z), a = V3.Dot(v, f.x), y = V3.Dot(v, f.y), z = V3.Dot(v, f.z);
+      if (p.side[i] !== si || p.still[i]) continue; const v = new V3(p.P0[3 * i] - f.W.x, p.P0[3 * i + 1] - f.W.y, p.P0[3 * i + 2] - f.W.z), a = V3.Dot(v, f.x), y = V3.Dot(v, f.y), z = V3.Dot(v, f.z);
       if (Math.abs(a + 0.008 * f.L / 0.19) < 0.004 * f.L / 0.19) { c[0] = Math.min(c[0], y); c[1] = Math.max(c[1], y); c[2] = Math.min(c[2], z); c[3] = Math.max(c[3], z); }
     }
     const got = Number.isFinite(c[0]); f.R = got ? (c[1] - c[0] + c[3] - c[2]) / 4 : 0.16 * f.L;
     f.G = f.W.add(f.x.scale(-0.006 * f.L / 0.19)); if (got) f.G.addInPlace(f.y.scale((c[0] + c[1]) / 2)).addInPlace(f.z.scale((c[2] + c[3]) / 2)); f.blend = 0.16 * f.L;
     f.D = 1e-4;   // how deep the cylinder goes into the sleeve
-    for (const p of parts) for (let i = 0; i < p.side.length; i++) if (p.side[i] === si) f.D = Math.max(f.D, -V3.Dot(new V3(p.P0[3 * i], p.P0[3 * i + 1], p.P0[3 * i + 2]).subtract(f.G), f.x));
+    for (const p of parts) for (let i = 0; i < p.side.length; i++) if (p.side[i] === si && !p.still[i]) f.D = Math.max(f.D, -V3.Dot(new V3(p.P0[3 * i], p.P0[3 * i + 1], p.P0[3 * i + 2]).subtract(f.G), f.x));
   }
   // the glove's own points behind its origin narrow / widen with the cuff as well: the rigger's cuff is the glove's
   // template behind its origin, and the material seam runs a little behind that (those seam points stood 2 cm proud of
@@ -705,7 +706,7 @@ function prepareHands(meshes) {
       if (f.cb2) { const c = f.cnode; f.cb2.position = c.position.add(f.T.dp); f.cb2.rotationQuaternion = quatOf(c); f.cb2.scaling = c.scaling; }
     }
   });
-  const mats = {}; gm.forEach((m) => { const k = /Cuff/.test(m.material.name) ? 'cuff' : 'glove'; if (!mats[k]) mats[k] = { mat: m.material, c0: (m.material.albedoColor || m.material.diffuseColor || BABYLON.Color3.White()).clone() }; });
+  const mats = {}; gm.forEach((m, mi) => { const k = /Cuff/.test(m.material.name) ? 'cuff' : 'glove'; if (!mats[k]) { const p = parts[mi], a = m.material.albedoColor || BABYLON.Color3.White(), s = [0, 0, 0]; let c = 0; if (p.C0) for (let i = 0; i < p.still.length; i++) if (!p.still[i]) { c++; for (let q = 0; q < 3; q++) s[q] += p.C0[p.ck * i + q]; } mats[k] = { mat: m.material, a: a.clone(), c0: c ? a.multiply(new BABYLON.Color3(...s.map((v) => v / c))) : a.clone() }; } });
   return { parts, frames, mats, dispose() { scene.onBeforeRenderObservable.remove(obs); sk2.dispose(); } };
 }
 const fitOf = (h, side) => ({ ...HF0, ...((h && h[side]) || {}) });
@@ -732,11 +733,11 @@ function handInput() {
   (handSide === 'both' ? ['Left', 'Right'] : [handSide]).forEach((s) => { h[s] = { ...v }; });
   [['hfAlong', v.along], ['hfThumb', v.thumb], ['hfBack', v.back]].forEach(([id, x]) => { $('#' + id + 'V').textContent = (x > 0 ? '+' : '') + Math.round(x / HF_STEP); });
   [['hfSize', v.size], ['hfCuffS', v.cuffSize], ['hfCuffL', v.cuffLen]].forEach(([id, x]) => { $('#' + id + 'V').textContent = Math.round(x * 100) + '%'; });
-  n.handsAt = 0; save(n); previewHands(); paintStatus();
+  save(n); previewHands(); paintStatus();
 }
 function handColour(k) {
   const n = npc(selId); if (!n) return; const h = handFitNow(n); const id = k === 'glove' ? 'hfGlove' : 'hfCuff';
-  h[k] = $('#' + id + 'Auto').checked ? null : $('#' + id).value.toLowerCase(); n.handsAt = 0; save(n); previewHands(); paintStatus();
+  h[k] = $('#' + id + 'Auto').checked ? null : $('#' + id).value.toLowerCase(); save(n); previewHands(); paintStatus();
 }
 function previewHands() {
   const n = npc(selId), H = view.hands; if (!n || !H) return;
@@ -746,11 +747,11 @@ function previewHands() {
     const d = f.x.scale((now.along - was.along) * Ld).add(f.thumb.scale((now.thumb - was.thumb) * Ld)).add(f.z.scale((now.back - was.back) * Ld));
     const u = f.G.scale(1 - k).add(d);   // bind space: T(p) = k p + u, resized about the glove's origin, then moved
     // the resize in the hand bone's space; the move goes to the pivot (in the forearm's space), as the re-rig moves it
-    f.T = { k, u: V3.TransformCoordinates(f.G, f.inv).scale(1 - k), dp: V3.TransformNormal(d, f.invF) };
+    f.T = { k, u: V3.TransformCoordinates(f.G, f.inv).scale(1 - k), dp: V3.TransformNormal(d, f.invF), bu: u };
     return { f, k, d, u, sL: f.L / 0.95, cs: now.cuffSize / (was.cuffSize || 1), cl: now.cuffLen / (was.cuffLen || 1), cl0: was.cuffLen || 1 };
   });
   // (the glove's tip is 0.939 of its template: the deep cuff starts 0.07 of it in)
-  for (const { m, P0, side, wh, wc, cuff, bin } of H.parts) {
+  for (const { m, P0, side, wh, wc, cuff, still } of H.parts) {
     const P = new Float32Array(P0.length);
     for (let i = 0; i < side.length; i++) {
       const t = tf[side[i]], f = t.f, G = f.G, x = f.x, j = 3 * i, w = wh[i], wq = wc[i], X = P0[j], Y = P0[j + 1], Z = P0[j + 2];
@@ -758,7 +759,7 @@ function previewHands() {
       // following the glove's size x the cuff length, its width the glove's near the hand and the sleeve's x the cuff
       // size deeper in (the rigger fits the cuff to the sleeve)
       let tx = t.k * X + t.u.x, ty = t.k * Y + t.u.y, tz = t.k * Z + t.u.z;
-      if (cuff[i]) {
+      if (still[i]) { tx = X; ty = Y; tz = Z; } else if (cuff[i]) {
         const rx = X - G.x, ry = Y - G.y, rz = Z - G.z, a = rx * x.x + ry * x.y + rz * x.z;   // along the arm (<= 0 in the cuff)
         // behind G a true cylinder: its width is the cuff size alone, its length the cuff length; a hand moved out leaves its back end in the sleeve (no gap); in front it becomes the hand (the hand's size) over f.blend
         const g = Math.min(1, Math.max(0, a / f.blend)), e = g * g * (3 - 2 * g), ax = a < 0 ? a * t.cl + Math.max(0, V3.Dot(t.d, x)) * a / f.D : a * (1 + (t.k - 1) * e), px = rx - x.x * a, py = ry - x.y * a, pz = rz - x.z * a, kr = t.cs + (t.k - t.cs) * e;
@@ -771,20 +772,104 @@ function previewHands() {
     }
     m.setVerticesData(BABYLON.VertexBuffer.PositionKind, P, true); m.refreshBoundingInfo(true);
   }
-  for (const k of ['glove', 'cuff']) {
-    const e = H.mats[k]; if (!e) continue; const c = h[k] ? BABYLON.Color3.FromHexString(h[k]).toLinearSpace() : e.c0;
-    if (e.mat.albedoColor) e.mat.albedoColor = c.clone(); else if (e.mat.diffuseColor) e.mat.diffuseColor = c.clone();
+  const e = H.mats.glove, c = h.glove ? BABYLON.Color3.FromHexString(h.glove).toLinearSpace() : null;
+  for (const p of H.parts) {
+    if (!p.C0) { if (e?.mat.albedoColor) e.mat.albedoColor = (c || e.c0).clone(); continue; }
+    const C = p.C0.slice(); if (c) for (let i = 0; i < p.still.length; i++) if (!p.still[i]) ['r', 'g', 'b'].forEach((q, k) => { C[p.ck * i + k] = c[q] / Math.max(e.a[q], 1e-3); });
+    p.m.setVerticesData(BABYLON.VertexBuffer.ColorKind, C, true, p.ck); p.C = C;
   }
 }
 function resetHands() {
-  const n = npc(selId); if (!n) return; n.hands = { Left: { ...HF0 }, Right: { ...HF0 }, glove: null, cuff: null }; n.handsAt = 0; save(n); renderHands();
+  const n = npc(selId); if (!n) return; n.hands = { Left: { ...HF0 }, Right: { ...HF0 }, glove: null, cuff: null }; save(n); renderHands();
 }
 
 function paintStatus() {
-  const n = npc(selId), b = $('#applyHandsBtn'), auto = !n?.hands || handsSame(n.hands, null), kept = !auto && !!n.handsAt;   // any change sets handsAt back to 0
-  b.disabled = !n || !view.hands || auto || kept; b.classList.toggle('done', kept); b.textContent = kept ? 'Kept ✓' : 'Keep these hands'; $('#handsState').textContent = !n || auto ? 'As built' : kept ? `Kept ${when(n.handsAt)}, not in the rig yet` : 'Changed: a preview only';
+  const n = npc(selId), b = $('#applyHandsBtn'), un = $('#undoHandsBtn'), auto = !n?.hands || handsSame(n.hands, null), at = n?.handsAt && n.files?.rig;
+  b.disabled = !n || !view.hands || auto || up.on; b.textContent = 'Apply hands'; un.style.display = n?.files?.before ? '' : 'none'; un.disabled = up.on;
+  $('#handsState').textContent = !n ? '' : !auto ? 'Changed: press Apply hands to put it in the rig' : at ? `In the rig since ${when(n.handsAt)} ✓` : 'As built';
 }
-function applyHands() { const n = npc(selId); if (!n) return; n.handsAt = Date.now(); push(n); paintStatus(); toast('Kept with this character. Copy for Claude hands them over.'); }
+/* ---------- Apply hands: what the preview shows, written into the finished rig itself and into its moves pack ----------
+   (the character is NOT rigged again: its sitting, clap and laugh stay as they were finished by hand) */
+function glbOpen(u) {
+  const d = new DataView(u.buffer, u.byteOffset, u.byteLength), n = d.getUint32(12, true), j = JSON.parse(new TextDecoder().decode(u.subarray(20, 20 + n))), at = 28 + n, bin = u.slice(at, at + d.getUint32(20 + n, true));
+  return { j, bin, add: [], len: bin.length };
+}
+async function glbView(g, i) {   // a buffer view's bytes, unpacked when the file is packed (the moves packs)
+  const v = g.j.bufferViews[i], x = v.extensions?.EXT_meshopt_compression; if (!x) return { b: g.bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength), st: v.byteStride };
+  if (!window.MeshoptDecoder) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = BABYLON_BASE + 'meshopt_decoder.js'; s.onload = ok; s.onerror = () => no(new Error('the unpacker did not load')); document.head.appendChild(s); });
+  await MeshoptDecoder.ready; const out = new Uint8Array(x.count * x.byteStride); MeshoptDecoder.decodeGltfBuffer(out, x.count, x.byteStride, g.bin.subarray(x.byteOffset || 0, (x.byteOffset || 0) + x.byteLength), x.mode, x.filter); return { b: out, st: x.byteStride };
+}
+async function glbRead(g, i) {
+  const a = g.j.accessors[i], k = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type], { b, st } = await glbView(g, a.bufferView), Z = { 5126: 4, 5123: 2, 5121: 1 }[a.componentType]; if (!Z || a.sparse) throw new Error('a part of this file is stored in a way Apply does not know');
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength), o = new Float32Array(a.count * k), s = st || Z * k, at = a.byteOffset || 0, q = a.normalized ? (Z === 2 ? 65535 : 255) : 1;
+  for (let r = 0; r < a.count; r++) for (let c = 0; c < k; c++) { const p = at + r * s + c * Z; o[r * k + c] = Z === 4 ? d.getFloat32(p, true) : (Z === 2 ? d.getUint16(p, true) : d.getUint8(p)) / q; }
+  return o;
+}
+function glbAdd(g, f, type, box) {
+  const b = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), at = g.len = (g.len + 3) & ~3, k = { VEC3: 3, VEC4: 4, MAT4: 16 }[type]; g.add.push([at, b]); g.len += b.length; g.j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: b.length });
+  const a = { bufferView: g.j.bufferViews.length - 1, componentType: 5126, count: f.length / k, type }; if (box) { a.min = [1e9, 1e9, 1e9]; a.max = [-1e9, -1e9, -1e9]; for (let i = 0; i < f.length; i++) { a.min[i % 3] = Math.min(a.min[i % 3], f[i]); a.max[i % 3] = Math.max(a.max[i % 3], f[i]); } }
+  g.j.accessors.push(a); return g.j.accessors.length - 1;
+}
+function glbSave(g) {
+  g.j.buffers[0].byteLength = g.len; let t = new TextEncoder().encode(JSON.stringify(g.j)); const jl = (t.length + 3) & ~3, bl = (g.len + 3) & ~3, o = new Uint8Array(28 + jl + bl), d = new DataView(o.buffer);
+  [[0, 0x46546c67], [4, 2], [8, o.length], [12, jl], [16, 0x4e4f534a], [20 + jl, bl], [24 + jl, 0x004e4942]].forEach(([p, v]) => d.setUint32(p, v, true)); o.fill(32, 20, 20 + jl); o.set(t, 20); o.set(g.bin, 28 + jl); g.add.forEach(([p, b]) => o.set(b, 28 + jl + p)); return o;
+}
+const jointName = (n) => String(n?.name || '').replace(/^mixamorig[_:]?/, '');
+const restT = (g) => { const o = {}; g.j.nodes.forEach((n) => { const s = jointName(n); if (/^(Left|Right)Hand/.test(s)) o[s] = n.translation ? [...n.translation] : [0, 0, 0]; }); return o; };
+// the hand and finger joints of a file go from where they rest in `a` to where they rest in `b`, the same in every move
+async function moveJoints(g, a, b) {
+  const L = (v) => Math.hypot(...v), k = {}; for (const s of ['Left', 'Right']) k[s] = a[s + 'HandMiddle2'] ? L(b[s + 'HandMiddle2']) / L(a[s + 'HandMiddle2']) : 1;
+  const f = (s) => { const q = s === 'LeftHand' || s === 'RightHand' ? 1 : k[/^Left/.test(s) ? 'Left' : 'Right'], A = a[s], B = b[s]; return (v, i) => B[i % 3] + q * (v - A[i % 3]); };
+  const by = {}; g.j.nodes.forEach((n, i) => { const s = jointName(n); if (a[s] && b[s]) { by[i] = s; n.translation = (n.translation || [0, 0, 0]).map(f(s)); } }); const done = new Map();
+  for (const m of g.j.animations || []) for (const c of m.channels) {
+    const s = by[c.target.node]; if (!s || c.target.path !== 'translation') continue; const p = m.samplers[c.sampler], key = p.output + ':' + s; if (p.interpolation === 'CUBICSPLINE') throw new Error('a move is stored in a way Apply does not know');
+    if (!done.has(key)) done.set(key, glbAdd(g, (await glbRead(g, p.output)).map(f(s)), 'VEC3')); c.sampler = m.samplers.push({ ...p, output: done.get(key) }) - 1;
+  }
+}
+async function bakeRig(u, H, h) {   // u: the rig's bytes; H: the preview (view.hands) as it stands; h: its settings
+  const g = glbOpen(u), sk = g.j.skins[0], S = ['Left', 'Right'], names = sk.joints.map((i) => jointName(g.j.nodes[i])), ib = (await glbRead(g, sk.inverseBindMatrices)).slice(), a = restT(g), b = structuredClone(a);
+  const sideOf = (s) => (/^LeftHand/.test(s) ? 0 : /^RightHand/.test(s) ? 1 : -1), T = S.map((s) => { const t = H.frames[s].T, X = (v) => [v.x, v.y, v.z]; return { k: t.k, u: X(t.u), dp: X(t.dp), bu: X(t.bu) }; });
+  for (const s in b) { const t = T[sideOf(s)], up = g.j.nodes.find((n) => (n.children || []).some((c) => jointName(g.j.nodes[c]) === s)); b[s] = /^(Left|Right)Hand$/.test(s) ? a[s].map((v, i) => v + t.dp[i]) : a[s].map((v, i) => t.k * v + (/Hand$/.test(jointName(up)) ? t.u[i] : 0)); }
+  // where each joint held the skin: the hand T(u) S(k), the fingers S(k)
+  names.forEach((s, i) => { const q = sideOf(s); if (q < 0) return; const t = T[q], root = /^(Left|Right)Hand$/.test(s), M = ib.subarray(16 * i, 16 * i + 16); for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) M[4 * c + r] = t.k * M[4 * c + r] + (root ? t.u[r] * M[4 * c + 3] : 0); });
+  sk.inverseBindMatrices = glbAdd(g, ib, 'MAT4'); const left = [...H.parts];
+  for (const m of g.j.meshes) for (const p of m.primitives) {
+    const at = p.attributes, mat = g.j.materials?.[p.material]; if (at.JOINTS_0 === undefined) continue; const P = await glbRead(g, at.POSITION), n = P.length / 3;
+    if (mat?.name === 'Glove') {
+      const i = left.findIndex((x) => x.P0.length === P.length && [0, 1, 2, P.length - 1].every((q) => Math.abs(x.P0[q] - P[q]) < 1e-5)); if (i < 0) throw new Error('the gloves in the file are not the ones on screen'); const x = left.splice(i, 1)[0];
+      const w = Float32Array.from(x.m.getVerticesData(BABYLON.VertexBuffer.PositionKind)); at.POSITION = glbAdd(g, w, 'VEC3', true);
+      if (h.glove && x.C) at.COLOR_0 = glbAdd(g, Float32Array.from(x.C), x.ck === 4 ? 'VEC4' : 'VEC3'); else if (h.glove) { const c = BABYLON.Color3.FromHexString(h.glove).toLinearSpace(); (mat.pbrMetallicRoughness ||= {}).baseColorFactor = [c.r, c.g, c.b, 1]; }
+      continue;
+    }
+    // skin of the arm or sleeve that also holds on to the hand stays where it is
+    const J = await glbRead(g, at.JOINTS_0), W = await glbRead(g, at.WEIGHTS_0); let any = false;
+    for (let i = 0; i < n; i++) { let w = [0, 0]; for (let c = 0; c < 4; c++) { const q = sideOf(names[J[4 * i + c]] || ''); if (q >= 0) w[q] += W[4 * i + c]; } if (!(w[0] || w[1])) continue; const q = w[0] >= w[1] ? 0 : 1, t = T[q], z = w[q], e = 1 - z + z * t.k; for (let c = 0; c < 3; c++) P[3 * i + c] = (P[3 * i + c] - z * t.bu[c]) / e; any = true; }
+    if (any) at.POSITION = glbAdd(g, P, 'VEC3', true);
+  }
+  if (left.length) throw new Error('the gloves in the file are not the ones on screen');
+  await moveJoints(g, a, b); return { rig: glbSave(g), a, b };
+}
+async function bakeMoves(u, a, b) { const g = glbOpen(u); await moveJoints(g, a, b); return glbSave(g); }
+async function applyHands() {
+  const n = npc(selId), f = n?.files, H = view.hands; if (!f?.rig || !H || up.on || view.url !== f.rig.file) return; if (handsSame(n.hands, null)) return; const id = n.id, B = $('#applyHandsBtn');
+  up.on = true; B.disabled = true; B.textContent = 'Applying...'; $('#undoHandsBtn').disabled = true;
+  try {
+    previewHands(); const o = await bakeRig(await getFile(f.rig), H, n.hands), mv = f.moves ? await bakeMoves(await getFile(f.moves), o.a, o.b) : null; await push(n);
+    if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.rig.name, o.rig, `#${id}: the rig`);
+    const m = npc(id); m.hands = null; m.handsAt = Date.now(); await push(m); toast(`#${id}: the hands are in the rig${mv ? ' and in its moves pack' : ''}`);
+  } catch (e) { toast('Not applied: ' + e.message + '. Nothing was lost, try again.', 8000); }
+  up.on = false; upMsg(''); renderList(); if (selId === id) showChar(id, true); paintStatus();
+}
+async function undoHands() {   // the rig from before the last change comes back, its moves pack with it
+  const n = npc(selId), f = n?.files; if (!f?.before || up.on) return; const id = n.id;
+  if (!(await askFor(`Put #${id}'s last rig back?`, 'The rig from before the last change comes back. The one you see now is kept, so you can switch again.', null, 'Put it back'))) return; up.on = true; paintStatus();
+  try {
+    const old = await getFile(f.before), now = await getFile(f.rig), mv = f.moves ? await bakeMoves(await getFile(f.moves), restT(glbOpen(now)), restT(glbOpen(old))) : null; await push(n);
+    if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.before.name, old, `#${id}: the rig`); const m = npc(id); m.hands = null; m.handsAt = 0; await push(m); toast(`#${id}: the last rig is back`);
+  } catch (e) { toast('Not changed: ' + e.message, 8000); }
+  up.on = false; upMsg(''); renderList(); if (selId === id) showChar(id, true); paintStatus();
+}
+
 
 /* ---------- Meshy credits (the Rebel Forge uses the same account: it rests under 270) ---------- */
 let meshyAt = 0;

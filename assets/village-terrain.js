@@ -55,7 +55,8 @@ function saintsCity() {
     if (bx === 0 && bz === 20) continue; // the Saints' block
     for (const qx of [-1, 1]) for (const qz of [-1, 1]) {
       const x = bx + qx * 27.5, z = bz + qz * 30.5, yaw = qz < 0 ? 0 : Math.PI;
-      lots[['sl_lot_a', 'sl_lot_b', 'sl_lot_c', 'sl_lot_d'][Math.floor(r() * 4)]].push([x, z, yaw, 1]);
+      const lot = lots[['sl_lot_a', 'sl_lot_b', 'sl_lot_c', 'sl_lot_d'][Math.floor(r() * 4)]];
+      if (!(bx === 0 && bz === 164 && qx < 0 && qz < 0)) lot.push([x, z, yaw, 1]); // (the fairground stands on that one: layout sl_fairground)
     }
   }
   // downtown on the skyline, back left beyond the last street
@@ -91,6 +92,17 @@ function saintsCity() {
   ];
 }
 
+// Sohei: the pagoda, the gates up the hill and the shrine are kept clear of trees and rocks ([x, z, r])
+const SLA5_OPEN = [];
+const SHO5_OPEN = [[-52,-91,18],[-24,-91,18],[-52,-71,18],[-24,-71,18],[-64,-81,14],[-38,-103,12],[-58,-103,12],[-18,-103,12]];
+const WOK5_OPEN = [[-108,-64,12],[-92,-41,6],[-64,-25,5],[60,-16,15],[-57,-18,5],[75,-25,6]];
+const SAM5_OPEN = [[0,-96,34],[-30,-96,9],[30,-96,9],[0,-114,18],[0,-74,14],[-21,-55,7],[21,-55,7]];
+const YAM5_OPEN = [[-98,46,15],[-92,93,15],[-46,121,15],[-116,-26,20],[-104,-84,20],[112,-34,20],[104,-92,20],[62,134,20],[128,96,20],[-134,128,20],[4,146,20],[0,92,13],[-34,88,7],[-61,46,6],[-80,46,6]];
+const BUKE5_OPEN = [[-72,-73,5],[72,-73,5],[-76,-62,5],[75,-62,5],[74,-48,5],[73,-37,5],[74,-13,5],[74,-5,5],[-76,26,5],[-75,42,5],[-77,52,5],[72,60,5],[73,70,5],[-59,97,5],[-52,100,5],[-35,100,5],[33,98,5],[59,100,5],[-77,-68,5],[75,-68,5],[76,-58,5],[75,-14,5],[76,-4,5],[-78,32,5],[-76,39,5],[73,59,5],[74,70,5],[-75,83,5],[75,83,5],[-49,105,5],[36,100,5],[46,105,5],[-78,-67,5],[77,-67,5],[76,-47,5],[-86,20,5],[-84,27,5],[-78,39,5],[-80,51,5],[-84,59,5],[-85,72,5],[-78,85,5],[77,85,5],[-60,99,5],[-49,107,5],[-39,109,5],[-2,99,5],[47,106,5],[58,106,5],[-79,-72,5],[77,-72,5],[-80,-62,5],[78,-62,5],[-78,-50,5],[77,-50,5],[75,-38,5],[77,-13,5],[79,-6,5],[81,5,5],[81,21,5],[80,28,5],[77,42,5],[-84,53,5],[76,53,5],[-87,62,5],[75,62,5],[-87,75,5],[77,76,5],[-84,82,5],[79,82,5],[-62,100,5],[-48,109,5],[-40,112,5],[-3,99,5],[37,106,5],[59,107,5],[-18,99,13],[18,99,13],[70,-25,8],[82,-25,8],[76,26,8],[76,40,8],[76,13,8],[71,50,6]];
+const ASHI5_OPEN = [[57,-124,40],[34,-128,30],[80,-128,30],[19,-113,8],[95,-112,8],[106,-123,5],[105,-109,5],[100,-102,5],[93,-97,5],[81,-94,5],[57,-93,5],[33,-94,5],[21,-97,5],[14,-102,5],[9,-109,5],[8,-123,5],[9,-138,5],[14,-145,5],[21,-150,5],[33,-153,5],[57,-153,5],[81,-153,5],[93,-150,5],[100,-145,5],[105,-138,5]];
+const WARRIOR_OPEN = [[-55,-106,36],[47,98,20],[24,83,9]];
+const BUSHI_OPEN = [[-38,-90,25],[30,96,15],[27,79,8],[-12,-70,5],[12,-70,5],[-118,96,9],[-96,132,9],[-58,156,9],[-18,168,9],[26,160,9],[62,164,9],[98,150,9],[124,116,9]];
+const SOHEI_OPEN = [[10, 103, 6], [14, 107, 6], [17, 113, 6], [19, 119, 6], [22, 125, 6], [26, 130, 6], [30, 135, 6], [34, 140, 6], [39, 145, 6], [43, 150, 6], [45, 156, 6], [48, 161, 6], [50, 168, 6], [-30, 114, 17], [51, 175, 10], [0, 95, 9]];
 export const TERRAIN_RECIPES = {
   hub: {
     seed: 1337, dropSeed: 99, drops: 70000,
@@ -199,12 +211,12 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 85000, base: [0.12, 0.22, 0.06], tip: [0.6, 0.62, 0.28] },
     flowers: { count: 6500, stem: [0.12, 0.25, 0.08], petal: [0.98, 0.62, 0.74] },
-    pines: { file: 'pine_1.glb', count: 170, scale: [2.0, 3.8], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 200, scale: [1.0, 3.0], body: 0.75, settle: .9, sink: .1, tint: [1.15, 1.08, .95], minSq: 245 }, // none on the terraces
+    pines: { file: 'pine_1.glb', count: 170, keepOut: SAM5_OPEN, scale: [2.0, 3.8], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 200, keepOut: SAM5_OPEN, scale: [1.0, 3.0], body: 0.75, settle: .9, sink: .1, tint: [1.15, 1.08, .95], minSq: 245 }, // none on the terraces
     extras: [
-      { file: 'bamboo.glb', count: 170, scale: [.8, 1.25], body: .35, settle: .3, sink: .1, cull: 260, maxSlope: .5,
+      { file: 'bamboo.glb', count: 170, keepOut: SAM5_OPEN, scale: [.8, 1.25], body: .35, settle: .3, sink: .1, cull: 260, maxSlope: .5,
         clump: { freq: .012, ox: 77, above: .12 } },
-      { file: 'cherry_blossom.glb', count: 14, scale: [.75, 1.05], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 125, maxSq: 230, maxSlope: .35, road: 12 }
+      { file: 'cherry_blossom.glb', count: 14, keepOut: SAM5_OPEN, scale: [.75, 1.05], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 125, maxSq: 230, maxSlope: .35, road: 12 }
     ],
     water: {
       path: [[-330, 318], [-316, 304], [-307.5, 295.5], [-290, 276], [-272, 252], [-252, 236], [-234, 214], [-214, 202], [-197, 184], [-180, 171], [-166, 158]],
@@ -254,8 +266,8 @@ export const TERRAIN_RECIPES = {
       dirt: [0.64, 0.54, 0.38], sand: [0.84, 0.76, 0.57], rockTint: [1.08, 1.06, 1.03], highTint: [1.0, 1.0, .95], peak: [0.82, 0.82, 0.8]
     },
     grass: { count: 60000, base: [0.16, 0.22, 0.08], tip: [0.66, 0.62, 0.36] },
-    pines: { file: 'pine_1.glb', count: 260, scale: [1.8, 3.2], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 420, scale: [1.2, 3.8], body: 0.75, settle: .9, sink: .1, tint: [1.12, 1.1, 1.06], minSq: 90 },
+    pines: { file: 'pine_1.glb', keepOut: WOK5_OPEN, count: 260, scale: [1.8, 3.2], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', keepOut: WOK5_OPEN, count: 420, scale: [1.2, 3.8], body: 0.75, settle: .9, sink: .1, tint: [1.12, 1.1, 1.06], minSq: 90 },
     fog: { density: .0015, day: [.8, .86, .92], night: [.04, .05, .1] },
     light: { sun: 1.08, hemi: 1.0, tint: [1.0, .97, .9] },
     sky: { turbidity: 5, luminance: 1, rayleigh: 2.4, mieCoefficient: .005 },
@@ -274,7 +286,7 @@ export const TERRAIN_RECIPES = {
         { r: [-48, 24, -40, 34], axis: 'z', from: 0, to: 2.6 },
         { r: [17, 40, 25, 48], axis: 'x', from: 0, to: 2.2 }
       ],
-      pave: [
+      pave: [['r', 49.5, -25, 70, -6.5], 
         ['r', -50, -30, 50, -19], [0, -30, 0, 23, 3.4], ['c', 0, 12, 13], [0, 49, 0, 58, 3.4], ['r', -7, 47, 7, 59],
         [-21, 23, 21, 23, 1.6], [-21, 49, 21, 49, 1.6], [-21, 23, -21, 49, 1.6], [21, 23, 21, 49, 1.6],
         [-8, 5, -37, 5, 2.0], [8, 5, 39, 5, 2.0], [-30, -19, -30, 5, 1.8], [30, -19, 30, 5, 1.8],
@@ -306,10 +318,10 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.1, 0.2, 0.07], tip: [0.5, 0.6, 0.3] },
     flowers: { count: 2600, stem: [0.1, 0.22, 0.08], petal: [0.62, 0.76, 1.0] },
-    pines: { file: 'pine_1.glb', count: 330, scale: [2.0, 3.8], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 380, scale: [1.2, 3.6], body: 0.75, settle: .9, sink: .1, tint: [.82, .95, .8], minSq: 70 }, // mossy boulders
+    pines: { file: 'pine_1.glb', count: 330, keepOut: YAM5_OPEN, scale: [2.0, 3.8], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 380, keepOut: YAM5_OPEN, scale: [1.2, 3.6], body: 0.75, settle: .9, sink: .1, tint: [.82, .95, .8], minSq: 70 }, // mossy boulders
     extras: [ // pines along the rim of the mesa, off the paving
-      { file: 'pine_1.glb', count: 46, scale: [1.6, 2.8], body: .32, settle: .35, sink: .15, minSq: 0, maxSq: 115, maxSlope: .3, road: 0, village: true }
+      { file: 'pine_1.glb', count: 46, keepOut: YAM5_OPEN, scale: [1.6, 2.8], body: .32, settle: .35, sink: .15, minSq: 0, maxSq: 115, maxSlope: .3, road: 0, village: true }
     ],
     fog: { density: .0016, day: [.66, .75, .86], night: [.04, .05, .1] },
     light: { sun: 1.02, hemi: 1.0, tint: [.96, .98, 1.04] },
@@ -349,10 +361,10 @@ export const TERRAIN_RECIPES = {
       dirt: [0.55, 0.45, 0.3], rockTint: [0.93, 0.91, 0.87], highTint: [1.0, 1.0, .92], peak: [0.82, 0.8, 0.77]
     },
     grass: { count: 60000, base: [0.14, 0.2, 0.07], tip: [0.6, 0.58, 0.3] },
-    pines: { file: 'pine_1.glb', count: 300, scale: [1.8, 3.4], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 360, scale: [1.2, 3.4], body: 0.75, settle: .9, sink: .1, tint: [.9, .98, .84], minSq: 80 }, // mossy
+    pines: { file: 'pine_1.glb', count: 300, keepOut: BUKE5_OPEN, scale: [1.8, 3.4], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 360, keepOut: BUKE5_OPEN, scale: [1.2, 3.4], body: 0.75, settle: .9, sink: .1, tint: [.9, .98, .84], minSq: 80 }, // mossy
     extras: [ // pines and shrubs on the unpaved edges of the terraces
-      { file: 'pine_1.glb', count: 40, scale: [1.2, 2.2], body: .3, settle: .35, sink: .15, minSq: 0, maxSq: 110, maxSlope: .3, road: 0, village: true }
+      { file: 'pine_1.glb', count: 40, keepOut: BUKE5_OPEN, scale: [1.2, 2.2], body: .3, settle: .35, sink: .15, minSq: 0, maxSq: 110, maxSlope: .3, road: 0, village: true }
     ],
     fog: { density: .0014, day: [.82, .8, .74], night: [.04, .05, .1] },
     light: { sun: 1.06, hemi: .98, tint: [1.0, .95, .86] },
@@ -445,11 +457,11 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.14, 0.22, 0.07], tip: [0.62, 0.6, 0.3] },
     flowers: { count: 2600, stem: [0.14, 0.22, 0.07], petal: [0.96, 0.5, 0.16] },
-    pines: { file: 'pine_1.glb', count: 560, scale: [2.0, 3.6], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 200, scale: [1.0, 3.0], body: 0.75, settle: .9, sink: .1, tint: [1.02, 1.0, .96], minSq: 96 },
+    pines: { file: 'pine_1.glb', count: 560, keepOut: SOHEI_OPEN, scale: [2.0, 3.6], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 200, keepOut: SOHEI_OPEN, scale: [1.0, 3.0], body: 0.75, settle: .9, sink: .1, tint: [1.02, 1.0, .96], minSq: 96 },
     extras: [
-      { file: 'bamboo.glb', count: 240, scale: [.8, 1.3], body: .35, settle: .3, sink: .1, cull: 260, maxSlope: .5, minSq: 92, road: 0, clump: { freq: .014, ox: 53, above: .08 } },
-      { file: 'cherry_blossom.glb', count: 16, scale: [.65, .95], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 96, maxSq: 200, maxSlope: .35, road: 0, tint: [1.35, .62, .22] }, // autumn maples
+      { file: 'bamboo.glb', count: 240, keepOut: SOHEI_OPEN, scale: [.8, 1.3], body: .35, settle: .3, sink: .1, cull: 260, maxSlope: .5, minSq: 92, road: 0, clump: { freq: .014, ox: 53, above: .08 } },
+      { file: 'cherry_blossom.glb', count: 16, keepOut: SOHEI_OPEN, scale: [.65, .95], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 96, maxSq: 200, maxSlope: .35, road: 0, tint: [1.35, .62, .22] }, // autumn maples
       { file: 'pine_1.glb', count: 40, scale: [.9, 1.6], body: .3, settle: .35, sink: .15, minSq: 0, maxSq: 80, maxSlope: .3, road: 0, village: true } // garden pines
     ],
     fog: { density: .0014, day: [.86, .82, .7], night: [.04, .05, .1] },
@@ -497,8 +509,8 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 60000, base: [0.22, 0.21, 0.09], tip: [0.72, 0.62, 0.36] },
     flowers: { count: 1200, stem: [0.18, 0.22, 0.08], petal: [0.95, 0.84, 0.4] },
-    pines: { file: 'pine_1.glb', count: 420, scale: [1.4, 3.0], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 460, scale: [1.2, 4.4], body: 0.75, settle: .9, sink: .1, tint: [1.75, 1.68, 1.55], minSq: 74 }, // pale granite outcrops
+    pines: { file: 'pine_1.glb', count: 420, keepOut: BUSHI_OPEN, scale: [1.4, 3.0], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 460, keepOut: BUSHI_OPEN, scale: [1.2, 4.4], body: 0.75, settle: .9, sink: .1, tint: [1.75, 1.68, 1.55], minSq: 74 }, // pale granite outcrops
     fog: { density: .0011, day: [.8, .84, .86], night: [.04, .05, .1] },
     light: { sun: 1.12, hemi: .96, tint: [1.0, .95, .84] },
     sky: { turbidity: 4, luminance: 1, rayleigh: 2.6, mieCoefficient: .004 },
@@ -517,6 +529,7 @@ export const TERRAIN_RECIPES = {
         { r: [-6, 18, 6, 26], axis: 'z', from: 1.2, to: 4.4 }      // great stairs to the dojo
       ],
       pave: [['r', -60, -62, 60, -12.9], ['r', -60, 10.9, 60, 68], ['r', -60, -13, -15.9, 11], ['r', 15.9, -13, 60, 11], ['r', -5, -92, 5, -62]], // round the sand yard
+      beds: [[-55, -22, 3.6], [55, -21, 3.6], [-55.5, 24, 4.4], [55.5, 24, 4.4], [-54, 59, 3.4], [54, 59, 3.6], [-30, 60, 3.4], [30, 60, 2.6], [-14, 60, 4.4], [14, 60, 4.4], [-25, 30, 2.8], [25, 30, 2.8], [-28, -15, 2.4], [-23, -40.4, 2.6], [23, -40.4, 2.6], [-36, -40.4, 2.6], [36, -40.4, 2.6], [-21, 47, 3], [21, 47, 3]], // grass round the pines
       dirt: [['r', -15.5, -12.5, 15.5, 10.5]],
       rake: [{ ring: [0, -1, 9.5] }, { r: [-15.5, -12.5, 15.5, 10.5], axis: 'x' }],
       grass: 2400, flowers: 200
@@ -536,10 +549,10 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.24, 0.24, 0.08], tip: [0.78, 0.68, 0.34] },
     flowers: { count: 1200, stem: [0.2, 0.24, 0.08], petal: [0.96, 0.82, 0.3] },
-    pines: { file: 'pine_1.glb', count: 300, scale: [1.6, 3.2], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 220, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, tint: [1.06, 1.02, .96], minSq: 100 },
+    pines: { file: 'pine_1.glb', count: 300, keepOut: ASHI5_OPEN, scale: [1.6, 3.2], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 220, keepOut: ASHI5_OPEN, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, tint: [1.06, 1.02, .96], minSq: 100 },
     extras: [
-      { file: 'tree_1.glb', count: 150, scale: [.8, 1.4], body: .5, settle: .5, sink: .15, cull: 280, maxSlope: .45, minSq: 100, road: 0, clump: { freq: .012, ox: 17, above: -.05 } }
+      { file: 'tree_1.glb', count: 150, keepOut: ASHI5_OPEN, scale: [.8, 1.4], body: .5, settle: .5, sink: .15, cull: 280, maxSlope: .45, minSq: 100, road: 0, clump: { freq: .012, ox: 17, above: -.05 } }
     ],
     fog: { density: .0011, day: [.82, .84, .82], night: [.04, .05, .1] },
     light: { sun: 1.12, hemi: .96, tint: [1.0, .94, .8] },
@@ -621,11 +634,11 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.26, 0.23, 0.09], tip: [0.78, 0.66, 0.38] },
     flowers: { count: 900, stem: [0.22, 0.24, 0.08], petal: [0.96, 0.84, 0.36] },
-    pines: { file: 'pine_1.glb', count: 40, scale: [1.6, 3.0], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 320, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, tint: [1.3, 1.24, 1.14], minSq: 82 },
+    pines: { file: 'pine_1.glb', count: 40, keepOut: WARRIOR_OPEN, scale: [1.6, 3.0], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 320, keepOut: WARRIOR_OPEN, scale: [.8, 2.6], body: 0.75, settle: .9, sink: .1, tint: [1.3, 1.24, 1.14], minSq: 82 },
     extras: [
       // crown 10.4 m at scale 1; kept off the Siege Engine's camera (12 m behind the trebuchet at (20, -92), all its turns)
-      { file: 'tree_1.glb', count: 320, scale: [.8, 1.4], body: .5, settle: .5, sink: .15, cull: 300, maxSlope: .45, minSq: 84, road: 0, clump: { freq: .011, ox: 23, above: -.1 }, crown: 10.4, keepOut: [[19, -80, 6]] }
+      { file: 'tree_1.glb', count: 320, scale: [.8, 1.4], body: .5, settle: .5, sink: .15, cull: 300, maxSlope: .45, minSq: 84, road: 0, clump: { freq: .011, ox: 23, above: -.1 }, crown: 10.4, keepOut: [[19, -80, 6], ...WARRIOR_OPEN] }
     ],
     fog: { density: .001, day: [.82, .85, .86], night: [.04, .05, .1] },
     light: { sun: 1.14, hemi: .96, tint: [1.0, .94, .8] },
@@ -659,8 +672,8 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.12, 0.18, 0.06], tip: [0.5, 0.56, 0.26] },
     flowers: { count: 1400, stem: [0.12, 0.22, 0.08], petal: [0.86, 0.5, 0.78] },
-    pines: { file: 'pine_1.glb', count: 560, scale: [1.8, 3.6], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 300, scale: [1.2, 3.6], body: 0.75, settle: .9, sink: .1, tint: [1.15, 1.13, 1.1], minSq: 80 },
+    pines: { file: 'pine_1.glb', count: 560, keepOut: SHO5_OPEN, scale: [1.8, 3.6], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 300, keepOut: SHO5_OPEN, scale: [1.2, 3.6], body: 0.75, settle: .9, sink: .1, tint: [1.15, 1.13, 1.1], minSq: 80 },
     extras: [
       { file: 'pine_1.glb', count: 46, scale: [.9, 1.6], body: .3, settle: .35, sink: .15, minSq: 0, maxSq: 96, maxSlope: .3, road: 0, village: true }, // garden pines
       { file: 'cherry_blossom.glb', count: 7, scale: [.45, .65], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 0, maxSq: 70, maxSlope: .3, road: 0, village: true, tint: [1.35, .42, .3] } // red maples in the gardens
@@ -750,7 +763,7 @@ export const TERRAIN_RECIPES = {
     hills: 1.05, shape: { fbm: 30, ridge: 24, wall: 110 }, // jungle hills, rocky peaks behind
     flatHalf: 84, hillStart: 90, hillFull: 200, wallStart: 280,
     coast: { shore: -40, headland: -64, bayHalf: 88, headWidth: 80, wobble: 9, beach: .12, cliff: .9, depth: 14, shelf: .12, islets: true },
-    sea: { y: -1.6, deck: .8, waves: .1, surf: 'calm', shallow: [.16, .78, .74], mid: [.04, .55, .62], deep: [.02, .3, .48], sky: [.76, .88, .95] },
+    sea: { y: -1.6, deck: .8, waves: .1, surf: 'calm', shallow: [.13, .56, .53], mid: [.03, .38, .47], deep: [.02, .22, .38], sky: [.76, .88, .95] },
     palette: {
       grassA: [0.2, 0.36, 0.1], grassB: [0.34, 0.46, 0.16], wet: [0.14, 0.28, 0.1],
       dirt: [0.74, 0.62, 0.44], yard: [0.68, 0.58, 0.42], sand: [0.86, 0.78, 0.58], rockTint: [0.96, 0.92, 0.86], highTint: [1.0, .98, .9], peak: [0.8, 0.78, 0.74]
@@ -1365,7 +1378,7 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
 
   const waterDepth = hm.water ? waterDepthMap(scene, hm.water, hm.water.river ? (x, z) => VS.inside(x, z) ? VS.h(x, z) : sampler(x, z) : (x, z) => sampler(x, z)) : null;
   const waterMeshes = hm.water ? (hm.water.river ? buildRiver(scene, hm.water, waterDepth, recipe.river) : buildWater(scene, hm.water, waterDepth)) : [];
-  if (recipe.village?.pools) waterMeshes.push(...buildPools(scene, recipe.village.pools));
+  if (recipe.village?.pools) waterMeshes.push(...buildPools(scene, recipe.village.pools, (x, z) => VS.inside(x, z) ? VS.h(x, z) : sampler(x, z)));
   const seaY = recipe.sea ? (recipe.sea.y ?? -3) : null;
   const sea = recipe.sea ? buildSea(scene, recipe.sea, H0, seaY) : null;
   const mesa = makeMesa(recipe), mist = recipe.mist ? buildMist(scene, recipe.mist) : null;
@@ -2020,6 +2033,13 @@ function waterDepthMap(scene, Wt, groundAt) {
   refresh();
   return { tex, box: new BABYLON.Vector4(x0 - S / 2, z0 - S / 2, nx * S, nz * S), refresh, at: (x, z) => { const i = Math.round((x - x0) / S), j = Math.round((z - z0) / S); return i < 0 || j < 0 || i >= nx || j >= nz ? null : data[(j * nx + i) * 4] / 255 * 4 - 1; } };
 }
+// the same picture for one flat piece of water (a canal, a moat, a pond) over the ground in a box
+function flatDepthMap(scene, x0, z0, x1, z1, y, groundAt) {
+  const S = Math.max(.4, Math.max(x1 - x0, z1 - z0) / 320), nx = Math.ceil((x1 - x0) / S) + 1, nz = Math.ceil((z1 - z0) / S) + 1, data = new Uint8Array(nx * nz * 4);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 4; data[k] = Math.round(255 * Math.min(1, Math.max(0, (y - groundAt(x0 + i * S, z0 + j * S) + 1) / 4))); data[k + 3] = 255; }
+  const tex = new BABYLON.RawTexture(data, nx, nz, BABYLON.Engine.TEXTUREFORMAT_RGBA, scene, false, false, BABYLON.Texture.BILINEAR_SAMPLINGMODE); tex.wrapU = tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+  return { tex, box: new BABYLON.Vector4(x0 - S / 2, z0 - S / 2, nx * S, nz * S) };
+}
 // Soft ripples for the stream, river, pool and pond: tileable value noise (four octaves) as a normal map, so the light
 // breaks into small glints instead of the long streaks of a few crossing sine waves.
 function makeNoiseNormalTex(scene) {
@@ -2174,23 +2194,21 @@ function buildRiver(scene, Wt, depth, R) {
 
 // Still water in the village's canals and ponds (recipe.village.pools: [{ r: [x0, z0, x1, z1], y }]): flat rippling planes
 // over the dug beds (village.digs), like the stream's water.
-function buildPools(scene, pools) {
-  const m = new BABYLON.StandardMaterial('canalWaterMat', scene), nt = makeRippleNormalTex(scene);
-  m.diffuseColor = new BABYLON.Color3(.08, .2, .22); m.emissiveColor = new BABYLON.Color3(.01, .035, .04);
-  m.specularColor = new BABYLON.Color3(.85, .88, .85); m.specularPower = 90; m.alpha = .86; m.backFaceCulling = false;
-  m.bumpTexture = nt; nt.level = .55;
-  scene.onBeforeRenderObservable.add(() => { nt.vOffset -= Math.min(.05, scene.getEngine().getDeltaTime() / 1000) * .1; });
-  // clear shallow water: the bed and the koi show through
-  const clearWater = () => { const c = m.clone('streamWaterMat'); c.bumpTexture = nt; c.diffuseColor = new BABYLON.Color3(.1, .29, .31); c.emissiveColor = new BABYLON.Color3(.015, .05, .055); c.alpha = .55; return c; };
+function buildPools(scene, pools, groundAt) {
+  // the same water as the stream's and the ponds' (makeWaterMaterial): clear at the edge, darker with depth, the sky on it
+  const noise = makeNoiseNormalTex(scene), look = p => {
+    const c = p.c || [(p.r[0] + p.r[2]) / 2, (p.r[1] + p.r[3]) / 2], hx = p.c ? p.c[2] : (p.r[2] - p.r[0]) / 2, hz = p.c ? p.c[2] : (p.r[3] - p.r[1]) / 2;
+    return makeWaterMaterial(scene, p.hole ? 'streamWaterMat' : 'canalWaterMat', flatDepthMap(scene, c[0] - hx - 1, c[1] - hz - 1, c[0] + hx + 1, c[1] + hz + 1, p.y, groundAt), noise, .04, p.hole ? { shallow: [.16, .34, .33], deep: [.04, .19, .22] } : {});
+  };
   return pools.map((p, i) => {
     let g; // a rectangle (r), or a disc (c: [x, z, radius]; a moat: the ground hides all but the ring)
     if (p.hole) { // a ring stream round lower ground: only the ring is water
       const A = [], B = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * Math.PI * 2; for (const [L, q] of [[A, p.ring[0]], [B, p.ring[1]]]) L.push(new BABYLON.Vector3(p.c[0] + Math.cos(a) * q, p.y, p.c[1] + Math.sin(a) * q)); }
       g = BABYLON.MeshBuilder.CreateRibbon('canalWater_' + i, { pathArray: [A, B] }, scene); const w = g.getVerticesData('position'), uv = []; for (let k = 0; k < w.length; k += 3) uv.push(w[k] / 5, w[k + 2] / 5); g.setVerticesData('uv', uv); }
     else if (p.c) { g = BABYLON.MeshBuilder.CreateDisc('canalWater_' + i, { radius: p.c[2], tessellation: 96 }, scene); g.rotation.x = Math.PI / 2; g.position.set(p.c[0], p.y, p.c[1]); }
-    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } g.material = p.hole ? clearWater() : m; g.isPickable = false; g.receiveShadows = true;
-    g.metadata = { type: 'terrain_water', visualOnly: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
-    nt.uScale = 1; return g;
+    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } { const u = g.getVerticesData('uv'); if (!p.hole) { const s = p.c ? p.c[2] / 3 : 1, a = p.r ? (p.r[2] - p.r[0]) / 6 : s, b = p.r ? (p.r[3] - p.r[1]) / 6 : s; for (let k = 0; k < u.length; k += 2) { u[k] *= a; u[k + 1] *= b; } g.setVerticesData('uv', u); } } g.material = look(p); g.isPickable = false; g.receiveShadows = true;
+    g.metadata = { type: 'terrain_water', visualOnly: true, walkLightOff: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
+    return g;
   });
 }
 
@@ -2416,7 +2434,7 @@ function buildSea(scene, S, H, seaY) {
     const int NW = 7; vec3 W[7];
     W[0] = vec3(0.71, 0.70, 0.21); W[1] = vec3(-0.45, 0.89, 0.33); W[2] = vec3(0.95, -0.31, 0.52); W[3] = vec3(-0.83, -0.55, 0.81);
     W[4] = vec3(0.2, 0.98, 1.3); W[5] = vec3(0.6, -0.8, 2.1); W[6] = vec3(-0.98, 0.17, 3.3);
-    for (int i = 0; i < NW; i++) { float k = W[i].z, ph = dot(W[i].xy, wp) * k + tt * sqrt(9.8 * k) * 0.55 + float(i) * 1.7; g += W[i].xy * cos(ph) * (0.13 / (1.0 + float(i) * 0.7)); }
+    for (int i = 0; i < NW; i++) { float k = W[i].z, ph = dot(W[i].xy, wp) * k + tt * sqrt(9.8 * k) * 0.55 + float(i) * 1.7; g += W[i].xy * cos(ph) * (0.17 / (1.0 + float(i) * 0.7)); }
     float fade = 1.0 / (1.0 + length(vEyePosition.xyz - vPositionW) * 0.004);
     normalW = normalize(vec3(-g.x * fade, 1.0, -g.y * fade));
   `);
@@ -2433,10 +2451,15 @@ function buildSea(scene, S, H, seaY) {
   m.Fragment_Before_FragColor(`
     float dS = seaDepth(vPositionW.xz);
     float fn = sin(vPositionW.x*0.7 + uTime*1.3) * sin(vPositionW.z*0.9 - uTime*1.1);
+    color.rgb *= 1.0 + clamp(dot(normalW.xz, vec2(0.75, 0.55)) * 1.7, -0.24, 0.32); // the waves' lit and shaded sides
     float foam = clamp((1.0 - smoothstep(0.0, 0.85, dS + fn*0.22)) * (0.6 + 0.4*sin(uTime*1.7 - dS*8.0)), 0.0, 1.0);
     vec3 eyeV = normalize(vEyePosition.xyz - vPositionW);
     float fres = pow(1.0 - clamp(eyeV.y, 0.0, 1.0), 5.0);
-    color.rgb = mix(color.rgb, ${c3(S.sky || [.7, .82, .9])}, fres * 0.5);
+    vec3 skyC = ${c3(S.sky || [.7, .82, .9])};
+    #ifdef FOG
+    skyC = mix(skyC, vFogColor, 0.35) * clamp(dot(vFogColor, vec3(0.45)), 0.12, 1.0); // (dark at night)
+    #endif
+    color.rgb = mix(color.rgb, skyC, fres * 0.6);
     color.rgb = mix(color.rgb, vec3(0.95, 0.97, 0.96), foam * 0.85);
     color.a = max(color.a, foam * 0.9);
   `);

@@ -2645,7 +2645,8 @@
       "action": "read",
       "label": "Look at the vault",
       "radius": 2.8,
-      "text": "The Sheriff's vault, sunk into the roots of the great oak. Cold iron, four hinges, a wheel of teeth and no keyhole anyone can find.\n\nA crack runs down the door. It was shorter last week."
+      "text": "The Sheriff's vault, sunk into the roots of the great oak. Cold iron, four hinges, a wheel of teeth and no keyhole anyone can find.\n\nA crack runs down the door. It was shorter last week.",
+      "closedAfter": "sherwood-heist-19"
     }
   },
   {
@@ -3068,6 +3069,289 @@
           }
         ],
         "updatedAt": "2026-12-24T00:00:00.000Z"
+      },
+      "sher_mill": {
+        "playerFloorOffset": 0,
+        "nftFrames": [],
+        "hotspots": [
+          {
+            "interiorId": "sher_mill",
+            "hotspotId": "hotspot_sher_mill_stones",
+            "linkName": "The Millstones",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "The top one turns, the bottom one listens. Barley says they have been arguing about the same sack of oats since spring.",
+            "prompt": "Press O to Feel the Stones Turn",
+            "kicker": "Barley’s Mill",
+            "enabled": true,
+            "position": {
+              "x": 3.3,
+              "y": 0.7,
+              "z": 1.6
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            },
+            "sound": "thock"
+          },
+          {
+            "interiorId": "sher_mill",
+            "hotspotId": "hotspot_sher_mill_bins",
+            "linkName": "The Grain Bins",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "One bin says HAMLET. One bin says SHERIFF. The one that says SHERIFF has a hole in it, and the hole leads to the other bin.",
+            "prompt": "Press O to Look in the Bins",
+            "kicker": "Barley’s Mill",
+            "enabled": true,
+            "position": {
+              "x": -3.3,
+              "y": 0.6,
+              "z": -7.4
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          },
+          {
+            "interiorId": "sher_mill",
+            "hotspotId": "hotspot_sher_mill_book",
+            "linkName": "Barley’s Counting Book",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "You found the loft.\n\n\"Monday: 40 coins to the Sheriff. Tuesday: 40 loaves to the forest. Wednesday: slept very well.\"",
+            "prompt": "Press O to Read the Counting Book",
+            "kicker": "Barley’s Mill",
+            "enabled": true,
+            "position": {
+              "x": 2.4,
+              "y": 4.9,
+              "z": -7.7
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          }
+        ],
+        "updatedAt": "2026-12-26T00:00:00.000Z"
+      },
+      "sher_hideout": {
+        "playerFloorOffset": 0,
+        "nftFrames": [],
+        "hotspots": [
+          {
+            "interiorId": "sher_hideout",
+            "hotspotId": "hotspot_sher_hideout_map",
+            "linkName": "The Captain’s Map",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "The whole valley, drawn from the top of the oak. A red line goes over the bridge, through the castle and home again.\n\nIn the corner somebody has written: \"Do NOT step on the third stair.\"",
+            "prompt": "Press O to Study the Map",
+            "kicker": "The Outlaws’ Hideout",
+            "enabled": true,
+            "position": {
+              "x": -0.6,
+              "y": 0.8,
+              "z": 0.2
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.02,
+              "y": 0.02,
+              "z": 0.02
+            }
+          },
+          {
+            "interiorId": "sher_hideout",
+            "hotspotId": "hotspot_sher_hideout_shelf",
+            "linkName": "The Loot Shelf",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "It fills up as The Heist goes on. Nothing stays long. Every box has a name on it, and the name is never yours.",
+            "prompt": "Press O to Look over the Loot Shelf",
+            "kicker": "The Outlaws’ Hideout",
+            "enabled": true,
+            "position": {
+              "x": 0.9,
+              "y": 0.6,
+              "z": -7
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.02,
+              "y": 0.02,
+              "z": 0.02
+            }
+          },
+          {
+            "interiorId": "sher_hideout",
+            "hotspotId": "hotspot_sher_hideout_hammock",
+            "linkName": "The Hammocks",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "Three hammocks for thirty outlaws. There is a list. The list has been stolen.",
+            "prompt": "Press O to Try a Hammock",
+            "kicker": "The Outlaws’ Hideout",
+            "enabled": true,
+            "position": {
+              "x": 6.4,
+              "y": 0.8,
+              "z": -0.7
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.02,
+              "y": 0.02,
+              "z": 0.02
+            }
+          },
+          {
+            "interiorId": "sher_hideout",
+            "hotspotId": "hotspot_sher_hideout_pegs",
+            "linkName": "The Disguises",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "Four cloaks, one helmet and one moustache. The moustache has done more for the forest than the other five together.",
+            "prompt": "Press O to Look through the Disguises",
+            "kicker": "The Outlaws’ Hideout",
+            "enabled": true,
+            "position": {
+              "x": -8.6,
+              "y": 1.2,
+              "z": 4.6
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.02,
+              "y": 0.02,
+              "z": 0.02
+            }
+          }
+        ],
+        "updatedAt": "2026-12-26T00:00:00.000Z"
+      },
+      "sher_vault_room": {
+        "playerFloorOffset": 0,
+        "nftFrames": [],
+        "hotspots": [
+          {
+            "interiorId": "sher_vault_room",
+            "hotspotId": "hotspot_sher_vault_room_acorn",
+            "linkName": "The Old Acorn",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "Warm, like something asleep. This is what the oak was holding the door shut for.\n\nThe Sheriff never knew it was here. He only ever counted the gold.",
+            "prompt": "Press O to Look at the Old Acorn",
+            "kicker": "The Vault Under the Oak",
+            "enabled": true,
+            "position": {
+              "x": 0,
+              "y": 0.5,
+              "z": -7.2
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            },
+            "sound": "chime"
+          },
+          {
+            "interiorId": "sher_vault_room",
+            "hotspotId": "hotspot_sher_vault_room_boxes",
+            "linkName": "The Hundred and Four Boxes",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "One hundred and four strongboxes, every lid up. Under each lid is a door number, in very small handwriting.\n\nThe Sheriff kept perfect records. It made giving it all back so much easier.",
+            "prompt": "Press O to Read the Labels",
+            "kicker": "The Vault Under the Oak",
+            "enabled": true,
+            "position": {
+              "x": -6.4,
+              "y": 0.3,
+              "z": 0.4
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          },
+          {
+            "interiorId": "sher_vault_room",
+            "hotspotId": "hotspot_sher_vault_room_cradle",
+            "linkName": "Other People’s Things",
+            "actionType": "showInfo",
+            "url": "",
+            "description": "Four hundred years of coins, spoons and somebody’s cradle came in through that door. All of it has a home to go to.\n\nEven the fiddle with one string. It turns out one is enough.",
+            "prompt": "Press O to Look at Other People’s Things",
+            "kicker": "The Vault Under the Oak",
+            "enabled": true,
+            "position": {
+              "x": 6.4,
+              "y": 0.3,
+              "z": 0.4
+            },
+            "rotation": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "scaling": {
+              "x": 0.4,
+              "y": 0.4,
+              "z": 1
+            }
+          }
+        ],
+        "updatedAt": "2026-12-26T00:00:00.000Z"
       }
     }
   },
@@ -7677,7 +7961,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 3.3,
+    "moveSpeed": 3,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -7691,7 +7975,7 @@
     },
     "animationSpeed": {
       "idle": 1,
-      "walk": 1,
+      "walk": 1.5,
       "talk": 1
     },
     "patrolPoints": [
@@ -7832,7 +8116,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 3.3,
+    "moveSpeed": 3,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -7846,7 +8130,7 @@
     },
     "animationSpeed": {
       "idle": 1,
-      "walk": 1,
+      "walk": 1.5,
       "talk": 1
     },
     "patrolPoints": [
@@ -7987,7 +8271,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 1.35,
+    "moveSpeed": 1.2,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -8142,7 +8426,7 @@
     "colorCycle": false,
     "haloVerticalOffset": null,
     "baseRotationY": 0,
-    "moveSpeed": 1.35,
+    "moveSpeed": 1.2,
     "antWalkSpeed": null,
     "antAnimationSpeedRatio": null,
     "smallAntModelYawOffset": null,
@@ -8156,7 +8440,7 @@
     },
     "animationSpeed": {
       "idle": 1,
-      "walk": 1.5,
+      "walk": 1.35,
       "talk": 1
     },
     "patrolPoints": [
@@ -10289,5 +10573,368 @@
       "miniAntYaw": 1.6,
       "text": "Under the hay, right behind the castle guard, a tiny ant is fast asleep with a stolen carrot. It opens one eye and whispers something."
     }
+  },
+  {
+    "type": "interior_entrance",
+    "name": "interiorEntrance_sher_mill",
+    "disableGroundSnap": true,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -82.6,
+      "y": 0,
+      "z": 26
+    },
+    "rotation": {
+      "x": 0,
+      "y": 1.5707963267948966,
+      "z": 0
+    },
+    "scaling": {
+      "x": 2.6,
+      "y": 3.6,
+      "z": 1.2
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": null,
+    "factionId": null,
+    "role": null,
+    "displayName": null,
+    "modelUrl": null,
+    "modelScale": null,
+    "fallbackType": null,
+    "behavior": null,
+    "dialogueId": null,
+    "customDialogue": null,
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": null,
+    "moveSpeed": null,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": null,
+    "animationMap": null,
+    "animationSpeed": null,
+    "patrolPoints": null,
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": "interiorEntrance_sher_mill",
+    "targetObjectId": null,
+    "interiorName": "The Mill Door",
+    "interiorType": "sher_mill",
+    "targetInteriorId": "sher_mill",
+    "promptText": "Press O to Enter the Mill",
+    "interiorDefinition": {
+      "id": "sher_mill",
+      "builtIn": false,
+      "title": "Barley’s Mill",
+      "category": "custom",
+      "style": "dojo",
+      "kit": "room_sher_mill",
+      "prompt": "Press O to Enter",
+      "description": "Turning gears, warm flour and a loft up the stairs. Mind the sacks.",
+      "modelUrl": "",
+      "musicPath": "",
+      "accent": {
+        "r": 0.95,
+        "g": 0.62,
+        "b": 0.25
+      }
+    },
+    "enabled": true,
+    "questObjectiveId": "sher_tavern",
+    "editorLocked": false
+  },
+  {
+    "type": "interior_entrance",
+    "name": "interiorEntrance_sher_hideout",
+    "disableGroundSnap": true,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": -10,
+      "y": 7,
+      "z": -47.1
+    },
+    "rotation": {
+      "x": 0,
+      "y": 0.73,
+      "z": 0
+    },
+    "scaling": {
+      "x": 2.6,
+      "y": 3.6,
+      "z": 1.2
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": null,
+    "factionId": null,
+    "role": null,
+    "displayName": null,
+    "modelUrl": null,
+    "modelScale": null,
+    "fallbackType": null,
+    "behavior": null,
+    "dialogueId": null,
+    "customDialogue": null,
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": null,
+    "moveSpeed": null,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": null,
+    "animationMap": null,
+    "animationSpeed": null,
+    "patrolPoints": null,
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": "interiorEntrance_sher_hideout",
+    "targetObjectId": null,
+    "interiorName": "The Hideout Door",
+    "interiorType": "sher_hideout",
+    "targetInteriorId": "sher_hideout",
+    "promptText": "Press O to Enter the Hideout",
+    "interiorDefinition": {
+      "id": "sher_hideout",
+      "builtIn": false,
+      "title": "The Outlaws’ Hideout",
+      "category": "custom",
+      "style": "dojo",
+      "kit": "room_sher_hideout",
+      "prompt": "Press O to Enter",
+      "description": "A map of the whole valley, three hammocks, and one long shelf for whatever comes in tonight.",
+      "modelUrl": "",
+      "musicPath": "",
+      "accent": {
+        "r": 0.95,
+        "g": 0.62,
+        "b": 0.25
+      },
+      "level": true
+    },
+    "enabled": true,
+    "questObjectiveId": "sher_tavern",
+    "editorLocked": false
+  },
+  {
+    "type": "interior_entrance",
+    "name": "interiorEntrance_sher_vault_room",
+    "disableGroundSnap": true,
+    "uploadedAutoFitApplied": false,
+    "position": {
+      "x": 9.85,
+      "y": 0,
+      "z": -37.7
+    },
+    "rotation": {
+      "x": 0,
+      "y": -1.4,
+      "z": 0
+    },
+    "scaling": {
+      "x": 2.6,
+      "y": 3.6,
+      "z": 1.2
+    },
+    "signConfig": null,
+    "toroColor": null,
+    "lanternColor": null,
+    "lanternBrightness": null,
+    "chainHeight": null,
+    "glowColor": null,
+    "glowBrightness": null,
+    "glowShape": null,
+    "glowWidth": null,
+    "glowDepth": null,
+    "chestId": null,
+    "collectibleId": null,
+    "collectibleType": null,
+    "collectibleLabel": null,
+    "rewardType": null,
+    "rewardAmount": null,
+    "opened": false,
+    "cooldownSeconds": null,
+    "requiresWallet": false,
+    "villageId": "sherwood",
+    "npcId": null,
+    "factionId": null,
+    "role": null,
+    "displayName": null,
+    "modelUrl": null,
+    "modelScale": null,
+    "fallbackType": null,
+    "behavior": null,
+    "dialogueId": null,
+    "customDialogue": null,
+    "questId": null,
+    "smallAntInstanceId": null,
+    "haloColor": null,
+    "colorCycle": false,
+    "haloVerticalOffset": null,
+    "baseRotationY": null,
+    "moveSpeed": null,
+    "antWalkSpeed": null,
+    "antAnimationSpeedRatio": null,
+    "smallAntModelYawOffset": null,
+    "selectedAnimationName": null,
+    "wanderRadius": null,
+    "animationMap": null,
+    "animationSpeed": null,
+    "patrolPoints": null,
+    "proxyAutoEnabled": true,
+    "proxyWalkSurfaceEnabled": false,
+    "proxyEntranceSide": null,
+    "proxyEntranceOffset": null,
+    "proxyRampWidth": null,
+    "proxyRampDepth": null,
+    "proxyFloorHeight": null,
+    "proxyPieceKind": null,
+    "proxyOwnerName": null,
+    "proxyOwnerType": null,
+    "proxyOwnerAssetKey": null,
+    "terrainSurfaceType": null,
+    "terrainToolPatch": false,
+    "createdByTerrainBrush": false,
+    "terrainStampType": null,
+    "terrainStampShape": null,
+    "interactionZoneType": null,
+    "targetMarkerId": null,
+    "label": null,
+    "objectiveType": null,
+    "targetType": null,
+    "radius": null,
+    "ringColor": null,
+    "labelBoxColor": null,
+    "labelTextColor": null,
+    "pulseEnabled": null,
+    "targetNpcId": null,
+    "targetVillageId": null,
+    "targetDoorId": "interiorEntrance_sher_vault_room",
+    "targetObjectId": null,
+    "interiorName": "The Vault",
+    "interiorType": "sher_vault_room",
+    "targetInteriorId": "sher_vault_room",
+    "promptText": "Press O to Enter the Vault",
+    "interiorDefinition": {
+      "id": "sher_vault_room",
+      "builtIn": false,
+      "title": "The Vault Under the Oak",
+      "category": "custom",
+      "style": "dojo",
+      "kit": "room_sher_vault",
+      "prompt": "Press O to Enter",
+      "description": "The Sheriff built the door. The oak built everything behind it.",
+      "modelUrl": "",
+      "musicPath": "",
+      "accent": {
+        "r": 0.95,
+        "g": 0.62,
+        "b": 0.25
+      },
+      "requiresQuestId": "sherwood-heist-19",
+      "sealedPrompt": "The vault is shut tight. It opens at the end of The Heist."
+    },
+    "enabled": true,
+    "questObjectiveId": "sher_tavern",
+    "editorLocked": false
   }
 ]

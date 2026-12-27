@@ -15,6 +15,7 @@ import { mergeStory, cleanStory, storySize, canonical } from '../assets/story-sa
 import { sendStoryBadges } from './_universe-badge-send.mjs';
 import { walletOf } from './_wallet.mjs';
 import { bump } from './_site-stats.mjs';
+import { seen } from './_players.mjs';
 
 const SITE = process.env.VERCEL_ENV === 'production' ? 'prod' : 'dev';
 const KEY = (u) => `story:v1:${SITE}:${u}`, VER = (u) => `story:v1:${SITE}:${u}:ver`;
@@ -45,8 +46,8 @@ export default async function handler(req, res) {
     if (!s) return res.status(401).json({ ok: false, signedIn: false, error: 'Sign in to keep your story on your account' });
     if (req.method === 'GET') {
       if (!(await enforceRateLimit(req, res, `story-get:${s.u}`, 240, 3600, 'story reads'))) return;
-      const cur = await readStory(s.u);
-      return res.status(200).json({ ok: true, signedIn: true, account: s.u, ...cur });
+      const [cur, help] = await Promise.all([readStory(s.u), seen(s)]); // (help: the step an admin finishes for them, api/player-help.mjs)
+      return res.status(200).json({ ok: true, signedIn: true, account: s.u, ...cur, ...(help ? { help } : {}) });
     }
     if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
     if (!(await enforceRateLimit(req, res, `story-put:${s.u}`, 480, 3600, 'story saves'))) return;
@@ -54,6 +55,7 @@ export default async function handler(req, res) {
     const incoming = cleanStory(body.story);
     if (!incoming) return res.status(400).json({ ok: false, error: 'That story save is not readable or too big' });
     await bump({ saves: 1 }, { savers: 'u:' + s.u }); // (the dashboard)
+    const help = await seen(s, { now: body.now, helped: body.helped }), more = help ? { help } : {};
     const replace = body.replace === true, since = Number(body.since) || 0;
     for (let tries = 0; tries < 4; tries++) {
       const cur = await readStory(s.u);
@@ -64,13 +66,13 @@ export default async function handler(req, res) {
       const next = replace || !cur.story ? incoming : mergeStory(cur.story, incoming);
       if (!replace && cur.story && same(cur.story, next)) {
         await badges(s.u, cur.story, req);
-        return res.status(200).json({ ok: true, account: s.u, story: cur.story, ver: cur.ver, at: cur.at, restart: cur.restart, changed: false });
+        return res.status(200).json({ ok: true, account: s.u, story: cur.story, ver: cur.ver, at: cur.at, restart: cur.restart, changed: false, ...more });
       }
       const at = Date.now(), restart = replace ? at : cur.restart, doc = JSON.stringify({ keys: next.keys, t: next.t, at, ...(restart ? { restart } : {}) });
       const [w] = await redis([['EVAL', CAS, 2, KEY(s.u), VER(s.u), cur.ver, doc, KEEP]]);
       if (Number(w?.result) === 1) {
         await badges(s.u, next, req);
-        return res.status(200).json({ ok: true, account: s.u, story: next, ver: cur.ver + 1, at, restart, changed: true, size: storySize(next) });
+        return res.status(200).json({ ok: true, account: s.u, story: next, ver: cur.ver + 1, at, restart, changed: true, size: storySize(next), ...more });
       }
     }
     return res.status(409).json({ ok: false, error: 'The story changed on another device: try again', retry: true });
