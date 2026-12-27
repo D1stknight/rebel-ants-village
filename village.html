@@ -25721,11 +25721,54 @@ function getActivePlayableVisualRootForGrounding() {
   return charMesh;
 }
 
+// ---- stairs (Dec 26, Miguel: "when you go down any set of long stairs it doesnt feel natural ... like hes just stumbling
+// down"): the body used to drop straight down at every tread while the legs played a walk on flat ground. Now the body follows
+// the line of the stairs (the floor's height averaged .9 m behind and ahead, so it neither lags nor overshoots), each foot is
+// set on the tread under it, and the pace eases a little. The floor the walk's rules know (charMesh._terrainY) stays the tread.
+var Stairs = { lift: 0, k: 0, pace: 1, line: NaN, hip: 0, dx: 0, dz: 1, x: 0, z: 0, feet: [0, 0], rig: null, of: null, obs: null, dt: .016 };
+function stairFloor(x, z, ref) { // the highest floor here within a step of ref, or null
+  if (ActiveInterior) { const d = ActiveInterior.root?.metadata?.bounds?.decks, base = getActiveInteriorPlayerFloorY() - (ActiveInterior._deckY || 0); if (!d?.length) return base; const y = base + getInteriorDeckY(d, x, z, ref - base); return Math.abs(y - ref) < .62 ? y : null; }
+  let b = null; for (const y of [getVillageBaseGroundHeightAt(x, z), ...getVillageWalkableSurfaceHeightsAt(x, z)]) if (Number.isFinite(y) && Math.abs(y - ref) < .62 && (b === null || y > b)) b = y; return b;
+}
+function stairFrame(y, dt) {
+  const S = Stairs, P = charMesh.position, off = !walkMode || Climb.on || Ride.on || SWIM.on || SWIM.wading || Seat.on || window.Leap?.on || window.Leap?.perch || (MiniGames.on && MiniGames.floatY != null) || window.SherwoodLife?.on;
+  const mx = P.x - S.x, mz = P.z - S.z, m = Math.hypot(mx, mz); S.x = P.x; S.z = P.z; S.dt = dt;
+  if (off || m > 3) { S.k = off ? 0 : S.k; S.lift = 0; S.line = NaN; S.pace = 1; S.hip = 0; return; }
+  if (m > .004) { S.dx = mx / m; S.dz = mz / m; }
+  let sum = y * 5, w = 5, lo = y, hi = y, ends = []; const N = 4, D = .22;
+  for (const g of [-1, 1]) { let ref = y; for (let i = 1; i <= N; i++) { const h = stairFloor(P.x + S.dx * g * i * D, P.z + S.dz * g * i * D, ref); if (h !== null) ref = h; sum += ref * (N + 1 - i); w += N + 1 - i; lo = Math.min(lo, ref); hi = Math.max(hi, ref); } ends.push(ref); }
+  const steps = hi - lo > .1, aim = steps ? sum / w : y, slope = (ends[1] - ends[0]) / (2 * N * D), e = 1 - Math.exp(-30 * dt);
+  if (!Number.isFinite(S.line) || Math.abs(aim - S.line) > .9) S.line = aim; else S.line += Math.max(-4.5 * dt, Math.min(4.5 * dt, (aim - S.line) * e));
+  S.k += ((steps ? 1 : 0) - S.k) * (1 - Math.exp(-9 * dt)); if (S.k < .01) S.k = 0;
+  const low = S.k ? Math.min(0, S.feet[0], S.feet[1]) * .45 * S.k : 0; S.hip += (low - S.hip) * (1 - Math.exp(-10 * dt));
+  S.lift = S.line - y + S.hip; if (Math.abs(S.lift) < .003) S.lift = 0;
+  const st = Math.min(1, Math.abs(slope) / .5); S.pace += ((steps ? 1 - st * (slope < 0 ? .24 : .18) : 1) - S.pace) * (1 - Math.exp(-6 * dt));
+  if (S.k && !S.obs) S.obs = scene.onAfterAnimationsObservable.add(stairFeet, undefined, true);
+}
+function stairFeet() { // after the animations: each foot onto its own tread, the knee bending the way it already does
+  const S = Stairs; if (!S.k || !charMesh || !walkMode) { S.feet[0] = S.feet[1] = 0; return; } if (animState > 2 && !(MiniGames.on && animState === MiniGames.walkSlot)) return;
+  if (S.of !== charMesh || S.rig?.sm.isDisposed()) { S.of = charMesh; S.rig = riderRig(charMesh.getChildMeshes(false)); } const r = S.rig; if (!r) return;
+  const V = BABYLON.Vector3, ch = rideChain(r.sm); for (const n of ch) n.computeWorldMatrix(true); r.sk.prepare(true);
+  const wm = r.sm.getWorldMatrix(), at = j => V.TransformCoordinates(V.Zero(), j.bone.getFinalMatrix().multiply(wm)), inv = new BABYLON.Matrix(), q = new BABYLON.Quaternion();
+  const turn = (j, from, to) => { const p = j.bone.getParent(); (p ? p.getFinalMatrix().multiply(wm) : wm).invertToRef(inv); const a = V.TransformCoordinates(from, inv).subtractInPlace(j.node.position), b = V.TransformCoordinates(to, inv).subtractInPlace(j.node.position); if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return; BABYLON.Quaternion.FromUnitVectorsToRef(a.normalize(), b.normalize(), q); j.node.rotationQuaternion = q.multiply(j.node.rotationQuaternion || BABYLON.Quaternion.FromEulerVector(j.node.rotation)); r.sk.prepare(true); };
+  const yaw = charMesh.rotation.y, f = new V(Math.sin(yaw), 0, Math.cos(yaw)), line = S.line, legs = r.limbs.filter(m => !m.arm), C0 = legs.map(m => at(m.c)), low = Math.min(C0[0].y, C0[1].y), es = 1 - Math.exp(-20 * S.dt);
+  legs.forEach((m, i) => {
+    const A = at(m.a), B = at(m.b), C = C0[i], toe = m.toe ||= (() => { const b = m.c.bone.children?.[0], n = b?.getTransformNode?.(); return b && n ? { bone: b, node: n } : {}; })(), E0 = toe.bone ? at(toe).subtract(C) : null;
+    // the tread under the sole; a foot in the air already looks a little ahead, so it clears the next edge before it gets there
+    const swing = C.y - low > .07, px = C.x + f.x * .1, pz = C.z + f.z * .1; let T = stairFloor(px, pz, line); if (swing) { const n = stairFloor(px + S.dx * .22, pz + S.dz * .22, line); if (n !== null && (T === null || n > T)) T = n; }
+    const want = Math.max(-.42, Math.min(.42, (T ?? line) - line)); S.feet[i] += (want - S.feet[i]) * es;
+    const G = new V(C.x, C.y + (S.feet[i] - S.hip) * S.k, C.z), la = V.Distance(A, B), lb = V.Distance(B, C), d0 = V.Distance(A, G), v = G.subtract(A).scaleInPlace(1 / (d0 || 1)), d = Math.min((la + lb) * .998, Math.max(Math.abs(la - lb) + .01, d0)), x = (la * la - lb * lb + d * d) / (2 * d), h = Math.sqrt(Math.max(0, la * la - x * x));
+    const p = B.subtract(A); p.subtractInPlace(v.scale(V.Dot(p, v))); if (p.length() < .03 * la) p.addInPlace(f.scale(.05 * la)); if (V.Dot(p, f) < 0) p.addInPlace(f.scale(-2 * V.Dot(p, f))); p.normalize();
+    turn(m.a, B, A.add(v.scale(x)).addInPlace(p.scale(h))); turn(m.b, at(m.c), A.add(v.scale(d))); if (E0 && toe.bone) { const N = at(m.c); turn(m.c, at(toe), N.add(E0)); } // (the sole stays as level as the walk has it)
+  });
+}
+window._stairs = Stairs; // tests
+// ---- end stairs
 function groundPlayableVisualToTerrain(terrainY) {
   if (!charMesh || !Number.isFinite(terrainY)) return;
 
   if (window.activeCharacter?.procedural && window.kitPlayerModel) {
-    charMesh.position.y = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE; charMesh._terrainY = terrainY; charMesh._footOffset = undefined; return;
+    charMesh.position.y = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + Stairs.lift; charMesh._terrainY = terrainY; charMesh._footOffset = undefined; return;
   }
   const actionMoving = isForgeActionMovementSuppressed();
   const rootForBounds = actionMoving ? charMesh : getActivePlayableVisualRootForGrounding();
@@ -25738,7 +25781,7 @@ function groundPlayableVisualToTerrain(terrainY) {
     : 0;
   // a Sherwood Rebel on a chair: its body is lifted onto the seat (assets/sherwood-rig.js lift), its root stays on the floor
   const swRide = window._sherwoodRide, swLift = swRide?.lift ? swRide.lift * (swRide.body?.parent?.scaling?.y || 1) : 0;
-  const targetFootY = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + starterGroundOffset + swLift;
+  const targetFootY = terrainY + VILLAGE_PLAYER_GROUND_CLEARANCE + starterGroundOffset + swLift + Stairs.lift;
   const deltaY = targetFootY - bounds.min.y;
   if (!Number.isFinite(deltaY) || Math.abs(deltaY) < 0.002) return;
 
@@ -33215,7 +33258,7 @@ function villageSwimmerUnderwater(x, z) {
   return Number.isFinite(g) && w - g > SWIM.wade;
 }
 // how fast the player moves on foot / in the water (x the walk)
-function playerMoveSpeedK() { return SWIM.on ? (runKey ? .8 : .55) : SWIM.wading ? (runKey ? .95 : .62) : runKey ? 2 : 1; }
+function playerMoveSpeedK() { return SWIM.on ? (runKey ? .8 : .55) : SWIM.wading ? (runKey ? .95 : .62) : (runKey ? 2 : 1) * Stairs.pace; }
 // the floor the player stands at this frame: the ground, or the swimming height while in deep water
 function updatePlayerSwim(groundY, dt) {
   const p = charMesh.position, now = performance.now();
@@ -33933,6 +33976,7 @@ engine.runRenderLoop(()=>{
     // in deep water the player swims at the surface (updatePlayerSwim)
     const _terrainY = ActiveInterior ? getActiveInteriorPlayerFloorY() : MiniGames.on && MiniGames.floatY != null ? MiniGames.floatY : climbFrame(updatePlayerSwim(getVillagePlayerGroundHeightAt(charMesh.position.x, charMesh.position.z), dt), dt);
     if (Number.isFinite(_terrainY)) {
+      stairFrame(_terrainY, dt);
       groundPlayableVisualToTerrain(_terrainY);
       // Slope tilt removed — character stays upright
     }

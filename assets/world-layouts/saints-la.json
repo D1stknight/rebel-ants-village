@@ -28474,9 +28474,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 55.6,
-      "y": 0.4,
-      "z": -6
+      "x": 52.4,
+      "y": 2,
+      "z": -4.6
     },
     "rotation": {
       "x": 0,
@@ -28580,9 +28580,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": -55.6,
-      "y": 0.4,
-      "z": -4
+      "x": -52.4,
+      "y": 2,
+      "z": -4.6
     },
     "rotation": {
       "x": 0,
@@ -30177,9 +30177,9 @@
     "assetFile": null,
     "uploadedAutoFitApplied": false,
     "position": {
-      "x": 52.6,
+      "x": 48.2,
       "y": 0.05,
-      "z": -6
+      "z": -5.3
     },
     "rotation": {
       "x": 0,
