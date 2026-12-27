@@ -208,7 +208,7 @@ small{color:var(--dim)}
     </div>
     <div id="dock">
       <details class="dsec" data-k="anim" ontoggle="dockToggle(this)"><summary><h2>Animations</h2></summary><div class="clips" id="clips"><span class="state">No character loaded.</span></div>
-        <div class="row" style="margin-top:6px"><button onclick="stopClip()">Stop (rest pose)</button><span class="state" id="clipInfo"></span></div></details>
+        <div class="row" style="margin-top:6px"><button onclick="stopClip()">Stop (rest pose)</button><button id="talkBtn" onclick="setTalk(!talking)" title="The mouth talks on top of the move you are looking at">Talk</button><span class="state" id="clipInfo"></span></div></details>
       <div><details class="dsec" data-k="checks" ontoggle="dockToggle(this)"><summary><h2>Checks</h2><span id="qaSum" class="state"></span></summary><div id="qaBox" class="state"></div></details>
         <div class="row" style="margin-top:8px"><button class="gold" id="approveBtn" onclick="approve()" disabled>Approve</button><button class="red" id="fixBtn" onclick="needsFix()" disabled>Needs fixing</button><span class="info grow" id="approveInfo" style="margin-top:0"></span></div></div>
       <details class="dsec" data-k="notes" ontoggle="dockToggle(this)" style="grid-column:1/-1"><summary><h2>Notes</h2><span id="noteSum" class="state"></span></summary><div id="noteBox"></div></details>
@@ -240,7 +240,7 @@ small{color:var(--dim)}
           <div class="row hands" style="margin-top:6px">
             <label>Glove <input type="color" id="hfGlove" oninput="handColour('glove')"></label><label><input type="checkbox" id="hfGloveAuto" onchange="handColour('glove')"> from the sculpt</label>
             
-            <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><span class="info" id="handsState" style="margin-top:0"></span>
+            <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><button id="rigDownBtn" onclick="downloadRig()" title="The finished rig as it is now, with your hands in it">Download the rig</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
           <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
         </div>
@@ -423,7 +423,7 @@ const view = { root: null, groups: {}, cur: null, cloth: null, url: null, fit: n
 let loadNo = 0;
 async function importBytes(u) { const url = URL.createObjectURL(new Blob([u], { type: 'model/gltf-binary' })); try { return await BABYLON.SceneLoader.ImportMeshAsync('', '', url, scene, null, '.glb'); } finally { URL.revokeObjectURL(url); } }
 function clearViewer() {
-  setPaused(false); $('#playBar').classList.remove('on'); compare('', true);
+  setPaused(false); if (talking) setTalk(false); $('#playBar').classList.remove('on'); compare('', true);
   try { view.cloth?.dispose(); } catch (e) {} try { view.hands?.dispose?.(); } catch (e) {}
   try { view.stool?.dispose(false, true); } catch (e) {}
   Object.values(view.groups).forEach((g) => { try { g.stop(); g.dispose(); } catch (e) {} }); try { view.root?.dispose(false, true); } catch (e) {}
@@ -513,6 +513,17 @@ function scrubTo(x) { const c = clipAt(); if (c) goTo(c.g.from + x * (c.g.to - c
 function clipLabel() { const c = clipAt(); if (!c) return ''; const k = clipFps(c.g); return `${view.cur.replace(/_/g, ' ')} · ${((c.f - c.g.from) / k).toFixed(2)} of ${((c.g.to - c.g.from) / k).toFixed(2)} s`; }
 scene.onAfterRenderObservable.add(() => { const c = clipAt(); if (!c) return; const t = clipLabel(), e = $('#frameTag'); if (e.textContent !== t) e.textContent = t; const sc = $('#scrub'); if (document.activeElement !== sc || !paused) sc.value = Math.round((c.f - c.g.from) / Math.max(1e-6, c.g.to - c.g.from) * 1000); });
 
+// Talk: the five drawn mouths take turns on top of any move, the way a talking Rebel's do (after the animations, so the move's own mouth waits)
+const TALK = ['mouth_closed', 'mouth_small', 'mouth_mid', 'mouth_wide', 'mouth_oh'];
+let talking = false, talkAt = { k: 0, t: 0 }; const TALK_SEQ = [1, 2, 1, 3, 2, 4, 1, 0, 2, 3, 1, 4, 2, 1, 0, 0, 0];
+const mouthNodes = () => (view.root ? view.root.getDescendants(false).filter((t) => TALK.includes(t.name)) : []);
+function showMouth(k) { for (const t of mouthNodes()) { const on = t.name === TALK[k] ? 1 : 0; t.scaling.set(on, on, on); } }
+function setTalk(on) { talking = !!on && mouthNodes().length > 0; if (on && !talking) toast('This rig has no talking mouths'); talkAt = { k: 0, t: 0 }; if (!talking) showMouth(0); $('#talkBtn').classList.toggle('on', talking); $('#talkBtn').textContent = talking ? 'Stop talking' : 'Talk'; }
+scene.onAfterAnimationsObservable.add(() => { if (!talking || !view.root) return; if (!paused) { talkAt.t += engine.getDeltaTime(); while (talkAt.t > 115) { talkAt.t -= 115; talkAt.k = (talkAt.k + 1) % TALK_SEQ.length; } } showMouth(TALK_SEQ[talkAt.k]); });
+async function downloadRig() {
+  const n = npc(selId), f = n?.files?.rig; if (!f) { toast('No rig here yet'); return; }
+  try { const u = URL.createObjectURL(new Blob([await getFile(f)], { type: 'model/gltf-binary' })), a = document.createElement('a'); a.download = `sherwood-${n.id}-from-forge.glb`; a.href = u; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); toast(`#${n.id}'s rig is in your Downloads`); } catch (e) { toast('Not downloaded: ' + e.message, 7000); }
+}
 function savePicture() {
   scene.render(); const w = canvas.width, h = canvas.height, k = document.createElement('canvas'); k.width = w; k.height = h; const x = k.getContext('2d'); x.drawImage(canvas, 0, 0);
   const t = [`Sherwood #${selId}`, clipLabel()].filter(Boolean).join(' · '), z = Math.max(16, Math.round(h / 34)); x.font = `600 ${z}px Inter, sans-serif`;
