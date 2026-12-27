@@ -7677,6 +7677,10 @@ ashi_water_wheel: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0,
 ashi_ox_cart: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 ashi_harvest_table: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 ashi_lantern_pole: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+buke_cliff_lord: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+buke_cliff_walk: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+buke_cliff_window: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
+buke_fall_basin: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 war_fire_basket: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_shrine_isle: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
 kenshi_step_stone: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0, absY: true, noGroundSnap: true },
@@ -30661,7 +30665,7 @@ function startNewTerrainWaterSound(NT) {
   addEventListener('pointerdown', start, { once: true }); addEventListener('keydown', start, { once: true });
   setInterval(() => {
     if (!gain || !charMesh) return;
-    const level = NT.waterSoundAt(charMesh.position.x, charMesh.position.z);
+    const level = Math.max(NT.waterSoundAt(charMesh.position.x, charMesh.position.z), window.VillageMoments?.water?.(charMesh.position.x, charMesh.position.z) || 0);
     const vol = level * .5 * (WeatherManager.masterVolume ?? .8) * (WeatherManager.ambienceVolume ?? .55) * playerSound('ambience') * (document.hidden ? 0 : 1) * voiceDuck(VoiceDuck.amb);
     gain.gain.setTargetAtTime(vol, ctx.currentTime, .4);
   }, 250);

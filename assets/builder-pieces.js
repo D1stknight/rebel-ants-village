@@ -31,7 +31,7 @@ window.BUILDER_PIECES = [
     ["bushi_wall", "Fortress Wall (8 m)"], ["bushi_tower", "Wall Tower"], ["bushi_banner_frame", "Banner Frame"], ["bushi_banner_pole", "Banner Pole"]
   ]],
   ["buke", "Buke", [
-    ["buke_great_hall", "Great Hall"], ["buke_archive", "Archive (stone base)"], ["buke_strategy_hall", "Strategy Hall"], ["buke_house", "House"], ["buke_gate", "Fortified Gate"], ["buke_banner_pole", "Maroon Banner"],
+    ["buke_cliff_lord", "Stone Lord (38 m)"], ["buke_cliff_walk", "Cliff Balconies"], ["buke_cliff_window", "Cliff Window"], ["buke_fall_basin", "Waterfall Basin"], ["buke_great_hall", "Great Hall"], ["buke_archive", "Archive (stone base)"], ["buke_strategy_hall", "Strategy Hall"], ["buke_house", "House"], ["buke_gate", "Fortified Gate"], ["buke_banner_pole", "Maroon Banner"],
     ["buke_footbridge", "Stone Footbridge"], ["buke_canal_spout", "Canal Spout"], ["buke_post_lantern", "Post Lantern"], ["buke_tunnel_door", "Tunnel Door"]
   ]],
   ["ashigaru", "Ashigaru", [
