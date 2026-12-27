@@ -152,6 +152,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   let rawHint = '', gType = null, tapHud = false, saidOn = null, saidFor = null;
   function watchHud() { // the hint line and the messages go through here
     const G = window.RebelGames?.HUD, el = document.querySelector('#gameHud .gh-hint'); if (!G) return;
+    const k = document.querySelector('#gameHud .gh-quit kbd'), kt = P.name(FOUR.has(gType) ? 'menu' : 'b'); if (k && P.on && k.textContent !== kt) k.textContent = kt; // (the first game of a visit makes its bar after its first hint)
     if (tapHud) { if (rawHint && (saidOn !== P.on || saidFor !== gType)) P.rehint(); return; } tapHud = true; const hint = G.hint, msg = G.msg;
     G.hint = h => { rawHint = h || ''; gType = H?.state().type || gType; saidOn = P.on; saidFor = gType; hint(P.on ? gameHint(gType, rawHint) : rawHint); };
     G.msg = (t, ...a) => msg(P.on && t === 'Esc again to quit' ? `${P.name(FOUR.has(gType) ? 'menu' : 'b')} again to quit` : t, ...a);
