@@ -56,7 +56,7 @@ window.BUILDER_PIECES = [
     ["sohei_shop", "Shop"], ["sohei_gate", "Gatehouse"], ["sohei_banner_pole", "Gold Banner"], ["sohei_wall", "Temple Wall (8 m)"], ["sohei_bell_tower", "Bell Tower"]
   ]],
   ["wokou", "Wokou", [
-    ["wok_great_dojo", "Wokou Dojo"], ["wok_hall", "Hall"], ["wok_trade_house", "Trading House"], ["wok_house", "House (tile)"], ["wok_house_thatch", "House (thatch)"], ["wok_watchtower", "Watchtower"],
+    ["wok_lighthouse", "Lighthouse"], ["wok_dragon_ship", "Dragon Ship (30 m)"], ["wok_ship_plank", "Boarding Plank"], ["wok_night_stall_fish", "Night Stall: Fish"], ["wok_night_stall_treasure", "Night Stall: Treasure"], ["wok_night_stall_lanterns", "Night Stall: Lanterns"], ["wok_big_crane", "Swinging Crane"], ["wok_net_rack", "Drying Nets"], ["wok_great_dojo", "Wokou Dojo"], ["wok_hall", "Hall"], ["wok_trade_house", "Trading House"], ["wok_house", "House (tile)"], ["wok_house_thatch", "House (thatch)"], ["wok_watchtower", "Watchtower"],
     ["wok_banner_pole", "Navy Banner"], ["wok_pier", "Pier"], ["wok_boat", "Ship"], ["wok_boathouse", "Boat Shed"], ["wok_crane", "Harbour Crane"], ["wok_cargo", "Cargo"],
     ["wok_fence", "Low Fence"], ["wok_gangplank", "Gangplank"], ["wok_hatch", "Ship Hatch"], ["wok_shed_wall", "Shed Wall + Door"]
   ]],
