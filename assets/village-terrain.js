@@ -55,7 +55,8 @@ function saintsCity() {
     if (bx === 0 && bz === 20) continue; // the Saints' block
     for (const qx of [-1, 1]) for (const qz of [-1, 1]) {
       const x = bx + qx * 27.5, z = bz + qz * 30.5, yaw = qz < 0 ? 0 : Math.PI;
-      lots[['sl_lot_a', 'sl_lot_b', 'sl_lot_c', 'sl_lot_d'][Math.floor(r() * 4)]].push([x, z, yaw, 1]);
+      const lot = lots[['sl_lot_a', 'sl_lot_b', 'sl_lot_c', 'sl_lot_d'][Math.floor(r() * 4)]];
+      if (!(bx === 0 && bz === 164 && qx < 0 && qz < 0)) lot.push([x, z, yaw, 1]); // (the fairground stands on that one: layout sl_fairground)
     }
   }
   // downtown on the skyline, back left beyond the last street
@@ -92,6 +93,7 @@ function saintsCity() {
 }
 
 // Sohei: the pagoda, the gates up the hill and the shrine are kept clear of trees and rocks ([x, z, r])
+const SLA5_OPEN = [];
 const SHO5_OPEN = [[-52,-91,18],[-24,-91,18],[-52,-71,18],[-24,-71,18],[-64,-81,14],[-38,-103,12],[-58,-103,12],[-18,-103,12]];
 const WOK5_OPEN = [[-108,-64,12],[-92,-41,6],[-64,-25,5],[60,-16,15],[-57,-18,5],[75,-25,6]];
 const SAM5_OPEN = [[0,-96,34],[-30,-96,9],[30,-96,9],[0,-114,18],[0,-74,14],[-21,-55,7],[21,-55,7]];
