@@ -34338,6 +34338,9 @@ window.VillagePad?.init({
   look: (dx, dy) => { _orbitAngleH += dx; _orbitAngleV = Math.max(.08, Math.min(.85, _orbitAngleV + dy)); _camManualUntil = performance.now() + 1500; },
   behind: () => { if (charMesh) { _orbitAngleH = charMesh.rotation.y + Math.PI; _orbitAngleV = .35; } },
   journal: () => openProgressionJournal(),
+  chat: () => { const C = window.VillageChat; if (C?.state.live) C.open(); else showToast('The chat is not connected yet.', 3000); },
+  weapon: () => { if (window._villageWeapon) toggleVillageWeapon(); else showToast('This character carries no weapon.', 3000); },
+  orbit: (dx, dy, zoom) => { if (scene.activeCamera !== orbit) return; orbit.alpha -= dx; orbit.beta = Math.max(.12, Math.min(orbit.upperBetaLimit || 1.5, orbit.beta - dy)); orbit.radius = Math.max(orbit.lowerRadiusLimit || 8, Math.min(orbit.upperRadiusLimit || 450, orbit.radius * (1 + zoom * 1.2))); },
   connected: () => showToast(`Controller connected. Left stick: walk. ${window.VillagePad.name('a')}: jump. ${window.VillagePad.name('x')}: use. ${window.VillagePad.name('menu')}: your Rebel.`, 7000),
   gone: () => showToast('Controller disconnected.', 4000)
 });
