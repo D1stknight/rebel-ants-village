@@ -117,6 +117,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   const set = t => new Set(t.split(' '));
   const KEYED = set('bamboo blocks book bowling cartrob chop claw fishing forge guard highlow hoops iceslide leaves lock lookout merge plant pong push quickdraw rake relay siege silent skip spar stack staff surf toss tug valleyrace vault skill');
   const FOUR = set('crossing dance danceoff drill drums roots stones tameshigiri');
+  const AIM = set('archery ghosts horsebow koi shuriken'); // (the pointer moves slower: CSS pixels a second, the stick all the way)
   const STEP = set('blocks highlow iceslide lock merge push rake silent'); // (one step a press, a held direction repeats)
   const ARROWS = set('canals channels dig fleet four grants graves hidato kenken memory mirrors nim nonogram pipes queens reversi shadows sky slide sprouts sudoku tents valet'); // (pointed at, and the d-pad moves their own frame)
   const U = ['u', 'undo'], HI = ['h', 'hint'], TAB = ['Tab', 'other brush'];
@@ -232,7 +233,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
         if (hit(B.menu)) tap('Escape'); press2(B.view, () => {}, () => { release(); hud = true; inLayer = HUD; focus(hudItems()[0]); eat(); }); if (hud) return;
         for (const b of ['x', 'y', 'lb', 'rb', 'lt']) if (ex[b]) { const k = ex[b][0]; if (k === 'Shift') { if (hit(B[b]) || b === 'x' && hit(B.rt)) key(k, true); if (up(B[b]) || b === 'x' && up(B.rt)) key(k, false); } else if (hit(B[b])) tap(k); }
         if (pointed) {
-          hold(new Set()); dotOn((lx * lm * 1150 + rx * rm * 420) * dt, (ly * lm * 1150 + ry * rm * 420) * dt);
+          hold(new Set()); const v = AIM.has(type) ? 620 : 900, w = v * .36; dotOn((lx * lm * v + rx * rm * w) * dt, (ly * lm * v + ry * rm * w) * dt); // (Miguel: "the curser can move a little slower" when aiming)
           if (hit(B.a) || hit(B.rt)) press1(true); if ((up(B.a) || up(B.rt)) && !bt(B.a) && !bt(B.rt)) press1(false);
           const q = [['l', B.left, 'ArrowLeft', -26, 0], ['r', B.right, 'ArrowRight', 26, 0], ['u', B.up, 'ArrowUp', 0, -26], ['d', B.down, 'ArrowDown', 0, 26]]; for (const [id, b, k, x, y] of q) if (repeat(id, bt(b), now)) { if (ARROWS.has(type)) { tap(k); frameKeys = true; } else if (!hop(x, y)) dotOn(x, y); }
           if (lm || rm || hit(B.a)) frameKeys = false; if (frameKeys && hit(B.x) && !ex.x) tap(' ');
