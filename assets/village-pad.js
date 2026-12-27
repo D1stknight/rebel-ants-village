@@ -3,7 +3,7 @@
 // cards, menus and talk boxes. Most buttons press the key the game already knows (the same way assets/village-touch.js does);
 // the left stick gives the walk its own angle (VillagePad.axis, like the phone's stick); with a window open the left stick or
 // the d-pad moves a gold frame from button to button, A presses, B goes back, the right stick scrolls.
-// View: the gold frame goes round the buttons of the screen itself (HUD). The d-pad has their short ways: a tap or a hold.
+// View: the mission; held, the gold frame goes round the buttons of the screen itself (HUD). The d-pad has their short ways: a tap or a hold.
 // In a board game the stick and d-pad are the arrow keys, A Space, X O, Y Enter, B Esc (games of their own come in step 2).
 (() => {
   const P = window.VillagePad = { on: false, kind: 'xbox', axis: null, connected: false };
@@ -112,7 +112,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
     if (P.on && H) act(); prev = g.buttons.map((b, i) => raw(i));
 
     // a tap does one thing (as the button comes up), a hold of .45 s another
-    function press2(i, short, long) { if (hit(i)) downAt[i] = now; if (bt(i) && downAt[i] && now - downAt[i] > 450) { downAt[i] = 0; eaten.add(i); long(); } else if (!raw(i) && was(i) && downAt[i]) { downAt[i] = 0; short(); } }
+    function press2(i, short, long) { if (hit(i)) downAt[i] = now; if (bt(i) && downAt[i] && now - downAt[i] > 450) { downAt[i] = 0; eaten.add(i); long(); } else if (!raw(i) && was(i) && downAt[i]) { const d = now - downAt[i]; downAt[i] = 0; if (d > 450) long(); else short(); } }
     function act() {
       const s = H.state(), L = s.admin ? null : layer();
       const dirs = () => ({ l: bt(B.left) || lx < -.55 && Math.abs(lx) > Math.abs(ly), r: bt(B.right) || lx > .55 && Math.abs(lx) > Math.abs(ly), u: bt(B.up) || ly < -.55 && Math.abs(ly) >= Math.abs(lx), d: bt(B.down) || ly > .55 && Math.abs(ly) >= Math.abs(lx) });
@@ -147,7 +147,7 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
       if (hit(B.y)) tap('f'); if (hit(B.rt)) tap('g'); if (hit(B.lt)) tap('t'); if (hit(B.rb)) tap('e');
       if (hit(B.lb)) key('x', true);
       if (hit(B.b)) { const h = $('mapGamesHint'); if (h?.classList.contains('on')) h.click(); else if (s.game) tap('Escape'); else if (s.sitting) tap('o'); }
-      if (hit(B.menu)) tap('Tab'); if (hit(B.view)) { hud = true; inLayer = HUD; focus($('questBtn') && seen($('questBtn')) ? $('questBtn') : hudItems()[0]); eat(); return; }
+      if (hit(B.menu)) tap('Tab'); press2(B.view, () => $('questBtn')?.click(), () => { hud = true; inLayer = HUD; focus($('questBtn') && seen($('questBtn')) ? $('questBtn') : hudItems()[0]); eat(); }); if (hud) return;
       press2(B.up, () => $('clipBtn')?.classList.contains('rec') ? window.toggleVillageClip?.() : tap('p'), () => window.toggleVillageClip?.());
       press2(B.down, () => $('miniMap')?.click(), () => $('wb')?.click());
       press2(B.left, () => H.journal?.(), () => H.chat?.());
@@ -164,6 +164,6 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
   P.rows = K => { const n = P.name; return ['Controller', [
     [K('~Left stick'), 'Walk <small>(all the way: run)</small>'], [K('~Right stick'), 'Look around <small>(press it: look ahead)</small>'],
     [K(n('a')), 'Jump <small>(in a window: choose)</small>'], [K(n('x')), 'Use: talk, open, ride, play'], [K(n('b')), 'Close, go back, get off'], [K(n('y'), n('rt')), 'Kicks · punches'], [K(n('lt')), 'Fight stance on / off'],
-    [K(n('rb')), 'Emotes'], [K(n('lb')), 'Talk with your voice <small>(hold)</small>'], [K(n('menu')), 'Your Rebel panel'], [K(n('view')), 'The buttons on the screen: pick one with the stick'],
+    [K(n('rb')), 'Emotes'], [K(n('lb')), 'Talk with your voice <small>(hold)</small>'], [K(n('menu')), 'Your Rebel panel'], [K(n('view')), 'Your mission · hold: pick any button on the screen'],
     [K('~↑'), 'Photo · hold: record a video, again to stop'], [K('~↓'), 'Map zoom · hold: aerial view'], [K('~←'), `Journal <small>(${n('lb')} / ${n('rb')} change the page)</small> · hold: chat`], [K('~→'), `Draw or put away your sword <small>(${n('y')} and ${n('rt')} strike)</small> · hold: this list`]]]; };
 })();
