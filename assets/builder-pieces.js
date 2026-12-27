@@ -8,7 +8,7 @@ window.BUILDER_PIECES = [
     ["hub_red_bridge", "Red Bridge"], ["hub_garden", "Garden Beds"], ["hub_roots", "Great Roots"]
   ]],
   ["samurai", "Samurai", [
-    ["sam_great_dojo", "Great Dojo"], ["sam_library", "Library"], ["sam_forge", "Forge"], ["sam_market_stall", "Market Stall"], ["sam_house", "House"], ["sam_gate", "Gatehouse"],
+    ["sam_giant_armor", "Giant Armor (20 m)"], ["sam_cherry_1", "Cherry Tree 1"], ["sam_cherry_2", "Cherry Tree 2"], ["sam_cherry_3", "Cherry Tree 3"], ["sam_avenue", "Avenue Paving"], ["sam_uplight", "Tree Light"], ["sam_koi_stream", "Koi Stream"], ["sam_great_dojo", "Great Dojo"], ["sam_library", "Library"], ["sam_forge", "Forge"], ["sam_market_stall", "Market Stall"], ["sam_house", "House"], ["sam_gate", "Gatehouse"],
     ["sam_palisade", "Palisade Wall"], ["sam_watchtower", "Watchtower"], ["sam_well", "Well"], ["sam_burrow", "Ant Burrow"], ["sam_banner_pole", "Banner Pole"], ["sam_training_post", "Training Post"],
     ["sam_weapon_rack", "Weapon Rack"], ["sam_stone_lantern", "Stone Lantern"]
   ]],

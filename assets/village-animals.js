@@ -43,7 +43,7 @@
   function waters() {
     const NT = H.terrain, W = [], ring = (c, a, b, y) => ({ y, area: Math.PI * (b * b - a * a), mid: k => [c[0] + Math.cos(k) * (a + b) / 2, c[1] + Math.sin(k) * (a + b) / 2], edge: (x, z) => { const r = Math.hypot(x - c[0], z - c[1]) || 1, u = b - r < r - a ? -1 : 1; return [Math.min(b - r, r - a), u * (x - c[0]) / r, u * (z - c[1]) / r]; } });
     const disc = (x0, z0, r0, y) => ({ y, area: Math.PI * r0 * r0, mid: k => [x0 + Math.cos(k) * r0 * .5, z0 + Math.sin(k) * r0 * .5], edge: (x, z) => { const r = Math.hypot(x - x0, z - z0) || 1; return [r0 - r, (x0 - x) / r, (z0 - z) / r]; } });
-    for (const p of NT?.recipe?.village?.pools || []) {
+    for (const p of [...(NT?.recipe?.village?.pools || []), ...(H.village === 'samurai' ? [{ r: [-25, -97.6, 25, -94.4], y: .64 }] : [])]) { // (and the avenue's koi stream, a kit piece)
       if (p.ring) W.push(p.hole ? ring(p.c, p.ring[0] + .4, p.ring[1] - .4, p.y) : ring(p.c, p.ring[0], p.ring[1], p.y)); else if (p.c) W.push(disc(p.c[0], p.c[1], p.c[2] - .8, p.y));
       else { const [x0, z0, x1, z1] = p.r; W.push({ y: p.y, area: (x1 - x0) * (z1 - z0), mid: k => [(x0 + x1) / 2 + Math.cos(k) * (x1 - x0) * .35, (z0 + z1) / 2 + Math.sin(k) * (z1 - z0) * .2], edge: (x, z) => [[x - x0, 1, 0], [x1 - x, -1, 0], [z - z0, 0, 1], [z1 - z, 0, -1]].reduce((a, b) => b[0] < a[0] ? b : a) }); }
     }
