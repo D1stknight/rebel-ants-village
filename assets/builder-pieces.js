@@ -8,7 +8,7 @@ window.BUILDER_PIECES = [
     ["hub_red_bridge", "Red Bridge"], ["hub_garden", "Garden Beds"], ["hub_roots", "Great Roots"]
   ]],
   ["samurai", "Samurai", [
-    ["sam_giant_armor", "Giant Armor (20 m)"], ["sam_cherry_1", "Cherry Tree 1"], ["sam_cherry_2", "Cherry Tree 2"], ["sam_cherry_3", "Cherry Tree 3"], ["sam_avenue", "Avenue Paving"], ["sam_uplight", "Tree Light"], ["sam_koi_stream", "Koi Stream"], ["sam_great_dojo", "Great Dojo"], ["sam_library", "Library"], ["sam_forge", "Forge"], ["sam_market_stall", "Market Stall"], ["sam_house", "House"], ["sam_gate", "Gatehouse"],
+    ["sam_giant", "Samurai Giant (statue)"], ["sam_giant_armor", "Samurai Giant: Base"], ["sam_cherry_1", "Cherry Tree 1"], ["sam_cherry_2", "Cherry Tree 2"], ["sam_cherry_3", "Cherry Tree 3"], ["sam_avenue", "Avenue Paving"], ["sam_uplight", "Tree Light"], ["sam_koi_stream", "Koi Stream"], ["sam_great_dojo", "Great Dojo"], ["sam_library", "Library"], ["sam_forge", "Forge"], ["sam_market_stall", "Market Stall"], ["sam_house", "House"], ["sam_gate", "Gatehouse"],
     ["sam_palisade", "Palisade Wall"], ["sam_watchtower", "Watchtower"], ["sam_well", "Well"], ["sam_burrow", "Ant Burrow"], ["sam_banner_pole", "Banner Pole"], ["sam_training_post", "Training Post"],
     ["sam_weapon_rack", "Weapon Rack"], ["sam_stone_lantern", "Stone Lantern"]
   ]],
@@ -31,7 +31,7 @@ window.BUILDER_PIECES = [
     ["bushi_wall", "Fortress Wall (8 m)"], ["bushi_tower", "Wall Tower"], ["bushi_banner_frame", "Banner Frame"], ["bushi_banner_pole", "Banner Pole"]
   ]],
   ["buke", "Buke", [
-    ["buke_cliff_lord", "Stone Lord (38 m)"], ["buke_cliff_walk", "Cliff Balconies"], ["buke_cliff_window", "Cliff Window"], ["buke_fall_basin", "Waterfall Basin"], ["buke_great_hall", "Great Hall"], ["buke_archive", "Archive (stone base)"], ["buke_strategy_hall", "Strategy Hall"], ["buke_house", "House"], ["buke_gate", "Fortified Gate"], ["buke_banner_pole", "Maroon Banner"],
+    ["buke_giant", "Buke Giant (statue)"], ["buke_cliff_lord", "Buke Giant: Ledge"], ["buke_cliff_walk", "Cliff Balconies"], ["buke_cliff_window", "Cliff Window"], ["buke_fall_basin", "Waterfall Basin"], ["buke_great_hall", "Great Hall"], ["buke_archive", "Archive (stone base)"], ["buke_strategy_hall", "Strategy Hall"], ["buke_house", "House"], ["buke_gate", "Fortified Gate"], ["buke_banner_pole", "Maroon Banner"],
     ["buke_footbridge", "Stone Footbridge"], ["buke_canal_spout", "Canal Spout"], ["buke_post_lantern", "Post Lantern"], ["buke_tunnel_door", "Tunnel Door"]
   ]],
   ["ashigaru", "Ashigaru", [

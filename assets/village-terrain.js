@@ -763,7 +763,7 @@ export const TERRAIN_RECIPES = {
     hills: 1.05, shape: { fbm: 30, ridge: 24, wall: 110 }, // jungle hills, rocky peaks behind
     flatHalf: 84, hillStart: 90, hillFull: 200, wallStart: 280,
     coast: { shore: -40, headland: -64, bayHalf: 88, headWidth: 80, wobble: 9, beach: .12, cliff: .9, depth: 14, shelf: .12, islets: true },
-    sea: { y: -1.6, deck: .8, waves: .1, surf: 'calm', shallow: [.16, .78, .74], mid: [.04, .55, .62], deep: [.02, .3, .48], sky: [.76, .88, .95] },
+    sea: { y: -1.6, deck: .8, waves: .1, surf: 'calm', shallow: [.13, .56, .53], mid: [.03, .38, .47], deep: [.02, .22, .38], sky: [.76, .88, .95] },
     palette: {
       grassA: [0.2, 0.36, 0.1], grassB: [0.34, 0.46, 0.16], wet: [0.14, 0.28, 0.1],
       dirt: [0.74, 0.62, 0.44], yard: [0.68, 0.58, 0.42], sand: [0.86, 0.78, 0.58], rockTint: [0.96, 0.92, 0.86], highTint: [1.0, .98, .9], peak: [0.8, 0.78, 0.74]
@@ -1378,7 +1378,7 @@ export function createVillageTerrain(scene, baseRecipe, opts = {}) {
 
   const waterDepth = hm.water ? waterDepthMap(scene, hm.water, hm.water.river ? (x, z) => VS.inside(x, z) ? VS.h(x, z) : sampler(x, z) : (x, z) => sampler(x, z)) : null;
   const waterMeshes = hm.water ? (hm.water.river ? buildRiver(scene, hm.water, waterDepth, recipe.river) : buildWater(scene, hm.water, waterDepth)) : [];
-  if (recipe.village?.pools) waterMeshes.push(...buildPools(scene, recipe.village.pools));
+  if (recipe.village?.pools) waterMeshes.push(...buildPools(scene, recipe.village.pools, (x, z) => VS.inside(x, z) ? VS.h(x, z) : sampler(x, z)));
   const seaY = recipe.sea ? (recipe.sea.y ?? -3) : null;
   const sea = recipe.sea ? buildSea(scene, recipe.sea, H0, seaY) : null;
   const mesa = makeMesa(recipe), mist = recipe.mist ? buildMist(scene, recipe.mist) : null;
@@ -2033,6 +2033,13 @@ function waterDepthMap(scene, Wt, groundAt) {
   refresh();
   return { tex, box: new BABYLON.Vector4(x0 - S / 2, z0 - S / 2, nx * S, nz * S), refresh, at: (x, z) => { const i = Math.round((x - x0) / S), j = Math.round((z - z0) / S); return i < 0 || j < 0 || i >= nx || j >= nz ? null : data[(j * nx + i) * 4] / 255 * 4 - 1; } };
 }
+// the same picture for one flat piece of water (a canal, a moat, a pond) over the ground in a box
+function flatDepthMap(scene, x0, z0, x1, z1, y, groundAt) {
+  const S = Math.max(.4, Math.max(x1 - x0, z1 - z0) / 320), nx = Math.ceil((x1 - x0) / S) + 1, nz = Math.ceil((z1 - z0) / S) + 1, data = new Uint8Array(nx * nz * 4);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = (j * nx + i) * 4; data[k] = Math.round(255 * Math.min(1, Math.max(0, (y - groundAt(x0 + i * S, z0 + j * S) + 1) / 4))); data[k + 3] = 255; }
+  const tex = new BABYLON.RawTexture(data, nx, nz, BABYLON.Engine.TEXTUREFORMAT_RGBA, scene, false, false, BABYLON.Texture.BILINEAR_SAMPLINGMODE); tex.wrapU = tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+  return { tex, box: new BABYLON.Vector4(x0 - S / 2, z0 - S / 2, nx * S, nz * S) };
+}
 // Soft ripples for the stream, river, pool and pond: tileable value noise (four octaves) as a normal map, so the light
 // breaks into small glints instead of the long streaks of a few crossing sine waves.
 function makeNoiseNormalTex(scene) {
@@ -2187,23 +2194,21 @@ function buildRiver(scene, Wt, depth, R) {
 
 // Still water in the village's canals and ponds (recipe.village.pools: [{ r: [x0, z0, x1, z1], y }]): flat rippling planes
 // over the dug beds (village.digs), like the stream's water.
-function buildPools(scene, pools) {
-  const m = new BABYLON.StandardMaterial('canalWaterMat', scene), nt = makeRippleNormalTex(scene);
-  m.diffuseColor = new BABYLON.Color3(.08, .2, .22); m.emissiveColor = new BABYLON.Color3(.01, .035, .04);
-  m.specularColor = new BABYLON.Color3(.85, .88, .85); m.specularPower = 90; m.alpha = .86; m.backFaceCulling = false;
-  m.bumpTexture = nt; nt.level = .55;
-  scene.onBeforeRenderObservable.add(() => { nt.vOffset -= Math.min(.05, scene.getEngine().getDeltaTime() / 1000) * .1; });
-  // clear shallow water: the bed and the koi show through
-  const clearWater = () => { const c = m.clone('streamWaterMat'); c.bumpTexture = nt; c.diffuseColor = new BABYLON.Color3(.1, .29, .31); c.emissiveColor = new BABYLON.Color3(.015, .05, .055); c.alpha = .55; return c; };
+function buildPools(scene, pools, groundAt) {
+  // the same water as the stream's and the ponds' (makeWaterMaterial): clear at the edge, darker with depth, the sky on it
+  const noise = makeNoiseNormalTex(scene), look = p => {
+    const c = p.c || [(p.r[0] + p.r[2]) / 2, (p.r[1] + p.r[3]) / 2], hx = p.c ? p.c[2] : (p.r[2] - p.r[0]) / 2, hz = p.c ? p.c[2] : (p.r[3] - p.r[1]) / 2;
+    return makeWaterMaterial(scene, p.hole ? 'streamWaterMat' : 'canalWaterMat', flatDepthMap(scene, c[0] - hx - 1, c[1] - hz - 1, c[0] + hx + 1, c[1] + hz + 1, p.y, groundAt), noise, .04, p.hole ? { shallow: [.16, .34, .33], deep: [.04, .19, .22] } : {});
+  };
   return pools.map((p, i) => {
     let g; // a rectangle (r), or a disc (c: [x, z, radius]; a moat: the ground hides all but the ring)
     if (p.hole) { // a ring stream round lower ground: only the ring is water
       const A = [], B = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * Math.PI * 2; for (const [L, q] of [[A, p.ring[0]], [B, p.ring[1]]]) L.push(new BABYLON.Vector3(p.c[0] + Math.cos(a) * q, p.y, p.c[1] + Math.sin(a) * q)); }
       g = BABYLON.MeshBuilder.CreateRibbon('canalWater_' + i, { pathArray: [A, B] }, scene); const w = g.getVerticesData('position'), uv = []; for (let k = 0; k < w.length; k += 3) uv.push(w[k] / 5, w[k + 2] / 5); g.setVerticesData('uv', uv); }
     else if (p.c) { g = BABYLON.MeshBuilder.CreateDisc('canalWater_' + i, { radius: p.c[2], tessellation: 96 }, scene); g.rotation.x = Math.PI / 2; g.position.set(p.c[0], p.y, p.c[1]); }
-    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } g.material = p.hole ? clearWater() : m; g.isPickable = false; g.receiveShadows = true;
-    g.metadata = { type: 'terrain_water', visualOnly: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
-    nt.uScale = 1; return g;
+    else { const [x0, z0, x1, z1] = p.r; g = BABYLON.MeshBuilder.CreateGround('canalWater_' + i, { width: x1 - x0, height: z1 - z0 }, scene); g.position.set((x0 + x1) / 2, p.y, (z0 + z1) / 2); } { const u = g.getVerticesData('uv'); if (!p.hole) { const s = p.c ? p.c[2] / 3 : 1, a = p.r ? (p.r[2] - p.r[0]) / 6 : s, b = p.r ? (p.r[3] - p.r[1]) / 6 : s; for (let k = 0; k < u.length; k += 2) { u[k] *= a; u[k + 1] *= b; } g.setVerticesData('uv', u); } } g.material = look(p); g.isPickable = false; g.receiveShadows = true;
+    g.metadata = { type: 'terrain_water', visualOnly: true, walkLightOff: true }; g.alphaIndex = 10; g.freezeWorldMatrix();
+    return g;
   });
 }
 
@@ -2429,7 +2434,7 @@ function buildSea(scene, S, H, seaY) {
     const int NW = 7; vec3 W[7];
     W[0] = vec3(0.71, 0.70, 0.21); W[1] = vec3(-0.45, 0.89, 0.33); W[2] = vec3(0.95, -0.31, 0.52); W[3] = vec3(-0.83, -0.55, 0.81);
     W[4] = vec3(0.2, 0.98, 1.3); W[5] = vec3(0.6, -0.8, 2.1); W[6] = vec3(-0.98, 0.17, 3.3);
-    for (int i = 0; i < NW; i++) { float k = W[i].z, ph = dot(W[i].xy, wp) * k + tt * sqrt(9.8 * k) * 0.55 + float(i) * 1.7; g += W[i].xy * cos(ph) * (0.13 / (1.0 + float(i) * 0.7)); }
+    for (int i = 0; i < NW; i++) { float k = W[i].z, ph = dot(W[i].xy, wp) * k + tt * sqrt(9.8 * k) * 0.55 + float(i) * 1.7; g += W[i].xy * cos(ph) * (0.17 / (1.0 + float(i) * 0.7)); }
     float fade = 1.0 / (1.0 + length(vEyePosition.xyz - vPositionW) * 0.004);
     normalW = normalize(vec3(-g.x * fade, 1.0, -g.y * fade));
   `);
@@ -2446,10 +2451,15 @@ function buildSea(scene, S, H, seaY) {
   m.Fragment_Before_FragColor(`
     float dS = seaDepth(vPositionW.xz);
     float fn = sin(vPositionW.x*0.7 + uTime*1.3) * sin(vPositionW.z*0.9 - uTime*1.1);
+    color.rgb *= 1.0 + clamp(dot(normalW.xz, vec2(0.75, 0.55)) * 1.7, -0.24, 0.32); // the waves' lit and shaded sides
     float foam = clamp((1.0 - smoothstep(0.0, 0.85, dS + fn*0.22)) * (0.6 + 0.4*sin(uTime*1.7 - dS*8.0)), 0.0, 1.0);
     vec3 eyeV = normalize(vEyePosition.xyz - vPositionW);
     float fres = pow(1.0 - clamp(eyeV.y, 0.0, 1.0), 5.0);
-    color.rgb = mix(color.rgb, ${c3(S.sky || [.7, .82, .9])}, fres * 0.5);
+    vec3 skyC = ${c3(S.sky || [.7, .82, .9])};
+    #ifdef FOG
+    skyC = mix(skyC, vFogColor, 0.35) * clamp(dot(vFogColor, vec3(0.45)), 0.12, 1.0); // (dark at night)
+    #endif
+    color.rgb = mix(color.rgb, skyC, fres * 0.6);
     color.rgb = mix(color.rgb, vec3(0.95, 0.97, 0.96), foam * 0.85);
     color.a = max(color.a, foam * 0.9);
   `);

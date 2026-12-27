@@ -588,7 +588,7 @@ void main() {
   // and stairs: one cap per copy. Made the first time snow lies, a few milliseconds of work a frame. ──
   const CAPS = { made: false, mat: null, U: null, occP: null, park: null, type: new Map(), seen: new Set(), list: [], queue: [], job: null, shown: false, scanAt: 0, budget: 0, ms: 0 };
   const CAP_LIFT = .04, CAP_UP = .42; // metres off the surface; |normal y| it takes (about 65 degrees from flat)
-  const CAP_SKIP = /glow|flame|fire|water|sea|pool|banner|noren|sail|flag|cloth|rope|net|leaf|leaves|blossom|petal|grass|flower|glass|window|shoji|paper|neon|light|lamp|candle|ember|orb|ghost|smoke|mist/i;
+  const CAP_SKIP = /glow|flame|fire|water|sea|pool|paddy|stream|banner|noren|sail|flag|cloth|rope|net|leaf|leaves|blossom|petal|grass|flower|glass|window|shoji|paper|neon|light|lamp|candle|ember|orb|ghost|smoke|mist/i;
   const capSkipMat = mt => !mt || mt.metadata?.kitGlow || mt.disableLighting || (mt.alpha ?? 1) < .99 || mt.alphaMode === BABYLON.Engine.ALPHA_ADD || mt.needAlphaBlending?.() || CAP_SKIP.test(mt.name || '');
   // the cap of one piece from its triangles (parts: [{ p positions, n normals or null, i indices }] in one space, y up)
   function* capGeometry(parts, out) {

@@ -9,7 +9,7 @@ const pw = process.env.PLAYWRIGHT_DIR ? createRequire(path.join(path.resolve(pro
 const page = fs.readFileSync(path.join(ROOT, 'village.html'), 'utf8'), ver = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/vendor/babylon/current.json'))).version;
 const kit = [...page.matchAll(/(?:^|\s)([a-z0-9_]+): \{ procedural: true, kit: 'samurai'/gm)].map((m) => m[1]);
 const town = /Object\.fromEntries\('([a-z_ ]+)'\.split\(' '\)\.map\(k => \['town_'/.exec(page)?.[1].split(' ').map((k) => 'town_' + k) || [];
-const GLB = {}; for (const t of ['dojo_5', 'dojo_6', 'dojo_7', 'dojo_9', 'shrine_2', 'fence_1', 'hub_knight', 'lantern_1', 'cherry_blossom', 'bamboo', 'pine_1', 'tree_1', 'rock_1', 'wooden_sign', 'small_bridge']) {
+const GLB = {}; for (const t of ['dojo_5', 'dojo_6', 'dojo_7', 'dojo_9', 'shrine_2', 'fence_1', 'hub_knight', 'sam_giant', 'buke_giant', 'lantern_1', 'cherry_blossom', 'bamboo', 'pine_1', 'tree_1', 'rock_1', 'wooden_sign', 'small_bridge']) {
   const i = page.search(new RegExp(`^\\s*${t}: \\{`, 'm')), m = /['"]([^'"]+\.glb)['"]/.exec(page.slice(i, i + 400)); if (i > 0 && m) GLB[t] = m[1].startsWith('http') || m[1].startsWith('/') ? m[1] : '/' + m[1].replace(/^\.\//, '');
 }
 const args = process.argv.slice(2), all = args.includes('--all'), only = args.filter((a) => !a.startsWith('--'));
