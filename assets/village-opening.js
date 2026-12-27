@@ -611,7 +611,7 @@ void main(void) {
   border-radius:17px;border:1px solid rgba(255,255,255,.38);background:rgba(0,0,0,.32);color:#fff;font:600 13px/32px system-ui,sans-serif;letter-spacing:.04em;
   cursor:pointer;opacity:0;transition:opacity .4s}
 #voOverlay.skip .vo-skip{opacity:.85}
-@media (max-aspect-ratio:1/1){#voOverlay .vo-title{top:70%}#voOverlay .vo-name{font-size:clamp(26px,9.4vw,52px)}#voOverlay .vo-cap{bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 9vh)}}
+@media (max-aspect-ratio:1/1){#voOverlay .vo-title{top:70%}#voOverlay .vo-name{font-size:clamp(26px,9.4vw,52px);white-space:normal;text-wrap:balance;letter-spacing:.05em;padding-left:.05em}#voOverlay .vo-cap{bottom:calc(max(24px,env(safe-area-inset-bottom,0px)) + 9vh)}}
 body.vo-on #hud,body.vo-on #selectedRebelPanel,body.vo-on #rebelHudBtn,body.vo-on #questLine,body.vo-on #questBtn,body.vo-on #miniMap,body.vo-on #photoBtn,
 body.vo-on #clipBtn,body.vo-on #returnHubBtn,body.vo-on #backToLobbyBtn,body.vo-on #wb,body.vo-on #interactionPrompt,body.vo-on #vtouch,body.vo-on #vcBtn,
 body.vo-on #vcVoice,body.vo-on #vcChat,body.vo-on #vcVoiceTip,body.vo-on #vvBadge,body.vo-on #vsLive,body.vo-on #vsBar,body.vo-on #currentVillageBadge,

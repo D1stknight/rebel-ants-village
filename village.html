@@ -770,6 +770,10 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 #badgeUnlockPopup .badge-kicker{font-family:'Cinzel Decorative',serif;color:#5ecfca;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:7px}
 #badgeUnlockIcon{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(232,197,106,.62);background:radial-gradient(circle,rgba(232,197,106,.28),rgba(94,207,202,.08));box-shadow:0 0 28px rgba(232,197,106,.18);color:#e8c56a;font-family:'Cinzel Decorative',serif;font-size:22px}
 #badgeUnlockIcon img{width:100%;height:100%;object-fit:cover}
+#badgeUnlockPopup.many #badgeUnlockIcon{width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px}
+#badgeUnlockPopup.many #badgeUnlockIcon span{width:84px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#badgeUnlockPopup.many #badgeUnlockIcon img{width:66px;height:66px;object-fit:contain}
+#badgeUnlockPopup.many #badgeUnlockIcon b{font:400 10px/1.25 'Noto Serif JP',serif;color:#d8cba6;letter-spacing:.2px}
 /* the badge's own medal (badge-art.js): bigger, uncropped, a shine sweeping over it */
 #badgeUnlockIcon.art{width:148px;height:148px;margin:0 auto 4px;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;position:relative}
 #badgeUnlockIcon.art img{object-fit:contain;filter:drop-shadow(0 0 16px rgba(232,197,106,.3)) drop-shadow(0 4px 6px rgba(0,0,0,.6))}
@@ -6084,12 +6088,26 @@ function getBadgeMeta(name) {
   };
 }
 
+// A badge is kept the moment it is earned; its card waits until the player has done a few things on this visit (Dec 26, Miguel:
+// "I always get bombarded with all these badges before even walking around"): three of them, where every 40 m on foot is one and
+// so is each find, chest or talk that counts; a quest or a game finished is enough by itself. Several share one card, and the
+// next card comes 90 s later at the earliest. Cards not shown yet go along to the next village (sessionStorage).
+const BadgeCalm = { did: 0, m: 0, x: null, z: 0, at: -1e9, need: 3, gap: 90000, KEY: 'rebelAntsBadgeCards:v1' };
+function badgeDid(n = 1) { BadgeCalm.did += n; if (badgeUnlockQueue.length) kickCardQueues(); }
+function badgeWalked(x, z) { // each frame on foot
+  const c = BadgeCalm; if (c.x !== null) { const d = Math.hypot(x - c.x, z - c.z); if (d < 5) c.m += d; } c.x = x; c.z = z;
+  if (c.m >= 40) { c.m -= 40; badgeDid(); }
+}
+function badgeKeepQueue() { try { if (badgeUnlockQueue.length) sessionStorage.setItem(BadgeCalm.KEY, JSON.stringify(badgeUnlockQueue)); else sessionStorage.removeItem(BadgeCalm.KEY); } catch (e) {} }
+try { for (const n of JSON.parse(sessionStorage.getItem('rebelAntsBadgeCards:v1') || '[]')) if (typeof n === 'string' && !badgeUnlockQueue.includes(n)) badgeUnlockQueue.push(n); } catch (e) {}
+
 function processBadgeUnlockQueue() {
   if (badgePopupActive || !badgeUnlockQueue.length) return;
+  if (BadgeCalm.did < BadgeCalm.need || performance.now() - BadgeCalm.at < BadgeCalm.gap) { kickCardQueues(); return; }
   if (cardsCovered() || questCelebrationActive) { kickCardQueues(); return; } // shown once nothing covers it (cardsCovered)
-  const name = badgeUnlockQueue.shift();
   const popup = document.getElementById('badgeUnlockPopup');
   if (!popup) return;
+  const all = badgeUnlockQueue.splice(0), name = all[0], many = all.length > 1; badgeKeepQueue(); BadgeCalm.at = performance.now(); popup._names = all;
   const meta = getBadgeMeta(name);
   const nameEl = document.getElementById('badgeUnlockName');
   const categoryEl = document.getElementById('badgeUnlockCategory');
@@ -6104,6 +6122,12 @@ function processBadgeUnlockQueue() {
     iconEl.classList.toggle('art', !!image);
     iconEl.style.setProperty('--badge-art', image ? `url("${viaSite(image)}")` : 'none');
   }
+  popup.classList.toggle('many', many); popup.querySelector('.badge-kicker').textContent = many ? 'Badges Unlocked' : 'Badge Unlocked';
+  if (many) { // one card for all of them: up to six medals, the rest counted
+    nameEl.textContent = `${all.length} new badges`; categoryEl.textContent = ''; iconEl.classList.remove('art'); iconEl.style.setProperty('--badge-art', 'none');
+    iconEl.innerHTML = all.slice(0, 6).map(n => { const q = getBadgeMeta(n), i = getBadgeImageSource(getBadgeDefinitionByName(n), 160) || q.localImageDataUrl || q.imageUrl; return `<span>${i ? `<img src="${escapeHTML(viaSite(i))}" alt="">` : '★'}<b>${escapeHTML(n)}</b></span>`; }).join('');
+    descEl.textContent = (all.length > 6 ? `And ${all.length - 6} more. ` : '') + 'They are all in your Journal, under Badges.';
+  }
   badgePopupActive = true;
   popup.classList.add('on');
   popup.setAttribute('aria-hidden', 'false');
@@ -6112,7 +6136,7 @@ function processBadgeUnlockQueue() {
 }
 
 function showBadgeUnlockPopup(name) {
-  badgeUnlockQueue.push(name);
+  if (!badgeUnlockQueue.includes(name)) badgeUnlockQueue.push(name); badgeKeepQueue();
   processBadgeUnlockQueue();
 }
 
@@ -6121,9 +6145,9 @@ function showBadgeUnlockPopup(name) {
 function holdBadgeUnlockPopup() {
   const popup = document.getElementById('badgeUnlockPopup');
   if (!popup?.classList.contains('on')) return;
-  const name = document.getElementById('badgeUnlockName')?.textContent;
-  closeBadgeUnlockPopup();
-  if (name && !badgeUnlockQueue.includes(name)) badgeUnlockQueue.unshift(name);
+  const names = popup._names || [];
+  closeBadgeUnlockPopup(); BadgeCalm.at = -1e9;
+  for (const n of names.slice().reverse()) if (!badgeUnlockQueue.includes(n)) badgeUnlockQueue.unshift(n); badgeKeepQueue();
 }
 function closeBadgeUnlockPopup() {
   const popup = document.getElementById('badgeUnlockPopup');
@@ -6164,6 +6188,7 @@ function recordProgressionEvent(kind, id, amount = 0, badge = null) {
     if (ProgressionState.ecosystemActions[id]) return false;
     ProgressionState.ecosystemActions[id] = true;
   }
+  if (kind !== 'village') badgeDid(kind === 'quest' ? 3 : 1); // (arriving somewhere isn't doing something)
   addProgressionXP(amount);
   if (badge) awardBadge(badge);
   // a pickup's sound plays as it is picked up; a quest's or a secret's comes with its card (processQuestCelebrationQueue)
@@ -7498,6 +7523,7 @@ sl_apartments: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sl_market: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sl_court: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sl_car_blue: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
+sl_car_sport: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sl_car_gold: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sl_car_purple: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
 sl_car_red: { procedural: true, kit: 'samurai', scale: 1, groundOffset: 0 },
@@ -10355,6 +10381,11 @@ function setPlayerStartupVisible(visible) {
     document.getElementById('playerStartupTitle').textContent = 'Sherwood';
     document.querySelector('#playerStartupPanel > p').textContent = 'You just stepped out of the great oak. The outlaws of Sherwood live up in its branches, and Sheriff Lucius Grimthorpe keeps their gold in a vault under its roots. Climb the stairs and cross the rope bridges, ride the horses, play the games and open the chests. Talk to the Captain by the fire to begin The Heist. The gate leads on to the Hub and the other villages.';
     document.getElementById('playerStartupEnter').textContent = 'Enter Sherwood';
+  }
+  else if (visible && CURRENT_VILLAGE_ID !== 'hub') { // a first visit that starts in another village
+    const nm = String(VILLAGE_REGISTRY[CURRENT_VILLAGE_ID]?.displayName || 'Rebel Universe'); document.getElementById('playerStartupTitle').textContent = nm;
+    document.querySelector('#playerStartupPanel > p').textContent = `Welcome to Rebel Universe. ${nm} is one of its villages: talk to the people here, step into the buildings, play the games, open the chests and find what is hidden. Your story begins with the Hub Guide in the Hub Village: take the portal, or Return to Hub, whenever you like.`;
+    document.getElementById('playerStartupEnter').textContent = 'Start exploring';
   }
   if (visible) holdBadgeUnlockPopup(); // a badge card waits for the welcome card (they showed one on top of the other)
   overlay.classList.toggle('on', visible);
@@ -14853,6 +14884,7 @@ function miniGameEvent(name, data) {
   try { window.dispatchEvent(new CustomEvent('rebelAntsGameEvent', { detail:{ game:MiniGames.def.id, name, data } })); } catch (e) {}
 }
 function finishMiniGame(r) {
+  badgeDid(3);
   if (!MiniGames.on) return;
   const def = MiniGames.def, rec = miniGameRecord(def.id);
   // a time trial (r.time in seconds): the lowest time is the best; a run not finished (r.finished false) counts no time
@@ -16747,6 +16779,7 @@ window.getVillageClockHour = () => villageClockHour();
 window.setTaleDawn = on => { TaleDawn.preview = on === undefined ? undefined : !!on; TaleDawn.since = on ? performance.now() - TALE_DAWN_MS : null; updateSky(); return villageClockHour(); };
 // how golden the evening is, and how far it has sunk into the night (0..1 each)
 function goldenEvening(h) { const s = (a, b) => { const t = Math.min(1, Math.max(0, (h - a) / (b - a))); return t * t * (3 - 2 * t); }; return [s(16, 17.3), s(18.9, 20)]; }
+const NIGHT_MOON = { sun: 1.05, hemi: 1.05, color: [.55, .64, .95] };
 function updateSky(){
   if (_worklightOn) return; // don't override worklight
   const now=new Date(), h=villageClockHour(now);
@@ -16761,6 +16794,14 @@ function updateSky(){
   else if(h>=17&&h<20){sun.diffuse=new BABYLON.Color3(1,.48,.15);}
   else{sun.diffuse=new BABYLON.Color3(.18,.22,.48);sun.intensity=0.12;
     const _moon = villageRecipe()?.moon; if (_moon) { const _mc = taleMoonLightColor(_moon.color); sun.intensity = _moon.sun; hemi.intensity *= _moon.hemi; sun.diffuse = new BABYLON.Color3(..._mc); hemi.diffuse = new BABYLON.Color3(..._mc); } } // moonlit villages
+  // moonlight in every village (Dec 26, Miguel: "at night its just too dark in all the villages"): it comes up through dusk and
+  // goes with the dawn. Villages with a moon of their own (Ronin, Cute & Creepy, Sherwood) keep theirs.
+  if (!villageRecipe()?.moon) {
+    const k = h >= 20 || h < 5.5 ? 1 : h >= 17.5 ? (h - 17.5) / 2.5 : h < 7.5 ? (7.5 - h) / 2 : 0, low = h >= 15 ? Math.min(1, (h - 15) / 2) : h < 9 ? Math.min(1, (9 - h) / 2) : 0, day = updateSky.day0 ||= hemi.diffuse.clone(), c = new BABYLON.Color3(...NIGHT_MOON.color);
+    sun.intensity = Math.max(sun.intensity, .8 * low); hemi.intensity = Math.max(hemi.intensity, .85 * low); // (a low sun still lights the village: sunset and sunrise were darker than the night)
+    sun.intensity += (NIGHT_MOON.sun - sun.intensity) * k; sun.diffuse = BABYLON.Color3.Lerp(sun.diffuse, c, k);
+    hemi.intensity += (NIGHT_MOON.hemi - hemi.intensity) * k; hemi.diffuse = BABYLON.Color3.Lerp(day, c, k);
+  }
   if (_vl?.tint && h>=6 && h<20) sun.diffuse = sun.diffuse.multiply(new BABYLON.Color3(..._vl.tint)); // e.g. Samurai's golden light
   // Moon Tales 20: the moonlit night eases into the recipe's dawn light (the night is kept from before the dawn began)
   const _dk = taleDawnProgress(), _dw = villageRecipe()?.dawn;
@@ -18166,6 +18207,7 @@ function applyWeatherLighting() {
   skyMat.rayleigh = WeatherManager.baseSky.rayleigh * (1 - .7 * _rk);
   skyMat.luminance = WeatherManager.baseSky.luminance * (1 - .35 * _rk);
   if (_rk > 0 && !lightningActive && !cfg.warm && !cfg.cold) skyMat.turbidity = 5 + 13 * _rk;
+  { const sn = Math.min(1, (WeatherManager.snowCover || 0) * 1.3); if (sn > .02) { let nk = 0; try { nk = Math.min(1, getNaturalDarkness()); } catch (e) {} const q = 1 - .46 * sn * Math.max(0, (nk - .3) / .7); sun.intensity *= q; hemi.intensity *= q; } } // (white ground under the moon reads as day)
   applyAerialAir();
   applyOpeningGrade();
 }
@@ -18181,8 +18223,8 @@ function applyAerialAir() {
   if (scene.fogMode === BABYLON.Scene.FOGMODE_EXP2 && scene.fogDensity > thin) scene.fogDensity = thin + Math.min(.0009, (scene.fogDensity - thin) * .05);
   let nk = 0; try { nk = Math.max(0, Math.min(1, getNaturalDarkness())); } catch (e) {}
   if (AerialAir.exposure == null || Math.abs(ip.exposure - AerialAir.last) > 1e-4) AerialAir.exposure = ip.exposure;
-  AerialAir.last = AerialAir.exposure * (1 + .7 * nk); setGradeValue(ip, 'exposure', AerialAir.last);
-  hemi.intensity = Math.max(hemi.intensity * (1 + 2.4 * nk), .8 * nk); // (moonlight enough to see the ground by)
+  AerialAir.last = AerialAir.exposure * (1 + (villageRecipe()?.moon ? .7 : .22) * nk); setGradeValue(ip, 'exposure', AerialAir.last);
+  hemi.intensity *= 1 + (villageRecipe()?.moon ? 2.4 : .25) * nk; // (moonlight enough to see the ground by)
 }
 
 // The Hub's opening film (assets/village-opening.js): a golden sunset over the square whatever the hour, eased in under
@@ -18233,7 +18275,7 @@ function applyOpeningGrade() {
     let nk = 0; try { nk = Math.max(0, Math.min(1, getNaturalDarkness())); } catch (e) {}
     const lift = nk * (g.nightLift ?? .45) * (AG.close ? 1.7 : 1);
     if (g.exposure != null || lift > 0) setGradeValue(ip, 'exposure', L(G.saved.exposure, (g.exposure ?? G.saved.exposure) * (1 + lift)));
-    if (lift > 0) hemi.intensity = L(hemi.intensity, hemi.intensity * (1 + 1.6 * lift));
+    if (lift > 0) hemi.intensity = L(hemi.intensity, hemi.intensity * (1 + (villageRecipe()?.moon ? 1.6 : .4) * lift));
     return;
   }
   // warm low sun, cool lavender shade, a peach haze (the film draws its own sunset sky over the far haze)
@@ -30268,7 +30310,7 @@ function startSherwoodLife(NT) {
   const shade = (n, w, l) => { const s = SherLife.shade ||= (() => { const g = BABYLON.MeshBuilder.CreateGround('horseShade_glow', { width: 1, height: 1 }, scene); g.material = dark(); g.isVisible = false; g.isPickable = false; return g; })(), i = s.createInstance('horseShade_glow_i'); i.parent = n; i.position.y = .05; i.scaling.set(w, 1, l); i.isPickable = false; i.metadata = { camSkip: true }; };
   const sit = (n, x, z, dx, dz, a = 1) => { const f = top(x + dx * a, z + dz * a), b = top(x - dx * a, z - dz * a); n.position.set(x, (f + b) / 2, z); n.rotation.set(Math.atan2(f - b, 2 * a), Math.atan2(-dx, -dz), 0); }; // (front = local -z)
   SherLife.sit = sit; // the paddock
-  const PC = sher ? K.sherwood.paddock : { x: spot[0], z: spot[1] }, herd = sher ? ['bay', 'palomino', 'black'] : spot.slice(2, LITE_GRAPHICS ? 5 : 6), roam = sher ? 7.6 : .9; const HN = herd.length, off = i => (i - (HN - 1) / 2) * (HN > 2 ? 3.7 : 3.8);
+  const PC = sher ? K.sherwood.paddock : { x: spot[0], z: spot[1] }, herd = sher ? ['bay', 'palomino', 'black'] : spot.slice(2, LITE_GRAPHICS ? 5 : 6), roam = sher ? 7.6 : .9; const HN = herd.length, off = i => (i - (HN - 1) / 2) * (HN > 2 ? 4.3 : 3.8);
   herd.forEach((c, i) => { const n = make('sher_horse_' + c, 'sherHorse_' + c + i), a = i * 2.1 + .4; shade(n, 2.2, 4.4); if (RIDE_IN.has(CURRENT_VILLAGE_ID)) K.horseSaddle(n, scene, CURRENT_VILLAGE_ID); n.metadata = { ...(n.metadata || {}), graze: i ? 1 : 0 }; SherLife.horses.push({ n, hx: sher ? PC.x : PC.x + off(i), hz: PC.z, x: sher ? PC.x + Math.cos(a) * 5 : PC.x + off(i), z: sher ? PC.z + Math.sin(a) * 5 : PC.z, h: sher ? a * 2 : HN > 2 ? Math.PI + (i % 2 ? .25 : -.2) : Math.atan2(-PC.x, 20 - PC.z) + (i ? .5 : -.4), v: 0, t: 3 + i * 4, go: null }); });
   if (!sher && HN < 3) { // the rail, its hay and water, on the side away from the village's middle
     const a = Math.atan2(PC.x, PC.z - 20), n = make('sher_hitch', 'horseHitch'), x = PC.x + Math.sin(a) * 4.1, z = PC.z + Math.cos(a) * 4.1; n.position.set(x, top(x, z), z); n.rotation.y = a; SherLife.rail = { n, box: [x, z, Math.cos(a), -Math.sin(a), 2.7, .55, n.position.y] };
@@ -30304,12 +30346,15 @@ function startSherwoodLife(NT) {
         h.v += Math.max(-3 * dt, Math.min(1.6 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; if (seen(h.n, h.x, h.z)) { sit(h.n, h.x, h.z, fx, fz); const b = [h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]; b.horse = h.n; boxes.push(b); } continue;
       }
       h.t -= dt; const md = h.n.metadata;
-      if (h.t <= 0) { if (h.go || Math.random() < .45) { h.go = null; md.graze = Math.random() < .75 ? 1 : 0; h.t = 6 + Math.random() * 10; } else { const a = Math.random() * 6.283, r = Math.random() * roam; h.go = [h.hx + Math.cos(a) * r, h.hz + Math.sin(a) * r]; md.graze = 0; h.t = 14; } }
+      if (h.t <= 0) { if (h.go || Math.random() < .45) { h.go = null; md.graze = Math.random() < .75 ? 1 : 0; h.t = 6 + Math.random() * 10; } else { const a = Math.random() * 6.283, r = Math.random() * roam; const X = h.hx + Math.cos(a) * r, Z = h.hz + Math.sin(a) * r; SherLife.skip = h.n; const fine = rideClear(X, Z, rideGround(X, Z)) && rideRoom(X, Z, rideGround(X, Z)) >= 4; SherLife.skip = null; if (fine) { h.go = [X, Z]; md.graze = 0; h.t = 14; } else h.t = 2; } }
       if (me && Math.hypot(me.x - h.x, me.z - h.z) < 4.2) { h.go = null; h.t = Math.max(h.t, 2.5); } // (someone comes close: it stands still, so its side stays its side)
       let want = 0; if (h.go) { const dx = h.go[0] - h.x, dz = h.go[1] - h.z, d = Math.hypot(dx, dz), da = Math.atan2(Math.sin(Math.atan2(dx, dz) - h.h), Math.cos(Math.atan2(dx, dz) - h.h)); if (d < (sher ? 1 : .35)) h.t = 0; else { h.h += Math.max(-.9 * dt, Math.min(.9 * dt, da)) * Math.min(1, h.v + .25); want = Math.abs(da) > 1.4 ? .6 : 1.5; } }
       const fx = Math.sin(h.h), fz = Math.cos(h.h), ahead = (x, z, r) => { const rx = x - h.x, rz = z - h.z, f = rx * fx + rz * fz; return f > 0 && f < r && Math.abs(rx * fz - rz * fx) < 1.3; };
       if (me && ahead(me.x, me.z, 3.4)) want = 0; for (const o of SherLife.horses) if (o !== h && ahead(o.x, o.z, sher ? 4.4 : 2.6)) want = 0; if (Pet.on?.n === h.n) { want = 0; h.go = null; h.t = Math.max(h.t, 2); md.graze = 0; }
-      h.v += Math.max(-2 * dt, Math.min(1.2 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; const L = sher ? 9 : 1.1, q = Math.hypot(h.x - h.hx, h.z - h.hz); if (q > L) { h.x = h.hx + (h.x - h.hx) * L / q; h.z = h.hz + (h.z - h.hz) * L / q; }
+      h.v += Math.max(-2 * dt, Math.min(1.2 * dt, want - h.v)); h.x += fx * h.v * dt; h.z += fz * h.v * dt; // a rider comes up beside it: it steps out of the way, and drifts back once they are gone
+      const rh = Ride.on && !Ride.on.step ? Ride.on.h : null, ax = rh ? h.x - rh.x : 0, az = rh ? h.z - rh.z : 0, ad = Math.hypot(ax, az); h.give = Math.max(0, (h.give || 0) - .8 * dt);
+      if (rh && rh !== h && ad < 4.2 && ad > .01) { h.go = null; h.t = 3; md.graze = 0; const s = 2.2 * dt; SherLife.skip = h.n; for (const k of [0, .7, -.7, 1.3, -1.3]) { const a = Math.atan2(ax, az) + k, X = h.x + Math.sin(a) * s, Z = h.z + Math.cos(a) * s; if (rideClear(X + Math.sin(a) * 1.2, Z + Math.cos(a) * 1.2, rideGround(h.x, h.z)) && rideMay(X, Z, h.h, rideGround(h.x, h.z))) { h.x = X; h.z = Z; break; } } SherLife.skip = null; h.give = Math.min(6, Math.max(h.give, Math.hypot(h.x - h.hx, h.z - h.hz) + .1)); }
+      const L = Math.max(sher ? 9 : 1.1, h.give), q = Math.hypot(h.x - h.hx, h.z - h.hz); if (q > L) { h.x = h.hx + (h.x - h.hx) * L / q; h.z = h.hz + (h.z - h.hz) * L / q; }
       if (seen(h.n, h.x, h.z)) { sit(h.n, h.x, h.z, fx, fz); const b = [h.x, h.z, fx, fz, 1.75, .6, h.n.position.y]; b.horse = h.n; boxes.push(b); }
     }
     // the cart: the leading horse at s, the second 4.6 m behind it, the cart behind that, each on the road at its own place
@@ -30544,6 +30589,18 @@ function rideMay(x, z, a, y) {
   }
   return true;
 }
+// may it stand here at all, facing some way? and the nearest place where it may, within r metres
+function rideRoom(x, z, y) { let n = 0; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; if (rideMay(x + Math.sin(a) * .5, z + Math.cos(a) * .5, a, y) && rideMay(x + Math.sin(a) * 1.6, z + Math.cos(a) * 1.6, a, rideGround(x + Math.sin(a), z + Math.cos(a)))) n++; } return n; }
+// open ground within r metres: with (ux, uz) only the way the rider pushes, reached in a straight clear line; without, any side,
+// and through a fence only when nothing else is left (any = true)
+function rideNearest(x, z, ux, uz, any, r = 10) {
+  const clear = (X, Z, d) => { for (let q = .5; q < d; q += .5) { const a = x + (X - x) * q / d, b = z + (Z - z) * q / d, y = rideGround(a, b); if (!rideClear(a, b, y) || Math.abs(y - rideGround(x, z)) > 1.2) return false; } return true; };
+  for (let d = 1; d <= r; d += 1) for (let k = 0, n = Math.ceil(d * 5); k < n; k++) {
+    const a = k / n * 6.2832, sx = Math.sin(a), sz = Math.cos(a); if (ux != null && sx * ux + sz * uz < .2) continue; const X = x + sx * d, Z = z + sz * d, y = rideGround(X, Z);
+    if (Math.abs(y - rideGround(x, z)) < 1.2 && rideClear(X, Z, y) && (any || clear(X, Z, d)) && rideRoom(X, Z, y) >= 9) return [X, Z];
+  }
+  return null;
+}
 function rideGround(x, z) { const b = rideBridge(x, z), g = getVillageBaseGroundHeightAt(x, z); return b === null ? g : Math.max(b, g); }
 // one frame of the ride, in place of the walk: dirX / dirZ = the way the player pushes
 function rideMove(dt, hasDir, dirX, dirZ) {
@@ -30560,6 +30617,14 @@ function rideMove(dt, hasDir, dirX, dirZ) {
       let turn = 0; for (const k of [.3, -.3, .6, -.6, .95, -.95]) if (rideMay(c.x + Math.sin(c.a + k) * s, c.z + Math.cos(c.a + k) * s, c.a + k, y)) { turn = k; break; }
       if (turn) { c.a += Math.sign(turn) * Math.min(Math.abs(turn), 3.4 * dt); c.v = Math.max(1.6, c.v - 16 * dt); go(c.a); } else { if (c.v > 5 && performance.now() > c.refuse) { c.refuse = performance.now() + 2500; horseSound('neigh', c.x, c.z, .55); } c.v = Math.max(0, c.v - 40 * dt); }
     }
+  }
+  // boxed in (Dec 26, Miguel, among the Hub's horses: "I got stuck on a horse and he wouldn't walk"): there was a way out, only
+  // not straight where he pushed. After a third of a second it finds its own way to open ground on that side; if there is none,
+  // or he has pushed about for some seconds, to any open ground
+  if (c.out) { const dx = c.out[0] - c.x, dz = c.out[1] - c.z, d = Math.hypot(dx, dz), s = 3 * dt; if (d <= s) { c.x = c.out[0]; c.z = c.out[1]; c.out = null; c.v = 1.5; } else { c.x += dx / d * s; c.z += dz / d * s; const q = Math.atan2(dx, dz) - c.a; c.a += Math.max(-3 * dt, Math.min(3 * dt, Math.atan2(Math.sin(q), Math.cos(q)))); c.v = 3; } }
+  else if (hasDir) {
+    if (Math.hypot(c.x - (c.sx ?? 1e9), c.z - (c.sz ?? 1e9)) < .7) c.held = (c.held || 0) + dt; else { c.held = c.tryAt = 0; c.sx = c.x; c.sz = c.z; }
+    if (c.held > (c.tryAt || .35)) { c.tryAt = c.held + .4; const n = rideRoom(c.x, c.z, y), l = Math.hypot(dirX, dirZ) || 1; if (n < 9) c.out = rideNearest(c.x, c.z, dirX / l, dirZ / l) || (n < 3 || c.held > 3.5 ? rideNearest(c.x, c.z) || (n < 3 ? rideNearest(c.x, c.z, null, null, true) : null) : null); if (c.out) c.held = c.tryAt = 0; }
   }
   SherLife.skip = null; const v = c.v; charMesh.rotation.y = c.a; charMesh._vel = v * dt; Object.assign(c.h, { x: c.x, z: c.z, h: c.a, v });
   if (v > 10.5 && !c.cried) { c.cried = true; horseSound('neigh', c.x, c.z, .5); } // (its first gallop of the ride)
@@ -30635,7 +30700,7 @@ window.addEventListener('keydown', e => {
   if (!Ride.on || !e.key || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase();
   if (!(k === ' ' || 'fgtbvchkqe'.includes(k) && k.length === 1)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && performance.now() > (Ride.nag || 0)) { Ride.nag = performance.now() + 3000; showToast('Get off the horse first.', 2500); }
 }, true);
-window._ride = { get on() { return Ride.on; }, ground: rideGround, near: nearRide, use: rideMount, may: rideMay, copies: Ride.copies };
+window._ride = { room: rideRoom, nearest: rideNearest, get on() { return Ride.on; }, ground: rideGround, near: nearRide, use: rideMount, may: rideMay, copies: Ride.copies };
 /*S5Le*/
 /*S7O*/// The owl (Miguel, Dec 24: "an owl that lands by the tree by the fire and makes sounds"). It lives on the great oak's
 // branch (the layout's sher_owl). Now and then, and soon after somebody comes to the campfire, it flies down to the dead trunk
@@ -33883,7 +33948,7 @@ engine.runRenderLoop(()=>{
     else if (SWIM.on && SWIM.slot != null && !MiniGames.on) playPlayerSwimClip(moveForward||moveBackward||turnLeft||turnRight||runKey);
     else if (_ws != null && animGroups[_ws]) { if (animState === _ws || animState < 3) { const mv = moveForward||moveBackward||turnLeft||turnRight; if (mv && runKey) { if (animState !== 2) switchAnim(2, true); } else if (mv) { if (animState !== _ws) switchAnim(_ws, true); } else if (animState !== 0) switchAnim(0, true); } }
     else if(animState!==2&&animState<3){const mv=moveForward||moveBackward||turnLeft||turnRight;if(mv&&animState!==1)switchAnim(1,true);else if(!mv&&animState!==0)switchAnim(0,true);}
-    if(window.followLight){if(walkMode&&charMesh){window.followLight.position.x=charMesh.position.x;window.followLight.position.y=charMesh.position.y+4;window.followLight.position.z=charMesh.position.z;window.followLight.intensity=2.8*(window._walkLightK??1)*(MiniGames.on?(MiniGames.walkLight??1):1);updateSandFootprints(SWIM.on ? NaN : _terrainY);}else{window.followLight.position.set(9999,-999,9999);window.followLight.intensity=0;}}
+    if(window.followLight){if(walkMode&&charMesh){window.followLight.position.x=charMesh.position.x;window.followLight.position.y=charMesh.position.y+4;window.followLight.position.z=charMesh.position.z;{const k=window._walkLightK??1,sn=Math.min(1,(WeatherManager.snowCover||0)*1.3);window.followLight.intensity=2.8*k*(1-.36*k)*(1-.74*sn)*(MiniGames.on?(MiniGames.walkLight??1):1);window.followLight.diffuse.set(1,.82+.1*sn,.5+.34*sn);}updateSandFootprints(SWIM.on ? NaN : _terrainY);if(!ActiveInterior)badgeWalked(charMesh.position.x,charMesh.position.z);}else{window.followLight.position.set(9999,-999,9999);window.followLight.intensity=0;}}
     // the camera swings round behind the character while it moves (about two seconds for a half turn at a walk, quicker
     // running), unless the mouse just turned it: walking out of a doorway toward the camera, it comes round behind
     // (the phone stick: gently, most when it points away from the camera and not at all from its sides on: a walk to the

@@ -720,6 +720,7 @@ void main(void) {
     st.textContent = `
 #voOverlay .vo-motto{margin-top:.55em;font:600 clamp(10px,1.2vw,15px)/1.4 'Cinzel Decorative',Georgia,serif;letter-spacing:.32em;padding-left:.32em;color:#efe2c4;text-transform:uppercase}
 #voOverlay .vo-when{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);opacity:0;font:600 clamp(13px,1.7vw,22px)/1.2 'Cinzel Decorative',Georgia,serif;letter-spacing:.5em;padding-left:.5em;color:#efe2c4;text-shadow:0 1px 4px #000,0 0 16px rgba(0,0,0,.9);white-space:nowrap}
+@media (max-aspect-ratio:1/1){#voOverlay .vo-motto{letter-spacing:.2em;padding-left:.2em;text-wrap:balance}#voOverlay .vo-when{white-space:normal;text-align:center;width:90vw;letter-spacing:.28em;padding-left:.28em;text-wrap:balance}}
 #voOverlay[data-film="arrival"] .vo-title::before{content:"";position:absolute;inset:-34% -16%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(10,8,6,.52),rgba(10,8,6,.3) 58%,rgba(10,8,6,0))}
 #voOverlay[data-film="arrival"] .vo-kick,#voOverlay[data-film="arrival"] .vo-motto{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.75)}`;
     document.head.appendChild(st);
