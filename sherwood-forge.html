@@ -191,7 +191,7 @@ small{color:var(--dim)}
     <div id="drop" role="button" tabindex="0" onclick="pickFiles()">Drop files here, or tap to choose<br><small>a set's zip, or any number of GLB files named like sherwood-1627.glb</small></div>
     <div id="upBox"></div>
     <div class="row" style="margin-bottom:8px"><input id="find" class="grow" placeholder="Find a number" inputmode="numeric" oninput="renderList()"><select id="stFilter" onchange="renderList()"><option value="">Every status</option></select></div>
-    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button></div>
+    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button onclick="dropAllDone()">Delete fixed notes</button></div>
     <div id="charList"><span class="state">Loading...</span></div>
   </aside>
   <section id="main">
@@ -359,7 +359,7 @@ async function addFiles(files) {
     const m = list.find((x) => /forge\.json$/i.test(x.name)); if (m) { try { meta = JSON.parse(new TextDecoder().decode(await m.get())); } catch (e) { bad.push('forge.json could not be read'); } } list = list.filter((x) => x !== m);
     for (let i = 0; i < list.length; i++) {
       const x = list[i], base = x.name.split('/').pop(), id = (/(?:^|[^\d])(\d{4})(?!\d)/.exec(base) || [])[1]; if (!id) { bad.push(`${base}: no four digit number in its name`); continue; }
-      try { const u = await x.get(), kind = /\.glb$/i.test(base) ? glbInfo(u).kind : 'pic'; (await sendFile(id, kind, base, u, `${i + 1} of ${list.length}: #${id} ${kind === 'sculpt' ? 'original' : kind === 'pic' ? 'picture' : kind}`)) === 'new' ? fresh++ : same++; }
+      try { const u = await x.get(), kind = /\.glb$/i.test(base) ? glbInfo(u).kind : 'pic'; (await sendFile(id, kind, base, u, `${i + 1} of ${list.length}: #${id} ${kind === 'sculpt' ? 'original' : kind === 'pic' ? 'picture' : kind}`)) === 'new' ? (fresh++, kind === 'rig' && await oldNotesDone(id)) : same++; }
       catch (e) { bad.push(`${base}: ${e.message}`); }
     }
     for (const [id, v] of Object.entries(meta?.characters || {})) { const n = npc(id); if (!n) continue; for (const k of ['set', 'status', 'paid', 'cost', 'qa']) if (v[k] !== undefined) n[k] = v[k]; await push(n); }
@@ -368,6 +368,8 @@ async function addFiles(files) {
   toast(`${fresh} file${fresh === 1 ? '' : 's'} added${same ? `, ${same} already here` : ''}`);
   if (bad.length) $('#upBox').innerHTML = `<div class="card"><div class="err">${bad.map(esc).join('\n')}</div><button style="margin-top:6px" onclick="upMsg('')">OK</button></div>`;
 }
+// a new rig: the notes about the one before are done, so Copy all brings only what is marked on this one
+async function oldNotesDone(id) { const n = npc(id), l = (n?.notes || []).filter((x) => !x.done); if (!l.length) return; for (const x of l) x.done = true; await push(n); }
 function pickFiles() { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.glb,.zip,.jpg,.jpeg,.png'; i.onchange = () => addFiles([...i.files]); i.click(); }
 const dz = $('#drop'); dz.addEventListener('keydown', (e) => { if (e.key === 'Enter') pickFiles(); });
 addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) dz.classList.remove('drag'); });
@@ -588,7 +590,7 @@ function paintDock() {
   $('#qaBox').innerHTML = (!q ? 'The results of the full checks come with the character\'s files.' : (rs.length ? `<ul style="margin:6px 0;padding-left:18px">${rs.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : 'Nothing found.')) + (f.pics?.length ? '<div class="pics" id="pics"></div>' : '');
   if (f.pics?.length) { const no = ++picNo; (async () => { for (const p of f.pics) { try { const u = await getFile(p); if (no !== picNo) return; const i = new Image(); i.src = URL.createObjectURL(new Blob([u])); i.alt = p.name; i.title = p.name; i.onclick = () => bigView(i.src); $('#pics')?.appendChild(i); } catch (e) {} } })(); }
   $('#noteSum').textContent = ns.length ? `${todo} open of ${ns.length}` : '';
-  $('#noteBox').innerHTML = ns.map((x) => `<div class="note ${x.done ? 'done' : ''}"><button onclick="goNote('${esc(x.id)}')">Show</button><div><div class="nw">${esc(x.clip ? `${x.clip.replace(/_/g, ' ')} · ${Number(x.t).toFixed(2)} s` : 'whole character')}</div><div class="nt">${esc(x.text)}</div></div><div class="row"><button onclick="doneNote('${esc(x.id)}')">${x.done ? 'Open again' : 'Fixed'}</button><button aria-label="Delete note" onclick="dropNote('${esc(x.id)}')">✕</button></div></div>`).join('') || '<span class="state">Pause on what looks wrong and press Mark this spot. The note keeps the move, the moment and the angle.</span>';
+  $('#noteBox').innerHTML = (ns.length > 1 ? `<div class="row" style="padding-bottom:7px">${todo ? '<button onclick="allDone()">All fixed</button>' : ''}${ns.length - todo ? '<button onclick="dropDone()">Delete fixed</button>' : ''}</div>` : '') + ns.map((x) => `<div class="note ${x.done ? 'done' : ''}"><button onclick="goNote('${esc(x.id)}')">Show</button><div><div class="nw">${esc(x.clip ? `${x.clip.replace(/_/g, ' ')} · ${Number(x.t).toFixed(2)} s` : 'whole character')}</div><div class="nt">${esc(x.text)}</div></div><div class="row"><button onclick="doneNote('${esc(x.id)}')">${x.done ? 'Open again' : 'Fixed'}</button><button aria-label="Delete note" onclick="dropNote('${esc(x.id)}')">✕</button></div></div>`).join('') || '<span class="state">Pause on what looks wrong and press Mark this spot. The note keeps the move, the moment and the angle.</span>';
   $('#approveBtn').disabled = !f.rig || n.status === 'approved'; $('#fixBtn').disabled = !f.rig || n.status === 'fix'; $('#approveBtn').textContent = n?.status === 'approved' ? 'Approved ✓' : 'Approve'; $('#approveBtn').classList.toggle('done', n?.status === 'approved');
   $('#approveInfo').textContent = !n ? '' : n.status === 'approved' ? `Approved ${when(n.approvedAt)}` : !f.rig ? '' : !f.moves ? 'The Universe moves pack is not here yet' : 'Rig and moves pack together';
   paintStatus();
@@ -600,6 +602,13 @@ async function markSpot() {
 }
 function goNote(id) { const x = npc(selId)?.notes.find((y) => y.id === id); if (!x || !view.root) return; if (x.clip && view.groups[x.clip]) { playClip(x.clip); const g = view.groups[x.clip]; goTo(g.from + x.t * clipFps(g)); } if (x.cam) { camPart(x.part || 'all'); cam.alpha = x.cam[0]; cam.beta = x.cam[1]; cam.radius = x.cam[2]; cam.target.copyFromFloats(x.cam[3], x.cam[4], x.cam[5]); if (view.part !== 'all') view.partAt = partPos(view.part); } if (PHONE_NF.matches) mTab('view'); }
 function doneNote(id) { const x = npc(selId)?.notes.find((y) => y.id === id); if (!x) return; x.done = !x.done; save(); renderList(); paintDock(); }
+function allDone() { const n = npc(selId); for (const x of n.notes || []) x.done = true; save(n); renderList(); paintDock(); }
+function dropDone() { const n = npc(selId); n.notes = (n.notes || []).filter((y) => !y.done); save(n); renderList(); paintDock(); }
+async function dropAllDone() {   // every character's crossed-out notes
+  const l = chars.filter((n) => (n.notes || []).some((x) => x.done)), k = l.reduce((a, n) => a + n.notes.filter((x) => x.done).length, 0); if (!k) { toast('No fixed notes to delete'); return; }
+  if (!(await askFor(`Delete ${k} fixed note${k > 1 ? 's' : ''}?`, `They are crossed out on ${l.length} character${l.length > 1 ? 's' : ''}. Open notes stay.`, null, 'Delete them'))) return;
+  for (const n of l) { n.notes = n.notes.filter((x) => !x.done); await push(n); } renderList(); if (selId) paintDock(); toast('Fixed notes deleted');
+}
 function dropNote(id) { const n = npc(selId); n.notes = n.notes.filter((y) => y.id !== id); save(n); renderList(); paintDock(); }
 async function approve() {
   const n = npc(selId); if (!n?.files?.rig) return; const todo = (n.notes || []).filter((x) => !x.done).length, w = [todo ? `${todo} note${todo > 1 ? 's are' : ' is'} still open.` : '', n.files.moves ? '' : 'Its moves pack is not here yet.', n.qa?.verdict === 'fail' ? 'Its checks failed.' : '', n.hands && !handsSame(n.hands, null) ? 'You changed the hands and they are not built into this rig yet.' : ''].filter(Boolean).join(' ');
