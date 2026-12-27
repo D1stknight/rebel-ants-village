@@ -12484,6 +12484,7 @@ function normalizeQuestSpotConfig(cfg = {}) {
     pieceScale: Number(cfg.pieceScale) || 1,
     // its pieces follow another spot's done state (the great tree blooms when the seeds are planted)
     doneWith: cfg.doneWith ? String(cfg.doneWith) : null,
+    closedAfter: cfg.closedAfter ? String(cfg.closedAfter) : null, // a quest: once it is done the spot answers no more
     // a spot that only shows pieces: no prompt, never used
     visualOnly: cfg.visualOnly === true,
     // a Moon Tales sound (MoonTaleSounds): while a hold lasts, or when the spot is used
@@ -12578,6 +12579,7 @@ function createQuestSpot(position, options = {}) {
 // A quest's own spot (spotConfig.questId) answers only while one of that quest's steps is asking for it.
 function isQuestSpotOpen(cfg) {
   if (cfg?.visualOnly) return false;
+  if (cfg?.closedAfter && isQuestIdCompleted(cfg.closedAfter)) return false;
   if (cfg?.riddleAnswer) { const r = (ProgressionState.riddles || {})[cfg.riddleAnswer.riddle]; return !!(r && r.asked && !r.solved && (r.part || 0) === cfg.riddleAnswer.part); }
   if (!cfg?.questId || isDanceReplay(cfg)) return true;
   return isQuestSpotTargetedBySideQuest(cfg.spotId) || isQuestSpotTargetedByActiveQuest(cfg.spotId);
@@ -40548,7 +40550,9 @@ function buildKitInteriorRoom(root, kitType) {
   // moving parts (spec parts: { type, p: [x, y, z], ry, anim: { spin | spinX | spinZ | bob | sway | swing } }) on pivots, built after the
   // freeze so they can move
   const anims = [];
+  const heistDone = (SideQuestState?.done || []).filter(id => /^sherwood-heist-/.test(id)).length; // (parts with heist: [from, to] show while that many of The Heist's quests are done)
   (spec.parts || []).forEach((part, i) => {
+    if (part.heist && (heistDone < part.heist[0] || heistDone > part.heist[1])) return;
     const pivot = new BABYLON.TransformNode(`kitInteriorPart_${i}_${part.type}`, scene);
     pivot.parent = holder;
     pivot.position.set(part.p[0], part.p[1], part.p[2]);
