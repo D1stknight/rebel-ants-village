@@ -767,6 +767,8 @@ a.econ-btn{display:inline-block;text-decoration:none;white-space:nowrap}
 #journalClose,.badge-popup-close{display:block;margin:16px auto 0;background:transparent;border:1px solid rgba(94,207,202,.4);color:#5ecfca;font-family:'Cinzel Decorative',serif;font-size:10px;letter-spacing:2px;padding:8px 16px;cursor:pointer}
 #badgeUnlockPopup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);z-index:99;min-width:min(360px,86vw);max-width:460px;text-align:center;background:radial-gradient(circle at 50% 0%,rgba(232,197,106,.18),rgba(5,10,28,.96) 54%);border:1px solid rgba(232,197,106,.72);box-shadow:0 0 44px rgba(232,197,106,.18),0 0 80px rgba(94,207,202,.08);padding:22px 24px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 #badgeUnlockPopup.on{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.card-clock{position:absolute;left:0;right:0;bottom:0;height:3px;z-index:2;background:linear-gradient(90deg,#5ecfca,#e8c56a);transform-origin:left;transition:transform .1s linear;pointer-events:none}
+html:not(.vt-touch) #badgeUnlockPopup .badge-popup-close::after,html:not(.vt-touch) #questCelebrationContinue::after,html:not(.vt-touch) #playerStartupEnter::after{content:" · Enter";opacity:.62}
 #badgeUnlockPopup .badge-kicker{font-family:'Cinzel Decorative',serif;color:#5ecfca;font-size:10px;letter-spacing:3px;text-transform:uppercase;margin-bottom:7px}
 #badgeUnlockIcon{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(232,197,106,.62);background:radial-gradient(circle,rgba(232,197,106,.28),rgba(94,207,202,.08));box-shadow:0 0 28px rgba(232,197,106,.18);color:#e8c56a;font-family:'Cinzel Decorative',serif;font-size:22px}
 #badgeUnlockIcon img{width:100%;height:100%;object-fit:cover}
@@ -5932,6 +5934,27 @@ function kickCardQueues() { // a card waiting behind a cover: look again in half
   }, 500);
 }
 let lastUploadedBadgeImagePath = '';
+// Cards close by themselves (Dec 27, Miguel: "only last a few seconds, like 10 seconds and then dissapear but still have the
+// option to close it"), a thin line under them running out; the clock rests while the pointer is on the card or the page is
+// out of sight. Enter closes them too: it is heard here before the chat, which opens on the same key.
+const CARD_MS = 10000;
+function cardClock(root, ms, close) {
+  cardClockStop(root); if (!(ms > 0)) return;
+  let bar = root.querySelector('.card-clock'); if (!bar) { bar = document.createElement('i'); bar.className = 'card-clock'; root.appendChild(bar); }
+  let left = ms, at = performance.now(); bar.style.transform = 'scaleX(1)';
+  root._cardClock = setInterval(() => {
+    const now = performance.now(), d = now - at; at = now; if (document.hidden || root.matches(':hover') && !window.VillageTouch?.on) return;
+    left -= Math.min(d, 1000); bar.style.transform = `scaleX(${Math.max(0, left / ms).toFixed(3)})`; if (left <= 0) { cardClockStop(root); close(); }
+  }, 100);
+}
+function cardClockStop(root) { if (root?._cardClock) { clearInterval(root._cardClock); root._cardClock = 0; } }
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return; const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT|A)$/.test(t.tagName) || t.isContentEditable)) return;
+  const on = id => document.getElementById(id)?.classList.contains('on');
+  const act = questCelebrationActive ? dismissQuestCelebration : badgePopupActive ? closeBadgeUnlockPopup : adminMode ? null
+    : on('playerStartupOverlay') ? () => document.getElementById('playerStartupEnter').click() : on('panel') && walkMode ? closeReadingPanel : null;
+  if (!act) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) act();
+}, true);
 const progressionAudioQueue = [];
 let progressionAudioQueueActive = false;
 const questCelebrationQueue = [];
@@ -5963,15 +5986,12 @@ function processQuestCelebrationQueue() {
   root.classList.add('on');
   root.setAttribute('aria-hidden', 'false');
   if (event.sound) playInteractionAudio(event.sound); // the card's own sound, the moment it shows
-  clearTimeout(processQuestCelebrationQueue._timer);
-  if (event.duration && event.duration > 0) {
-    processQuestCelebrationQueue._timer = setTimeout(dismissQuestCelebration, event.duration);
-  }
+  cardClock(document.getElementById('questCelebrationPanel'), event.duration > 0 ? event.duration : CARD_MS, dismissQuestCelebration);
 }
 
 function dismissQuestCelebration() {
   const root = activeQuestCelebrationRoot || document.getElementById('questCelebration');
-  clearTimeout(processQuestCelebrationQueue._timer);
+  cardClockStop(document.getElementById('questCelebrationPanel'));
   if (root) {
     root.classList.remove('on');
     root.setAttribute('aria-hidden', 'true');
@@ -6131,7 +6151,7 @@ function processBadgeUnlockQueue() {
   badgePopupActive = true;
   popup.classList.add('on');
   popup.setAttribute('aria-hidden', 'false');
-  clearTimeout(showBadgeUnlockPopup._timer);
+  cardClock(popup, CARD_MS, closeBadgeUnlockPopup);
   playInteractionAudio('badgeUnlock'); // with the card, not queued behind other sounds
 }
 
@@ -6155,7 +6175,7 @@ function closeBadgeUnlockPopup() {
   popup.classList.remove('on');
   popup.setAttribute('aria-hidden', 'true');
   badgePopupActive = false;
-  clearTimeout(showBadgeUnlockPopup._timer);
+  cardClockStop(popup);
   setTimeout(() => { processBadgeUnlockQueue(); processQuestCelebrationQueue(); }, 220);
 }
 
@@ -42955,6 +42975,7 @@ window.openProgressionJournal = openProgressionJournal;
 window.closeProgressionJournal = closeProgressionJournal;
 window.setProgressionJournalTab = setProgressionJournalTab;
 window.showBadgeUnlockPopup = showBadgeUnlockPopup; // tests (the badge card)
+window._cards = { quest: queueQuestCelebration, calm: BadgeCalm }; // tests
 window.fillBadgeArt = fillBadgeArt; // the journal's sections (ontoggle)
 window.closeBadgeUnlockPopup = closeBadgeUnlockPopup;
 window.resetLocalProgression = resetLocalProgression;

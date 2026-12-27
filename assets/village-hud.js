@@ -366,7 +366,7 @@ body.rebel-panel-open #questBtn,body.in-game #questBtn,html.vt-touch body.vc-ope
     if (!HINT.mapAt) HINT.mapAt = now;
     if (HINT.on) {
       if (now - HINT.at > 4000) markHintSeen();
-      if (now - HINT.at > 14000 || !clearView() || opts.canHint?.() === false) return hideHint();
+      if (now - HINT.at > 10000 || !clearView() || opts.canHint?.() === false) return hideHint();
       if (now - HINT.placedAt > 500) placeHint();
       return;
     }
