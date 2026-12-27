@@ -802,9 +802,8 @@ window.PagePad?.init({
   back: R => { if (R.id === 'econMenu') { R.classList.remove('open'); return true; } if (R === document.body) { window.RebelSupport?.close?.(); return true; } },
   extra: () => [document.getElementById('rebel-support')?.shadowRoot?.querySelector('.fab')],
   stops: () => [document.querySelector('.ant-card.selected') || document.querySelector('.ant-card'), ...['btn-wallet', 'btn-forge', 'btn-enter'].map(i => document.getElementById(i)), document.getElementById('rebel-support')?.shadowRoot?.querySelector('.fab'), document.getElementById('btn-landing-audio'), ...document.querySelectorAll('#liveNow button,#liveNow a'), document.getElementById('econChip'), document.getElementById('lobbyHelp')],
-  needClick: '#btn-landing-audio',
   buttons: { menu: () => enterVillage(), y: () => enterForge(), x: () => lobbyEconChip(), lb: () => PagePad.jump(-1), rb: () => PagePad.jump(1) },
-  hint: (n, R, c) => R === document.body ? `${n('a')} ${c?.id === 'econChip' ? (LobbyEcon.on ? 'your account' : 'sign in') : c?.id === 'btn-landing-audio' ? 'music on / off' : c?.id === 'lobbyHelp' ? 'how the lobby works' : c && c.getRootNode() !== document ? 'ask for help' : c?.matches?.('.ant-card') ? 'pick this one' : 'press'} &nbsp; ${n('lb')} / ${n('rb')} jump to the next thing &nbsp; ${n('menu')} Enter Village &nbsp; ${n('y')} Forge` : `${n('a')} choose &nbsp; ${n('b')} close`
+  hint: (n, R, c) => R === document.body ? `${n('a')} ${c?.id === 'econChip' ? (LobbyEcon.on ? 'your account' : 'sign in') : c?.id === 'btn-landing-audio' ? 'music on or off' : c?.id === 'lobbyHelp' ? 'how the lobby works' : c && c.getRootNode() !== document ? 'ask for help' : c?.matches?.('.ant-card') ? 'pick this one' : 'press'} &nbsp; ${n('lb')} / ${n('rb')} jump to the next thing &nbsp; ${n('menu')} Enter Village &nbsp; ${n('y')} Forge` : `${n('a')} choose &nbsp; ${n('b')} close`
 });
 </script>
 <!-- Rebel Support (Nov 2): the help bubble every Rebel Ants app has, served by the economy (lobby only, not in the 3D world).
@@ -2263,10 +2262,11 @@ function isLandingAudioMuted() {
   return localStorage.getItem(LANDING_AUDIO_MUTED_KEY) === 'true';
 }
 
+const landingAudioPlaying = () => !!window._music && !window._music.paused;
 function updateLandingAudioButton() {
   const btn = document.getElementById('btn-landing-audio');
   if (!btn) return;
-  const muted = isLandingAudioMuted();
+  const muted = isLandingAudioMuted() || !landingAudioPlaying();   // (the note only while you hear it: the browser holds the music until a first click)
   btn.textContent = muted ? '🔇' : '🎵';
   btn.classList.toggle('muted', muted);
   btn.title = muted ? 'Turn landing audio on' : 'Mute landing audio';
@@ -2290,7 +2290,7 @@ function fadeLandingAudioTo(targetVolume) {
   }, 80);
 }
 
-function startMusic() {
+function startMusic(byButton) {
   if (isLandingAudioMuted()) {
     updateLandingAudioButton();
     return;
@@ -2303,10 +2303,11 @@ function startMusic() {
     window._music = audio;
   }
 
-  if (!window._music.paused && window._music.volume > 0) return;
+  // already playing: up to its level again (a fade-out still under way from a mute used to win and stop it)
+  if (landingAudioPlaying()) { fadeLandingAudioTo(LANDING_AUDIO_TARGET_VOLUME); updateLandingAudioButton(); return; }
   window._music.play()
-    .then(() => fadeLandingAudioTo(LANDING_AUDIO_TARGET_VOLUME))
-    .catch(() => {});
+    .then(() => { if (isLandingAudioMuted()) { window._music.pause(); } else fadeLandingAudioTo(LANDING_AUDIO_TARGET_VOLUME); updateLandingAudioButton(); })
+    .catch(() => { updateLandingAudioButton(); if (byButton && window.PagePad?.on) PagePad.say('Almost: your browser wants one mouse click or key press on this page, then the music starts'); });
   updateLandingAudioButton();
 }
 
@@ -2321,12 +2322,12 @@ function stopLandingAudio() {
 
 function toggleLandingAudio() {
   landingUserInteracted = true;
-  const nextMuted = !isLandingAudioMuted();
+  const nextMuted = !isLandingAudioMuted() && landingAudioPlaying();   // (silent = this press starts it, never mutes it)
   localStorage.setItem(LANDING_AUDIO_MUTED_KEY, String(nextMuted));
   if (nextMuted) {
     fadeLandingAudioTo(0);
   } else {
-    startMusic();
+    startMusic(true);
   }
   updateLandingAudioButton();
 }
@@ -2343,11 +2344,15 @@ function setProgress(p) {
 updateLandingAudioButton();
 
 // Start music on first user interaction; keep it idempotent so clicks never stack audio.
-document.addEventListener('click', function startOnClick() {
+// It listens until the music really plays (a controller's press the browser refuses must not use up the one chance);
+// the music button itself says what it wants.
+function startOnClick(e) {
+  if (landingAudioPlaying()) { for (const t of ['click', 'keydown']) document.removeEventListener(t, startOnClick); return; }
+  if (e.target?.closest?.('#btn-landing-audio')) return;
   landingUserInteracted = true;
   startMusic();
-  document.removeEventListener('click', startOnClick);
-}, { once: true });
+}
+for (const t of ['click', 'keydown']) document.addEventListener(t, startOnClick);
 
 window.addEventListener('pagehide', () => {
   if (window._music) window._music.pause();

@@ -93,6 +93,7 @@
   addEventListener('gamepadconnected', e => { P.kind = kindOf(e.gamepad.id); start(); });
   addEventListener('gamepaddisconnected', () => { if (![...(navigator.getGamepads?.() || [])].some(p => p?.connected)) { setOn(false); cancelAnimationFrame(raf); raf = 0; prev = []; } });
   P.init = host => { H = host; try { if ([...(navigator.getGamepads?.() || [])].some(p => p?.connected)) start(); } catch (e) {} };
+  P.say = say;
   P.focus = e => focus(e, true);
   P._ = { nav: (x, y) => { keep(); nav(x, y); return cur; }, focus: e => focus(e, true), items: () => items(layer()), cur: () => cur, root: () => root }; // tests
 })();
