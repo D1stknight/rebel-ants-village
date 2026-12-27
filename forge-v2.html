@@ -2216,6 +2216,7 @@ function sheetToggle() {
   if (state.step === 4 && state.awakened && PORTRAIT.matches) camTo(awakenCam(), 0.6);
 }
 $('#sheetMore').onclick = sheetToggle;
+window.ForgePad = { cam, on: () => stageOn(), look(rx, ry, zoom, dt) { if (!rx && !ry && !zoom) return; gsap.killTweensOf(cam); cam.alpha -= rx * 2.2 * dt; cam.beta = Math.min(cam.upperBetaLimit, Math.max(cam.lowerBetaLimit, cam.beta - ry * 1.2 * dt)); if (zoom) { STG.at = 0; cam.radius = Math.min(cam.upperRadiusLimit, Math.max(cam.lowerRadiusLimit, cam.radius * (1 - zoom * 1.1 * dt))); } } }; // (a controller's right stick and triggers)
 window.ForgeSheet = { set: (peek) => sheetSet(peek), peek: () => panelEl.classList.contains('peek') };   // (the tips open the card while they show)
 (() => {
   const g = $('#sheetGrip'); let y0 = null, moved = false;
@@ -3625,6 +3626,17 @@ function updateTokPill() { const g = FRIEND ? FRIEND.name : traitVal('Gang Names
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { engine.resize(); if (S) forgeTick(); } });
 })();
 })();
+</script>
+<script src="assets/page-pad.js"></script><!-- game controllers (Dec 27) -->
+<script>
+window.PagePad?.init({
+  layers: ['#ftWrap'], skip: '#sheetGrip,#chooser:not(.show) *,#dock:not(.show) *,#views:not(.show) *,#cmp:not(.show) *,#panel.hidden *', wait: () => !!document.getElementById('loader'),
+  first: R => { if (R.id === 'ftWrap') return [...R.querySelectorAll('button')].filter(b => !/close|turn off|skip/i.test((b.getAttribute('aria-label') || '') + b.textContent)).pop(); const ok = e => e && !e.disabled && e.offsetWidth; return [document.getElementById('awakenBtn'), document.querySelector('#chooser.show .chv.on'), document.querySelector('#chooser.show .chv'), document.querySelector('#glSide button.on'), document.getElementById('makeMine'), document.getElementById('enterV'), ...document.querySelectorAll('#card .btn.fire,#card .btn.shu,#card .btn')].find(ok); },
+  back: R => { if (R.id === 'ftWrap') return false; const b = ['#cmpX', '#glBack', '#payBack', '#viewsBack'].map(q => document.querySelector(q)).find(e => e && e.offsetWidth && getComputedStyle(e).visibility !== 'hidden'); if (b) b.click(); else PagePad.focus(document.getElementById('lobbyExit')); return true; /* (one press never leaves the Forge) */ },
+  needClick: '#sndBtn', look: (x, y, z, dt) => window.ForgePad?.look(x, y, z, dt),
+  buttons: (() => { const tap = q => () => { if (document.querySelector('#dock.show')) document.querySelector(q)?.click(); }; return { lb: tap('#cPrev'), rb: tap('#cNext'), x: tap('#cPlay'), y: tap('#cKata') }; })(),
+  hint: (n, R, c) => R.id === 'ftWrap' ? `${n('a')} next &nbsp; ${n('b')} close` : `${n('a')} ${{ forgeHelp: 'tips for this step', sndBtn: 'sound on / off', ptsPill: 'your Rebel Points' }[c?.id] || 'choose, hold where it says hold'} &nbsp; ${n('b')} back &nbsp; <b>Right stick</b> turn &nbsp; ${n('rt')} / ${n('lt')} zoom &nbsp; ${n('lb')} / ${n('rb')} moves`
+});
 </script>
 <script src="assets/forge-tour.js"></script><!-- the tips for each step (Nov 3): bubbles the first time, the ? in the header -->
 </body>

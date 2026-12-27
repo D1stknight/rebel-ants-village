@@ -591,6 +591,13 @@
   // gravity and sticks where it hits. clip() -> { name, frac } of the clip playing now.
   // reach (Dec 25, as in twoHand): a wide body draws farther than the arrow is long; the hand still takes the string there and
   // the arrow in the bow is drawn that much longer (one in flight keeps its length)
+  // fingers closed round something: the moves' loose hand (handswap 'relaxed') turned to its grip, each joint about its own X.
+  // set(w): 0 as the move has them, 1 closed; call it after the animations. A move that stands still doesn't add up.
+  function fingerCurl(bones, side) {
+    const Q = B().Quaternion, rad = Math.PI / 180, V = B().Vector3, D = { Index: [-48, -56, -26], Middle: [-50, -54, -26], Ring: [-50, -52, -24], Pinky: [-50, -50, -22], Thumb: [-3, -10, -14] };
+    const J = []; for (const f in D) D[f].forEach((a, i) => { const b = bones.find((x) => x.name.endsWith(side + 'Hand' + f + (i + 1))), n = b && b.getTransformNode && b.getTransformNode(); if (n && n.rotationQuaternion) J.push({ n, a: a * rad, z: f === 'Thumb' && !i ? (side === 'Left' ? 20 : -20) * rad : 0, base: new Q(), last: null }); });
+    return { n: J.length, set(w) { for (const j of J) { const q = j.n.rotationQuaternion; if (!q) continue; if (!j.last || !q.equalsWithEpsilon(j.last, 1e-5)) j.base.copyFrom(q); if (w <= 0) { if (j.last) { j.n.rotationQuaternion.copyFrom(j.base); j.last = null; } continue; } let t = j.base.multiply(Q.RotationAxis(V.Right(), j.a * w)); if (j.z) t = t.multiply(Q.RotationAxis(V.Forward(), j.z * w)); q.copyFrom(t); j.last = (j.last || new Q()).copyFrom(t); } } };
+  }
   function archer({ scene, meshes, held, back, H = 1.8, reach = 1, clip, ignore = () => false, onRelease, onNock, onHit }) {
     const V3 = B().Vector3, M = B().Matrix, Q = B().Quaternion;
     const bow = held && held.left; if (!bow || !bow.bowPts) return null;
@@ -618,7 +625,7 @@
     const inHand = proto.instantiateHierarchy(null, { doNotInstantiate: true }, (s, c) => { c.name = 'rebelArrowNocked'; }); inHand.setEnabled(false);
     const place = (n, nock, dir) => { n.position.copyFrom(nock); n.rotationQuaternion = quatY(dir); };
     const flying = [];
-    let state = 'none', hooked = false, lastClip = null, fired = false;
+    let state = 'none', hooked = false, lastClip = null, fired = false, curlW = 0; const curl = fingerCurl(skel.bones, 'Right'); // (Miguel: the hand let go of the arrow before the shot: its fingers never closed)
     const DRAW = new Set(['bow_aim', 'bow_aim_idle', 'bow_shoot', 'bow_nock']);
     const obs = scene.onAfterAnimationsObservable.add(() => {
       const dt = Math.min(0.05, scene.getEngine().getDeltaTime() / 1000 || 0.016);
@@ -638,7 +645,7 @@
         if (f.t > 3) { f.n.dispose(); flying.splice(i, 1); }
       }
       const shown = held._mode === 'main' && bow.pivot.isEnabled();
-      if (!shown) { rods.forEach((r) => r.setEnabled(false)); inHand.setEnabled(false); state = 'none'; hooked = false; return; }
+      if (!shown) { rods.forEach((r) => r.setEnabled(false)); inHand.setEnabled(false); state = 'none'; hooked = false; curl.set(curlW = 0); return; }
       // the bow in the world now
       const Wi = bow.inner.getWorldMatrix();
       const tA = V3.TransformCoordinates(bow.bowPts.tipA, Wi), tB = V3.TransformCoordinates(bow.bowPts.tipB, Wi);
@@ -652,10 +659,12 @@
       const backOff = V3.Dot(pinch.subtract(nock0), restPt.subtract(nock0).normalize());   // < 0 = pulled toward the archer
       // hooked: a drawing clip, the hand behind the string, near the bow's plane and within an arrow's length of the rest
       const aDir = restPt.subtract(nock0).normalize(), nPl = V3.Cross(cu, aDir).normalize();
-      const canHook = backOff < 0.02 * H && Math.abs(V3.Dot(pinch.subtract(restPt), nPl)) < 0.14 * H && V3.Distance(pinch, restPt) < AL * 1.02 * reach;
+      const canHook = backOff < 0.02 * H && Math.abs(V3.Dot(pinch.subtract(restPt), nPl)) < 0.14 * H && V3.Distance(pinch, restPt) < AL * (name === 'bow_nock' ? 1.02 : 1.35) * reach;
       if (!hooked && !fired && canHook && ((name === 'bow_aim' || name === 'bow_aim_idle' || name === 'bow_shoot') || (name === 'bow_nock' && frac > 0.7))) hooked = true;
       if (!hooked && !fired && name === 'bow_shoot' && frac < 0.08) hooked = true;          // a loose starts at full draw
-      if (hooked && (V3.Distance(pinch, restPt) > AL * 1.05 * reach || backOff > 0.05 * H)) hooked = false;
+      // once taken, the string stays in the hand until the loose, however far this body draws (Miguel: "the hand in the back already let
+      // go the string": long arms drew past the arrow's length and it slipped); only a hand that goes past the bow lets go of it
+      if (hooked && backOff > 0.05 * H) hooked = false;
       if (name === 'bow_nock' && frac > 0.3 && state === 'none') state = 'hand';
       if (hooked && state !== 'nocked') { state = 'nocked'; if (onNock) onNock(); }
       // loose
@@ -667,8 +676,9 @@
         if (onRelease) onRelease(pinch.clone());
       }
       const nock = hooked ? pinch : nock0;
+      curlW = Math.max(0, Math.min(1, curlW + (state !== 'none' ? dt / 0.12 : -dt / 0.06))); curl.set(curlW); // closed on the arrow from the quiver to the shot
       rods.forEach((r) => r.setEnabled(true)); setRod(rods[0], tA, nock); setRod(rods[1], nock, tB);
-      if (state === 'nocked') { inHand.setEnabled(true); place(inHand, nock, restPt.subtract(nock).normalize()); if (reach > 1) inHand.scaling.y = Math.max(1, V3.Distance(nock, restPt) / (AL * 0.95)); }
+      if (state === 'nocked') { inHand.setEnabled(true); place(inHand, nock, restPt.subtract(nock).normalize()); inHand.scaling.y = Math.max(1, V3.Distance(nock, restPt) / (AL * 0.95)); }
       else if (state === 'hand') {
         const out = back && back.outDir ? back.outDir() : upB; const toBow = restPt.subtract(pinch).normalize();
         const k = Math.max(0, Math.min(1, Math.max(1 - V3.Distance(pinch, restPt) / (0.45 * H), name === 'bow_nock' ? (frac - 0.45) / 0.3 : 0)));
@@ -736,5 +746,5 @@
     });
     return { play: say, dispose() { scene.onBeforeRenderObservable.remove(obs); } };
   }
-  window.RebelWeapon = { attach, resolve, fromTrait, catalog, MOVESET, MOVE_NAMES, kindOf, movesFor, gamesFor, loadMoves, hold, holdAll, showHeld, twoHand, archer, sfx, WEAPON_SFX, _fist: fistCenter };
+  window.RebelWeapon = { attach, resolve, fromTrait, catalog, MOVESET, MOVE_NAMES, kindOf, movesFor, gamesFor, loadMoves, hold, holdAll, showHeld, twoHand, archer, fingerCurl, sfx, WEAPON_SFX, _fist: fistCenter };
 })();

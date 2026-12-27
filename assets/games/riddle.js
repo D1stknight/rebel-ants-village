@@ -44,7 +44,7 @@
           r.a.map((t, i) => { const ok = done && i === r.right, bad = done && i === st.picked && i !== r.right;
             return `<button type="button" data-i="${i}" style="display:block;width:100%;margin:6px 0;padding:9px 12px;border-radius:9px;border:1px solid ${ok ? '#7fe0a8' : bad ? '#e07f7f' : 'rgba(216,179,92,.7)'};background:${ok ? 'rgba(60,140,90,.45)' : bad ? 'rgba(140,50,50,.45)' : 'rgba(255,216,119,.07)'};color:#f3e6c4;font:600 14px Georgia,serif;text-align:left;cursor:${done ? 'default' : 'pointer'}"><b style="color:#d8b35c">${i + 1}</b> &nbsp;${esc(t)}</button>`; }).join('') +
           (done ? `<div style="margin-top:10px;font:13px/1.45 Georgia,serif;color:#cfd8e6">${esc(r.why || '')}</div><div style="margin-top:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#d8b35c">${st.k + 1 < R.length ? 'Next riddle' : 'Last one'} · click or Enter</div>` : '');
-        box.querySelectorAll('button[data-i]').forEach(b => { b.onclick = (e) => { e.stopPropagation(); b.blur(); answer(+b.dataset.i); }; });
+        box.querySelectorAll('button[data-i]').forEach(b => { b.onclick = (e) => { e.stopPropagation(); b.blur(); if (st.phase === 'answered') next(); else answer(+b.dataset.i); }; });
         if (done) box.onclick = () => next(); else box.onclick = null;
       }
       function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
