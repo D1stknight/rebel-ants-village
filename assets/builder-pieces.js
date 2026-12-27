@@ -20,7 +20,7 @@ window.BUILDER_PIECES = [
     ["ronin_broken_cart", "Broken Cart", "▰"], ["ronin_watch_post", "Watch Post", "▴"]
   ]],
   ["shogun", "Shogun", [
-    ["shogun_keep", "Castle Keep"], ["shogun_great_dojo", "Great Dojo"], ["shogun_library", "Library (2 floors)"], ["shogun_strategy_hall", "Strategy Hall"], ["shogun_shrine", "Shrine"], ["shogun_storehouse", "Storehouse"],
+    ["shogun_gold_dragon", "Golden Roof Dragon"], ["shogun_royal_garden", "Royal Garden (53 x 41 m)"], ["shogun_wisteria_arch", "Wisteria Tunnel Bay"], ["shogun_wisteria_tree", "Wisteria Tree"], ["shogun_tall_pole", "Tall Banner Pole"], ["shogun_keep", "Castle Keep"], ["shogun_great_dojo", "Great Dojo"], ["shogun_library", "Library (2 floors)"], ["shogun_strategy_hall", "Strategy Hall"], ["shogun_shrine", "Shrine"], ["shogun_storehouse", "Storehouse"],
     ["shogun_house", "House"], ["shogun_house_large", "House (large)"], ["shogun_gate", "Castle Gate"], ["shogun_inner_gate", "Inner Gate"], ["shogun_wall", "Castle Wall (8 m)"], ["shogun_turret", "Corner Turret"],
     ["shogun_rail", "Railing (4 m)"], ["shogun_bridge", "Arched Bridge"], ["shogun_banner_pole", "Banner Pole"]
   ]],

@@ -92,6 +92,7 @@ function saintsCity() {
 }
 
 // Sohei: the pagoda, the gates up the hill and the shrine are kept clear of trees and rocks ([x, z, r])
+const SHO5_OPEN = [[-52,-91,18],[-24,-91,18],[-52,-71,18],[-24,-71,18],[-64,-81,14],[-38,-103,12],[-58,-103,12],[-18,-103,12]];
 const WOK5_OPEN = [[-108,-64,12],[-92,-41,6],[-64,-25,5],[60,-16,15],[-57,-18,5],[75,-25,6]];
 const SAM5_OPEN = [[0,-96,34],[-30,-96,9],[30,-96,9],[0,-114,18],[0,-74,14],[-21,-55,7],[21,-55,7]];
 const YAM5_OPEN = [[-98,46,15],[-92,93,15],[-46,121,15],[-116,-26,20],[-104,-84,20],[112,-34,20],[104,-92,20],[62,134,20],[128,96,20],[-134,128,20],[4,146,20],[0,92,13],[-34,88,7],[-61,46,6],[-80,46,6]];
@@ -669,8 +670,8 @@ export const TERRAIN_RECIPES = {
     },
     grass: { count: 70000, base: [0.12, 0.18, 0.06], tip: [0.5, 0.56, 0.26] },
     flowers: { count: 1400, stem: [0.12, 0.22, 0.08], petal: [0.86, 0.5, 0.78] },
-    pines: { file: 'pine_1.glb', count: 560, scale: [1.8, 3.6], trunk: 0.32, settle: .35, sink: .15 },
-    rocks: { file: 'rock_1.glb', count: 300, scale: [1.2, 3.6], body: 0.75, settle: .9, sink: .1, tint: [1.15, 1.13, 1.1], minSq: 80 },
+    pines: { file: 'pine_1.glb', count: 560, keepOut: SHO5_OPEN, scale: [1.8, 3.6], trunk: 0.32, settle: .35, sink: .15 },
+    rocks: { file: 'rock_1.glb', count: 300, keepOut: SHO5_OPEN, scale: [1.2, 3.6], body: 0.75, settle: .9, sink: .1, tint: [1.15, 1.13, 1.1], minSq: 80 },
     extras: [
       { file: 'pine_1.glb', count: 46, scale: [.9, 1.6], body: .3, settle: .35, sink: .15, minSq: 0, maxSq: 96, maxSlope: .3, road: 0, village: true }, // garden pines
       { file: 'cherry_blossom.glb', count: 7, scale: [.45, .65], body: .9, trunkFromMesh: true, settle: .6, sink: .2, cull: 230, minSq: 0, maxSq: 70, maxSlope: .3, road: 0, village: true, tint: [1.35, .42, .3] } // red maples in the gardens
