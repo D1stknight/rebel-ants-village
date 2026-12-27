@@ -47,7 +47,7 @@ window.BUILDER_PIECES = [
     ["kenshi_well_pavilion", "Well Pavilion"], ["kenshi_watchtower", "Watchtower"], ["kenshi_wall_fence", "Wall Fence (8 m)"], ["kenshi_gate_rocks", "Gate Rocks"]
   ]],
   ["yamabushi", "Yamabushi", [
-    ["yam_great_dojo", "Mountain Dojo"], ["yam_library", "Library (2 floors)"], ["yam_house", "House (tile)"], ["yam_house_thatch", "Tea House (thatch)"], ["yam_gate", "Gatehouse"], ["yam_banner_pole", "Green Banner"],
+    ["yam_great_spiral", "Great Spiral"], ["yam_pillar", "Rock Pillar"], ["yam_fire_bowl", "Blue Fire Bowl"], ["yam_prayer_stone", "Prayer Stone"], ["yam_great_dojo", "Mountain Dojo"], ["yam_library", "Library (2 floors)"], ["yam_house", "House (tile)"], ["yam_house_thatch", "Tea House (thatch)"], ["yam_gate", "Gatehouse"], ["yam_banner_pole", "Green Banner"],
     ["yam_bridge", "Cliff Bridge"], ["yam_burrow_arch", "Burrow Arch"], ["yam_spirit_lantern", "Spirit Lantern"], ["yam_shrine", "Lookout Shrine"], ["yam_bench", "Bench"], ["yam_stone_weights", "Stone Weights"]
   ]],
   ["sohei", "Sohei", [
