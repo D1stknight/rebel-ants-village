@@ -12,7 +12,7 @@
     ps: { a: '✕', b: '○', x: '□', y: '△', lb: 'L1', rb: 'R1', lt: 'L2', rt: 'R2', menu: 'Options', view: 'Create' },
     switch: { a: 'B', b: 'A', x: 'Y', y: 'X', lb: 'L', rb: 'R', lt: 'ZL', rt: 'ZR', menu: '+', view: '−' }
   };
-  const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 };
+  const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15, logo: 16 };
   P.name = k => NAMES[P.kind][k] || k;
   // the game's words name the keyboard's keys: with the controller in hand they name its buttons
   P.text = t => P.on ? String(t).replace(/\b([Pp]ress|[Tt]ap) (O|Use)\b/g, (m, w) => (w[0] === 'P' || w[0] === 'T' ? 'Press ' : 'press ') + P.name('x')) : t;
@@ -118,6 +118,9 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
       const dirs = () => ({ l: bt(B.left) || lx < -.55 && Math.abs(lx) > Math.abs(ly), r: bt(B.right) || lx > .55 && Math.abs(lx) > Math.abs(ly), u: bt(B.up) || ly < -.55 && Math.abs(ly) >= Math.abs(lx), d: bt(B.down) || ly > .55 && Math.abs(ly) >= Math.abs(lx) });
       if (s.admin) { release(); return; }
       if (up(B.lb)) key('x', false);
+      // the button with the logo (Miguel: "that should open the controllers settings"): the controls list, again to close it. The
+      // computer may open a screen of its own on it too: D-pad right, held, does the same
+      if (hit(B.logo) && !s.film && (!L || L.id === 'ctrlWrap')) { release(); hud = false; unfocus(); eat(); window.toggleControlsCard?.(); return; }
       if (L) { // a window is open: the frame
         release(); const D = dirs(); if (inLayer !== L) { unfocus(); inLayer = L; if (L.id !== 'antTalk') focus(first(L)); }
         if (cur && !cur.isConnected) { cur = null; const l = items(L); focus(l[Math.min(curI, l.length - 1)]); } // (a list drawn again: the same place in it)
@@ -165,5 +168,6 @@ body.pad-on #badgeUnlockPopup .badge-popup-close::after,body.pad-on #questCelebr
     [K('~Left stick'), 'Walk <small>(all the way: run)</small>'], [K('~Right stick'), 'Look around <small>(press it: look ahead)</small>'],
     [K(n('a')), 'Jump <small>(in a window: choose)</small>'], [K(n('x')), 'Use: talk, open, ride, play'], [K(n('b')), 'Close, go back, get off'], [K(n('y'), n('rt')), 'Kicks · punches'], [K(n('lt')), 'Fight stance on / off'],
     [K(n('rb')), 'Emotes'], [K(n('lb')), 'Talk with your voice <small>(hold)</small>'], [K(n('menu')), 'Your Rebel panel'], [K(n('view')), 'Your mission · hold: pick any button on the screen'],
-    [K('~↑'), 'Photo · hold: record a video, again to stop'], [K('~↓'), 'Map zoom · hold: aerial view'], [K('~←'), `Journal <small>(${n('lb')} / ${n('rb')} change the page)</small> · hold: chat`], [K('~→'), `Draw or put away your sword <small>(${n('y')} and ${n('rt')} strike)</small> · hold: this list`]]]; };
+    [K('~↑'), 'Photo · hold: record a video, again to stop'], [K('~↓'), 'Map zoom · hold: aerial view'], [K('~←'), `Journal <small>(${n('lb')} / ${n('rb')} change the page)</small> · hold: chat`], [K('~→'), `Draw or put away your sword <small>(${n('y')} and ${n('rt')} strike)</small> · hold: this list`],
+    [K('~Logo'), `This list <small>(the ${P.kind === 'ps' ? 'PS' : P.kind === 'switch' ? 'Home' : 'Xbox'} button in the middle)</small>`]]]; };
 })();
