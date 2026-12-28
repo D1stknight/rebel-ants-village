@@ -217,7 +217,7 @@ small{color:var(--dim)}
         <div id="handsCtl" style="display:none">
           <div class="row hands" style="margin-top:6px">
             <span class="seg" id="handSide"><button data-hs="both" class="on" onclick="pickHandSide('both')">Both hands</button><button data-hs="Left" onclick="pickHandSide('Left')">Left</button><button data-hs="Right" onclick="pickHandSide('Right')">Right</button></span>
-            <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button></span>
+            <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button><button data-g="arm" onclick="grab('arm')" title="Pull the wrist: the forearm turns at the elbow, the hand goes with it">Drag the forearm</button></span>
             <button id="copyHandBtn" onclick="copyHand()">Copy to the other hand</button>
           </div>
           <div class="state" style="margin-top:8px"><b>Place the hand</b></div><div class="row hands">
@@ -231,6 +231,12 @@ small{color:var(--dim)}
             <label>Bend at the wrist, away / toward the body <input type="range" id="hfTilt" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfTiltV"></b></label>
             <label>Bend at the wrist, forward / back <input type="range" id="hfSwing" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfSwingV"></b></label>
           </div>
+          <div class="state" style="margin-top:8px"><b>Move the arm</b>, the hand goes with it · <span id="armWhere"></span></div><div class="row hands" id="armRow">
+            <label>Forearm down / up <input type="range" id="amUp" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amUpV"></b></label>
+            <label>Forearm toward / away from the body <input type="range" id="amOut" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amOutV"></b></label>
+            <label>Whole arm down / up <input type="range" id="amAup" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAupV"></b></label>
+            <label>Whole arm toward / away from the body <input type="range" id="amAout" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAoutV"></b></label>
+          </div>
           <div class="state" style="margin-top:8px"><b>The wrist inside the sleeve</b></div><div class="row hands">
             <label>Thickness <input type="range" id="hfCuffS" min="1" max="300" step="1" value="100" oninput="handInput()"><b id="hfCuffSV"></b></label>
             <label>Length into the sleeve <input type="range" id="hfCuffL" min="1" max="500" step="1" value="100" oninput="handInput()"><b id="hfCuffLV"></b></label>
@@ -242,7 +248,7 @@ small{color:var(--dim)}
             
             <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><button id="rigDownBtn" onclick="downloadRig()" title="The finished rig as it is now, with your hands in it">Download the rig</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
-          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
+          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. Move the arm changes the move you are looking at. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
         </div>
       </details>
     </div>
@@ -478,7 +484,7 @@ function playClip(name) {
   view.ended = false; view.cur = name; view.stool?.setEnabled(isSeated(name)); g.start(looped(), Number($('#speed').value || 1));
   g._endObs = g.onAnimationGroupEndObservable.add(() => { if (view.cur !== name || paused || looped()) return; setTimeout(() => { if (view.cur === name && !paused && !g.isPlaying) { goTo(g.to); view.ended = true; } }, 0); });
   document.querySelectorAll('#clips button').forEach((b) => b.classList.toggle('on', b.dataset.clip === name));
-  $('#clipInfo').textContent = `${name.replace(/_/g, ' ')} · ${((g.to - g.from) / clipFps(g)).toFixed(1)} s`;
+  $('#clipInfo').textContent = `${name.replace(/_/g, ' ')} · ${((g.to - g.from) / clipFps(g)).toFixed(1)} s`; if (grip.mode === 'arm' && !armKey(name)) grab(''); renderArm();
 }
 function loopChanged() { const g = view.groups[view.cur]; if (!g) return; if (looped() && (paused || !g.isPlaying)) playClip(view.cur); else g.loopAnimation = looped(); }
 function stopClip() { setPaused(false); view.stool?.setEnabled(false); $('#playBar').classList.remove('on'); Object.values(view.groups).forEach((g) => g.stop()); view.cur = null; document.querySelectorAll('#clips button').forEach((b) => b.classList.remove('on')); scene.skeletons.forEach((s) => s.returnToRest()); }
@@ -650,7 +656,7 @@ async function approve() {
 function needsFix() { const n = npc(selId); if (!n) return; n.status = 'fix'; n.approvedAt = 0; n.approvedSha = ''; push(n); renderList(); paintDock(); }
 function claudeText(n) {
   const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long, roll ${Math.round(f.roll)}°, tilt ${Math.round(f.tilt)}°, swing ${Math.round(f.swing)}°, wrist end ${k(f.wf)} / ${k(f.wb)}`; };
-  return [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : [])] : [])].join('\n');
+  return [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : []), ...(armText(h) ? ['arms (degrees) ' + armText(h)] : [])] : [])].join('\n');
 }
 async function copyForClaude() { const n = npc(selId); if (n) await copyOut(claudeText(n), 'Copied. Paste it to Claude.'); }
 async function copyAllNotes() {   // every character with open notes or changed hands, in one go
@@ -666,7 +672,7 @@ async function copyOut(t, done) {
 const sameNum = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 1e-6;
 function handsSame(a, b) {   // the same gloves (no fit = the rigger's automatic hands)
   return ['Left', 'Right'].every((s) => { const x = fitOf(a, s), y = fitOf(b, s); return Object.keys(HF0).every((k) => sameNum(x[k], y[k])); })
-    && (a?.glove || null) === (b?.glove || null) && (a?.cuff || null) === (b?.cuff || null);
+    && (a?.glove || null) === (b?.glove || null) && (a?.cuff || null) === (b?.cuff || null) && armText(a) === armText(b);
 }
 
 const HF_STEP = 0.025, HF0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1, roll: 0, tilt: 0, swing: 0, wf: 0, wb: 0 };   // roll, tilt, swing: degrees round the arm, the forward line, the outward line; wf, wb: the wrist's inner end
@@ -773,8 +779,9 @@ function prepareHands(meshes) {
       if (f.cb2) { const c = f.cnode; f.cb2.position = c.position.add(f.T.dp); f.cb2.rotationQuaternion = quatOf(c); f.cb2.scaling = c.scaling; }
     }
   });
+  const armObs = scene.onBeforeRenderObservable.add(armPose);
   const mats = {}; gm.forEach((m, mi) => { const k = /Cuff/.test(m.material.name) ? 'cuff' : 'glove'; if (!mats[k]) { const p = parts[mi], a = m.material.albedoColor || BABYLON.Color3.White(), s = [0, 0, 0]; let c = 0; if (p.C0) for (let i = 0; i < p.still.length; i++) if (!p.still[i]) { c++; for (let q = 0; q < 3; q++) s[q] += p.C0[p.ck * i + q]; } mats[k] = { mat: m.material, a: a.clone(), c0: c ? a.multiply(new BABYLON.Color3(...s.map((v) => v / c))) : a.clone() }; } });
-  return { parts, frames, mats, dispose() { scene.onBeforeRenderObservable.remove(obs); sk2.dispose(); } };
+  return { parts, frames, mats, dispose() { scene.onBeforeRenderObservable.remove(obs); scene.onBeforeRenderObservable.remove(armObs); armView = null; sk2.dispose(); } };
 }
 const fitOf = (h, side) => ({ ...HF0, ...((h && h[side]) || {}) });
 function handFitNow(n) { return n.hands || (n.hands = { Left: { ...HF0 }, Right: { ...HF0 }, glove: null, cuff: null }); }
@@ -790,7 +797,7 @@ function renderHands() {
     const auto = !h[k], id = k === 'glove' ? 'hfGlove' : 'hfCuff'; $('#' + id + 'Auto').checked = auto;
     $('#' + id).value = h[k] || (view.hands.mats[k] ? view.hands.mats[k].c0.toGammaSpace().toHexString().toLowerCase() : '#5a3e2b');
   }
-  paintStatus(); previewHands();
+  renderArm(); paintStatus(); previewHands();
 }
 function pickHandSide(s) { handSide = s; renderHands(); }
 function handInput() {
@@ -799,7 +806,94 @@ function handInput() {
   (handSide === 'both' ? ['Left', 'Right'] : [handSide]).forEach((s) => { h[s] = { ...v }; });
   save(n); previewHands(); paintStatus();
 }
-function copyHand() { const n = npc(selId); if (!n || handSide === 'both') return; const h = handFitNow(n), o = handSide === 'Left' ? 'Right' : 'Left'; h[o] = { ...fitOf(h, handSide) }; save(n); previewHands(); paintStatus(); toast(`The ${o.toLowerCase()} hand is set the same way`); }
+function copyHand() { const n = npc(selId); if (!n || handSide === 'both') return; const h = handFitNow(n), o = handSide === 'Left' ? 'Right' : 'Left'; h[o] = { ...fitOf(h, handSide) }; if (h.arm?.[handSide]) h.arm[o] = structuredClone(h.arm[handSide]); else if (h.arm) delete h.arm[o]; save(n); previewHands(); paintStatus(); toast(`The ${o.toLowerCase()} hand is set the same way`); }
+/* ---------- the arm: the forearm (or the whole arm) turned with the hand on it, move by move ----------
+   Kept per move in hands.arm[side][key] = { up, out, aup, aout } in degrees. The sitting moves share one pose ('seat': sit idle, the
+   laugh, the end of stand to sit and both ends of the clap), so they still run into each other. The turns ride on the chest. */
+const AM = [['amUp', 'up'], ['amOut', 'out'], ['amAup', 'aup'], ['amAout', 'aout']];
+const armKey = (c) => (!c || !view?.groups?.[c] || view.groups[c].metadata?.pack || !RIG_CLIPS.includes(c) ? '' : c === 'sit_idle' || c === 'stand_to_sit' ? 'seat' : c);
+const ARM_WHERE = { seat: 'the sitting pose: sit idle, sit laugh, the end of stand to sit and both ends of the clap', sit_clap: 'sit clap only, while the hands clap', sit_laugh: 'sit laugh only, on top of the sitting pose' };
+const armText = (h) => ['Left', 'Right'].flatMap((s) => Object.entries(h?.arm?.[s] || {}).filter(([, v]) => AM.some(([, k]) => v[k])).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([c, v]) => `${s} ${c}: forearm up ${v.up || 0} out ${v.out || 0}, whole arm up ${v.aup || 0} out ${v.aout || 0}`)).join('; ');
+function armMix(c, t, T) {   // which kept turns a move takes at a moment, and how much of each
+  const e = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }, mid = Math.min(e(t / 0.5), e((T - t) / 0.5));
+  if (c === 'sit_idle') return [['seat', 1]]; if (c === 'sit_laugh') return [['seat', 1], ['sit_laugh', mid]]; if (c === 'sit_clap') return [['seat', 1 - mid], ['sit_clap', mid]];
+  if (c === 'stand_to_sit') { const k = e((t / T - 0.25) / 0.7); return [['idle', 1 - k], ['seat', k]]; } if (c === 'wake') { const k = e(t / 0.6); return [['sleep', 1 - k], ['wake', k]]; }
+  return [[c, 1]];
+}
+const qInv = (q) => [-q[0], -q[1], -q[2], q[3]], qVecOf = (v) => { const a = Math.hypot(...v); if (a < 1e-9) return [0, 0, 0, 1]; const s = Math.sin(a / 2) / a; return [v[0] * s, v[1] * s, v[2] * s, Math.cos(a / 2)]; };
+const qTurn = (q, v) => m3.mul(qMat(q), v), v3x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// I = a skeleton with its moves: up(joint) its parent, t(joint) where it sits on it, q(move, joint, seconds) its turn, len(move), has(move)
+function armWorld(I, c, j, t) { let q = I.q(c, j, t); for (let p = I.up(j); p; p = I.up(p)) q = qMul(I.q(c, p, t), q); return q; }
+function armRef(I, key, s) {   // the directions 'up' and 'away' mean, read in the move's first pose
+  const c = key === 'seat' ? 'sit_idle' : key, m = (I.ref ||= {}), id = key + s; if (m[id]) return m[id]; if (!I.has(c)) return null;
+  const w = [s === 'Left' ? 1 : -1, 0, 0], out = (j, kid) => { const d = qTurn(armWorld(I, c, j, 0), I.t(kid)), x = v3x(d, w), l = Math.hypot(...x); return l < 0.2 * Math.hypot(...d) ? [0, w[0], 0] : x.map((v) => v / l); };
+  return (m[id] = { C: qInv(armWorld(I, c, 'Spine2', 0)), Arm: out(s + 'Arm', s + 'ForeArm'), ForeArm: out(s + 'ForeArm', s + 'Hand') });
+}
+function armLocal(I, arm, s, c, t) {   // the upper arm's and forearm's own turns at a moment, with the kept turns in them
+  const C = armWorld(I, c, 'Spine2', t), mix = armMix(c, t, I.len(c)), D = Math.PI / 180;
+  const turn = (part, a, b) => mix.reduce((Q, [key, w]) => {
+    const v = arm?.[key]; if (!v || w <= 0 || !(v[a] || v[b])) return Q; const r = armRef(I, key, s); if (!r) return Q;
+    const u = -(v[a] || 0) * D * w, o = (v[b] || 0) * D * w, x = r[part], k = qMul(C, r.C); return qMul(qMul(qMul(k, qVecOf([u + x[0] * o, x[1] * o, x[2] * o])), qInv(k)), Q);
+  }, [0, 0, 0, 1]);
+  const P = armWorld(I, c, I.up(s + 'Arm'), t), A = turn('Arm', 'aup', 'aout'), F = turn('ForeArm', 'up', 'out');
+  const aw = qMul(A, qMul(P, I.q(c, s + 'Arm', t))), fw = qMul(F, qMul(aw, I.q(c, s + 'ForeArm', t)));
+  return { Arm: qMul(qInv(P), aw), ForeArm: qMul(qInv(aw), fw), fw };
+}
+let armView = null;   // the character on screen, as armLocal reads it
+function armOnScreen() {
+  if (armView) return armView; const by = {}, g = (c) => view.groups[c], tr = {}; view.root.getDescendants(false).forEach((n) => { if (n.getClassName() === 'TransformNode' || n.rotationQuaternion) by[jointName(n)] ||= n; });
+  const arr = (q) => [q.x, q.y, q.z, q.w], track = (c, j) => (tr[c + ':' + j] ??= g(c).targetedAnimations.find((a) => a.target === by[j] && a.animation.targetProperty === 'rotationQuaternion')?.animation || 0);
+  return (armView = { by, on: {}, up: (j) => { const p = by[j]?.parent; return p && p !== view.root ? jointName(p) : ''; }, t: (j) => { const p = by[j].position; return [p.x, p.y, p.z]; }, has: (c) => !!g(c), len: (c) => (g(c).to - g(c).from) / clipFps(g(c)),
+    q: (c, j, t) => { const a = track(c, j), n = by[j]; return a ? arr(a.evaluate(g(c).from + t * clipFps(g(c)))) : n ? arr(n.rotationQuaternion || BABYLON.Quaternion.FromEulerVector(n.rotation)) : [0, 0, 0, 1]; } });
+}
+function armPose() {   // every frame, after the move: the kept turns on the character on screen
+  const n = npc(selId), arm = n?.hands?.arm, c = view.cur, at = armKey(c) && clipAt(); if (!at || !(arm || armView)) return;
+  const I = armOnScreen(), t = (at.f - at.g.from) / clipFps(at.g);
+  for (const s of ['Left', 'Right']) {
+    const any = armMix(c, t, I.len(c)).some(([k, w]) => w > 0 && AM.some(([, x]) => arm?.[s]?.[k]?.[x])); if (!any && !I.on[s]) continue; I.on[s] = any;
+    const o = armLocal(I, arm?.[s], s, c, t); for (const k of ['Arm', 'ForeArm']) I.by[s + k].rotationQuaternion = new BABYLON.Quaternion(...o[k]);
+  }
+}
+const armSides = () => (handSide === 'both' ? ['Left', 'Right'] : [handSide]);
+function renderArm() {
+  const n = npc(selId), k = armKey(view?.cur), v = n?.hands?.arm?.[handSide === 'both' ? 'Right' : handSide]?.[k] || {}; if (!view?.hands) return;
+  $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : 'in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ') + ' only');
+  AM.forEach(([id, x]) => { const e = $('#' + id); e.disabled = !k; e.value = v[x] || 0; $('#' + id + 'V').textContent = hfText(1, v[x] || 0); });
+}
+function armSet(sides, v) {
+  const n = npc(selId), k = armKey(view.cur); if (!n || !k) return; const h = handFitNow(n), a = (h.arm ||= {});
+  sides.forEach((s) => { a[s] = { ...(a[s] || {}), [k]: { ...(a[s]?.[k] || {}), ...v } }; if (AM.every(([, x]) => !a[s][k][x])) delete a[s][k]; if (!Object.keys(a[s]).length) delete a[s]; }); if (!Object.keys(a).length) delete h.arm;
+  save(n); renderArm(); paintStatus();
+}
+function armInput() { armSet(armSides(), Object.fromEntries(AM.map(([id, x]) => [x, +$('#' + id).value]))); }
+function armDrag(s) {   // the wrist pulled in the 3D view: the forearm turns at the elbow to point at it
+  const c = view.cur, k = armKey(c), at = clipAt(); if (!k || !at) return; const I = armOnScreen(), n = npc(selId), V3 = BABYLON.Vector3, t = (at.f - at.g.from) / clipFps(at.g), M = view.root.computeWorldMatrix(true).clone().invert();
+  if (!armMix(c, t, I.len(c)).some(([x, w]) => x === k && w > 0.5)) { toast('Step a little further into the move first'); return; }
+  const p = V3.TransformCoordinates(grip.at.position, M), e = V3.TransformCoordinates(I.by[s + 'ForeArm'].getAbsolutePosition(), M), g = p.subtract(e).normalize(), v = { ...(n.hands?.arm?.[s]?.[k] || {}) };
+  const off = (u, o) => { const d = qTurn(armLocal(I, { ...(n.hands?.arm?.[s] || {}), [k]: { ...v, up: u, out: o } }, s, c, t).fw, I.t(s + 'Hand')), l = Math.hypot(...d); return [d[0] / l - g.x, d[1] / l - g.y, d[2] / l - g.z]; };
+  let u = v.up || 0, o = v.out || 0; const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (let i = 0; i < 12; i++) { const r = off(u, o), a = off(u + 0.5, o).map((x, q) => (x - r[q]) / 0.5), b = off(u, o + 0.5).map((x, q) => (x - r[q]) / 0.5), A = dot(a, a) + 1e-7, B = dot(a, b), D = dot(b, b) + 1e-7, det = A * D - B * B, du = -(D * dot(a, r) - B * dot(b, r)) / det, dout = -(A * dot(b, r) - B * dot(a, r)) / det, m = Math.min(1, 20 / Math.max(1e-9, Math.hypot(du, dout))); u += du * m; o += dout * m; }
+  const lim = (x) => Math.round(Math.max(-90, Math.min(90, x)) * 2) / 2; armSet(armSides(), { up: lim(u), out: lim(o) });
+}
+async function bakeArms(g, h) {   // the kept turns written into the file's own moves
+  if (!armText(h)) return; const J = g.j, idx = {}, par = {}; J.nodes.forEach((n, i) => { idx[jointName(n)] ??= i; }); J.nodes.forEach((n) => (n.children || []).forEach((c) => { par[c] = n; }));
+  const anim = Object.fromEntries((J.animations || []).map((a) => [a.name, a])), tr = {}, base = (j) => J.nodes[idx[j]]?.rotation || [0, 0, 0, 1], len = {};
+  const upOf = (j) => { const p = par[idx[j]]; return p ? jointName(p) : ''; }, used = new Set(['Spine2']); for (const s of ['Left', 'Right']) used.add(s + 'ForeArm'); for (const j of [...used]) for (let p = j; p; p = upOf(p)) used.add(p);
+  for (const a of J.animations || []) { len[a.name] = Math.max(...a.samplers.map((x) => J.accessors[x.input].max?.[0] ?? 0)); for (const c of a.channels) { const j = jointName(J.nodes[c.target.node]); if (c.target.path !== 'rotation' || !used.has(j) || c.target.node !== idx[j]) continue; const p = a.samplers[c.sampler]; if (p.interpolation === 'CUBICSPLINE') throw new Error('a move is stored in a way Apply does not know'); tr[a.name + ':' + j] = { t: await glbRead(g, p.input), q: await glbRead(g, p.output), step: p.interpolation === 'STEP', c }; } }
+  const q = (c, j, t) => {
+    const k = tr[c + ':' + j]; if (!k) return base(j); let a = 0, b = k.t.length - 1; if (t <= k.t[0]) return Array.from(k.q.subarray(0, 4)); if (t >= k.t[b]) return Array.from(k.q.subarray(4 * b, 4 * b + 4));
+    while (b - a > 1) { const m = (a + b) >> 1; if (k.t[m] <= t) a = m; else b = m; } const A = k.q.subarray(4 * a, 4 * a + 4), B = k.q.subarray(4 * b, 4 * b + 4); if (k.step) return Array.from(A);
+    const f = (t - k.t[a]) / (k.t[b] - k.t[a]); let d = A[0] * B[0] + A[1] * B[1] + A[2] * B[2] + A[3] * B[3]; const n = d < 0 ? -1 : 1; d = Math.min(1, d * n); const w = Math.acos(d), S = Math.sin(w), x = S < 1e-4 ? 1 - f : Math.sin((1 - f) * w) / S, y = (S < 1e-4 ? f : Math.sin(f * w) / S) * n, o = [0, 1, 2, 3].map((i) => A[i] * x + B[i] * y), l = Math.hypot(...o); return o.map((v) => v / l);
+  };
+  const I = { up: upOf, t: (j) => J.nodes[idx[j]].translation || [0, 0, 0], has: (c) => !!anim[c], len: (c) => len[c], q };
+  for (const a of J.animations || []) for (const s of ['Left', 'Right']) {
+    const c = a.name, T = len[c]; if (!RIG_CLIPS.includes(c)) continue; const arm = h.arm?.[s], keys = new Set([0, T / 2, T].flatMap((t) => armMix(c, t, T).map((x) => x[0]))); if (![...keys].some((k) => AM.some(([, x]) => arm?.[k]?.[x]))) continue;
+    const ts = [...new Set([...['Arm', 'ForeArm'].flatMap((k) => Array.from(tr[`${c}:${s}${k}`]?.t || [])), ...Array.from({ length: Math.ceil(T * 30) + 1 }, (_, i) => Math.min(T, i / 30))].map((t) => Math.round(t * 1e4) / 1e4))].sort((x, y) => x - y), out = { Arm: [], ForeArm: [] };
+    for (const t of ts) { const o = armLocal(I, arm, s, c, t); for (const k of ['Arm', 'ForeArm']) { const w = out[k], v = o[k], z = w.length, n = z && v[0] * w[z - 4] + v[1] * w[z - 3] + v[2] * w[z - 2] + v[3] * w[z - 1] < 0 ? -1 : 1; w.push(...v.map((x) => x * n)); } }
+    const input = glbAdd(g, Float32Array.from(ts), 'SCALAR', true);
+    for (const k of ['Arm', 'ForeArm']) { if (k === 'Arm' && ![...keys].some((x) => arm?.[x]?.aup || arm?.[x]?.aout)) continue; const p = a.samplers.push({ input, output: glbAdd(g, Float32Array.from(out[k]), 'VEC4'), interpolation: 'LINEAR' }) - 1, ch = tr[`${c}:${s}${k}`]?.c; if (ch) ch.sampler = p; else a.channels.push({ sampler: p, target: { node: idx[s + k], path: 'rotation' } }); }
+  }
+}
 /* ---------- the hand taken hold of in the 3D view: arrows move it, rings turn it (the sliders follow) ---------- */
 const grip = { mode: '', layer: null, move: null, turn: null, at: null, on: null };
 const m3 = { rot(v) { const a = Math.hypot(...v); if (a < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1]; const [x, y, z] = v.map((c) => c / a), c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; },
@@ -810,10 +904,12 @@ const gripSide = () => (handSide === 'Left' ? 'Left' : 'Right');
 function gripMats(f) { const W = view.hands.parts[0].m.computeWorldMatrix(true), sk = view.hands.parts[0].m.skeleton; f.fb._skeleton?.prepare(true); sk.prepare(true); const at = (b) => b.getAbsoluteInverseBindMatrix().multiply(b.getFinalMatrix()).multiply(W); return { arm: at(f.fb), hand: at(f.hb), glove: at(f.hb2) }; }   // from the rest shape to the screen's world, in this pose
 function gripPlace() {   // the handles sit on the wrist, along the arm
   if (!grip.mode || grip.on || !view.hands) return; const V3 = BABYLON.Vector3, f = view.hands.frames[gripSide()], M = gripMats(f), a = V3.TransformNormal(f.x, M.arm).normalize(), t = V3.TransformNormal(f.thumb, M.arm).normalize(), b = t.subtract(a.scale(V3.Dot(a, t))).normalize();
+  if (grip.mode === 'arm') { grip.at.position = V3.TransformCoordinates(f.W, M.arm); grip.at.rotationQuaternion = BABYLON.Quaternion.Identity(); return; }
   grip.at.position = V3.TransformCoordinates(f.G, M.glove); grip.at.rotationQuaternion = BABYLON.Quaternion.RotationQuaternionFromAxis(a, b, V3.Cross(a, b));
 }
 function grab(mode) {
   if (mode && !view.hands) mode = '';
+  if (mode === 'arm' && !armKey(view.cur)) { toast('Pick one of the rig\'s own moves first (idle, walk, sit idle...)'); mode = ''; }
   if (mode && !grip.layer) {
     grip.layer = new BABYLON.UtilityLayerRenderer(scene); grip.at = new BABYLON.TransformNode('gripAt', scene); grip.at.rotationQuaternion = BABYLON.Quaternion.Identity();
     grip.move = new BABYLON.PositionGizmo(grip.layer, 2.5); grip.turn = new BABYLON.RotationGizmo(grip.layer, 32, false, 2.5); grip.move.planarGizmoEnabled = true; grip.move.scaleRatio = 1.1; grip.turn.scaleRatio = 0.9;
@@ -822,14 +918,15 @@ function grab(mode) {
   }
   grip.mode = mode; grip.on = null; document.querySelectorAll('#grabSeg button').forEach((b) => b.classList.toggle('on', b.dataset.g === mode));
   if (mode) { const g = view.groups[view.cur]; if (g && !paused && g.isPlaying) setPaused(true); gripPlace(); }
-  if (grip.layer) { grip.move.attachedNode = mode === 'move' ? grip.at : null; grip.turn.attachedNode = mode === 'turn' ? grip.at : null; }
+  if (grip.layer) { grip.move.attachedNode = mode === 'move' || mode === 'arm' ? grip.at : null; grip.turn.attachedNode = mode === 'turn' ? grip.at : null; }
 }
 function gripStart() {
   const n = npc(selId); if (!n || !view.hands) return; const s = gripSide(), f = view.hands.frames[s], M = gripMats(f);
+  if (grip.mode === 'arm') { grip.on = { s, arm: 1 }; return; }
   grip.on = { s, f, v: { ...fitOf(handFitNow(n), s) }, p: grip.at.position.clone(), q: grip.at.rotationQuaternion.clone(), arm: M.arm.clone().invert(), hand: M.hand.clone().invert(), flip: M.hand.determinant() < 0 ? -1 : 1 };
 }
 function gripDrag() {
-  const o = grip.on, n = npc(selId); if (!o || !n) return; const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, h = handFitNow(n), v = { ...o.v }, lim = (x, m) => Math.max(-m, Math.min(m, x));
+  const o = grip.on, n = npc(selId); if (!o || !n) return; if (o.arm) return armDrag(o.s); const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, h = handFitNow(n), v = { ...o.v }, lim = (x, m) => Math.max(-m, Math.min(m, x));
   if (grip.mode === 'move') { const d = V3.TransformNormal(grip.at.position.subtract(o.p), o.arm); v.along = lim(v.along + V3.Dot(d, o.f.x) / o.f.L, 1); v.thumb = lim(v.thumb + V3.Dot(d, o.f.thumb) / o.f.L, 1); v.back = lim(v.back + V3.Dot(d, o.f.z) / o.f.L, 1); }
   else {
     const vecQ = (r) => { const a = r.length(); return a < 1e-9 ? Q.Identity() : Q.RotationAxis(r.scale(1 / a), a); }, qVec = (q) => { const k = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), a = 2 * Math.atan2(l, q.w * k); return l < 1e-9 ? V3.Zero() : new V3(q.x, q.y, q.z).scale(k * a / l); };
@@ -914,8 +1011,8 @@ async function glbRead(g, i) {
   return o;
 }
 function glbAdd(g, f, type, box) {
-  const b = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), at = g.len = (g.len + 3) & ~3, k = { VEC3: 3, VEC4: 4, MAT4: 16 }[type]; g.add.push([at, b]); g.len += b.length; g.j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: b.length });
-  const a = { bufferView: g.j.bufferViews.length - 1, componentType: 5126, count: f.length / k, type }; if (box) { a.min = [1e9, 1e9, 1e9]; a.max = [-1e9, -1e9, -1e9]; for (let i = 0; i < f.length; i++) { a.min[i % 3] = Math.min(a.min[i % 3], f[i]); a.max[i % 3] = Math.max(a.max[i % 3], f[i]); } }
+  const b = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), at = g.len = (g.len + 3) & ~3, k = { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type]; g.add.push([at, b]); g.len += b.length; g.j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: b.length });
+  const a = { bufferView: g.j.bufferViews.length - 1, componentType: 5126, count: f.length / k, type }; if (box) { a.min = Array(k).fill(1e9); a.max = Array(k).fill(-1e9); for (let i = 0; i < f.length; i++) { a.min[i % k] = Math.min(a.min[i % k], f[i]); a.max[i % k] = Math.max(a.max[i % k], f[i]); } }
   g.j.accessors.push(a); return g.j.accessors.length - 1;
 }
 function glbSave(g) {
@@ -962,7 +1059,7 @@ async function bakeRig(u, H, h) {   // u: the rig's bytes; H: the preview (view.
     if (any) at.POSITION = glbAdd(g, P, 'VEC3', true);
   }
   if (left.length) throw new Error('the gloves in the file are not the ones on screen');
-  await moveJoints(g, a, b, r); return { rig: glbSave(g), a, b, r };
+  await moveJoints(g, a, b, r); await bakeArms(g, h); return { rig: glbSave(g), a, b, r };
 }
 async function bakeMoves(u, a, b, r) { const g = glbOpen(u); await moveJoints(g, a, b, r); return glbSave(g); }
 async function applyHands() {
