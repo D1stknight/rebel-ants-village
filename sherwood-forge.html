@@ -93,7 +93,8 @@ details.grp>.gbody{padding-top:8px}
 #playBar{position:absolute;left:10px;right:10px;bottom:10px;display:none;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
 #playBar.on{display:flex}#playBar>*{pointer-events:auto}
 #pauseBtn{min-width:92px;font-weight:600}#pauseBtn.on{border-color:var(--gold);color:var(--gold);background:#3a2f12}
-#scrub{flex:1;min-width:90px;max-width:420px;accent-color:var(--gold)}
+#scrubBox{flex:1;min-width:90px;max-width:420px;position:relative;display:flex;align-items:center}#scrub{width:100%;min-width:0;margin:0;accent-color:var(--gold)}
+#marks{position:absolute;left:8px;right:8px;top:50%;height:0;pointer-events:none}#marks i{position:absolute;top:-17px;height:5px;border-radius:3px;background:#5fd6cf66}#marks button{position:absolute;top:-25px;width:22px;height:22px;min-height:0;margin-left:-11px;padding:0;background:none;border:0;pointer-events:auto;cursor:pointer}#marks button::after{content:'';position:absolute;left:5px;top:5px;width:10px;height:10px;transform:rotate(45deg);background:var(--teal);border:1px solid #06231f;box-shadow:0 0 0 1px #0008}#marks button.on::after{background:#fff;box-shadow:0 0 0 2px var(--teal)}
 #frameTag{background:#000b;padding:5px 9px;border-radius:6px;font-weight:600;white-space:nowrap}
 #viewBar .seg button.on{border-color:var(--teal);color:var(--teal);z-index:1}
 #viewHint{background:#0009;padding:3px 8px;border-radius:6px;color:var(--dim);font-size:11px;flex-basis:auto}
@@ -178,7 +179,7 @@ small{color:var(--dim)}
 .pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pics img{height:84px;border-radius:6px;cursor:zoom-in}
 @media(max-width:860px),(max-height:500px){#sideLbl{bottom:96px}}
 #viewHint{display:none}#viewBar label{display:flex;align-items:center;gap:6px}#view{min-height:260px}
-@media(max-width:860px),(max-height:500px){#viewBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#viewBar>*{flex:none}#main{grid-template-rows:minmax(300px,58vh) minmax(0,1fr)}#scrub{flex-basis:100%;max-width:none;order:-1}}
+@media(max-width:860px),(max-height:500px){#viewBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#viewBar>*{flex:none}#main{grid-template-rows:minmax(300px,58vh) minmax(0,1fr)}#scrubBox{flex-basis:100%;max-width:none;order:-1;padding-top:16px}}
 @media(max-height:500px){#main{grid-template-rows:minmax(0,1fr)}}
 </style>
 </head>
@@ -205,7 +206,7 @@ small{color:var(--dim)}
         <label id="clothLbl" style="background:#0009;padding:4px 8px;border-radius:6px"><input id="clothChk" type="checkbox" checked onchange="setCloth(this.checked)" style="vertical-align:middle"> Clothes swing</label>
         <button id="bigBtn" onclick="bigView3d()">Bigger view</button>
         <span id="viewHint">Scroll: zoom where the mouse points · right-drag: move · double-click: center there</span></div>
-      <div id="playBar"><button id="pauseBtn" onclick="togglePause()" title="Space">⏸ Pause</button><button onclick="stepFrame(-1)" title="One step back (←)" aria-label="One step back">◂</button><button onclick="stepFrame(1)" title="One step on (→)" aria-label="One step on">▸</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Drag through the move" oninput="scrubTo(this.value/1000)"><span id="frameTag"></span><button class="gold" onclick="markSpot()">Mark this spot</button><button onclick="savePicture()">Save picture</button></div>
+      <div id="playBar"><button id="pauseBtn" onclick="togglePause()" title="Space">⏸ Pause</button><button onclick="stepFrame(-1)" title="One step back (←)" aria-label="One step back">◂</button><button onclick="stepFrame(1)" title="One step on (→)" aria-label="One step on">▸</button><span id="scrubBox"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Drag through the move" oninput="scrubTo(this.value/1000)"><span id="marks"></span></span><span id="frameTag"></span><button class="gold" onclick="markSpot()">Mark this spot</button><button onclick="savePicture()">Save picture</button></div>
     </div>
     <div id="dock">
       <details class="dsec" data-k="anim" ontoggle="dockToggle(this)"><summary><h2>Animations</h2></summary><div class="clips" id="clips"><span class="state">No character loaded.</span></div>
@@ -221,6 +222,9 @@ small{color:var(--dim)}
             <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button><button data-g="arm" onclick="grab('arm')" title="Pull the wrist: the elbow and shoulder turn so the hand follows">Drag the arm</button></span>
             <button id="copyHandBtn" onclick="copyHand()">Copy to the other hand</button>
           </div>
+          <div class="row hands" style="margin-top:8px"><span class="seg" id="spotSeg"><button data-sp="" class="on" onclick="spotMode(false)" title="A turn holds through the whole move">Fix the whole move</button><button data-sp="1" onclick="spotMode(true)" title="A turn makes a mark on the bar and stays around it">Fix only this spot</button></span><span class="state" id="spotInfo" style="margin:0"></span></div>
+          <div class="row hands" id="spotRow" style="display:none"><button onclick="markHere()" title="Makes a mark with the hand as it is now">Add a mark here</button><button onclick="markHere(true)" title="At this spot the hand stays as the move has it, whatever the marks beside it do">No fix here</button><button id="markDel" onclick="markDelete()">Delete this mark</button>
+            <label id="markReachL" title="How far this fix reaches before and after its mark. Two marks whose reach touches run smoothly into each other">Reaches <input type="range" id="markReach" min="0.1" max="3" step="0.1" value="0.7" oninput="markReach(+this.value)"><b id="markReachV"></b></label></div>
           <div class="state" style="margin-top:8px"><b>Place the hand</b> · the same in every move. For one move only: Drag the arm</div><div class="row hands">
             <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfAlongV"></b></label>
             <label>Forward / back <input type="range" id="hfThumb" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfThumbV"></b></label>
@@ -252,7 +256,7 @@ small{color:var(--dim)}
             
             <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><button id="rigDownBtn" onclick="downloadRig()" title="The finished rig as it is now, with your hands in it">Download the rig</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
-          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. Turning the hand and moving the arm change only the move you are looking at. Sitting is shared: sit idle and both ends of the clap keep one hands-down pose, and the laugh starts from it. So set sit idle first, then fix the laugh: a turn made in the laugh stays only in the laugh. Sleep, wake, idle, walk and the others each have their own. In the clap, stop at the end of the clap and set it, then stop where they clap and set that. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
+          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. Turning the hand and moving the arm change only the move you are looking at. Sitting is shared: sit idle and both ends of the clap keep one hands-down pose, and the laugh starts from it. So set sit idle first, then fix the laugh: a turn made in the laugh stays only in the laugh. Sleep, wake, idle, walk and the others each have their own. In the clap, stop at the end of the clap and set it, then stop where they clap and set that. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.<br><b>Fix only this spot:</b> pause where it looks wrong and turn the hand or the arm: a mark appears on the bar. Go to another spot and fix that one too. The blue band shows how far each fix reaches; past it the move stays as it was. Marks whose bands touch run smoothly into each other. Click a mark to go back to it, and use Reaches to make its band longer or shorter.</div>
         </div>
       </details>
     </div>
@@ -542,7 +546,7 @@ const clipFps = (g) => g.targetedAnimations[0]?.animation.framePerSecond || 60;
 function stepFrame(d) { const c = clipAt(); if (!c) return; const st = clipFps(c.g) / 30; let f = c.f + d * st; if (f > c.g.to) f = c.g.from; if (f < c.g.from) f = c.g.to; goTo(f); }
 function scrubTo(x) { const c = clipAt(); if (c) goTo(c.g.from + x * (c.g.to - c.g.from)); }
 function clipLabel() { const c = clipAt(); if (!c) return ''; const k = clipFps(c.g); return `${clipName(view.cur)} · ${((c.f - c.g.from) / k).toFixed(2)} of ${((c.g.to - c.g.from) / k).toFixed(2)} s`; }
-scene.onAfterRenderObservable.add(() => { const c = clipAt(); if (!c) return; const t = clipLabel(), e = $('#frameTag'); if (e.textContent !== t) e.textContent = t; const sc = $('#scrub'); if (document.activeElement !== sc || !paused) sc.value = Math.round((c.f - c.g.from) / Math.max(1e-6, c.g.to - c.g.from) * 1000); });
+scene.onAfterRenderObservable.add(() => { const c = clipAt(); if (!c) return; const t = clipLabel(), e = $('#frameTag'); if (e.textContent !== t) e.textContent = t; const sc = $('#scrub'); if (view._m !== view.cur + clipLabel() + selId + handSide) { view._m = view.cur + clipLabel() + selId + handSide; paintMarks(); } if (document.activeElement !== sc || !paused) sc.value = Math.round((c.f - c.g.from) / Math.max(1e-6, c.g.to - c.g.from) * 1000); });
 
 // Talk: the five drawn mouths take turns on top of any move, the way a talking Rebel's do (after the animations, so the move's own mouth waits)
 const TALK = ['mouth_closed', 'mouth_small', 'mouth_mid', 'mouth_wide', 'mouth_oh'];
@@ -841,14 +845,32 @@ const AM = [['amUp', 'up'], ['amOut', 'out'], ['amAup', 'aup'], ['amAout', 'aout
 const AMK = ['up', 'out', 'aup', 'aout', 'roll', 'tilt', 'swing'], TURNS = ['roll', 'tilt', 'swing'];
 const armKey = (c) => (!c || !view?.groups?.[c] || view.groups[c].metadata?.pack || !RIG_CLIPS.includes(c) ? '' : c === 'sit_idle' || c === 'stand_to_sit' ? 'seat' : c);
 const ARM_WHERE = { seat: 'HANDS DOWN on the legs (sit idle and both ends of the clap; the laugh moves with it)', sit_clap: 'HANDS UP, clapping', sit_laugh: 'the whole laugh, on top of the sitting pose' };
-const armText = (h) => ['Left', 'Right'].flatMap((s) => Object.entries(h?.arm?.[s] || {}).filter(([, v]) => AMK.some((k) => v[k])).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([c, v]) => `${s} ${c}: forearm up ${v.up || 0} out ${v.out || 0}, whole arm up ${v.aup || 0} out ${v.aout || 0}, hand roll ${Math.round(v.roll || 0)} tilt ${Math.round(v.tilt || 0)} swing ${Math.round(v.swing || 0)}`)).join('; ');
+const armText = (h) => ['Left', 'Right'].flatMap((s) => Object.entries(h?.arm?.[s] || {}).filter(([, v]) => AMK.some((k) => armHas(v, k))).sort((a, b) => (a[0] < b[0] ? -1 : 1)).flatMap(([c, v]) => (Array.isArray(v) ? v.map((m) => [`${c.slice(1)} at ${m.t.toFixed(2)} s (reaches ${m.r} s)`, m]) : [[c, v]])).map(([c, v]) => `${s} ${c}: forearm up ${v.up || 0} out ${v.out || 0}, whole arm up ${v.aup || 0} out ${v.aout || 0}, hand roll ${Math.round(v.roll || 0)} tilt ${Math.round(v.tilt || 0)} swing ${Math.round(v.swing || 0)}`)).join('; ');
+const easeIn = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 function armMix(c, t, T, I) {   // which kept turns a move takes at a moment, and how much of each
-  const e = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+  const e = easeIn;
   // the laugh starts and ends leaning forward, not in the sit idle pose, so its own turns hold from its first frame to its last (Dec 28)
+  const own = armPart(c, t, T, I, e); own.push(['@' + c, 1]); return own;   // '@move' = the marks made on the bar, on top of the rest
+}
+function armPart(c, t, T, I, e) {
   if (c === 'sit_idle') return [['seat', 1]]; if (c === 'sit_laugh') return [['seat', 1], ['sit_laugh', 1]]; if (c === 'sit_clap') { const [a, b, c, d] = clapSpan(I), k = Math.min(e((t - a) / (b - a)), e((d - t) / (d - c))); return [['seat', 1 - k], ['sit_clap', k]]; }
   if (c === 'stand_to_sit') { const k = e((t / T - 0.25) / 0.7); return [['idle', 1 - k], ['seat', k]]; } if (c === 'wake') { const k = e(t / 0.6); return [['sleep', 1 - k], ['wake', k]]; }
   return [[c, 1]];
 }
+/* marks: hands.arm[side]['@move'] = [{ t, r, up, out, aup, aout, roll, tilt, swing }], seconds into the move. Each fix fades away over its
+   r seconds either side, so the frames further off stay as they were; two marks whose fades meet run smoothly into each other instead.
+   A move that ends in the pose it starts in goes round: a mark by its end reaches on into its start, so Loop has no jump. */
+const ROUND = ['idle', 'walk', 'run', 'sit_idle', 'sit_clap', 'sit_laugh', 'sleep'], MARK_R = 0.7, NEAR = 0.021;
+const zeroFix = () => Object.fromEntries(AMK.map((k) => [k, 0]));
+function markAt(L, c, t, T) {
+  const o = zeroFix(), n = L.length; if (!n) return o; const loop = ROUND.includes(c), ss = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }, add = (m, w) => { if (w > 0) AMK.forEach((k) => { o[k] += (m[k] || 0) * w; }); };
+  const i = L.findIndex((m) => m.t >= t), A = i > 0 ? L[i - 1] : L[n - 1], B = i < 0 ? L[0] : L[i];   // the mark before this moment and the one after it
+  const after = i > 0 || i < 0 ? t - A.t : loop ? t + T - A.t : Infinity, before = i >= 0 ? B.t - t : loop ? B.t + T - t : Infinity;
+  if (marksMeet(A, B, after + before)) { const k = ss(after / Math.max(1e-6, after + before)); add(A, 1 - k); add(B, k); } else { add(A, 1 - ss(after / A.r)); add(B, 1 - ss(before / B.r)); } return o;
+}
+const marksMeet = (a, b, gap) => gap <= a.r + b.r + 1e-6;
+const armVal = (arm, key, t, T) => { const v = arm?.[key]; return Array.isArray(v) ? markAt(v, key.slice(1), t, T) : v; };
+const armHas = (v, x) => (Array.isArray(v) ? v.some((m) => m[x]) : !!v?.[x]);
 function armAt(I, c, s, t) { let p = [0, 0, 0], n = 0; for (let j = s + 'Hand'; j && n++ < 12 && !/^Hips$/.test(j); j = I.up(j)) { p = (j === s + 'Hand' ? p : qTurn(I.q(c, j, t), p)).map((v, i) => v + I.t(j)[i]); } return p; }
 function clapSpan(I) {   // by where the hands are: they leave the legs, are up, start down, are back on the legs
   if (I.span) return I.span; const T = I.len('sit_clap'), N = 125, d = [], S = ['Left', 'Right'], ends = [0, T].map((t) => S.map((s) => armAt(I, 'sit_clap', s, t)));
@@ -861,19 +883,19 @@ const qTurn = (q, v) => m3.mul(qMat(q), v), v3x = (a, b) => [a[1] * b[2] - a[2] 
 // I = a skeleton with its moves: up(joint) its parent, t(joint) where it sits on it, q(move, joint, seconds) its turn, len(move), has(move)
 function armWorld(I, c, j, t) { let q = I.q(c, j, t); for (let p = I.up(j); p; p = I.up(p)) q = qMul(I.q(c, p, t), q); return q; }
 function armRef(I, key, s) {   // the directions 'up' and 'away' mean, read in the move's first pose
-  const c = key === 'seat' ? 'sit_idle' : key, m = (I.ref ||= {}), id = key + s; if (m[id]) return m[id]; if (!I.has(c)) return null;
+  const c = key === 'seat' ? 'sit_idle' : key.replace('@', ''), m = (I.ref ||= {}), id = key + s; if (m[id]) return m[id]; if (!I.has(c)) return null;
   const w = [s === 'Left' ? 1 : -1, 0, 0], out = (j, kid) => { const d = qTurn(armWorld(I, c, j, 0), I.t(kid)), x = v3x(d, w), l = Math.hypot(...x); return l < 0.2 * Math.hypot(...d) ? [0, w[0], 0] : x.map((v) => v / l); };
   return (m[id] = { C: qInv(armWorld(I, c, 'Spine2', 0)), Arm: out(s + 'Arm', s + 'ForeArm'), ForeArm: out(s + 'ForeArm', s + 'Hand') });
 }
 function armLocal(I, arm, s, c, t) {   // the upper arm's and forearm's own turns at a moment, with the kept turns in them
-  const C = armWorld(I, c, 'Spine2', t), mix = armMix(c, t, I.len(c), I), D = Math.PI / 180;
-  const turn = (part, a, b) => mix.reduce((Q, [key, w]) => {
-    const v = arm?.[key]; if (!v || w <= 0 || !(v[a] || v[b])) return Q; const r = armRef(I, key, s); if (!r) return Q;
+  const C = armWorld(I, c, 'Spine2', t), mix = armMix(c, t, I.len(c), I).map(([k, w]) => [k, w, armVal(arm, k, t, I.len(c))]), D = Math.PI / 180;
+  const turn = (part, a, b) => mix.reduce((Q, [key, w, v]) => {
+    if (!v || w <= 0 || !(v[a] || v[b])) return Q; const r = armRef(I, key, s); if (!r) return Q;
     const u = -(v[a] || 0) * D * w, o = (v[b] || 0) * D * w, x = r[part], k = qMul(C, r.C); return qMul(qMul(qMul(k, qVecOf([u + x[0] * o, x[1] * o, x[2] * o])), qInv(k)), Q);
   }, [0, 0, 0, 1]);
   const P = armWorld(I, c, I.up(s + 'Arm'), t), A = turn('Arm', 'aup', 'aout'), F = turn('ForeArm', 'up', 'out');
   const aw = qMul(A, qMul(P, I.q(c, s + 'Arm', t))), fw = qMul(F, qMul(aw, I.q(c, s + 'ForeArm', t)));
-  const H = mix.reduce((q, [key, w]) => { const v = arm?.[key]; return v && w > 0 && TURNS.some((k) => v[k]) ? qMul(q, qVecOf(handTurn(s, v).map((x) => x * w))) : q; }, I.q(c, s + 'Hand', t));
+  const H = mix.reduce((q, [, w, v]) => { return v && w > 0 && TURNS.some((k) => v[k]) ? qMul(q, qVecOf(handTurn(s, v).map((x) => x * w))) : q; }, I.q(c, s + 'Hand', t));
   return { Arm: qMul(qInv(P), aw), ForeArm: qMul(qInv(aw), fw), Hand: H, aw, fw };
 }
 const handTurn = (s, v) => { const f = view.hands.frames[s], r = turnOf(f, s, { roll: 0, tilt: 0, swing: 0, ...v }), a = r.length(); if (a < 1e-9) return [0, 0, 0]; const x = BABYLON.Vector3.TransformNormal(r, f.inv).normalize().scale(a); return [x.x, x.y, x.z]; };   // in the hand joint's own space
@@ -886,28 +908,73 @@ function armOnScreen() {
 }
 function armPose() {   // every frame, after the move: the kept turns on the character on screen
   const n = npc(selId), arm = n?.hands?.arm, at = moveNow(), c = at?.c; if (!at || !armKey(c)) return;
-  const I = armOnScreen(), t = at.t; if (!amHold && !grip.on && keyNow() !== armShown) renderArm();
+  const I = armOnScreen(), t = at.t; if (!amHold && !grip.on && (keyNow() !== armShown || spotOn && paused && markStamp() !== armStamp)) renderArm();
   for (const s of ['Left', 'Right']) {
-    const uses = (c, t) => armMix(c, t, I.len(c), I).some(([k, w]) => w > 0 && AMK.some((x) => arm?.[s]?.[k]?.[x])), F = at.fade, any = uses(c, t) || !!F && uses(F.c, F.t); if (!any && !I.on[s]) continue; I.on[s] = any;
+    const uses = (c, t) => armMix(c, t, I.len(c), I).some(([k, w]) => w > 0 && AMK.some((x) => armHas(arm?.[s]?.[k], x))), F = at.fade, any = uses(c, t) || !!F && uses(F.c, F.t); if (!any && !I.on[s]) continue; I.on[s] = any;
     const o = armLocal(I, arm?.[s], s, c, t), p = F && armLocal(I, arm?.[s], s, F.c, F.t), Q = BABYLON.Quaternion; for (const k of ['Arm', 'ForeArm', 'Hand']) I.by[s + k].rotationQuaternion = p ? Q.Slerp(new Q(...p[k]), new Q(...o[k]), F.w) : new Q(...o[k]);
   }
 }
 const armSides = () => (handSide === 'both' ? ['Left', 'Right'] : [handSide]);
-let armShown = '';
+let armShown = '', armStamp = '', spotOn = false;
+const markStamp = () => { const a = moveNow(); return a ? a.c + a.t.toFixed(3) : ''; };
+const kept = (s, k) => { const a = npc(selId)?.hands?.arm?.[s], m = k?.[0] === '@' ? moveNow() : null; return (m ? armVal(a, k, m.t, armOnScreen().len(m.c)) : a?.[k]) || {}; };   // what is set here now
+const marksOf = (s, c) => { const L = npc(selId)?.hands?.arm?.[s]?.['@' + c]; return Array.isArray(L) ? L : []; };
+const markOn = (L, c, t) => { const T = armOnScreen().len(c), d = (x) => Math.abs(x - t); return L.findIndex((m) => d(m.t) < NEAR || ROUND.includes(c) && T - d(m.t) < NEAR); };
+function spotMode(on) { spotOn = on; if (on && view?.cur && !paused) setPaused(true); if (on && !armKey(moveNow()?.c)) toast('Pick one of the rig\'s own moves first (idle, walk, sit idle...)'); renderArm(); }
+function markSet(sides, c, v) {   // a fix at this spot: into the mark that is here, or a new one
+  const at = moveNow(); if (!at || at.c !== c) return; if (at.fade) { toast('This is the join between two moves. Step into the move first'); return; } if (!paused) setPaused(true);
+  const n = npc(selId), a = (handFitNow(n).arm ||= {}), T = armOnScreen().len(c);
+  for (const s of sides) {
+    const L = [...marksOf(s, c)], i = markOn(L, c, at.t), now = i < 0 ? markAt(L, c, at.t, T) : L[i], next = {}; let changed = v === true;
+    for (const x of AMK) { const w = v === true || !(x in v) || v[x] === Math.round(now[x] || 0) ? now[x] || 0 : v[x]; if (w !== (now[x] || 0)) changed = true; next[x] = Math.round(w * 100) / 100; }
+    if (!changed) continue; const m = { t: i < 0 ? Math.round(at.t * 1000) / 1000 : L[i].t, r: i < 0 ? MARK_R : L[i].r, ...next }; if (i < 0) L.push(m); else L[i] = m;
+    if (L.length > 40) { toast('That is a lot of marks. Delete some first'); return; } a[s] = { ...(a[s] || {}), ['@' + c]: L.sort((x, y) => x.t - y.t) };
+  }
+  for (const s of ['Left', 'Right']) if (a[s] && !Object.keys(a[s]).length) delete a[s]; if (!Object.keys(a).length) delete n.hands.arm;
+}
+function markDone() { save(npc(selId)); renderArm(); paintStatus(); }
+function markHere(none) { const c = keyNow().slice(1); if (!spotOn || !c) return; markSet(armSides(), c, true);
+  if (none) for (const s of armSides()) { const L = marksOf(s, c), i = markOn(L, c, moveNow().t); if (i >= 0) npc(selId).hands.arm[s]['@' + c] = L.map((m, q) => (q === i ? { ...m, ...zeroFix() } : m)); }
+  markDone();
+}
+function markDelete() {
+  const at = moveNow(), n = npc(selId), a = n?.hands?.arm; if (!at || !a) return;
+  for (const s of armSides()) { const L = marksOf(s, at.c), i = markOn(L, at.c, at.t); if (i < 0) continue; const R = L.filter((_, q) => q !== i); a[s] = { ...a[s], ['@' + at.c]: R }; if (!R.length) delete a[s]['@' + at.c]; if (!Object.keys(a[s]).length) delete a[s]; }
+  if (!Object.keys(a).length) delete n.hands.arm; markDone();
+}
+function markReach(r) { const at = moveNow(), n = npc(selId); if (!at) return; for (const s of armSides()) { const L = marksOf(s, at.c), i = markOn(L, at.c, at.t); if (i >= 0) n.hands.arm[s] = { ...n.hands.arm[s], ['@' + at.c]: L.map((m, q) => (q === i ? { ...m, r } : m)) }; } $('#markReachV').textContent = `${r.toFixed(1)} s`; save(n); paintMarks(); paintStatus(); }
+function goMark(x) { spotOn = true; goTo(x); renderArm(); }
+function paintMarks() {   // the marks of the move on screen, on its bar
+  const box = $('#marks'), G = view?.groups?.[view.cur], html = []; if (G && view.hands && armOnScreen) {
+    const k = clipFps(G), S = G.metadata?.seg || [{ c: view.cur, from: G.from, to: G.to, t: 0 }], W = G.to - G.from, at = clipAt()?.f, pc = (f) => (100 * (f - G.from) / W).toFixed(2);
+    for (const q of S) {
+      const U = []; armSides().forEach((s) => marksOf(s, q.c).forEach((m) => { if (!U.some((x) => Math.abs(x.t - m.t) < NEAR)) U.push(m); })); if (!U.length) continue; U.sort((a, b) => a.t - b.t);
+      const f = (t) => q.from + t * k - q.t; U.forEach((m, i) => { const p = U[i + 1], A = Math.max(q.from, f(m.t - m.r)), B = Math.min(q.to, f(p && marksMeet(m, p, p.t - m.t) ? p.t : m.t + m.r)); if (B > A) html.push(`<i style="left:${pc(A)}%;width:${(100 * (B - A) / W).toFixed(2)}%"></i>`); });
+      U.forEach((m, i) => { const x = f(m.t); if (x < q.from - 1e-3 || x > q.to + 1e-3) return; html.push(`<button style="left:${pc(x)}%" class="${paused && Math.abs(at - x) < NEAR * k ? 'on' : ''}" onclick="goMark(${x.toFixed(3)})" title="Mark ${i + 1}, ${m.t.toFixed(2)} s: go to it" aria-label="Go to mark ${i + 1}"></button>`); });
+    }
+  }
+  const h = html.join(''); if (box._h !== h) { box._h = h; box.innerHTML = h; }
+}
+function paintSpot(k) {
+  document.querySelectorAll('#spotSeg button').forEach((b) => b.classList.toggle('on', !!b.dataset.sp === spotOn)); $('#spotRow').style.display = spotOn ? '' : 'none'; $('#turnScope').style.display = spotOn ? 'none' : '';
+  const at = spotOn && k ? moveNow() : null, s = handSide === 'both' ? 'Right' : handSide, L = at ? marksOf(s, at.c) : [], i = at ? markOn(L, at.c, at.t) : -1;
+  $('#spotInfo').textContent = !spotOn ? '' : !at ? 'pick one of the rig\'s own moves' : i >= 0 ? `On mark ${i + 1} of ${L.length}, ${L[i].t.toFixed(2)} s` : `${L.length ? `${L.length} mark${L.length > 1 ? 's' : ''} in ${at.c.replace(/_/g, ' ')}. ` : ''}Turn the hand or the arm to make a mark here`;
+  $('#markDel').disabled = i < 0; $('#markReachL').style.display = i >= 0 ? '' : 'none'; if (i >= 0) { $('#markReach').value = L[i].r; $('#markReachV').textContent = `${L[i].r.toFixed(1)} s`; } paintMarks();
+}
 function keyNow() {   // the part of the move on screen: the clap's two ends are the sitting pose, its middle the clapping
-  const at = view?.cur ? moveNow() : null, c = at?.c, k = armKey(c); if (!k || !view.hands) return k; const I = armOnScreen();
-  const m = armMix(c, at.t, I.len(c), I); return c === 'sit_laugh' ? c : m.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  const at = view?.cur ? moveNow() : null, c = at?.c, k = armKey(c); if (!k || !view.hands) return k; if (spotOn) return '@' + c; const I = armOnScreen();
+  const m = armPart(c, at.t, I.len(c), I, easeIn); return c === 'sit_laugh' ? c : m.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
 function renderArm() {
-  if (!view?.hands) return; const n = npc(selId), k = (armShown = keyNow()), h = n?.hands, side = handSide === 'both' ? 'Right' : handSide, v = h?.arm?.[side]?.[k] || {};
-  $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' '));
+  if (!view?.hands) return; const n = npc(selId), k = (armShown = keyNow()), h = n?.hands, side = handSide === 'both' ? 'Right' : handSide, v = kept(side, k), where = k?.[0] === '@' ? `only around this spot of ${k.slice(1).replace(/_/g, ' ')}` : 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')); armStamp = markStamp(); paintSpot(k);
+  $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : where;
   AM.forEach(([id, x]) => { const e = $('#' + id); e.disabled = !k; e.value = v[x] || 0; $('#' + id + 'V').textContent = hfText(1, v[x] || 0); });
-  const here = turnHere() && !!k, f = here ? v : fitOf(h, side); $('#turnWhere').textContent = here ? 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')) : 'the same in every move';
-  $('#turnKeepBtn').style.display = k && turnAll(h) ? '' : 'none';
+  const here = turnHere() && !!k, f = here ? v : fitOf(h, side); $('#turnWhere').textContent = here ? where : 'the same in every move';
+  $('#turnKeepBtn').style.display = !spotOn && k && turnAll(h) ? '' : 'none';
   document.querySelectorAll('#turnScope button').forEach((b) => { b.classList.toggle('on', (b.dataset.ts === 'move') === here); if (b.dataset.ts === 'move') b.disabled = !k; });
   HFS.filter(([, x]) => TURNS.includes(x)).forEach(([id, x]) => { $('#' + id).value = f[x] || 0; $('#' + id + 'V').textContent = hfText(1, f[x] || 0); });
 }
-const turnHere = () => turnPick ?? true;   // every move keeps its own turn, unless he picks 'In every move' (Dec 28: a turn made in sleep went into wake, idle and the clap)
+const turnHere = () => spotOn || (turnPick ?? true);   // every move keeps its own turn, unless he picks 'In every move' (Dec 28: a turn made in sleep went into wake, idle and the clap)
 const turnAll = (h) => armSides().some((s) => TURNS.some((k) => fitOf(h, s)[k]));
 function turnKeep() {   // a turn that went into every move stays only in the move on screen
   const n = npc(selId), k = armShown || keyNow(); if (!n || !k || !view.hands) return; const h = handFitNow(n), V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, D = 180 / Math.PI;
@@ -921,9 +988,10 @@ function turnKeep() {   // a turn that went into every move stays only in the mo
 function turnIn(m) { turnPick = m === 'move'; renderArm(); }
 function clapPart(up) { if (!view?.groups?.sit_clap) return; playClip('sit_clap'); setPaused(true); const g = view.groups.sit_clap, [, b, c] = clapSpan(armOnScreen()); turnPick = true; goTo(up ? g.from + (b + c) / 2 * clipFps(g) : g.to); renderArm(); }
 function armSet(sides, v, at) {
-  const n = npc(selId), k = at || armShown || keyNow(); if (!n || !k) return; const h = handFitNow(n), a = (h.arm ||= {});
-  sides.forEach((s) => { a[s] = { ...(a[s] || {}), [k]: { ...(a[s]?.[k] || {}), ...v } }; if (AMK.every((x) => !a[s][k][x])) delete a[s][k]; if (!Object.keys(a[s]).length) delete a[s]; }); if (!Object.keys(a).length) delete h.arm;
-  save(n); if (amHold) { AM.forEach(([id, x]) => { if (x in v) $('#' + id + 'V').textContent = hfText(1, v[x]); }); HFS.forEach(([id, x]) => { if (TURNS.includes(x) && x in v) $('#' + id + 'V').textContent = hfText(1, v[x]); }); } else renderArm(); paintStatus();
+  const n = npc(selId), k = at || armShown || keyNow(); if (!n || !k) return; const h = handFitNow(n);
+  if (k[0] === '@') markSet(sides, k.slice(1), v); else { const a = (h.arm ||= {});
+  sides.forEach((s) => { a[s] = { ...(a[s] || {}), [k]: { ...(a[s]?.[k] || {}), ...v } }; if (AMK.every((x) => !a[s][k][x])) delete a[s][k]; if (!Object.keys(a[s]).length) delete a[s]; }); if (!Object.keys(a).length) delete h.arm; }
+  save(n); if (amHold) { if (k[0] === '@') paintSpot(k); AM.forEach(([id, x]) => { if (x in v) $('#' + id + 'V').textContent = hfText(1, v[x]); }); HFS.forEach(([id, x]) => { if (TURNS.includes(x) && x in v) $('#' + id + 'V').textContent = hfText(1, v[x]); }); } else renderArm(); paintStatus();
 }
 // small up and down arrows on every hand and arm slider: one step a press, held down it keeps going
 document.querySelectorAll('.hands input[type=range]').forEach((e) => {
@@ -939,13 +1007,13 @@ document.querySelectorAll('.hands input[type=range]').forEach((e) => {
 function armInput() { armSet(armSides(), Object.fromEntries(AM.map(([id, x]) => [x, +$('#' + id).value]))); }
 function armGrab(s) {   // where the wrist is as it is taken hold of, in the character's own space
   const M = view.root.computeWorldMatrix(true).clone().invert(), I = armOnScreen(), at = (j) => BABYLON.Vector3.TransformCoordinates(I.by[j].getAbsolutePosition(), M).asArray(), S = at(s + 'Arm'), E = at(s + 'ForeArm'), k = keyNow(); if (!k) return null;
-  return { k, S, W: at(s + 'Hand'), l: Math.hypot(...E.map((x, i) => x - S[i])) / Math.hypot(...I.t(s + 'ForeArm')), v: { up: 0, out: 0, aup: 0, aout: 0, ...(npc(selId).hands?.arm?.[s]?.[k] || {}) }, from: grip.at.position.clone() };
+  return { k, S, W: at(s + 'Hand'), l: Math.hypot(...E.map((x, i) => x - S[i])) / Math.hypot(...I.t(s + 'ForeArm')), v: { up: 0, out: 0, aup: 0, aout: 0, ...kept(s, k) }, from: grip.at.position.clone() };
 }
 function armDrag(s) {   // the wrist pulled in the 3D view: shoulder and elbow turn so it follows, as a real arm does
-  const at = moveNow(), c = at?.c, o = grip.on, G = o?.arm; if (!G || !at || at.fade) return; const I = armOnScreen(), n = npc(selId), t = at.t, kept = n.hands?.arm?.[s] || {}, M = view.root.computeWorldMatrix(true).clone().invert();
+  const at = moveNow(), c = at?.c, o = grip.on, G = o?.arm; if (!G || !at || at.fade) return; const I = armOnScreen(), n = npc(selId), t = at.t, had = n.hands?.arm?.[s] || {}, was = kept(s, G.k), M = view.root.computeWorldMatrix(true).clone().invert();
   if (!armMix(c, t, I.len(c), I).some(([x, w]) => x === G.k && w > 0.5)) { toast('Step a little further into the move first'); return; }
   const d = BABYLON.Vector3.TransformNormal(grip.at.position.subtract(G.from), M).asArray(), goal = G.W.map((x, i) => x + d[i]), K = ['up', 'out', 'aup', 'aout'], hold = [1, 9, 1, 3].map((x) => x * 1.5e-7), lim = (x) => Math.max(-90, Math.min(90, x));
-  const off = (v) => { const r = armLocal(I, { ...kept, [G.k]: { ...kept[G.k], ...Object.fromEntries(K.map((x, i) => [x, v[i]])) } }, s, c, t), a = qTurn(r.aw, I.t(s + 'ForeArm')), f = qTurn(r.fw, I.t(s + 'Hand')); return goal.map((g, i) => G.S[i] + G.l * (a[i] + f[i]) - g); }, v0 = K.map((x) => G.v[x]);
+  const off = (v) => { const r = armLocal(I, { ...had, [G.k]: { ...was, ...Object.fromEntries(K.map((x, i) => [x, v[i]])) } }, s, c, t), a = qTurn(r.aw, I.t(s + 'ForeArm')), f = qTurn(r.fw, I.t(s + 'Hand')); return goal.map((g, i) => G.S[i] + G.l * (a[i] + f[i]) - g); }, v0 = K.map((x) => G.v[x]);
   const solve = (v) => {
     v = [...v]; for (let i = 0; i < 14; i++) {
       const r = off(v), J = K.map((_, q) => { const w = [...v]; w[q] += 0.5; return off(w).map((x, z) => (x - r[z]) / 0.5); });
@@ -970,8 +1038,8 @@ async function bakeArms(g, h) {   // the kept turns written into the file's own 
   };
   const I = { up: upOf, t: (j) => J.nodes[idx[j]].translation || [0, 0, 0], has: (c) => !!anim[c], len: (c) => len[c], q };
   for (const a of J.animations || []) for (const s of ['Left', 'Right']) {
-    const c = a.name, T = len[c]; if (!RIG_CLIPS.includes(c)) continue; const arm = h.arm?.[s], keys = new Set([0, T / 2, T].flatMap((t) => armMix(c, t, T, I).map((x) => x[0]))), has = (...x) => [...keys].some((k) => x.some((y) => arm?.[k]?.[y])); if (!has(...AMK)) continue;
-    const ts = [...new Set([...['Arm', 'ForeArm', 'Hand'].flatMap((k) => Array.from(tr[`${c}:${s}${k}`]?.t || [])), ...Array.from({ length: Math.ceil(T * 30) + 1 }, (_, i) => Math.min(T, i / 30))].map((t) => Math.round(t * 1e4) / 1e4))].sort((x, y) => x - y), out = { Arm: [], ForeArm: [], Hand: [] };
+    const c = a.name, T = len[c]; if (!RIG_CLIPS.includes(c)) continue; const arm = h.arm?.[s], keys = new Set([0, T / 2, T].flatMap((t) => armMix(c, t, T, I).map((x) => x[0]))), has = (...x) => [...keys].some((k) => x.some((y) => armHas(arm?.[k], y))); if (!has(...AMK)) continue;
+    const ts = [...new Set([...['Arm', 'ForeArm', 'Hand'].flatMap((k) => Array.from(tr[`${c}:${s}${k}`]?.t || [])), ...(Array.isArray(arm?.['@' + c]) ? arm['@' + c].map((m) => Math.min(T, m.t)) : []), ...Array.from({ length: Math.ceil(T * 30) + 1 }, (_, i) => Math.min(T, i / 30))].map((t) => Math.round(t * 1e4) / 1e4))].sort((x, y) => x - y), out = { Arm: [], ForeArm: [], Hand: [] };
     for (const t of ts) { const o = armLocal(I, arm, s, c, t); for (const k in out) { const w = out[k], v = o[k], z = w.length, n = z && v[0] * w[z - 4] + v[1] * w[z - 3] + v[2] * w[z - 2] + v[3] * w[z - 1] < 0 ? -1 : 1; w.push(...v.map((x) => x * n)); } }
     const input = glbAdd(g, Float32Array.from(ts), 'SCALAR', true);
     for (const k in out) { if (k === 'Arm' ? !has('aup', 'aout') : k === 'Hand' ? !has(...TURNS) : !has('up', 'out')) continue; const p = a.samplers.push({ input, output: glbAdd(g, Float32Array.from(out[k]), 'VEC4'), interpolation: 'LINEAR' }) - 1, ch = tr[`${c}:${s}${k}`]?.c; if (ch) ch.sampler = p; else a.channels.push({ sampler: p, target: { node: idx[s + k], path: 'rotation' } }); }
@@ -1008,7 +1076,7 @@ function gripStart() {
   const n = npc(selId); if (!n || !view.hands) return; const s = gripSide(), f = view.hands.frames[s], M = gripMats(f);
   if (grip.mode === 'arm') { const arm = armGrab(s); grip.on = arm && { s, fore: 1, arm }; return; }
   const here = grip.mode === 'turn' && turnHere() && keyNow();
-  grip.on = { s, f, here, v: here ? { roll: 0, tilt: 0, swing: 0, ...(n.hands.arm?.[s]?.[here] || {}) } : { ...fitOf(handFitNow(n), s) }, p: grip.at.position.clone(), q: grip.at.rotationQuaternion.clone(), arm: M.arm.clone().invert(), hand: M.hand.clone().invert(), flip: M.hand.determinant() < 0 ? -1 : 1 };
+  grip.on = { s, f, here, v: here ? { roll: 0, tilt: 0, swing: 0, ...kept(s, here) } : { ...fitOf(handFitNow(n), s) }, p: grip.at.position.clone(), q: grip.at.rotationQuaternion.clone(), arm: M.arm.clone().invert(), hand: M.hand.clone().invert(), flip: M.hand.determinant() < 0 ? -1 : 1 };
 }
 function gripDrag() {
   const o = grip.on, n = npc(selId); if (!o || !n) return; if (o.fore) return armDrag(o.s); const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, h = handFitNow(n), v = { ...o.v }, lim = (x, m) => Math.max(-m, Math.min(m, x));
