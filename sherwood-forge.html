@@ -220,7 +220,7 @@ small{color:var(--dim)}
             <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button><button data-g="arm" onclick="grab('arm')" title="Pull the wrist: the elbow and shoulder turn so the hand follows">Drag the arm</button></span>
             <button id="copyHandBtn" onclick="copyHand()">Copy to the other hand</button>
           </div>
-          <div class="state" style="margin-top:8px"><b>Place the hand</b></div><div class="row hands">
+          <div class="state" style="margin-top:8px"><b>Place the hand</b> · the same in every move. For one move only: Drag the arm</div><div class="row hands">
             <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfAlongV"></b></label>
             <label>Forward / back <input type="range" id="hfThumb" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfThumbV"></b></label>
             <label>Away from / toward the body <input type="range" id="hfBack" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfBackV"></b></label>
@@ -228,6 +228,7 @@ small{color:var(--dim)}
           </div>
           <div class="state" style="margin-top:8px"><b>Turn the hand</b> · <span id="turnWhere"></span></div><div class="row hands" id="turnRow" onpointerdown="amHold = event.target.tagName === 'INPUT'">
             <span class="seg" id="turnScope"><button data-ts="all" class="on" onclick="turnIn('all')" title="The same turn in every move">In every move</button><button data-ts="move" onclick="turnIn('move')" title="Its own turn at this point of this move: the clapping and the end of the clap can differ">Only here</button></span>
+            <button class="gold" id="turnKeepBtn" style="display:none" onclick="turnKeep()" title="A turn is in every move now: keep it in the move you are looking at and put the others back">Keep this turn only in this move</button>
             <span class="seg"><button onclick="clapPart(true)" title="Stops in the middle of the clapping">Clap: hands up</button><button onclick="clapPart(false)" title="Stops at the end of the clap, on the legs">Clap: hands down</button></span>
             <label>Roll round the arm <input type="range" id="hfRoll" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfRollV"></b></label>
             <label>Bend at the wrist, away / toward the body <input type="range" id="hfTilt" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfTiltV"></b></label>
@@ -250,7 +251,7 @@ small{color:var(--dim)}
             
             <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><button id="rigDownBtn" onclick="downloadRig()" title="The finished rig as it is now, with your hands in it">Download the rig</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
-          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. Move the arm, and Turn the hand with Only here on, change the part of the move you are looking at: stop at the end of the clap and set it, then stop where they clap and set that. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
+          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. Turning the hand and moving the arm change only the move you are looking at. Sitting is shared: sit idle, the laugh and both ends of the clap keep one hands-down pose. Sleep, wake, idle, walk and the others each have their own. In the clap, stop at the end of the clap and set it, then stop where they clap and set that. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
         </div>
       </details>
     </div>
@@ -502,7 +503,7 @@ function makeStool(meshes) {
 function playClip(name) {
   const g = view.groups[name]; if (!g) return; setPaused(false); $('#playBar').classList.add('on');
   Object.values(view.groups).forEach((x) => { if (x._endObs) { x.onAnimationGroupEndObservable.remove(x._endObs); x._endObs = null; } x.stop(); });
-  view.ended = false; view.cur = name; view.stool?.setEnabled(isSeated(name)); g.start(looped(), Number($('#speed').value || 1));
+  view.ended = false; if (view.cur !== name) turnPick = null; view.cur = name; view.stool?.setEnabled(isSeated(name)); g.start(looped(), Number($('#speed').value || 1));
   g._endObs = g.onAnimationGroupEndObservable.add(() => { if (view.cur !== name || paused || looped()) return; setTimeout(() => { if (view.cur === name && !paused && !g.isPlaying) { goTo(g.to); view.ended = true; } }, 0); });
   document.querySelectorAll('#clips button').forEach((b) => b.classList.toggle('on', b.dataset.clip === name));
   $('#clipInfo').textContent = `${name === RUN ? 'sit idle + clap' : name.replace(/_/g, ' ')} · ${((g.to - g.from) / clipFps(g)).toFixed(1)} s`; if (grip.mode === 'arm' && !armKey(moveNow()?.c)) grab(''); renderArm();
@@ -898,10 +899,21 @@ function renderArm() {
   $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' '));
   AM.forEach(([id, x]) => { const e = $('#' + id); e.disabled = !k; e.value = v[x] || 0; $('#' + id + 'V').textContent = hfText(1, v[x] || 0); });
   const here = turnHere() && !!k, f = here ? v : fitOf(h, side); $('#turnWhere').textContent = here ? 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')) : 'the same in every move';
+  $('#turnKeepBtn').style.display = k && turnAll(h) ? '' : 'none';
   document.querySelectorAll('#turnScope button').forEach((b) => { b.classList.toggle('on', (b.dataset.ts === 'move') === here); if (b.dataset.ts === 'move') b.disabled = !k; });
   HFS.filter(([, x]) => TURNS.includes(x)).forEach(([id, x]) => { $('#' + id).value = f[x] || 0; $('#' + id + 'V').textContent = hfText(1, f[x] || 0); });
 }
-const turnHere = () => turnPick ?? (view?.cur === 'sit_clap' || view?.cur === RUN);   // in the clap each part keeps its own turn, unless he picks 'In every move'
+const turnHere = () => turnPick ?? true;   // every move keeps its own turn, unless he picks 'In every move' (Dec 28: a turn made in sleep went into wake, idle and the clap)
+const turnAll = (h) => armSides().some((s) => TURNS.some((k) => fitOf(h, s)[k]));
+function turnKeep() {   // a turn that went into every move stays only in the move on screen
+  const n = npc(selId), k = armShown || keyNow(); if (!n || !k || !view.hands) return; const h = handFitNow(n), V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, D = 180 / Math.PI;
+  armSides().forEach((s) => {
+    const f = view.hands.frames[s], g = fitOf(h, s); if (!TURNS.some((x) => g[x])) return; const q = (v) => { const r = turnOf(f, s, { roll: 0, tilt: 0, swing: 0, ...v }), a = r.length(); return a < 1e-9 ? Q.Identity() : Q.RotationAxis(r.scale(1 / a), a); };
+    const o = q(h.arm?.[s]?.[k]).multiply(q(g)), m = o.w < 0 ? -1 : 1, l = Math.hypot(o.x, o.y, o.z), r = l < 1e-9 ? V3.Zero() : new V3(o.x, o.y, o.z).scale(m * 2 * Math.atan2(l, o.w * m) / l * (s === 'Left' ? -1 : 1) * D);
+    h[s] = { ...g, roll: 0, tilt: 0, swing: 0 }; armSet([s], { roll: V3.Dot(r, f.x), tilt: V3.Dot(r, f.thumb), swing: V3.Dot(r, f.z) }, k);
+  });
+  turnPick = null; save(n); renderHands(); toast('The turn is only in this move now; the other moves are back as they were');
+}
 function turnIn(m) { turnPick = m === 'move'; renderArm(); }
 function clapPart(up) { if (!view?.groups?.sit_clap) return; playClip('sit_clap'); setPaused(true); const g = view.groups.sit_clap, [, b, c] = clapSpan(armOnScreen()); turnPick = true; goTo(up ? g.from + (b + c) / 2 * clipFps(g) : g.to); renderArm(); }
 function armSet(sides, v, at) {
@@ -973,6 +985,7 @@ function grab(mode) {
     scene.onAfterRenderObservable.add(gripPlace);
   }
   grip.mode = mode; grip.on = null; document.querySelectorAll('#grabSeg button').forEach((b) => b.classList.toggle('on', b.dataset.g === mode));
+  if (mode === 'move') toast('Drag to move changes the hand in every move. For this move only, use Drag the arm');
   if (mode) { const g = view.groups[view.cur]; if (g && !paused && g.isPlaying) setPaused(true); gripPlace(); }
   if (grip.layer) { grip.move.attachedNode = mode === 'move' || mode === 'arm' ? grip.at : null; grip.turn.attachedNode = mode === 'turn' ? grip.at : null; }
 }
