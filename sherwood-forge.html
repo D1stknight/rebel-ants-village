@@ -228,6 +228,7 @@ small{color:var(--dim)}
           </div>
           <div class="state" style="margin-top:8px"><b>Turn the hand</b> · <span id="turnWhere"></span></div><div class="row hands" id="turnRow" onpointerdown="amHold = event.target.tagName === 'INPUT'">
             <span class="seg" id="turnScope"><button data-ts="all" class="on" onclick="turnIn('all')" title="The same turn in every move">In every move</button><button data-ts="move" onclick="turnIn('move')" title="Its own turn at this point of this move: the clapping and the end of the clap can differ">Only here</button></span>
+            <span class="seg"><button onclick="clapPart(true)" title="Stops in the middle of the clapping">Clap: hands up</button><button onclick="clapPart(false)" title="Stops at the end of the clap, on the legs">Clap: hands down</button></span>
             <label>Roll round the arm <input type="range" id="hfRoll" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfRollV"></b></label>
             <label>Bend at the wrist, away / toward the body <input type="range" id="hfTilt" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfTiltV"></b></label>
             <label>Bend at the wrist, forward / back <input type="range" id="hfSwing" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfSwingV"></b></label>
@@ -823,7 +824,7 @@ function pickHandSide(s) { handSide = s; renderHands(); }
 function handInput() {
   const n = npc(selId); if (!n) return; const h = handFitNow(n);
   const v = {}; HFS.forEach(([id, k, u]) => { v[k] = +$('#' + id).value * u; $('#' + id + 'V').textContent = hfText(u, v[k]); });
-  const here = turnHere && !!armShown, tv = here ? Object.fromEntries(TURNS.map((k) => [k, v[k]])) : null;
+  const here = turnHere() && !!armShown, tv = here ? Object.fromEntries(TURNS.map((k) => [k, v[k]])) : null;
   (handSide === 'both' ? ['Left', 'Right'] : [handSide]).forEach((s) => { const was = fitOf(h, s); h[s] = here ? { ...v, roll: was.roll, tilt: was.tilt, swing: was.swing } : { ...v }; });
   if (here) armSet(armSides(), tv);
   save(n); previewHands(); paintStatus();
@@ -835,18 +836,20 @@ function copyHand() { const n = npc(selId); if (!n || handSide === 'both') retur
 const AM = [['amUp', 'up'], ['amOut', 'out'], ['amAup', 'aup'], ['amAout', 'aout']];
 const AMK = ['up', 'out', 'aup', 'aout', 'roll', 'tilt', 'swing'], TURNS = ['roll', 'tilt', 'swing'];
 const armKey = (c) => (!c || !view?.groups?.[c] || view.groups[c].metadata?.pack || !RIG_CLIPS.includes(c) ? '' : c === 'sit_idle' || c === 'stand_to_sit' ? 'seat' : c);
-const ARM_WHERE = { seat: 'the sitting pose: sit idle, sit laugh, the end of stand to sit and both ends of the clap', sit_clap: 'sit clap, while the hands clap', sit_laugh: 'sit laugh, on top of the sitting pose' };
+const ARM_WHERE = { seat: 'HANDS DOWN on the legs (sit idle, sit laugh, both ends of the clap)', sit_clap: 'HANDS UP, clapping', sit_laugh: 'sit laugh, on top of the sitting pose' };
 const armText = (h) => ['Left', 'Right'].flatMap((s) => Object.entries(h?.arm?.[s] || {}).filter(([, v]) => AMK.some((k) => v[k])).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([c, v]) => `${s} ${c}: forearm up ${v.up || 0} out ${v.out || 0}, whole arm up ${v.aup || 0} out ${v.aout || 0}, hand roll ${Math.round(v.roll || 0)} tilt ${Math.round(v.tilt || 0)} swing ${Math.round(v.swing || 0)}`)).join('; ');
 function armMix(c, t, T, I) {   // which kept turns a move takes at a moment, and how much of each
   const e = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }, mid = Math.min(e(t / 0.5), e((T - t) / 0.5));
-  if (c === 'sit_idle') return [['seat', 1]]; if (c === 'sit_laugh') return [['seat', 1], ['sit_laugh', mid]]; if (c === 'sit_clap') { const [a, b] = clapSpan(I), k = Math.min(e(t / a), e((T - t) / (T - b))); return [['seat', 1 - k], ['sit_clap', k]]; }
+  if (c === 'sit_idle') return [['seat', 1]]; if (c === 'sit_laugh') return [['seat', 1], ['sit_laugh', mid]]; if (c === 'sit_clap') { const [a, b, c, d] = clapSpan(I), k = Math.min(e((t - a) / (b - a)), e((d - t) / (d - c))); return [['seat', 1 - k], ['sit_clap', k]]; }
   if (c === 'stand_to_sit') { const k = e((t / T - 0.25) / 0.7); return [['idle', 1 - k], ['seat', k]]; } if (c === 'wake') { const k = e(t / 0.6); return [['sleep', 1 - k], ['wake', k]]; }
   return [[c, 1]];
 }
 function armAt(I, c, s, t) { let p = [0, 0, 0], n = 0; for (let j = s + 'Hand'; j && n++ < 12 && !/^Hips$/.test(j); j = I.up(j)) { p = (j === s + 'Hand' ? p : qTurn(I.q(c, j, t), p)).map((v, i) => v + I.t(j)[i]); } return p; }
-function clapSpan(I) {   // when both hands have come up from the legs, and when they start back down
-  if (I.span) return I.span; const T = I.len('sit_clap'), N = 90, d = []; const a = ['Left', 'Right'].map((s) => armAt(I, 'sit_clap', s, 0)); for (let i = 0; i <= N; i++) d.push(Math.min(...['Left', 'Right'].map((s, k) => Math.hypot(...armAt(I, 'sit_clap', s, T * i / N).map((v, q) => v - a[k][q])))));
-  const m = [...d].sort((x, y) => x - y)[N >> 1] * 0.7; let i = 0, j = N; while (i < N && d[i] < m) i++; while (j > 0 && d[j] < m) j--; return (I.span = i < j && m > 0.01 ? [Math.max(0.25, T * i / N), Math.min(T - 0.25, T * j / N)] : [0.5, T - 0.5]);
+function clapSpan(I) {   // by where the hands are: they leave the legs, are up, start down, are back on the legs
+  if (I.span) return I.span; const T = I.len('sit_clap'), N = 125, d = [], S = ['Left', 'Right'], ends = [0, T].map((t) => S.map((s) => armAt(I, 'sit_clap', s, t)));
+  for (let i = 0; i <= N; i++) { const a = ends[i < N / 2 ? 0 : 1]; d.push(Math.min(...S.map((s, k) => Math.hypot(...armAt(I, 'sit_clap', s, T * i / N).map((v, q) => v - a[k][q]))))); }
+  const m = [...d].sort((x, y) => x - y)[N >> 1], up = (h) => { let i = 0; while (i < N && d[i] < h * m) i++; return T * i / N; }, down = (h) => { let j = N; while (j > 0 && d[j] < h * m) j--; return T * j / N; }, r = [up(0.15), up(0.8), down(0.8), down(0.15)];
+  return (I.span = m > 0.01 && r[1] < r[2] ? [r[0], Math.max(r[1], r[0] + 0.1), Math.min(r[2], r[3] - 0.1), r[3]] : [0.1, 0.5, T - 0.5, T - 0.1]);
 }
 const qInv = (q) => [-q[0], -q[1], -q[2], q[3]], qVecOf = (v) => { const a = Math.hypot(...v); if (a < 1e-9) return [0, 0, 0, 1]; const s = Math.sin(a / 2) / a; return [v[0] * s, v[1] * s, v[2] * s, Math.cos(a / 2)]; };
 const qTurn = (q, v) => m3.mul(qMat(q), v), v3x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -869,7 +872,7 @@ function armLocal(I, arm, s, c, t) {   // the upper arm's and forearm's own turn
   return { Arm: qMul(qInv(P), aw), ForeArm: qMul(qInv(aw), fw), Hand: H, aw, fw };
 }
 const handTurn = (s, v) => { const f = view.hands.frames[s], r = turnOf(f, s, { roll: 0, tilt: 0, swing: 0, ...v }), a = r.length(); if (a < 1e-9) return [0, 0, 0]; const x = BABYLON.Vector3.TransformNormal(r, f.inv).normalize().scale(a); return [x.x, x.y, x.z]; };   // in the hand joint's own space
-let armView = null, turnHere = false, amHold = false; addEventListener('pointerup', () => { amHold = false; }); addEventListener('pointercancel', () => { amHold = false; });   // the character on screen, as armLocal reads it
+let armView = null, turnPick = null, amHold = false; addEventListener('pointerup', () => { amHold = false; }); addEventListener('pointercancel', () => { amHold = false; });   // the character on screen, as armLocal reads it
 function armOnScreen() {
   if (armView) return armView; const by = {}, g = (c) => view.groups[c], tr = {}; view.root.getDescendants(false).forEach((n) => { if (n.getClassName() === 'TransformNode' || n.rotationQuaternion) by[jointName(n)] ||= n; });
   const arr = (q) => [q.x, q.y, q.z, q.w], track = (c, j) => (tr[c + ':' + j] ??= g(c).targetedAnimations.find((a) => a.target === by[j] && a.animation.targetProperty === 'rotationQuaternion')?.animation || 0);
@@ -894,11 +897,13 @@ function renderArm() {
   if (!view?.hands) return; const n = npc(selId), k = (armShown = keyNow()), h = n?.hands, side = handSide === 'both' ? 'Right' : handSide, v = h?.arm?.[side]?.[k] || {};
   $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' '));
   AM.forEach(([id, x]) => { const e = $('#' + id); e.disabled = !k; e.value = v[x] || 0; $('#' + id + 'V').textContent = hfText(1, v[x] || 0); });
-  const here = turnHere && !!k, f = here ? v : fitOf(h, side); $('#turnWhere').textContent = here ? 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')) : 'the same in every move';
+  const here = turnHere() && !!k, f = here ? v : fitOf(h, side); $('#turnWhere').textContent = here ? 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')) : 'the same in every move';
   document.querySelectorAll('#turnScope button').forEach((b) => { b.classList.toggle('on', (b.dataset.ts === 'move') === here); if (b.dataset.ts === 'move') b.disabled = !k; });
   HFS.filter(([, x]) => TURNS.includes(x)).forEach(([id, x]) => { $('#' + id).value = f[x] || 0; $('#' + id + 'V').textContent = hfText(1, f[x] || 0); });
 }
-function turnIn(m) { turnHere = m === 'move'; renderArm(); }
+const turnHere = () => turnPick ?? (view?.cur === 'sit_clap' || view?.cur === RUN);   // in the clap each part keeps its own turn, unless he picks 'In every move'
+function turnIn(m) { turnPick = m === 'move'; renderArm(); }
+function clapPart(up) { if (!view?.groups?.sit_clap) return; playClip('sit_clap'); setPaused(true); const g = view.groups.sit_clap, [, b, c] = clapSpan(armOnScreen()); turnPick = true; goTo(up ? g.from + (b + c) / 2 * clipFps(g) : g.to); renderArm(); }
 function armSet(sides, v, at) {
   const n = npc(selId), k = at || armShown || keyNow(); if (!n || !k) return; const h = handFitNow(n), a = (h.arm ||= {});
   sides.forEach((s) => { a[s] = { ...(a[s] || {}), [k]: { ...(a[s]?.[k] || {}), ...v } }; if (AMK.every((x) => !a[s][k][x])) delete a[s][k]; if (!Object.keys(a[s]).length) delete a[s]; }); if (!Object.keys(a).length) delete h.arm;
@@ -974,7 +979,7 @@ function grab(mode) {
 function gripStart() {
   const n = npc(selId); if (!n || !view.hands) return; const s = gripSide(), f = view.hands.frames[s], M = gripMats(f);
   if (grip.mode === 'arm') { const arm = armGrab(s); grip.on = arm && { s, fore: 1, arm }; return; }
-  const here = grip.mode === 'turn' && turnHere && keyNow();
+  const here = grip.mode === 'turn' && turnHere() && keyNow();
   grip.on = { s, f, here, v: here ? { roll: 0, tilt: 0, swing: 0, ...(n.hands.arm?.[s]?.[here] || {}) } : { ...fitOf(handFitNow(n), s) }, p: grip.at.position.clone(), q: grip.at.rotationQuaternion.clone(), arm: M.arm.clone().invert(), hand: M.hand.clone().invert(), flip: M.hand.determinant() < 0 ? -1 : 1 };
 }
 function gripDrag() {
