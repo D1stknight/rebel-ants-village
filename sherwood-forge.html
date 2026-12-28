@@ -197,7 +197,7 @@ small{color:var(--dim)}
   <section id="main">
     <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a character to look at its moves.</div><div id="sideLbl"><span>Original sculpt</span><span id="sideR">Rig</span></div>
       <div id="viewBar"><span class="seg" id="angSeg"><button onclick="camView('front')">Front</button><button onclick="camView('side')">Side</button><button onclick="camView('back')">Back</button><button onclick="camView('three')">3/4</button></span>
-        <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The character's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The character's own right hand">R hand</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
+        <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The character's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The character's own right hand">R hand</button><button data-part="hands" onclick="camPart('hands')" title="Both hands, as close as they fit together">Both hands</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
         <span class="seg" id="cmpSeg"><button data-c="" class="on" onclick="compare('')">Alone</button><button data-c="sculpt" onclick="compare('sculpt')">Beside the original</button><button data-c="before" onclick="compare('before')">Beside the last version</button></span>
         <label style="margin-left:auto;background:#0009;padding:4px 8px;border-radius:6px">Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.05" value="1" oninput="setSpeed(this.value)" style="width:90px;vertical-align:middle"></label>
         <label style="background:#0009;padding:4px 8px;border-radius:6px" title="Off: each move plays once and stops on its last pose. On: it goes round."><input id="loopChk" type="checkbox" onchange="loopChanged()" style="vertical-align:middle"> Loop</label>
@@ -537,15 +537,22 @@ addEventListener('keydown', (e) => {
 });
 
 // the camera on one part of the body: it stays with that part while it moves; the angle buttons keep the part
-const PARTS = { head: { b: ['Head'], up: 0.09, r: 0.72 }, middle: { b: ['Hips', 'Spine1'], up: 0, r: 0.72 }, lhand: { b: ['LeftHand'], up: -0.03, r: 0.42 }, rhand: { b: ['RightHand'], up: -0.03, r: 0.42 }, legs: { b: ['LeftLeg', 'RightLeg'], up: 0.02, r: 0.78 }, feet: { b: ['LeftFoot', 'RightFoot'], up: 0, r: 0.52 } };
+const PARTS = { head: { b: ['Head'], up: 0.09, r: 0.72 }, middle: { b: ['Hips', 'Spine1'], up: 0, r: 0.72 }, lhand: { b: ['LeftHand'], up: -0.03, r: 0.42 }, rhand: { b: ['RightHand'], up: -0.03, r: 0.42 }, hands: { b: ['LeftHand', 'RightHand', 'LeftHandMiddle2', 'RightHandMiddle2'], up: 0.012, both: 1 }, legs: { b: ['LeftLeg', 'RightLeg'], up: 0.02, r: 0.78 }, feet: { b: ['LeftFoot', 'RightFoot'], up: 0, r: 0.52 } };
 function partPos(p) {
   const d = PARTS[p]; if (!d || !view.root) return null; const at = d.b.map((k) => view.bones?.['mixamorig_' + k]).filter(Boolean); if (!at.length) return null;
   const v = BABYLON.Vector3.Zero(); at.forEach((n) => { n.computeWorldMatrix(true); v.addInPlace(n.getAbsolutePosition()); }); v.scaleInPlace(1 / at.length); v.y += d.up * (view.H || 1.8); return v;
 }
 
+// both hands: how far back the camera must be for the two of them to fit, from where it looks
+function handsFit() {
+  const H = view.H || 1.8, [a, b] = PARTS.hands.b.map((k) => view.bones['mixamorig_' + k].getAbsolutePosition()), d = b.subtract(a), sb = Math.sin(cam.beta), look = new BABYLON.Vector3(Math.cos(cam.alpha) * sb, Math.cos(cam.beta), Math.sin(cam.alpha) * sb);
+  const z = Math.abs(BABYLON.Vector3.Dot(d, look)), sx = Math.abs(d.x * Math.sin(cam.alpha) - d.z * Math.cos(cam.alpha)), sy = Math.sqrt(Math.max(0, d.lengthSquared() - z * z - sx * sx)), t = Math.tan(cam.fov / 2), w = Math.max(0.2, engine.getRenderWidth() * cam.viewport.width / engine.getRenderHeight());
+  return z / 2 + Math.max((sx / 2 + H * 0.075) / (t * w), (sy / 2 + H * 0.115) / t);
+}
+
 function showCloth(n) { const on = !n?.noCloth; $('#clothChk').checked = on; $('#clothLbl').style.display = view.cloth ? '' : 'none'; if (view.cloth) view.cloth.enabled = on; }
 function setCloth(on) { const n = npc(selId); if (!n) return; n.noCloth = !on; save(n); showCloth(n); if (paused) goTo(clipAt().f); }
-function followPart() { if (!view?.part || view.part === 'all') return; const v = partPos(view.part); if (!v) return; if (view.partAt) cam.target.addInPlace(v.subtract(view.partAt)); view.partAt = v; }
+function followPart() { if (!view?.part || view.part === 'all') return; const v = partPos(view.part); if (!v) return; if (view.partAt) cam.target.addInPlace(v.subtract(view.partAt)); view.partAt = v; if (view.part === 'hands') { const f = handsFit(); if (view.fit) cam.radius *= f / view.fit; view.fit = f; } }
 function camPart(p) {
   if (!view.bones || view.root !== view.bonesOf) { view.bones = {}; view.root?.getDescendants(false).forEach((n) => { if (/^mixamorig_/.test(n.name)) view.bones[n.name] = n; }); view.bonesOf = view.root; }
   view.part = p !== 'all' && partPos(p) ? p : 'all'; camFrame();
@@ -554,7 +561,7 @@ function camPart(p) {
 function camFrame() {
   const H = view.H || 1.8, v = view.part !== 'all' && partPos(view.part);
   cam.inertialPanningX = cam.inertialPanningY = cam.inertialRadiusOffset = 0;
-  if (v) { cam.target.copyFrom(v); cam.radius = H * PARTS[view.part].r; view.partAt = v; } else { cam.target.copyFromFloats(0, H * 0.5, 0); cam.radius = H * 1.45; view.partAt = null; }
+  if (v) { cam.target.copyFrom(v); cam.radius = PARTS[view.part].both ? (view.fit = handsFit()) : H * PARTS[view.part].r; view.partAt = v; } else { cam.target.copyFromFloats(0, H * 0.5, 0); cam.radius = H * 1.45; view.partAt = null; }
   document.querySelectorAll('#partSeg button').forEach((b) => b.classList.toggle('on', b.dataset.part === view.part));
 }
 function camView(v, now) {
