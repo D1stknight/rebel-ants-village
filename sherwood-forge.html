@@ -193,7 +193,7 @@ small{color:var(--dim)}
     <div id="drop" role="button" tabindex="0" onclick="pickFiles()">Drop files here, or tap to choose<br><small>a set's zip, or any number of GLB files named like sherwood-1627.glb</small></div>
     <div id="upBox"></div>
     <div class="row" style="margin-bottom:8px"><input id="find" class="grow" placeholder="Find a number" inputmode="numeric" oninput="renderList()"><select id="stFilter" onchange="renderList()"><option value="">Every status</option></select></div>
-    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button></div>
+    <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button><button id="removeAllBtn" onclick="removeAll()" hidden>Remove all</button></div>
     <div id="charList"><span class="state">Loading...</span></div>
   </aside>
   <section id="main">
@@ -318,7 +318,7 @@ async function loadChars() {
 let open = (() => { try { return JSON.parse(localStorage.getItem('sherwoodForge:sets') || '{}') || {}; } catch (e) { return {}; } })();
 function setToggle(el) { open[el.dataset.g] = el.open; try { localStorage.setItem('sherwoodForge:sets', JSON.stringify(open)); } catch (e) {} }
 const chip = (c) => `<span class="st st-${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>`;
-function renderList() { const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
+function renderList() { const ra = $('#removeAllBtn'); ra.hidden = !chars.length; ra.style.display = chars.length ? '' : 'none'; ra.textContent = `Remove all (${chars.length})`; const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
   const q = $('#find').value.replace(/\D/g, ''), sf = $('#stFilter').value, sets = {};
   chars.filter((c) => (!q || c.id.includes(q)) && (!sf || c.status === sf)).forEach((c) => (sets[c.set || 'No set yet'] ||= []).push(c));
   const keys = Object.keys(sets).sort((a, b) => { const p = (k) => (sets[k].some((c) => c.paid && c.status !== 'approved') ? 0 : 1); return p(a) - p(b) || (parseFloat(b) || 0) - (parseFloat(a) || 0); });
@@ -341,6 +341,17 @@ function select(id, quiet) { selId = id; renderList(); showChar(id); mViewer('#'
 async function removeChar(id) {
   if (!(await askFor(`Remove #${id}?`, 'Its files, notes and settings here are deleted. The copies on your Mac are not touched.', null, 'Remove'))) return;
   try { await api('/api/sherwood-forge', { op: 'remove', id }); chars = chars.filter((c) => c.id !== id); selId = null; clearViewer(); renderList(); paintDock(); } catch (e) { toast('Not removed: ' + e.message, 6000); }
+}
+async function removeAll() {   // every character here, whatever the list is filtered to; one that fails stays
+  if (up.on) return toast('Wait until the files are in, then remove.', 5000);
+  const l = chars.slice().sort((a, b) => a.id.localeCompare(b.id)); if (!l.length) return;
+  const open = l.filter((c) => !handsSame(c.hands, null)).map((c) => '#' + c.id), show = l.slice(0, 15).map((c) => '#' + c.id).join(' ') + (l.length > 15 ? ` and ${l.length - 15} more` : '');
+  if (!(await askFor(`Remove all ${l.length} characters?`, `${show}. Their files, notes and settings here are deleted. The copies on your Mac are not touched.${open.length ? ` Not applied yet and lost: the hand changes on ${open.join(', ')}.` : ''}`, null, 'Remove all'))) return;
+  const b = $('#removeAllBtn'), bad = []; b.disabled = true;
+  for (let k = 0; k < l.length; k++) { const id = l[k].id; toast(`Removing ${k + 1} of ${l.length}...`, 60000);
+    try { clearTimeout(timers[id]); if (saving[id]) await saving[id].p; await api('/api/sherwood-forge', { op: 'remove', id }); chars = chars.filter((c) => c.id !== id); } catch (e) { bad.push('#' + id); } }
+  b.disabled = false; if (!npc(selId)) { selId = null; clearViewer(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } renderList(); paintDock();
+  toast(bad.length ? `Not removed: ${bad.join(', ')}. Try again.` : `All ${l.length} removed`, bad.length ? 8000 : 3000);
 }
 function askFor(title, sub, value, ok) {
   return new Promise((done) => { $('#askT').textContent = title; $('#askS').textContent = sub || ''; const v = $('#askV'); v.style.display = value === null ? 'none' : ''; v.value = value || ''; $('#askOk').textContent = ok || 'OK'; ask.returnValue = ''; ask.showModal(); if (value !== null) v.focus();
