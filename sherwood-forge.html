@@ -231,7 +231,7 @@ small{color:var(--dim)}
             <label>Away from / toward the body <input type="range" id="hfBack" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfBackV"></b></label>
             <label>Size <input type="range" id="hfSize" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfSizeV"></b></label>
           </div>
-          <div class="state" style="margin-top:8px"><b>Turn the hand</b> · <span id="turnWhere"></span></div><div class="row hands" id="turnRow" onpointerdown="amHold = event.target.tagName === 'INPUT'">
+          <div class="state" style="margin-top:8px"><b>Turn the hand</b> · <span id="turnWhere"></span></div><div class="row hands" id="turnRow" onpointerdown="stepIn(); amHold = event.target.tagName === 'INPUT'">
             <span class="seg" id="turnScope"><button data-ts="all" class="on" onclick="turnIn('all')" title="The same turn in every move">In every move</button><button data-ts="move" onclick="turnIn('move')" title="Its own turn at this point of this move: the clapping and the end of the clap can differ">Only here</button></span>
             <button class="gold" id="turnKeepBtn" style="display:none" onclick="turnKeep()" title="A turn is in every move now: keep it in the move you are looking at and put the others back">Keep this turn only in this move</button>
             <span class="seg"><button onclick="clapPart(true)" title="Stops in the middle of the clapping">Clap: hands up</button><button onclick="clapPart(false)" title="Stops at the end of the clap, on the legs">Clap: hands down</button></span>
@@ -239,7 +239,7 @@ small{color:var(--dim)}
             <label>Bend at the wrist, away / toward the body <input type="range" id="hfTilt" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfTiltV"></b></label>
             <label>Bend at the wrist, forward / back <input type="range" id="hfSwing" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfSwingV"></b></label>
           </div>
-          <div class="state" style="margin-top:8px"><b>Move the arm</b>, the hand goes with it · <span id="armWhere"></span></div><div class="row hands" id="armRow" onpointerdown="amHold = true">
+          <div class="state" style="margin-top:8px"><b>Move the arm</b>, the hand goes with it · <span id="armWhere"></span></div><div class="row hands" id="armRow" onpointerdown="stepIn(); amHold = true">
             <label>Forearm down / up <input type="range" id="amUp" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amUpV"></b></label>
             <label>Forearm toward / away from the body <input type="range" id="amOut" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amOutV"></b></label>
             <label>Whole arm down / up <input type="range" id="amAup" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAupV"></b></label>
@@ -963,8 +963,13 @@ function paintSpot(k) {
 }
 function keyNow() {   // the part of the move on screen: the clap's two ends are the sitting pose, its middle the clapping
   const at = view?.cur ? moveNow() : null, c = at?.c, k = armKey(c); if (!k || !view.hands) return k; if (spotOn) return '@' + c; const I = armOnScreen();
-  const m = armPart(c, at.t, I.len(c), I, easeIn); return c === 'sit_laugh' ? c : m.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  const m = armPart(c, at.t, I.len(c), I, easeIn); if (c === 'wake') return c; if (c === 'stand_to_sit') return 'seat';   // Dec 29: stopped at its start, wake wrote into sleep (and stand to sit into idle)
+  return c === 'sit_laugh' ? c : m.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
 }
+/* wake starts lying down as sleep left him, stand to sit starts standing as in idle: their own turns come in over their first moments,
+   so a change made there would not show. earlyAt = where they are all in; pressing a slider or Drag goes there first (not for Fix only this spot). */
+function earlyAt() { const at = view?.cur && !spotOn ? moveNow() : null; if (!at || at.c !== view.cur) return null; const T = armOnScreen().len(at.c), e = at.c === 'wake' ? Math.min(0.62, T) : at.c === 'stand_to_sit' ? 0.96 * T : 0; return at.t < e - 0.02 ? e : null; }
+function stepIn() { const e = earlyAt(), g = view?.groups?.[view.cur]; if (e === null || !g || !view.hands) return; goTo(g.from + e * clipFps(g)); toast(view.cur === 'wake' ? 'Went to where he sits up: this changes only wake. The start of wake comes from sleep' : 'Went to where he sits: the start comes from idle'); }
 function renderArm() {
   if (!view?.hands) return; const n = npc(selId), k = (armShown = keyNow()), h = n?.hands, side = handSide === 'both' ? 'Right' : handSide, v = kept(side, k), where = k?.[0] === '@' ? `only around this spot of ${k.slice(1).replace(/_/g, ' ')}` : 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')); armStamp = markStamp(); paintSpot(k);
   $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : where;
@@ -1069,7 +1074,7 @@ function grab(mode) {
   }
   grip.mode = mode; grip.on = null; document.querySelectorAll('#grabSeg button').forEach((b) => b.classList.toggle('on', b.dataset.g === mode));
   if (mode === 'move') toast('Drag to move changes the hand in every move. For this move only, use Drag the arm');
-  if (mode) { const g = view.groups[view.cur]; if (g && !paused && g.isPlaying) setPaused(true); gripPlace(); }
+  if (mode) { const g = view.groups[view.cur]; if (g && !paused && g.isPlaying) setPaused(true); if (mode !== 'move') stepIn(); gripPlace(); }
   if (grip.layer) { grip.move.attachedNode = mode === 'move' || mode === 'arm' ? grip.at : null; grip.turn.attachedNode = mode === 'turn' ? grip.at : null; }
 }
 function gripStart() {
