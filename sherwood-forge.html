@@ -531,7 +531,8 @@ function setPaused(on) {
   holdCloth(paused); const b = $('#pauseBtn'); b.classList.toggle('on', paused); b.textContent = paused ? '▶ Play' : '⏸ Pause';
 }
 function togglePause() { const g = view.groups[view.cur]; if (g && view.ended) { playClip(view.cur); return; } if (!g) { playClip('idle'); return; } if (!paused && !g.isPlaying) { playClip(view.cur); return; } setPaused(!paused); }
-const clipAt = () => { const g = view.groups[view.cur], a = g?.animatables?.[0]; return g ? { g, f: a ? Math.min(g.to, Math.max(g.from, a.masterFrame)) : g.from } : null; };
+let lastAt = null;   // a move that has just ended has no clock for a frame: it is still at its end, not at its start (the hands flashed to the start's settings)
+const clipAt = () => { const g = view.groups[view.cur], a = g?.animatables?.[0]; if (!g) return null; if (a) lastAt = { g, f: Math.min(g.to, Math.max(g.from, a.masterFrame)) }; return { g, f: lastAt?.g === g ? lastAt.f : g.from }; };
 function goTo(f) {
   view.ended = false;
   const c = clipAt(); if (!c) return; if (!c.g.animatables.length) { playClip(view.cur); }
