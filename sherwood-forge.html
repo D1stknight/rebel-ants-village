@@ -245,6 +245,10 @@ small{color:var(--dim)}
             <label>Whole arm down / up <input type="range" id="amAup" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAupV"></b></label>
             <label>Whole arm toward / away from the body <input type="range" id="amAout" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAoutV"></b></label>
           </div>
+          <div class="state" style="margin-top:8px"><b>Arm thickness</b> · the same in every move</div><div class="row hands" id="thickRow">
+            <label title="From the elbow (or the end of the sleeve) down to the wrist">Forearm <input type="range" id="hfFore" min="40" max="170" step="1" value="100" oninput="handInput()"><b id="hfForeV"></b></label>
+            <label title="Only the wrist: lower gives it more definition before the hand">Wrist <input type="range" id="hfWrist" min="40" max="170" step="1" value="100" oninput="handInput()"><b id="hfWristV"></b></label>
+          </div>
           <div class="state" style="margin-top:8px"><b>The wrist inside the sleeve</b></div><div class="row hands">
             <label>Thickness <input type="range" id="hfCuffS" min="1" max="300" step="1" value="100" oninput="handInput()"><b id="hfCuffSV"></b></label>
             <label>Length into the sleeve <input type="range" id="hfCuffL" min="1" max="500" step="1" value="100" oninput="handInput()"><b id="hfCuffLV"></b></label>
@@ -465,7 +469,7 @@ async function showChar(id, again) {
     const root = res.meshes[0]; res.animationGroups.forEach((g) => { g.stop(); g.enableBlending = false; view.groups[g.name] = g; });   // no blending: the poses are the file's own, and the mouths never half shrink
     view.root = root; view.url = f.file; try { view.cloth = createForgeClothSprings(scene, root); } catch (e) { console.warn('cloth springs', e); } showCloth(n);
     if (grip.mode) grab('');
-    try { view.hands = prepareHands(res.meshes); } catch (e) { console.warn('hands preview', e); view.hands = null; }
+    try { view.hands = prepareHands(res.meshes); if (view.hands) { const H = view.hands; H.armReady = armSkin(H, res.meshes).then(() => { if (view.hands === H) previewHands(); }).catch((e) => console.warn('arm thickness', e)); } } catch (e) { console.warn('hands preview', e); view.hands = null; }
     root.computeWorldMatrix(true); try { view.stool = makeStool(res.meshes); } catch (e) { console.warn('stool', e); }
     for (const k in RUNS) try { makeRun(k); } catch (e) { console.warn(RUNS[k][1], e); }
     const b = root.getHierarchyBoundingVectors(true); view.H = b.max.y - b.min.y || 1.8; view.bones = null;
@@ -696,7 +700,7 @@ async function approve() {
 }
 function needsFix() { const n = npc(selId); if (!n) return; n.status = 'fix'; n.approvedAt = 0; n.approvedSha = ''; push(n); renderList(); paintDock(); }
 function claudeText(n) {
-  const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long, roll ${Math.round(f.roll)}°, tilt ${Math.round(f.tilt)}°, swing ${Math.round(f.swing)}°, wrist end ${k(f.wf)} / ${k(f.wb)}`; };
+  const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long, roll ${Math.round(f.roll)}°, tilt ${Math.round(f.tilt)}°, swing ${Math.round(f.swing)}°, wrist end ${k(f.wf)} / ${k(f.wb)}, forearm ${Math.round(f.fore * 100)}% thick, wrist ${Math.round(f.wrist * 100)}%`; };
   return [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : []), ...(armText(h) ? ['arms (degrees) ' + armText(h)] : [])] : [])].join('\n');
 }
 async function copyForClaude() { const n = npc(selId); if (n) await copyOut(claudeText(n), 'Copied. Paste it to Claude.'); }
@@ -716,8 +720,8 @@ function handsSame(a, b) {   // the same gloves (no fit = the rigger's automatic
     && (a?.glove || null) === (b?.glove || null) && (a?.cuff || null) === (b?.cuff || null) && armText(a) === armText(b);
 }
 
-const HF_STEP = 0.025, HF0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1, roll: 0, tilt: 0, swing: 0, wf: 0, wb: 0 };   // roll, tilt, swing: degrees round the arm, the forward line, the outward line; wf, wb: the wrist's inner end
-const HFS = [['hfAlong', 'along', HF_STEP], ['hfThumb', 'thumb', HF_STEP], ['hfBack', 'back', HF_STEP], ['hfSize', 'size', 0.01], ['hfRoll', 'roll', 1], ['hfTilt', 'tilt', 1], ['hfSwing', 'swing', 1], ['hfCuffS', 'cuffSize', 0.01], ['hfCuffL', 'cuffLen', 0.01], ['hfWF', 'wf', HF_STEP], ['hfWB', 'wb', HF_STEP]];
+const HF_STEP = 0.025, HF0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1, roll: 0, tilt: 0, swing: 0, wf: 0, wb: 0, fore: 1, wrist: 1 };   // roll, tilt, swing: degrees round the arm, the forward line, the outward line; wf, wb: the wrist's inner end; fore, wrist: how thick the forearm and the wrist are
+const HFS = [['hfAlong', 'along', HF_STEP], ['hfThumb', 'thumb', HF_STEP], ['hfBack', 'back', HF_STEP], ['hfSize', 'size', 0.01], ['hfRoll', 'roll', 1], ['hfTilt', 'tilt', 1], ['hfSwing', 'swing', 1], ['hfCuffS', 'cuffSize', 0.01], ['hfCuffL', 'cuffLen', 0.01], ['hfWF', 'wf', HF_STEP], ['hfWB', 'wb', HF_STEP], ['hfFore', 'fore', 0.01], ['hfWrist', 'wrist', 0.01]];
 const hfText = (u, v) => (u === 0.01 ? Math.round(v * 100) + '%' : (v > 0 ? '+' : '') + Math.round(v / u * 10) / 10 + (u === 1 ? '°' : ''));
 let handSide = 'both';
 function prepareHands(meshes) {
@@ -823,6 +827,65 @@ function prepareHands(meshes) {
   const armObs = scene.onBeforeRenderObservable.add(armPose, -1, true);   // before the gloves read the hand
   const mats = {}; gm.forEach((m, mi) => { const k = /Cuff/.test(m.material.name) ? 'cuff' : 'glove'; if (!mats[k]) { const p = parts[mi], a = m.material.albedoColor || BABYLON.Color3.White(), s = [0, 0, 0]; let c = 0; if (p.C0) for (let i = 0; i < p.still.length; i++) if (!p.still[i]) { c++; for (let q = 0; q < 3; q++) s[q] += p.C0[p.ck * i + q]; } mats[k] = { mat: m.material, a: a.clone(), c0: c ? a.multiply(new BABYLON.Color3(...s.map((v) => v / c))) : a.clone() }; } });
   return { parts, frames, mats, dispose() { scene.onBeforeRenderObservable.remove(obs); scene.onBeforeRenderObservable.remove(armObs); armView = null; sk2.dispose(); } };
+}
+/* ---------- arm thickness: every cross-section of the arm is made k times as wide about its own middle ----------
+   t = along the forearm, 0 at the wrist, -1 at the elbow. The forearm's part starts at the elbow, or where a rolled sleeve ends on a bare
+   arm (the sleeve stays as it is), and runs out in the palm; the wrist's part sits only round the wrist. */
+const ease = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const slope = (a, b, t) => { const x = (t - a) / (b - a); return x <= 0 || x >= 1 ? 0 : 6 * x * (1 - x) / (b - a); };
+async function armSkin(H, meshes) {   // the skinned parts that hold the arms, each arm's middle line and where its sleeve ends
+  const VB = BABYLON.VertexBuffer, F = [H.frames.Left, H.frames.Right], sk = F[0].hb.getSkeleton(), idx = (b) => (typeof b.getIndex === 'function' ? b.getIndex() : sk.bones.indexOf(b)), own = new Map();
+  sk.bones.forEach((b) => { const m = /^mixamorig_(Left|Right)(Hand|Arm|ForeArm)/.exec(b.name); if (m) own.set(idx(b), m[1] === 'Left' ? 0 : 1); });
+  for (const f of F) { const M = f.fb.getAbsoluteInverseBindMatrix().clone(); M.invert(); f.FL = BABYLON.Vector3.Distance(M.getTranslation(), f.W); }
+  const gc = H.mats.glove?.c0.toGammaSpace(), want = gc ? [gc.r * 255, gc.g * 255, gc.b * 255] : null, N = 32, lo = -1.15, st = 0.05;
+  const bins = F.map(() => Array.from({ length: N }, () => ({ b: [1e9, -1e9, 1e9, -1e9], skin: 0, cloth: 0 })));
+  const ty = (f, P, i) => { const a = P[3 * i] - f.W.x, b = P[3 * i + 1] - f.W.y, c = P[3 * i + 2] - f.W.z; return [(a * f.x.x + b * f.x.y + c * f.x.z) / f.FL, a * f.y.x + b * f.y.y + c * f.y.z, a * f.z.x + b * f.z.y + c * f.z.z]; };
+  const put = (q, t, y, z) => { const k = Math.floor((t - lo) / st); if (k < 0 || k >= N) return null; const o = bins[q][k], b = o.b; if (y < b[0]) b[0] = y; if (y > b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (z > b[3]) b[3] = z; return o; };
+  const body = [];
+  for (const m of meshes) {
+    if (!m.skeleton || /^Glove$/.test(m.material?.name || '') || !m.getTotalVertices()) continue;
+    const P0 = Float32Array.from(m.getVerticesData(VB.PositionKind)), I = m.getVerticesData(VB.MatricesIndicesKind), W = m.getVerticesData(VB.MatricesWeightsKind), n = P0.length / 3, side = new Uint8Array(n).fill(2); if (!I || !W) continue; let any = false;
+    for (let i = 0; i < n; i++) { const w = [0, 0]; let all = 0; for (let k = 0; k < 4; k++) { const q = own.get(I[4 * i + k]); all += W[4 * i + k]; if (q !== undefined) w[q] += W[4 * i + k]; } const q = w[0] >= w[1] ? 0 : 1; if (w[q] <= 0.5 * all) continue; const t = ty(F[q], P0, i)[0]; if (t > lo && t < lo + N * st) { side[i] = q; any = true; } }
+    if (!any) continue; let px = null, tw = 0, th = 0; const U = m.getVerticesData(VB.UVKind), tex = m.material?.albedoTexture;
+    if (tex && U && !/^GloveCuff$/.test(m.material.name)) try { px = await tex.readPixels(); const z = tex.getSize(); tw = z.width; th = z.height; } catch (e) { px = null; }
+    for (let i = 0; i < n; i++) {
+      if (side[i] > 1) continue; const [t, y, z] = ty(F[side[i]], P0, i), o = put(side[i], t, y, z); if (!o || /^GloveCuff$/.test(m.material.name)) continue; if (!px || !want) { o.skin++; continue; }   // the glove's own wrist says nothing about the sleeve
+      const u = U[2 * i] - Math.floor(U[2 * i]), v = U[2 * i + 1] - Math.floor(U[2 * i + 1]), at = 4 * (Math.min(th - 1, Math.floor(v * th)) * tw + Math.min(tw - 1, Math.floor(u * tw))), s = px instanceof Float32Array ? 255 : 1;
+      if (Math.hypot(px[at] * s - want[0], px[at + 1] * s - want[1], px[at + 2] * s - want[2]) < 45) o.skin++; else o.cloth++;
+    }
+    const N0 = m.getVerticesData(VB.NormalKind); body.push({ m, P0, N0: N0 && Float32Array.from(N0), side });
+  }
+  for (const p of H.parts) { const N0 = p.m.getVerticesData(VB.NormalKind); p.N0 = N0 && Float32Array.from(N0); for (let i = 0; i < p.side.length; i++) { if (p.still[i]) continue; const [t, y, z] = ty(F[p.side[i]], p.P0, i); put(p.side[i], t, y, z); } }
+  F.forEach((f, q) => {
+    const B = bins[q]; let c = B.map((o) => (o.b[1] > o.b[0] ? [(o.b[0] + o.b[1]) / 2, (o.b[2] + o.b[3]) / 2] : null));
+    for (let k = 0; k < N; k++) if (lo + k * st > 0.02) c[k] = null;   // in front of the wrist the thumb would pull the middle aside
+    const near = (k, d) => { for (let i = k; i >= 0 && i < N; i += d) if (c[i]) return i; return -1; };
+    c = c.map((v, k) => { if (v) return v; const a = near(k, -1), b = near(k, 1); if (a < 0 && b < 0) return [0, 0]; if (a < 0 || b < 0) return c[Math.max(a, b)]; const e = (k - a) / (b - a); return [0, 1].map((j) => c[a][j] + (c[b][j] - c[a][j]) * e); });
+    for (let r = 0; r < 2; r++) c = c.map((v, k) => [0, 1].map((j) => (c[Math.max(0, k - 1)][j] + v[j] + c[Math.min(N - 1, k + 1)][j]) / 3));
+    let hem = -1; B.forEach((o, k) => { const t = lo + (k + 1) * st; if (t > -1 && t < 0.05 && o.cloth > 0.3 * (o.cloth + o.skin) && o.cloth > 3) hem = t; });
+    f.mid = c; f.hem = hem > -0.3 ? -1 : hem;   // covered down to the hand: the sleeve is the arm
+  });
+  const mid = (f, t) => { const x = Math.min(N - 1.001, Math.max(0, (t - lo) / st - 0.5)), k = Math.floor(x), e = x - k; return [0, 1].map((j) => f.mid[k][j] + (f.mid[k + 1][j] - f.mid[k][j]) * e); };
+  // a part's points and shading with the arms made as thick as set: K = [[forearm, wrist] left, right]
+  const widen = (P0, N0, side, K, skip) => {
+    if (K.every(([a, b]) => a === 1 && b === 1)) return null; const P = P0.slice(), Q = N0 && N0.slice();
+    for (let i = 0; i < side.length; i++) {
+      const q = side[i]; if (q > 1 || skip?.[i]) continue; const [fo, wr] = K[q]; if (fo === 1 && wr === 1) continue; const f = F[q], [t, y, z] = ty(f, P0, i); if (t <= f.hem || t >= 0.36) continue;
+      const h = f.hem, h2 = Math.min(h + 0.4, -0.12), a1 = ease(h, h2, t), a2 = ease(-0.04, 0.34, t), b1 = ease(Math.max(-0.62, h), -0.06, t), b2 = ease(0.04, 0.34, t);
+      const kf = 1 + (fo - 1) * a1 * (1 - a2), kw = 1 + (wr - 1) * b1 * (1 - b2), k = kf * kw; if (Math.abs(k - 1) < 1e-5) continue;
+      const dk = ((fo - 1) * (slope(h, h2, t) * (1 - a2) - a1 * slope(-0.04, 0.34, t)) * kw + (wr - 1) * (slope(Math.max(-0.62, h), -0.06, t) * (1 - b2) - b1 * slope(0.04, 0.34, t)) * kf) / f.FL, c = mid(f, t), ry = y - c[0], rz = z - c[1], dy = ry * (k - 1), dz = rz * (k - 1), j = 3 * i;
+      P[j] += f.y.x * dy + f.z.x * dz; P[j + 1] += f.y.y * dy + f.z.y * dz; P[j + 2] += f.y.z * dy + f.z.z * dz;
+      if (Q) { const n = [N0[j], N0[j + 1], N0[j + 2]], d = (v) => n[0] * v.x + n[1] * v.y + n[2] * v.z, ny = d(f.y), nz = d(f.z), nx = d(f.x) - dk / k * (ny * ry + nz * rz), l = Math.hypot(nx, ny / k, nz / k) || 1; [0, 1, 2].forEach((e) => { const v = 'xyz'[e]; Q[j + e] = (f.x[v] * nx + f.y[v] * ny / k + f.z[v] * nz / k) / l; }); }
+    }
+    return { P, N: Q };
+  };
+  H.arm = { body, widen, key: '1,1,1,1' };
+}
+const thickOf = (h) => ['Left', 'Right'].map((s) => { const f = fitOf(h, s); return [f.fore, f.wrist]; });
+function previewArms(H, h) {   // the arm's skin on screen; gives the gloves their widened points
+  const VB = BABYLON.VertexBuffer, K = thickOf(h), key = K.join(); if (!H.arm || H.arm.key === key) return; H.arm.key = key;
+  for (const b of H.arm.body) { const w = H.arm.widen(b.P0, b.N0, b.side, K); b.m.setVerticesData(VB.PositionKind, w ? w.P : b.P0.slice(), true); if (b.N0) b.m.setVerticesData(VB.NormalKind, w ? w.N : b.N0.slice(), true); b.w = w; }
+  for (const p of H.parts) { p.w = H.arm.widen(p.P0, p.N0, p.side, K, p.still); if (p.N0) p.m.setVerticesData(VB.NormalKind, p.w ? p.w.N : p.N0.slice(), true); }
 }
 const fitOf = (h, side) => ({ ...HF0, ...((h && h[side]) || {}) });
 function handFitNow(n) { return n.hands || (n.hands = { Left: { ...HF0 }, Right: { ...HF0 }, glove: null, cuff: null }); }
@@ -1124,7 +1187,9 @@ function previewHands() {
     return { f, k, d, u, A, rv, ang, wo, cs: now.cuffSize / (was.cuffSize || 1), cl: now.cuffLen / (was.cuffLen || 1) };
   });
   // (the glove's tip is 0.939 of its template: the deep cuff starts 0.07 of it in)
-  for (const { m, P0, side, wh, wc, cuff, still } of H.parts) {
+  previewArms(H, h);
+  for (const { m, P0: P00, w: wide, side, wh, wc, cuff, still } of H.parts) {
+    const P0 = wide ? wide.P : P00;
     const P = new Float32Array(P0.length);
     for (let i = 0; i < side.length; i++) {
       const t = tf[side[i]], f = t.f, G = f.G, x = f.x, j = 3 * i, w = wh[i], wq = wc[i], X = P0[j], Y = P0[j + 1], Z = P0[j + 2];
@@ -1215,21 +1280,21 @@ async function bakeRig(u, H, h) {   // u: the rig's bytes; H: the preview (view.
   for (const s in b) { const t = T[sideOf(s)], up = g.j.nodes.find((n) => (n.children || []).some((c) => jointName(g.j.nodes[c]) === s)); b[s] = /^(Left|Right)Hand$/.test(s) ? a[s].map((v, i) => v + t.dp[i]) : /Hand$/.test(jointName(up)) ? m3.mul(RL[sideOf(s)], a[s]).map((v, i) => t.k * v + t.u[i]) : a[s].map((v) => t.k * v); }
   // where each joint held the skin: the hand T(u) S(k), the fingers S(k)
   names.forEach((s, i) => { const q = sideOf(s); if (q < 0) return; const t = T[q], root = /^(Left|Right)Hand$/.test(s), M = ib.subarray(16 * i, 16 * i + 16); for (let c = 0; c < 4; c++) { const o = [M[4 * c], M[4 * c + 1], M[4 * c + 2]], v = root ? m3.mul(RL[q], o) : o; for (let e = 0; e < 3; e++) M[4 * c + e] = t.k * v[e] + (root ? t.u[e] * M[4 * c + 3] : 0); } });
-  sk.inverseBindMatrices = glbAdd(g, ib, 'MAT4'); const left = [...H.parts];
+  sk.inverseBindMatrices = glbAdd(g, ib, 'MAT4'); const left = [...H.parts], thick = thickOf(h).some((x) => x[0] !== 1 || x[1] !== 1), arms = thick ? [...(H.arm?.body || [])] : [], same = (x, P) => x.P0.length === P.length && [0, 1, 2, P.length - 1].every((q) => Math.abs(x.P0[q] - P[q]) < 1e-5); if (thick && !H.arm) throw new Error('the arms could not be read');
   for (const m of g.j.meshes) for (const p of m.primitives) {
     const at = p.attributes, mat = g.j.materials?.[p.material]; if (at.JOINTS_0 === undefined) continue; const P = await glbRead(g, at.POSITION), n = P.length / 3;
     if (mat?.name === 'Glove') {
-      const i = left.findIndex((x) => x.P0.length === P.length && [0, 1, 2, P.length - 1].every((q) => Math.abs(x.P0[q] - P[q]) < 1e-5)); if (i < 0) throw new Error('the gloves in the file are not the ones on screen'); const x = left.splice(i, 1)[0];
-      const w = Float32Array.from(x.m.getVerticesData(BABYLON.VertexBuffer.PositionKind)); at.POSITION = glbAdd(g, w, 'VEC3', true);
+      const i = left.findIndex((x) => same(x, P)); if (i < 0) throw new Error('the gloves in the file are not the ones on screen'); const x = left.splice(i, 1)[0];
+      const w = Float32Array.from(x.m.getVerticesData(BABYLON.VertexBuffer.PositionKind)); at.POSITION = glbAdd(g, w, 'VEC3', true); if (x.w?.N) at.NORMAL = glbAdd(g, Float32Array.from(x.w.N), 'VEC3');
       if (h.glove && x.C) at.COLOR_0 = glbAdd(g, Float32Array.from(x.C), x.ck === 4 ? 'VEC4' : 'VEC3'); else if (h.glove) { const c = BABYLON.Color3.FromHexString(h.glove).toLinearSpace(); (mat.pbrMetallicRoughness ||= {}).baseColorFactor = [c.r, c.g, c.b, 1]; }
       continue;
     }
     // skin of the arm or sleeve that also holds on to the hand stays where it is
-    const J = await glbRead(g, at.JOINTS_0), W = await glbRead(g, at.WEIGHTS_0); let any = false;
+    const J = await glbRead(g, at.JOINTS_0), W = await glbRead(g, at.WEIGHTS_0); let any = false; const ai = arms.findIndex((x) => same(x, P)); if (ai >= 0) { const x = arms.splice(ai, 1)[0]; if (x.w) { P.set(x.w.P); if (x.w.N) at.NORMAL = glbAdd(g, Float32Array.from(x.w.N), 'VEC3'); any = true; } }
     for (let i = 0; i < n; i++) { let w = [0, 0]; for (let c = 0; c < 4; c++) { const q = sideOf(names[J[4 * i + c]] || ''); if (q >= 0) w[q] += W[4 * i + c]; } if (!(w[0] || w[1])) continue; const q = w[0] >= w[1] ? 0 : 1, t = T[q], z = w[q], e = 1 - z; P.set(m3.solve(t.A.map((v, c) => z * v + (c % 4 ? 0 : e)), [0, 1, 2].map((c) => P[3 * i + c] - z * t.bu[c])), 3 * i); any = true; }
     if (any) at.POSITION = glbAdd(g, P, 'VEC3', true);
   }
-  if (left.length) throw new Error('the gloves in the file are not the ones on screen');
+  if (left.length || arms.length) throw new Error('the gloves in the file are not the ones on screen');
   await moveJoints(g, a, b, r); await bakeArms(g, h); return { rig: glbSave(g), a, b, r };
 }
 async function bakeMoves(u, a, b, r) { const g = glbOpen(u); await moveJoints(g, a, b, r); return glbSave(g); }
@@ -1237,7 +1302,7 @@ async function applyHands() {
   const n = npc(selId), f = n?.files, H = view.hands; if (!f?.rig || !H || up.on || view.url !== f.rig.file) return; if (handsSame(n.hands, null)) return; const id = n.id, B = $('#applyHandsBtn');
   up.on = true; B.disabled = true; B.textContent = 'Applying...'; $('#undoHandsBtn').disabled = true;
   try {
-    previewHands(); const o = await bakeRig(await getFile(f.rig), H, n.hands), mv = f.moves ? await bakeMoves(await getFile(f.moves), o.a, o.b, o.r) : null; await push(n);
+    await H.armReady; previewHands(); const o = await bakeRig(await getFile(f.rig), H, n.hands), mv = f.moves ? await bakeMoves(await getFile(f.moves), o.a, o.b, o.r) : null; await push(n);
     if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.rig.name, o.rig, `#${id}: the rig`);
     const m = npc(id); m.hands = null; m.handsAt = Date.now(); await push(m); toast(`#${id}: the hands are in the rig${mv ? ' and in its moves pack' : ''}`);
   } catch (e) { toast('Not applied: ' + e.message + '. Nothing was lost, try again.', 8000); }
