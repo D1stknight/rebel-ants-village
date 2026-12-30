@@ -181,6 +181,10 @@ small{color:var(--dim)}
 #viewHint{display:none}#viewBar label{display:flex;align-items:center;gap:6px}#view{min-height:260px}
 @media(max-width:860px),(max-height:500px){#viewBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#viewBar>*{flex:none}#main{grid-template-rows:minmax(300px,58vh) minmax(0,1fr)}#scrubBox{flex-basis:100%;max-width:none;order:-1;padding-top:16px}}
 @media(max-height:500px){#main{grid-template-rows:minmax(0,1fr)}}
+#sinkTag{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;max-width:calc(100% - 24px);background:#b3201bee;color:#fff;font-weight:700;padding:7px 12px;border-radius:8px;z-index:4;pointer-events:none;text-align:center}
+#brushRing{position:absolute;border:2px solid #fff;outline:1px solid #000;border-radius:50%;pointer-events:none;z-index:3}
+.sinkRow{display:block;width:100%;text-align:left;margin:4px 0;border-color:#b3201b}
+#paintSw{display:inline-block;width:28px;height:28px;border-radius:6px;border:1px solid #fff8;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -193,11 +197,11 @@ small{color:var(--dim)}
     <div id="drop" role="button" tabindex="0" onclick="pickFiles()">Drop files here, or tap to choose<br><small>a set's zip, or any number of GLB files named like sherwood-1627.glb</small></div>
     <div id="upBox"></div>
     <div class="row" style="margin-bottom:8px"><input id="find" class="grow" placeholder="Find a number" inputmode="numeric" oninput="renderList()"><select id="stFilter" onchange="renderList()"><option value="">Every status</option></select></div>
-    <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button><button id="removeAllBtn" onclick="removeAll()" hidden>Remove all</button></div>
+    <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button><button id="downAllBtn" onclick="downloadAll()" title="Every finished rig here, one file each, with your hands and paint in them" hidden>Download all</button><button id="removeAllBtn" onclick="removeAll()" hidden>Remove all</button></div>
     <div id="charList"><span class="state">Loading...</span></div>
   </aside>
   <section id="main">
-    <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a character to look at its moves.</div><div id="sideLbl"><span>Original sculpt</span><span id="sideR">Rig</span></div>
+    <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a character to look at its moves.</div><div id="sinkTag" role="status" style="display:none"></div><div id="brushRing" style="display:none"></div><div id="sideLbl"><span>Original sculpt</span><span id="sideR">Rig</span></div>
       <div id="viewBar"><span class="seg" id="angSeg"><button onclick="camView('front')">Front</button><button onclick="camView('side')">Side</button><button onclick="camView('back')">Back</button><button onclick="camView('three')">3/4</button></span>
         <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The character's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The character's own right hand">R hand</button><button data-part="hands" onclick="camPart('hands')" title="Both hands, as close as they fit together">Both hands</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
         <span class="seg" id="cmpSeg"><button data-c="" class="on" onclick="compare('')">Alone</button><button data-c="sculpt" onclick="compare('sculpt')">Beside the original</button><button data-c="before" onclick="compare('before')">Beside the last version</button></span>
@@ -214,9 +218,15 @@ small{color:var(--dim)}
       <div><details class="dsec" data-k="checks" ontoggle="dockToggle(this)"><summary><h2>Checks</h2><span id="qaSum" class="state"></span></summary><div id="qaBox" class="state"></div></details>
         <div class="row" style="margin-top:8px"><button class="gold" id="approveBtn" onclick="approve()" disabled>Approve</button><button class="red" id="fixBtn" onclick="needsFix()" disabled>Needs fixing</button><span class="info grow" id="approveInfo" style="margin-top:0"></span></div></div>
       <details class="dsec" data-k="notes" ontoggle="dockToggle(this)" style="grid-column:1/-1"><summary><h2>Notes</h2><span id="noteSum" class="state"></span></summary><div id="noteBox"></div></details>
+      <details class="dsec" data-k="paint" ontoggle="dockToggle(this)" style="grid-column:1/-1"><summary><h2>Paint</h2><span id="paintInfo" class="state"></span></summary>
+        <div class="row hands" style="margin-top:6px"><button id="paintOn" class="gold" onclick="paintToggle()">Turn the brush on</button><label>Brush size <input type="range" id="paintR" min="2" max="60" step="1" value="12" oninput="paintSize(+this.value)"><b id="paintRV"></b></label>
+          <span class="seg"><button id="paintAuto" class="on" onclick="paintAuto()" title="Each stroke takes the color round the spot">Color from around the spot</button><button id="paintPick" onclick="paintPick()" title="Click the color on the character">Pick a color</button></span><span id="paintSw" style="display:none"></span>
+          <button id="paintUndo" onclick="paintUndo()" disabled>Undo last stroke</button><button id="paintSave" class="gold" onclick="paintSave()" disabled>Save the paint</button></div>
+        <div class="state" style="margin-top:4px">For small marks: a spot, a smudge, a wrong shade on an arm or the face. Nothing changes in the rig until you press Save the paint. The rig from before stays: Put the last rig back, under Hands.</div></details>
       <details class="dsec" data-k="hands" ontoggle="dockToggle(this)" id="handsBox" style="grid-column:1/-1"><summary><h2>Hands</h2></summary>
         <div class="state" id="handsMsg">Pick a character to fit its hands.</div>
         <div id="handsCtl" style="display:none">
+          <div class="state" style="margin-top:8px"><b>Is a hand inside the body?</b> · pause on any spot and a red warning shows it</div><div class="row hands"><button id="sinkOne" onclick="sinkCheck(false)">Check this move</button><button id="sinkAll" onclick="sinkCheck(true)">Check every move</button></div><div id="sinkBox" class="state" style="margin:4px 0 8px"></div>
           <div class="row hands" style="margin-top:6px">
             <span class="seg" id="handSide"><button data-hs="both" class="on" onclick="pickHandSide('both')">Both hands</button><button data-hs="Left" onclick="pickHandSide('Left')">Left</button><button data-hs="Right" onclick="pickHandSide('Right')">Right</button></span>
             <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button><button data-g="arm" onclick="grab('arm')" title="Pull the wrist: the elbow and shoulder turn so the hand follows">Drag the arm</button></span>
@@ -322,7 +332,7 @@ async function loadChars() {
 let open = (() => { try { return JSON.parse(localStorage.getItem('sherwoodForge:sets') || '{}') || {}; } catch (e) { return {}; } })();
 function setToggle(el) { open[el.dataset.g] = el.open; try { localStorage.setItem('sherwoodForge:sets', JSON.stringify(open)); } catch (e) {} }
 const chip = (c) => `<span class="st st-${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>`;
-function renderList() { const ra = $('#removeAllBtn'); ra.hidden = !chars.length; ra.style.display = chars.length ? '' : 'none'; ra.textContent = `Remove all (${chars.length})`; const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
+function renderList() { const ra = $('#removeAllBtn'); ra.hidden = !chars.length; ra.style.display = chars.length ? '' : 'none'; ra.textContent = `Remove all (${chars.length})`; const da = $('#downAllBtn'), dn = chars.filter((c) => c.files?.rig).length; da.hidden = !dn; da.style.display = dn ? '' : 'none'; if (!da.disabled) da.textContent = `Download all (${dn})`; const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
   const q = $('#find').value.replace(/\D/g, ''), sf = $('#stFilter').value, sets = {};
   chars.filter((c) => (!q || c.id.includes(q)) && (!sf || c.status === sf)).forEach((c) => (sets[c.set || 'No set yet'] ||= []).push(c));
   const keys = Object.keys(sets).sort((a, b) => { const p = (k) => (sets[k].some((c) => c.paid && c.status !== 'approved') ? 0 : 1); return p(a) - p(b) || (parseFloat(b) || 0) - (parseFloat(a) || 0); });
@@ -341,7 +351,7 @@ function card(c) {
     <div class="row" style="margin-top:8px"><button class="teal" onclick="copyForClaude()">Copy for Claude</button><button onclick="removeChar('${c.id}')">Remove</button></div></div>`;
 }
 function setField(k, v) { const n = npc(selId); if (!n) return; n[k] = v; save(n); renderList(); }
-function select(id, quiet) { selId = id; renderList(); showChar(id); mViewer('#' + id, !quiet); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
+async function select(id, quiet) { if (id !== selId && typeof PAINT !== 'undefined' && !(await paintLeave())) return; selId = id; renderList(); showChar(id); mViewer('#' + id, !quiet); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
 async function removeChar(id) {
   if (!(await askFor(`Remove #${id}?`, 'Its files, notes and settings here are deleted. The copies on your Mac are not touched.', null, 'Remove'))) return;
   try { await api('/api/sherwood-forge', { op: 'remove', id }); chars = chars.filter((c) => c.id !== id); selId = null; clearViewer(); renderList(); paintDock(); } catch (e) { toast('Not removed: ' + e.message, 6000); }
@@ -460,6 +470,7 @@ function clearViewer() {
   $('#clips').innerHTML = '<span class="state">No character loaded.</span>'; $('#viewMsg').style.display = ''; $('#clipInfo').textContent = '';
 }
 async function showChar(id, again) {
+  if (typeof PAINT !== 'undefined' && !(again && npc(id)?.files?.rig?.file === view.url)) { PAINT.on = false; PAINT.strokes = []; PAINT.S = null; paintUI(); SINK.list = []; $('#sinkBox').textContent = ''; sinkShow([]); }
   const n = npc(id), f = n?.files?.rig, no = ++loadNo; paintDock(); if (again && f && view.url === f.file) return;
   clearViewer(); renderHands(); if (!f) { $('#viewMsg').textContent = n ? 'No rig here yet.' : 'Pick a character to look at its moves.'; return; }
   $('#viewMsg').textContent = `Loading #${id}...`;
@@ -1303,7 +1314,7 @@ async function applyHands() {
   up.on = true; B.disabled = true; B.textContent = 'Applying...'; $('#undoHandsBtn').disabled = true;
   try {
     await H.armReady; previewHands(); const o = await bakeRig(await getFile(f.rig), H, n.hands), mv = f.moves ? await bakeMoves(await getFile(f.moves), o.a, o.b, o.r) : null; await push(n);
-    if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.rig.name, o.rig, `#${id}: the rig`);
+    if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.rig.name, await paintBake(o.rig), `#${id}: the rig`); PAINT.strokes = []; PAINT.S = null;
     const m = npc(id); m.hands = null; m.handsAt = Date.now(); await push(m); toast(`#${id}: the hands are in the rig${mv ? ' and in its moves pack' : ''}`);
   } catch (e) { toast('Not applied: ' + e.message + '. Nothing was lost, try again.', 8000); }
   up.on = false; upMsg(''); renderList(); if (selId === id) showChar(id, true); paintStatus();
@@ -1499,5 +1510,6 @@ function createForgeClothSprings(scene, root, opts) {
 })();
 
 </script>
+<script src="assets/sherwood-forge-tools.js"></script>
 </body>
 </html>
