@@ -9,10 +9,17 @@
 // window.VillageTouch.update({ walking }) a few times a second (village.html).
 (function () {
   const q = new URLSearchParams(location.search).get('touch');
+  // A phone is a phone even when it says it has a fine pointer: many Galaxy phones report their pen (or nothing at all) as
+  // one, and got the computer's screen: no stick, no buttons (Jan 2027). So: a phone by its name or its small touch
+  // screen; an Android tablet whose main pointer is the finger; anything else with fingers only.
   let touchOnly = false;
-  try { touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) {}
+  try {
+    const ua = navigator.userAgent || '', fingers = navigator.maxTouchPoints > 0, coarse = matchMedia('(pointer: coarse)').matches;
+    const phone = /iPhone|iPod|Android.*Mobile/.test(ua) || navigator.userAgentData?.mobile === true || Math.min(screen.width, screen.height) <= 600;
+    touchOnly = ((fingers || coarse) && phone) || (coarse && (/Android/.test(ua) || !matchMedia('(any-pointer: fine)').matches));
+  } catch (e) {}
   const ON = q === '1' ? true : q === '0' ? false : touchOnly;
-  const VT = { on: ON, update() {}, release() {} };
+  const VT = { on: ON, device: touchOnly, update() {}, release() {} };
   window.VillageTouch = VT;
   if (!ON) return;
 

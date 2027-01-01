@@ -12,7 +12,7 @@
   const off = q.get('report') === '0' || navigator.webdriver && !window._reportInTests;
   const UA = navigator.userAgent || '';
   const DEV = {
-    d: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'p' : 'd',
+    d: matchMedia('(hover: none) and (pointer: coarse)').matches || /iPhone|iPod|Android.*Mobile/.test(UA) ? 'p' : 'd',
     o: /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(UA) ? 'android' : /CrOS/.test(UA) ? 'cros'
       : /Mac OS X|Macintosh/.test(UA) ? 'mac' : /Windows/.test(UA) ? 'win' : /Linux/.test(UA) ? 'linux' : 'other',
     b: /Edg(A|iOS)?\//.test(UA) ? 'edge' : /OPR\/|Opera/.test(UA) ? 'opera' : /Firefox|FxiOS/.test(UA) ? 'firefox' : /CriOS|Chrome\//.test(UA) ? 'chrome' : /Safari/.test(UA) ? 'safari' : 'other'
