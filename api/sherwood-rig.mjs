@@ -2,7 +2,7 @@
 //   GET                         -> { ok, worker, kit, jobs }   also collects what has finished
 //   POST { op:'setup' }         -> builds the machine every rig starts from (the kit must be uploaded first: sherwood-forge.mjs kind 'kit')
 //   POST { op:'find', ids }     -> looks for the joints on each sculpt (a minute); the page shows them as dots to confirm
-//   POST { op:'rig', ids }      -> the whole rig from each character's confirmed `build` (record), ~20 minutes
+//   POST { op:'rig', ids }      -> the whole rig from each character's confirmed `build` (record), about an hour
 //   POST { op:'stop', id } / { op:'clear', id }
 // Only Sherwood's: its own machine image, keys and limits; the Rebel and NPC Forges share nothing with it but the account.
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { Sandbox, creds, readText } from './_forge-rig.mjs';
 import { KITK, val, rec, getPiece, keep } from './_sherwood-store.mjs';
 
 const WK = 'sherwood:rig:v1:worker', JOBS = 'sherwood:rig:v1:jobs', DAY = 'sherwood:rig:v1:day:';
-const S = '/vercel/sandbox', AT_ONCE = 6, PER_DAY = 60, LIMIT = { find: 12, rig: 75 };   // minutes
+const S = '/vercel/sandbox', AT_ONCE = 6, PER_DAY = 60, LIMIT = { find: 12, rig: 180 };   // minutes
 const DOLLARS_A_MINUTE = 0.0107;   // 4 CPUs + 8 GB, busy all the time: $0.128 a CPU hour, $0.0212 a GB hour (Jan 2027)
 export const config = { api: { bodyParser: { sizeLimit: '1mb' } } };
 
