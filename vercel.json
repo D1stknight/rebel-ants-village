@@ -121,6 +121,10 @@
     },
     "api/anthony-standup.mjs": {
       "maxDuration": 200
+    },
+    "api/sherwood-rig.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "sherwood-rig-setup.sh"
     }
   },
   "crons": [
