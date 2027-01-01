@@ -38,7 +38,7 @@ const rigStop = async (id) => { if (await askFor(`Stop #${id}?`, 'Its machine is
 const rigClear = (id) => rigDo({ op: 'clear', id });
 async function rigMany() {
   const l = chars.filter((c) => c.files?.sculpt && c.build?.ok && !c.files?.rig && rigJob(c.id)?.status !== 'running').sort((a, b) => (b.paid ? 1 : 0) - (a.paid ? 1 : 0) || a.id.localeCompare(b.id)).slice(0, RIG.s.atOnce - RIG.s.jobs.filter((j) => j.status === 'running').length);
-  if (!l.length) return toast('All the places are taken'); if (await askFor(`Rig ${l.map((c) => '#' + c.id).join(' ')}?`, `About 25 minutes, all at the same time. ${RIG_COST}`, null, 'Rig')) rigDo({ op: 'rig', ids: l.map((c) => c.id) }, 'Started');
+  if (!l.length) return toast('All the places are taken'); if (await askFor(`Rig ${l.map((c) => '#' + c.id).join(' ')}?`, `About an hour, all at the same time. ${RIG_COST}`, null, 'Rig')) rigDo({ op: 'rig', ids: l.map((c) => c.id) }, 'Started');
 }
 const RIG_COST = 'Each one costs a little cloud time (well under a dollar).';
 
@@ -123,7 +123,7 @@ function paintPaneFoot() {
 }
 async function rigGo(id) {
   const n = npc(id); if (n.files.rig && !(await askFor(`Rig #${id} again from the sculpt?`, 'The new rig takes the place of the one here (that one stays as the last version). Hand changes you applied are in the old one only.', null, 'Rig again'))) return;
-  n.build = JSON.parse(JSON.stringify(RIG.pane?.id === id ? RIG.pane.b : n.build)); if (!(await push(n))) return; if (await rigDo({ op: 'rig', ids: [id] }, `#${id} is being rigged, about 25 minutes. ${RIG_COST}`)) rigClose();
+  n.build = JSON.parse(JSON.stringify(RIG.pane?.id === id ? RIG.pane.b : n.build)); if (!(await push(n))) return; if (await rigDo({ op: 'rig', ids: [id] }, `#${id} is being rigged, about an hour. ${RIG_COST}`)) rigClose();
 }
 document.head.insertAdjacentHTML('beforeend', `<style>#rigPane{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;grid-template-rows:auto 1fr auto}.rpHead{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:#0e1120}.rpHead b{color:var(--gold);font-size:15px;white-space:nowrap}.rpHead button{margin-left:auto;min-width:40px;min-height:36px}
 .rpView{position:relative;min-height:0;overflow:hidden}.rpView canvas,.rpView svg{position:absolute;inset:0;width:100%;height:100%;display:block}.rpView svg{touch-action:none;user-select:none;-webkit-user-select:none}.rpView line{stroke:#5ecfcaaa;stroke-width:2}.rpView text{font:600 11px Inter,system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#000c;stroke-width:3px;pointer-events:none}.rpView .rd{cursor:grab;outline:none}.rpView .rd:focus circle:nth-child(2){stroke:#fff}.rpView rect.rd{fill:#ff8ad422;stroke:#ff8ad4;stroke-width:1.5}
