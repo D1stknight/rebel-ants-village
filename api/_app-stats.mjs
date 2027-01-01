@@ -68,3 +68,11 @@ export async function appStats(now = Date.now()) {
     sherwood: { visitorsToday: r[7], visitors7d: r[8], visitorsAll: r[9], nftDoorToday: r[10], nftDoor7d: r[11], nftDoorAll: r[12] }
   } };
 }
+
+// The same Sherwood numbers for Universe's own dashboard (api/admin-stats.mjs), and one a day for the last 14 (Eastern days)
+export async function sherwoodStats(now = Date.now()) {
+  const today = etDay(now), list = Array.from({ length: 14 }, (_, i) => back(today, 13 - i)), keys = (name, n) => list.slice(-n).map((d) => etKey(name, d));
+  const r = (await redis(['nftdoor', 'sherwood'].flatMap((name) => [['PFCOUNT', ...keys(name, 7)], ['PFCOUNT', allKey(name)], ...list.map((d) => ['PFCOUNT', etKey(name, d)])]), 5000)).map((x) => { if (x == null) throw new Error('a count could not be read'); return Math.round(Number(x)) || 0; });
+  const of = (i) => ({ today: r[i + 15], d7: r[i], all: r[i + 1] });
+  return { since: SINCE, door: of(0), visitors: of(16), days: list.map((day, i) => ({ day, door: r[2 + i], visitors: r[18 + i] })) };
+}

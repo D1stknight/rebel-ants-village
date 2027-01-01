@@ -443,6 +443,14 @@ details.how b{color:var(--fg)}
         <section class="cc" aria-labelledby="c-ping-h"><div class="ch"><div><h2 id="c-ping-h">Ping to the rooms</h2><span class="sub">average round trip, milliseconds</span></div><button class="tb" type="button" data-table="c-ping">Table</button></div><div class="chart" id="c-ping" tabindex="0"></div></section>
       </div>
 
+      <h2 class="sec-h">From Sherwood <span style="text-transform:none;letter-spacing:0">(New York days)</span></h2>
+      <div class="grid">
+        <a class="tile" href="#players"><span class="l">Sherwood Rebels online</span><span class="v md" id="s-now">–</span><span class="s" id="s-now-s">&nbsp;</span></a>
+        <div class="tile"><span class="l">Came by the NFT door</span><span class="v md" id="s-door">–</span><span class="s" id="s-door-s">&nbsp;</span></div>
+        <div class="tile"><span class="l">Visited Sherwood village</span><span class="v md" id="s-vis">–</span><span class="s" id="s-vis-s">&nbsp;</span></div>
+      </div>
+      <section class="cc" aria-labelledby="c-sher-h"><div class="ch"><div><h2 id="c-sher-h">Players from Sherwood a day</h2><span class="sub" id="c-sher-sub"></span></div><div class="lg"><span><i class="sq" style="background:var(--s1)"></i>NFT door</span><button class="tb" type="button" data-table="c-sher">Table</button></div></div><div class="chart" id="c-sher" tabindex="0"></div></section>
+
       <h2 class="sec-h">Today <span style="text-transform:none;letter-spacing:0">(UTC day)</span></h2>
       <div class="grid g5">
         <div class="tile"><span class="l">Players today</span><span class="v md" id="d-players">–</span><span class="s" id="d-players-s">&nbsp;</span></div>
@@ -1083,7 +1091,7 @@ function parseShow(text) {
   const len = Math.ceil(Math.max(5, ...cues.map(c => c.t)) + 6);
   return { cues, len };
 }
-const VILLAGE_NAMES = { hub: 'Hub', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru', kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy', chumpz: 'Chumpz', 'saints-la': 'Saints of LA' };
+const VILLAGE_NAMES = { hub: 'Hub', ronin: 'Ronin', samurai: 'Samurai', shogun: 'Shogun', bushi: 'Bushi', buke: 'Buke', ashigaru: 'Ashigaru', kenshi: 'Kenshi', yamabushi: 'Yamabushi', sohei: 'Sohei', wokou: 'Wokou', warrior: 'Warrior', 'cute-creepy': 'Cute & Creepy', chumpz: 'Chumpz', 'saints-la': 'Saints of LA', sherwood: 'Sherwood' };
 const mpaWhen = ms => (ms ? new Date(ms).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
 const mpaUntil = ms => (ms > Date.now() + 300 * 86400000 ? 'no end' : mpaWhen(ms));
 function mpaStatus(text, err) { const s = document.getElementById('mpa-status'); s.textContent = text || ''; s.className = err ? 'err' : ''; }
@@ -2278,6 +2286,16 @@ function renderOverview() {
   } else for (const id of ['c-online', 'c-fps', 'c-ping']) emptyChart($(id), perfErr(), 210);
   hbars($('c-villages'), on?.ok ? on.villages.map(v => ({ label: vname(v.v), v: v.players, note: `${v.signed} signed in, ${v.guests} guests, ${v.copies} ${v.copies === 1 ? 'copy' : 'copies'}` })) : []);
   $('c-villages-sub').textContent = on?.ok ? (on.villages.length ? `${on.total} ${on.total === 1 ? 'player' : 'players'} in ${on.villages.reduce((a, v) => a + v.copies, 0)} room ${on.villages.reduce((a, v) => a + v.copies, 0) === 1 ? 'copy' : 'copies'} (50 a copy)` : '') : '';
+  // Sherwood: who is in as a Sherwood Rebel now, who came by the door in their NFT, who visited the village (each player once)
+  const w = d.sherwood, wn = x => `today · ${fmtN(x.d7)} in 7 days · ${fmtN(x.all)} in all`;
+  $('s-now').textContent = on?.ok ? fmtN(on.sher || 0) : '–';
+  $('s-now-s').textContent = on?.ok ? `of ${fmtN(on.total)} online, in any village` : 'The rooms did not answer';
+  for (const [id, x] of [['s-door', w?.door], ['s-vis', w?.visitors]]) { $(id).textContent = w?.ok ? fmtN(x.today) : '–'; $(id + '-s').textContent = w?.ok ? wn(x) : 'Could not be read right now'; }
+  if (w?.ok) {
+    $('c-sher-sub').textContent = 'each player once a day, counted since ' + new Date(w.since + 'T12:00:00Z').toLocaleDateString([], { month: 'long', day: 'numeric' });
+    const wd = w.days.filter(x => x.day >= w.since);
+    colChart($('c-sher'), { cats: wd.map(x => new Date(x.day + 'T12:00:00Z').toLocaleDateString([], { month: 'short', day: 'numeric' })), series: [{ label: 'NFT door', color: 'var(--s1)', v: wd.map(x => x.door) }], fmt: v => fmtN(v), h: 170 });
+  } else emptyChart($('c-sher'), 'Could not be read right now', 170);
   // today (UTC day) + the 14 days
   const c = d.counters, days = c?.ok ? c.days : [], td = days[days.length - 1], yd = days[days.length - 2];
   const cnt = (day, k) => (day?.counts?.[k] || 0);
