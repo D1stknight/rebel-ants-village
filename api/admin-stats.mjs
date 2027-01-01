@@ -10,6 +10,7 @@
 //             low or OpenAI refuses the account, who waited, who found it full today (api/_forge-rest.mjs, _forge-openai.mjs)
 //   alerts    what needs a look, worked out from the above (red: something is down; amber: worse than it should be)
 // Each part answers on its own: one that fails says so (ok: false, error) and the rest still come.
+import { sherwoodStats } from './_app-stats.mjs';
 import { isAdminRequest } from './_admin-auth.mjs';
 import { siteOf, roomsUrl } from './mp-ticket.mjs';
 import { signCommand } from './mp-admin.mjs';
@@ -114,7 +115,7 @@ export default async function handler(req, res) {
   if (!admin) return res.status(401).json({ ok: false, error: 'Admin login required' });
   const site = siteOf(), hours = Math.max(1, Math.min(336, Math.round(+req.query?.hours || 24))), url = roomsUrl(site);
   const econOn = (() => { const e = econEnv(); return !!(e.REBEL_ECONOMY_URL && e.REBEL_ECONOMY_SERVICE_KEY); })();
-  const [rh, rd, re, st, on, tl, ct, fr] = await Promise.all([
+  const [rh, rd, re, st, on, tl, ct, fr, sw] = await Promise.all([
     timed(async () => { if (!url) throw new Error('not switched on'); const r = await fetch(url.replace(/^ws/, 'http') + '/v1/health', { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(`answered ${r.status}`); return r.json(); }),
     timed(redisPing),
     econOn ? timed(async () => { const r = await econCall(`/api/internal/user-by-wallet?address=0x${'0'.repeat(39)}1`, null, 'GET'); if (r.status === 401 || r.status === 403) throw new Error('our key is refused'); if (r.status >= 500) throw new Error(`answered ${r.status}`); return true; }) : Promise.resolve(null),
@@ -122,7 +123,8 @@ export default async function handler(req, res) {
     timed(() => rooms('online', {}, site)),
     timed(() => summary({ hours })),
     timed(() => daily(14)),
-    timed(() => restInfo())
+    timed(() => restInfo()),
+    timed(() => sherwoodStats())
   ]);
   const health = [
     { id: 'rooms', label: 'Multiplayer rooms', ok: !rh.e, ms: rh.ms, note: rh.e ? rh.e.message : '' },
@@ -134,16 +136,17 @@ export default async function handler(req, res) {
   if (!on.e) {
     const by = new Map();
     for (const r of on.v.rooms || []) {
-      const v = by.get(r.village) || by.set(r.village, { v: r.village, players: 0, copies: 0, signed: 0, guests: 0 }).get(r.village);
-      v.players += r.players.length; v.copies++; for (const p of r.players) p.k === 'guest' ? v.guests++ : v.signed++;
+      const v = by.get(r.village) || by.set(r.village, { v: r.village, players: 0, copies: 0, signed: 0, guests: 0, sher: 0 }).get(r.village);
+      v.players += r.players.length; v.copies++; for (const p of r.players) { p.k === 'guest' ? v.guests++ : v.signed++; if (p.look?.col === 'sherwood' && p.look.t === 'rig') v.sher++; }
     }
     const villages = [...by.values()].sort((a, b) => b.players - a.players);
-    online = { ok: true, total: on.v.total || 0, signed: villages.reduce((a, v) => a + v.signed, 0), guests: villages.reduce((a, v) => a + v.guests, 0), villages };
+    online = { ok: true, total: on.v.total || 0, signed: villages.reduce((a, v) => a + v.signed, 0), guests: villages.reduce((a, v) => a + v.guests, 0), sher: villages.reduce((a, v) => a + v.sher, 0), villages };
   }
   const telemetry = tl.e ? { ok: false, error: tl.e.message } : tl.v;
   const counters = ct.e ? { ok: false, error: ct.e.message } : { ok: true, ...ct.v };
   const forge = fr.e ? { ok: false, error: fr.e.message } : fr.v;
+  const sherwood = sw.e ? { ok: false, error: sw.e.message } : { ok: true, ...sw.v };
   const alerts = alertsOf({ health, perf, telemetry, online, counters, forge });
   return res.status(200).json({ ok: true, site, at: Date.now(), hours, deploy: { env: process.env.VERCEL_ENV || 'local', commit: String(process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7), branch: process.env.VERCEL_GIT_COMMIT_REF || '' },
-    health, online, perf, telemetry, counters, forge, alerts });
+    health, online, perf, telemetry, counters, forge, sherwood, alerts });
 }

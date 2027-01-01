@@ -72,7 +72,7 @@ button.done,button.done:disabled{background:#123a24;border-color:#2c7a4f;color:v
 .v-pass{background:#123a24;color:var(--green)} .v-review{background:#3a2e12;color:var(--amber)} .v-fail{background:#3a1616;color:var(--red)}
 .clips{display:flex;flex-wrap:wrap;gap:5px}
 .clips button.on{border-color:var(--gold);color:var(--gold)}
-.hands{flex-wrap:wrap;gap:6px 14px;align-items:center}.hands label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.hands input[type=range]{width:110px}.hands b{min-width:34px;color:var(--txt);font-weight:600}.seg{display:inline-flex;gap:0}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg button.on{border-color:var(--gold);color:var(--gold)}
+.hands{flex-wrap:wrap;gap:6px 14px;align-items:center}.hands label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}.hands input[type=range]{width:110px}.nudge{display:inline-flex;flex-direction:column;gap:2px;flex:none}.nudge button{width:24px;height:14px;padding:0;font-size:8px;line-height:1;border-radius:4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}.hands b{min-width:34px;color:var(--txt);font-weight:600}.seg{display:inline-flex;gap:0}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}.seg button.on{border-color:var(--gold);color:var(--gold)}
 table{border-collapse:collapse;width:100%;font-size:11px}
 td,th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left}
 th{color:var(--dim);font-weight:500}
@@ -93,7 +93,8 @@ details.grp>.gbody{padding-top:8px}
 #playBar{position:absolute;left:10px;right:10px;bottom:10px;display:none;gap:6px;align-items:center;flex-wrap:wrap;pointer-events:none}
 #playBar.on{display:flex}#playBar>*{pointer-events:auto}
 #pauseBtn{min-width:92px;font-weight:600}#pauseBtn.on{border-color:var(--gold);color:var(--gold);background:#3a2f12}
-#scrub{flex:1;min-width:90px;max-width:420px;accent-color:var(--gold)}
+#scrubBox{flex:1;min-width:90px;max-width:420px;position:relative;display:flex;align-items:center}#scrub{width:100%;min-width:0;margin:0;accent-color:var(--gold)}
+#marks{position:absolute;left:8px;right:8px;top:50%;height:0;pointer-events:none}#marks i{position:absolute;top:-17px;height:5px;border-radius:3px;background:#5fd6cf66}#marks button{position:absolute;top:-25px;width:22px;height:22px;min-height:0;margin-left:-11px;padding:0;background:none;border:0;pointer-events:auto;cursor:pointer}#marks button::after{content:'';position:absolute;left:5px;top:5px;width:10px;height:10px;transform:rotate(45deg);background:var(--teal);border:1px solid #06231f;box-shadow:0 0 0 1px #0008}#marks button.on::after{background:#fff;box-shadow:0 0 0 2px var(--teal)}
 #frameTag{background:#000b;padding:5px 9px;border-radius:6px;font-weight:600;white-space:nowrap}
 #viewBar .seg button.on{border-color:var(--teal);color:var(--teal);z-index:1}
 #viewHint{background:#0009;padding:3px 8px;border-radius:6px;color:var(--dim);font-size:11px;flex-basis:auto}
@@ -161,6 +162,7 @@ small{color:var(--dim)}
   button{min-height:38px}
   input,select,textarea{font-size:16px}
   .hands input[type=range]{height:30px}
+  .nudge{flex-direction:row;gap:6px}.nudge button{width:38px;height:36px;font-size:13px}
   details.grp>summary{padding:10px 12px}
 }
 .lines{margin:6px 0 8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 9px}.lines summary{cursor:pointer;font-weight:700;font-size:12px;color:var(--gold);padding:3px 0}
@@ -177,8 +179,12 @@ small{color:var(--dim)}
 .pics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pics img{height:84px;border-radius:6px;cursor:zoom-in}
 @media(max-width:860px),(max-height:500px){#sideLbl{bottom:96px}}
 #viewHint{display:none}#viewBar label{display:flex;align-items:center;gap:6px}#view{min-height:260px}
-@media(max-width:860px),(max-height:500px){#viewBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#viewBar>*{flex:none}#main{grid-template-rows:minmax(300px,58vh) minmax(0,1fr)}#scrub{flex-basis:100%;max-width:none;order:-1}}
+@media(max-width:860px),(max-height:500px){#viewBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#viewBar>*{flex:none}#main{grid-template-rows:minmax(300px,58vh) minmax(0,1fr)}#scrubBox{flex-basis:100%;max-width:none;order:-1;padding-top:16px}}
 @media(max-height:500px){#main{grid-template-rows:minmax(0,1fr)}}
+#sinkTag{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;max-width:calc(100% - 24px);background:#b3201bee;color:#fff;font-weight:700;padding:7px 12px;border-radius:8px;z-index:4;pointer-events:none;text-align:center}
+#brushRing{position:absolute;border:2px solid #fff;outline:1px solid #000;border-radius:50%;pointer-events:none;z-index:3}
+.sinkRow{display:block;width:100%;text-align:left;margin:4px 0;border-color:#b3201b}
+#paintSw{display:inline-block;width:28px;height:28px;border-radius:6px;border:1px solid #fff8;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -191,20 +197,20 @@ small{color:var(--dim)}
     <div id="drop" role="button" tabindex="0" onclick="pickFiles()">Drop files here, or tap to choose<br><small>a set's zip, or any number of GLB files named like sherwood-1627.glb</small></div>
     <div id="upBox"></div>
     <div class="row" style="margin-bottom:8px"><input id="find" class="grow" placeholder="Find a number" inputmode="numeric" oninput="renderList()"><select id="stFilter" onchange="renderList()"><option value="">Every status</option></select></div>
-    <div class="row" style="margin-bottom:8px"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button></div>
+    <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><button class="teal grow" onclick="copyAllNotes()">Copy all notes for Claude</button><button id="dropAll" onclick="dropAllDone()">Delete fixed notes</button><button id="downAllBtn" onclick="downloadAll()" title="Every finished rig here, one file each, with your hands and paint in them" hidden>Download all</button><button id="removeAllBtn" onclick="removeAll()" hidden>Remove all</button></div>
     <div id="charList"><span class="state">Loading...</span></div>
   </aside>
   <section id="main">
-    <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a character to look at its moves.</div><div id="sideLbl"><span>Original sculpt</span><span id="sideR">Rig</span></div>
+    <div id="view"><canvas id="cv"></canvas><div id="viewMsg">Pick a character to look at its moves.</div><div id="sinkTag" role="status" style="display:none"></div><div id="brushRing" style="display:none"></div><div id="sideLbl"><span>Original sculpt</span><span id="sideR">Rig</span></div>
       <div id="viewBar"><span class="seg" id="angSeg"><button onclick="camView('front')">Front</button><button onclick="camView('side')">Side</button><button onclick="camView('back')">Back</button><button onclick="camView('three')">3/4</button></span>
-        <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The character's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The character's own right hand">R hand</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
+        <span class="seg" id="partSeg"><button data-part="all" class="on" onclick="camPart('all')">Whole</button><button data-part="head" onclick="camPart('head')">Head</button><button data-part="middle" onclick="camPart('middle')">Middle</button><button data-part="lhand" onclick="camPart('lhand')" title="The character's own left hand">L hand</button><button data-part="rhand" onclick="camPart('rhand')" title="The character's own right hand">R hand</button><button data-part="hands" onclick="camPart('hands')" title="Both hands, as close as they fit together">Both hands</button><button data-part="legs" onclick="camPart('legs')">Legs</button><button data-part="feet" onclick="camPart('feet')">Feet</button></span>
         <span class="seg" id="cmpSeg"><button data-c="" class="on" onclick="compare('')">Alone</button><button data-c="sculpt" onclick="compare('sculpt')">Beside the original</button><button data-c="before" onclick="compare('before')">Beside the last version</button></span>
         <label style="margin-left:auto;background:#0009;padding:4px 8px;border-radius:6px">Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.05" value="1" oninput="setSpeed(this.value)" style="width:90px;vertical-align:middle"></label>
         <label style="background:#0009;padding:4px 8px;border-radius:6px" title="Off: each move plays once and stops on its last pose. On: it goes round."><input id="loopChk" type="checkbox" onchange="loopChanged()" style="vertical-align:middle"> Loop</label>
         <label id="clothLbl" style="background:#0009;padding:4px 8px;border-radius:6px"><input id="clothChk" type="checkbox" checked onchange="setCloth(this.checked)" style="vertical-align:middle"> Clothes swing</label>
         <button id="bigBtn" onclick="bigView3d()">Bigger view</button>
         <span id="viewHint">Scroll: zoom where the mouse points · right-drag: move · double-click: center there</span></div>
-      <div id="playBar"><button id="pauseBtn" onclick="togglePause()" title="Space">⏸ Pause</button><button onclick="stepFrame(-1)" title="One step back (←)" aria-label="One step back">◂</button><button onclick="stepFrame(1)" title="One step on (→)" aria-label="One step on">▸</button><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Drag through the move" oninput="scrubTo(this.value/1000)"><span id="frameTag"></span><button class="gold" onclick="markSpot()">Mark this spot</button><button onclick="savePicture()">Save picture</button></div>
+      <div id="playBar"><button id="pauseBtn" onclick="togglePause()" title="Space">⏸ Pause</button><button onclick="stepFrame(-1)" title="One step back (←)" aria-label="One step back">◂</button><button onclick="stepFrame(1)" title="One step on (→)" aria-label="One step on">▸</button><span id="scrubBox"><input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Drag through the move" oninput="scrubTo(this.value/1000)"><span id="marks"></span></span><span id="frameTag"></span><button class="gold" onclick="markSpot()">Mark this spot</button><button onclick="savePicture()">Save picture</button></div>
     </div>
     <div id="dock">
       <details class="dsec" data-k="anim" ontoggle="dockToggle(this)"><summary><h2>Animations</h2></summary><div class="clips" id="clips"><span class="state">No character loaded.</span></div>
@@ -212,24 +218,46 @@ small{color:var(--dim)}
       <div><details class="dsec" data-k="checks" ontoggle="dockToggle(this)"><summary><h2>Checks</h2><span id="qaSum" class="state"></span></summary><div id="qaBox" class="state"></div></details>
         <div class="row" style="margin-top:8px"><button class="gold" id="approveBtn" onclick="approve()" disabled>Approve</button><button class="red" id="fixBtn" onclick="needsFix()" disabled>Needs fixing</button><span class="info grow" id="approveInfo" style="margin-top:0"></span></div></div>
       <details class="dsec" data-k="notes" ontoggle="dockToggle(this)" style="grid-column:1/-1"><summary><h2>Notes</h2><span id="noteSum" class="state"></span></summary><div id="noteBox"></div></details>
+      <details class="dsec" data-k="paint" ontoggle="dockToggle(this)" style="grid-column:1/-1"><summary><h2>Paint</h2><span id="paintInfo" class="state"></span></summary>
+        <div class="row hands" style="margin-top:6px"><button id="paintOn" class="gold" onclick="paintToggle()">Turn the brush on</button><label>Brush size <input type="range" id="paintR" min="2" max="60" step="1" value="12" oninput="paintSize(+this.value)"><b id="paintRV"></b></label>
+          <span class="seg"><button id="paintAuto" class="on" onclick="paintAuto()" title="Each stroke takes the color round the spot">Color from around the spot</button><button id="paintPick" onclick="paintPick()" title="Click the color on the character">Pick a color</button></span><span id="paintSw" style="display:none"></span>
+          <button id="paintUndo" onclick="paintUndo()" disabled>Undo last stroke</button><button id="paintSave" class="gold" onclick="paintSave()" disabled>Save the paint</button></div>
+        <div class="state" style="margin-top:4px">For small marks: a spot, a smudge, a wrong shade on an arm or the face. Nothing changes in the rig until you press Save the paint. The rig from before stays: Put the last rig back, under Hands.</div></details>
       <details class="dsec" data-k="hands" ontoggle="dockToggle(this)" id="handsBox" style="grid-column:1/-1"><summary><h2>Hands</h2></summary>
         <div class="state" id="handsMsg">Pick a character to fit its hands.</div>
         <div id="handsCtl" style="display:none">
+          <div class="state" style="margin-top:8px"><b>Is a hand inside the body?</b> · pause on any spot and a red warning shows it</div><div class="row hands"><button id="sinkOne" onclick="sinkCheck(false)">Check this move</button><button id="sinkAll" onclick="sinkCheck(true)">Check every move</button></div><div id="sinkBox" class="state" style="margin:4px 0 8px"></div>
           <div class="row hands" style="margin-top:6px">
             <span class="seg" id="handSide"><button data-hs="both" class="on" onclick="pickHandSide('both')">Both hands</button><button data-hs="Left" onclick="pickHandSide('Left')">Left</button><button data-hs="Right" onclick="pickHandSide('Right')">Right</button></span>
-            <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button></span>
+            <span class="seg" id="grabSeg"><button data-g="" class="on" onclick="grab('')">Sliders only</button><button data-g="move" onclick="grab('move')">Drag to move</button><button data-g="turn" onclick="grab('turn')">Drag to turn</button><button data-g="arm" onclick="grab('arm')" title="Pull the wrist: the elbow and shoulder turn so the hand follows">Drag the arm</button></span>
             <button id="copyHandBtn" onclick="copyHand()">Copy to the other hand</button>
           </div>
-          <div class="state" style="margin-top:8px"><b>Place the hand</b></div><div class="row hands">
+          <div class="row hands" style="margin-top:8px"><span class="seg" id="spotSeg"><button data-sp="" class="on" onclick="spotMode(false)" title="A turn holds through the whole move">Fix the whole move</button><button data-sp="1" onclick="spotMode(true)" title="A turn makes a mark on the bar and stays around it">Fix only this spot</button></span><span class="state" id="spotInfo" style="margin:0"></span></div>
+          <div class="row hands" id="spotRow" style="display:none"><button onclick="markHere()" title="Makes a mark with the hand as it is now">Add a mark here</button><button onclick="markHere(true)" title="At this spot the hand stays as the move has it, whatever the marks beside it do">No fix here</button><button id="markDel" onclick="markDelete()">Delete this mark</button>
+            <label id="markReachL" title="How far this fix reaches before and after its mark. Two marks whose reach touches run smoothly into each other">Reaches <input type="range" id="markReach" min="0.1" max="3" step="0.1" value="0.7" oninput="markReach(+this.value)"><b id="markReachV"></b></label></div>
+          <div class="state" style="margin-top:8px"><b>Place the hand</b> · the same in every move. For one move only: Drag the arm</div><div class="row hands">
             <label>Out of / into the sleeve <input type="range" id="hfAlong" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfAlongV"></b></label>
             <label>Forward / back <input type="range" id="hfThumb" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfThumbV"></b></label>
             <label>Away from / toward the body <input type="range" id="hfBack" min="-40" max="40" step="0.5" value="0" oninput="handInput()"><b id="hfBackV"></b></label>
             <label>Size <input type="range" id="hfSize" min="1" max="200" step="1" value="100" oninput="handInput()"><b id="hfSizeV"></b></label>
           </div>
-          <div class="state" style="margin-top:8px"><b>Turn the hand</b></div><div class="row hands">
+          <div class="state" style="margin-top:8px"><b>Turn the hand</b> · <span id="turnWhere"></span></div><div class="row hands" id="turnRow" onpointerdown="stepIn(); amHold = event.target.tagName === 'INPUT'">
+            <span class="seg" id="turnScope"><button data-ts="all" class="on" onclick="turnIn('all')" title="The same turn in every move">In every move</button><button data-ts="move" onclick="turnIn('move')" title="Its own turn at this point of this move: the clapping and the end of the clap can differ">Only here</button></span>
+            <button class="gold" id="turnKeepBtn" style="display:none" onclick="turnKeep()" title="A turn is in every move now: keep it in the move you are looking at and put the others back">Keep this turn only in this move</button>
+            <span class="seg"><button onclick="clapPart(true)" title="Stops in the middle of the clapping">Clap: hands up</button><button onclick="clapPart(false)" title="Stops at the end of the clap, on the legs">Clap: hands down</button></span>
             <label>Roll round the arm <input type="range" id="hfRoll" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfRollV"></b></label>
             <label>Bend at the wrist, away / toward the body <input type="range" id="hfTilt" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfTiltV"></b></label>
             <label>Bend at the wrist, forward / back <input type="range" id="hfSwing" min="-90" max="90" step="1" value="0" oninput="handInput()"><b id="hfSwingV"></b></label>
+          </div>
+          <div class="state" style="margin-top:8px"><b>Move the arm</b>, the hand goes with it · <span id="armWhere"></span></div><div class="row hands" id="armRow" onpointerdown="stepIn(); amHold = true">
+            <label>Forearm down / up <input type="range" id="amUp" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amUpV"></b></label>
+            <label>Forearm toward / away from the body <input type="range" id="amOut" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amOutV"></b></label>
+            <label>Whole arm down / up <input type="range" id="amAup" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAupV"></b></label>
+            <label>Whole arm toward / away from the body <input type="range" id="amAout" min="-90" max="90" step="1" value="0" oninput="armInput()"><b id="amAoutV"></b></label>
+          </div>
+          <div class="state" style="margin-top:8px"><b>Arm thickness</b> · the same in every move</div><div class="row hands" id="thickRow">
+            <label title="From the elbow (or the end of the sleeve) down to the wrist">Forearm <input type="range" id="hfFore" min="40" max="170" step="1" value="100" oninput="handInput()"><b id="hfForeV"></b></label>
+            <label title="Only the wrist: lower gives it more definition before the hand">Wrist <input type="range" id="hfWrist" min="40" max="170" step="1" value="100" oninput="handInput()"><b id="hfWristV"></b></label>
           </div>
           <div class="state" style="margin-top:8px"><b>The wrist inside the sleeve</b></div><div class="row hands">
             <label>Thickness <input type="range" id="hfCuffS" min="1" max="300" step="1" value="100" oninput="handInput()"><b id="hfCuffSV"></b></label>
@@ -242,7 +270,7 @@ small{color:var(--dim)}
             
             <button onclick="resetHands()">Reset</button><button class="gold" id="applyHandsBtn" onclick="applyHands()">Apply hands</button><button id="undoHandsBtn" style="display:none" onclick="undoHands()">Put the last rig back</button><button id="rigDownBtn" onclick="downloadRig()" title="The finished rig as it is now, with your hands in it">Download the rig</button><span class="info" id="handsState" style="margin-top:0"></span>
           </div>
-          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.</div>
+          <div class="state" style="margin-top:4px">The preview moves the gloves you see now, on every move. Apply hands writes them into the finished rig and its moves pack; nothing else about the character changes. The rig from before stays: Put the last rig back. One step is about half a centimetre. Turning the hand and moving the arm change only the move you are looking at. Sitting is shared: sit idle and both ends of the clap keep one hands-down pose, and the laugh starts from it. So set sit idle first, then fix the laugh: a turn made in the laugh stays only in the laugh. Sleep, wake, idle, walk and the others each have their own. In the clap, stop at the end of the clap and set it, then stop where they clap and set that. With Drag on, the move is paused: pull an arrow or a ring on the hand itself.<br><b>Fix only this spot:</b> pause where it looks wrong and turn the hand or the arm: a mark appears on the bar. Go to another spot and fix that one too. The blue band shows how far each fix reaches; past it the move stays as it was. Marks whose bands touch run smoothly into each other. Click a mark to go back to it, and use Reaches to make its band longer or shorter.</div>
         </div>
       </details>
     </div>
@@ -304,7 +332,7 @@ async function loadChars() {
 let open = (() => { try { return JSON.parse(localStorage.getItem('sherwoodForge:sets') || '{}') || {}; } catch (e) { return {}; } })();
 function setToggle(el) { open[el.dataset.g] = el.open; try { localStorage.setItem('sherwoodForge:sets', JSON.stringify(open)); } catch (e) {} }
 const chip = (c) => `<span class="st st-${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>`;
-function renderList() { const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
+function renderList() { const ra = $('#removeAllBtn'); ra.hidden = !chars.length; ra.style.display = chars.length ? '' : 'none'; ra.textContent = `Remove all (${chars.length})`; const da = $('#downAllBtn'), dn = chars.filter((c) => c.files?.rig).length; da.hidden = !dn; da.style.display = dn ? '' : 'none'; if (!da.disabled) da.textContent = `Download all (${dn})`; const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
   const q = $('#find').value.replace(/\D/g, ''), sf = $('#stFilter').value, sets = {};
   chars.filter((c) => (!q || c.id.includes(q)) && (!sf || c.status === sf)).forEach((c) => (sets[c.set || 'No set yet'] ||= []).push(c));
   const keys = Object.keys(sets).sort((a, b) => { const p = (k) => (sets[k].some((c) => c.paid && c.status !== 'approved') ? 0 : 1); return p(a) - p(b) || (parseFloat(b) || 0) - (parseFloat(a) || 0); });
@@ -323,10 +351,21 @@ function card(c) {
     <div class="row" style="margin-top:8px"><button class="teal" onclick="copyForClaude()">Copy for Claude</button><button onclick="removeChar('${c.id}')">Remove</button></div></div>`;
 }
 function setField(k, v) { const n = npc(selId); if (!n) return; n[k] = v; save(n); renderList(); }
-function select(id, quiet) { selId = id; renderList(); showChar(id); mViewer('#' + id, !quiet); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
+async function select(id, quiet) { if (id !== selId && typeof PAINT !== 'undefined' && !(await paintLeave())) return; selId = id; renderList(); showChar(id); mViewer('#' + id, !quiet); try { history.replaceState(null, '', '#' + id); } catch (e) {} }
 async function removeChar(id) {
   if (!(await askFor(`Remove #${id}?`, 'Its files, notes and settings here are deleted. The copies on your Mac are not touched.', null, 'Remove'))) return;
   try { await api('/api/sherwood-forge', { op: 'remove', id }); chars = chars.filter((c) => c.id !== id); selId = null; clearViewer(); renderList(); paintDock(); } catch (e) { toast('Not removed: ' + e.message, 6000); }
+}
+async function removeAll() {   // every character here, whatever the list is filtered to; one that fails stays
+  if (up.on) return toast('Wait until the files are in, then remove.', 5000);
+  const l = chars.slice().sort((a, b) => a.id.localeCompare(b.id)); if (!l.length) return;
+  const open = l.filter((c) => !handsSame(c.hands, null)).map((c) => '#' + c.id), show = l.slice(0, 15).map((c) => '#' + c.id).join(' ') + (l.length > 15 ? ` and ${l.length - 15} more` : '');
+  if (!(await askFor(`Remove all ${l.length} characters?`, `${show}. Their files, notes and settings here are deleted. The copies on your Mac are not touched.${open.length ? ` Not applied yet and lost: the hand changes on ${open.join(', ')}.` : ''}`, null, 'Remove all'))) return;
+  const b = $('#removeAllBtn'), bad = []; b.disabled = true;
+  for (let k = 0; k < l.length; k++) { const id = l[k].id; toast(`Removing ${k + 1} of ${l.length}...`, 60000);
+    try { clearTimeout(timers[id]); if (saving[id]) await saving[id].p; await api('/api/sherwood-forge', { op: 'remove', id }); chars = chars.filter((c) => c.id !== id); } catch (e) { bad.push('#' + id); } }
+  b.disabled = false; if (!npc(selId)) { selId = null; clearViewer(); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } renderList(); paintDock();
+  toast(bad.length ? `Not removed: ${bad.join(', ')}. Try again.` : `All ${l.length} removed`, bad.length ? 8000 : 3000);
 }
 function askFor(title, sub, value, ok) {
   return new Promise((done) => { $('#askT').textContent = title; $('#askS').textContent = sub || ''; const v = $('#askV'); v.style.display = value === null ? 'none' : ''; v.value = value || ''; $('#askOk').textContent = ok || 'OK'; ask.returnValue = ''; ask.showModal(); if (value !== null) v.focus();
@@ -431,6 +470,7 @@ function clearViewer() {
   $('#clips').innerHTML = '<span class="state">No character loaded.</span>'; $('#viewMsg').style.display = ''; $('#clipInfo').textContent = '';
 }
 async function showChar(id, again) {
+  if (typeof PAINT !== 'undefined' && !(again && npc(id)?.files?.rig?.file === view.url)) { PAINT.on = false; PAINT.strokes = []; PAINT.S = null; paintUI(); SINK.list = []; $('#sinkBox').textContent = ''; sinkShow([]); }
   const n = npc(id), f = n?.files?.rig, no = ++loadNo; paintDock(); if (again && f && view.url === f.file) return;
   clearViewer(); renderHands(); if (!f) { $('#viewMsg').textContent = n ? 'No rig here yet.' : 'Pick a character to look at its moves.'; return; }
   $('#viewMsg').textContent = `Loading #${id}...`;
@@ -440,8 +480,9 @@ async function showChar(id, again) {
     const root = res.meshes[0]; res.animationGroups.forEach((g) => { g.stop(); g.enableBlending = false; view.groups[g.name] = g; });   // no blending: the poses are the file's own, and the mouths never half shrink
     view.root = root; view.url = f.file; try { view.cloth = createForgeClothSprings(scene, root); } catch (e) { console.warn('cloth springs', e); } showCloth(n);
     if (grip.mode) grab('');
-    try { view.hands = prepareHands(res.meshes); } catch (e) { console.warn('hands preview', e); view.hands = null; }
+    try { view.hands = prepareHands(res.meshes); if (view.hands) { const H = view.hands; H.armReady = armSkin(H, res.meshes).then(() => { if (view.hands === H) previewHands(); }).catch((e) => console.warn('arm thickness', e)); } } catch (e) { console.warn('hands preview', e); view.hands = null; }
     root.computeWorldMatrix(true); try { view.stool = makeStool(res.meshes); } catch (e) { console.warn('stool', e); }
+    for (const k in RUNS) try { makeRun(k); } catch (e) { console.warn(RUNS[k][1], e); }
     const b = root.getHierarchyBoundingVectors(true); view.H = b.max.y - b.min.y || 1.8; view.bones = null;
     $('#viewMsg').style.display = 'none'; view.part = 'all'; renderClips(); playClip('idle'); camView('front', true); renderHands();
     if (n.files.moves) loadMoves(n, no);
@@ -456,9 +497,29 @@ async function loadMoves(n, no) {   // the Universe pack holds only a skeleton a
   } catch (e) { console.warn('moves pack', e); toast('The moves pack did not load: ' + e.message, 6000); }
 }
 function renderClips() {
-  const names = Object.keys(view.groups), pack = names.filter((c) => view.groups[c].metadata?.pack).sort(), rig = [...RIG_CLIPS.filter((c) => names.includes(c)), ...names.filter((c) => !RIG_CLIPS.includes(c) && !pack.includes(c))];
+  const names = Object.keys(view.groups).filter((c) => !RUNS[c]), pack = names.filter((c) => view.groups[c].metadata?.pack).sort(), rig = [...RIG_CLIPS.filter((c) => names.includes(c)), ...names.filter((c) => !RIG_CLIPS.includes(c) && !pack.includes(c))];
   const b = (c) => `<button data-clip="${esc(c)}" class="${c === view.cur ? 'on' : ''}" onclick="playClip(${jsq(c)})">${esc(c.replace(/^game_/, '').replace(/_/g, ' '))}</button>`;
-  $('#clips').innerHTML = rig.map(b).join('') + (pack.length ? `<span class="state" style="flex-basis:100%;margin-top:4px">Universe moves (${pack.length})</span>` + pack.map(b).join('') : '');
+  $('#clips').innerHTML = rig.map((c) => b(c) + Object.entries(RUNS).filter(([k, [m]]) => m === c && view.groups[k]).map(([k, [, t]]) => `<button data-clip="${k}" class="${view.cur === k ? 'on' : ''}" onclick="playClip('${k}')" title="Sit idle, the ${t.split(' ').pop()} and sit idle again in one run">${t}</button>`).join('')).join('') + (pack.length ? `<span class="state" style="flex-basis:100%;margin-top:4px">Universe moves (${pack.length})</span>` + pack.map(b).join('') : '');
+}
+// sit idle, the clap (or the laugh) and sit idle again as one run: it starts and ends in the middle of sit idle, so Loop runs on without a jump
+const RUN = 'sit_idle_clap', RUNS = { sit_idle_clap: ['sit_clap', 'sit idle + clap'], sit_idle_laugh: ['sit_laugh', 'sit idle + laugh'] };
+const clipName = (c) => RUNS[c]?.[1] || c.replace(/_/g, ' ');
+function makeRun(RUN) {
+  const mid = RUNS[RUN][0];
+  const A = view.groups.sit_idle, B = view.groups[mid]; if (!A || !B) return; const f = clipFps(A), half = (A.to - A.from) / 2, out = new BABYLON.AnimationGroup(RUN, scene), seg = [], by = new Map(); let at = 0;
+  for (const [c, g, a, b] of [['sit_idle', A, A.from + half, A.to], [mid, B, B.from, B.to], ['sit_idle', A, A.from, A.from + half]]) { seg.push({ c, from: at, to: at + b - a, t: a - g.from }); at += b - a + (mid === 'sit_laugh' ? 0.6 : 0.35) * f; }
+  for (const g of [A, B]) for (const t of g.targetedAnimations) { const k = t.target.uniqueId + ':' + t.animation.targetProperty; if (!by.has(k)) by.set(k, { target: t.target, like: t.animation }); by.get(k)[g.name] = t.animation; }
+  for (const o of by.values()) {
+    const still = o.target[o.like.targetProperty], K = [], put = (frame, v) => K.push({ frame, value: v?.clone ? v.clone() : v });
+    for (const s of seg) { const g = view.groups[s.c], a = o[s.c], x = g.from + s.t, y = x + s.to - s.from; if (!a) { put(s.from, still); put(s.to, still); continue; } put(s.from, a.evaluate(x)); for (const k of a.getKeys()) if (k.frame > x + 1e-3 && k.frame < y - 1e-3) put(s.from + k.frame - x, k.value); put(s.to, a.evaluate(y)); }
+    const n = new BABYLON.Animation(o.like.name + '_run', o.like.targetProperty, o.like.framePerSecond, o.like.dataType, 1); n.setKeys(K); out.addTargetedAnimation(n, o.target);
+  }
+  out.normalize(0, seg[2].to); out.enableBlending = false; out.metadata = { seg }; view.groups[RUN] = out;
+}
+function moveNow() {   // the move on screen and the moment in it; in the run, the one that is playing right now
+  const a = clipAt(); if (!a) return null; const k = clipFps(a.g), S = a.g.metadata?.seg; if (!S) return { c: view.cur, t: (a.f - a.g.from) / k };
+  const i = Math.max(0, S.findIndex((x) => a.f <= x.to + 1e-3)), s = S[i], g = view.groups[s.c], p = S[i - 1], m = { c: s.c, t: Math.max(s.t / k, Math.min((g.to - g.from) / k, (a.f - s.from + s.t) / k)) };
+  if (p && a.f < s.from) m.fade = { c: p.c, t: (p.to - p.from + p.t) / k, w: (a.f - p.to) / (s.from - p.to) }; return m;   // between two moves: the end of the last one, and how far into the next
 }
 const looped = () => $('#loopChk').checked;
 // the testing site's stool under the seated moves: measured on this character (assets/sherwood-rig.js), shown only while it sits
@@ -475,10 +536,10 @@ function makeStool(meshes) {
 function playClip(name) {
   const g = view.groups[name]; if (!g) return; setPaused(false); $('#playBar').classList.add('on');
   Object.values(view.groups).forEach((x) => { if (x._endObs) { x.onAnimationGroupEndObservable.remove(x._endObs); x._endObs = null; } x.stop(); });
-  view.ended = false; view.cur = name; view.stool?.setEnabled(isSeated(name)); g.start(looped(), Number($('#speed').value || 1));
+  view.ended = false; if (view.cur !== name) turnPick = null; view.cur = name; view.stool?.setEnabled(isSeated(name)); g.start(looped(), Number($('#speed').value || 1));
   g._endObs = g.onAnimationGroupEndObservable.add(() => { if (view.cur !== name || paused || looped()) return; setTimeout(() => { if (view.cur === name && !paused && !g.isPlaying) { goTo(g.to); view.ended = true; } }, 0); });
   document.querySelectorAll('#clips button').forEach((b) => b.classList.toggle('on', b.dataset.clip === name));
-  $('#clipInfo').textContent = `${name.replace(/_/g, ' ')} · ${((g.to - g.from) / clipFps(g)).toFixed(1)} s`;
+  $('#clipInfo').textContent = `${clipName(name)} · ${((g.to - g.from) / clipFps(g)).toFixed(1)} s`; if (grip.mode === 'arm' && !armKey(moveNow()?.c)) grab(''); renderArm();
 }
 function loopChanged() { const g = view.groups[view.cur]; if (!g) return; if (looped() && (paused || !g.isPlaying)) playClip(view.cur); else g.loopAnimation = looped(); }
 function stopClip() { setPaused(false); view.stool?.setEnabled(false); $('#playBar').classList.remove('on'); Object.values(view.groups).forEach((g) => g.stop()); view.cur = null; document.querySelectorAll('#clips button').forEach((b) => b.classList.remove('on')); scene.skeletons.forEach((s) => s.returnToRest()); }
@@ -496,7 +557,8 @@ function setPaused(on) {
   holdCloth(paused); const b = $('#pauseBtn'); b.classList.toggle('on', paused); b.textContent = paused ? '▶ Play' : '⏸ Pause';
 }
 function togglePause() { const g = view.groups[view.cur]; if (g && view.ended) { playClip(view.cur); return; } if (!g) { playClip('idle'); return; } if (!paused && !g.isPlaying) { playClip(view.cur); return; } setPaused(!paused); }
-const clipAt = () => { const g = view.groups[view.cur], a = g?.animatables?.[0]; return g ? { g, f: a ? Math.min(g.to, Math.max(g.from, a.masterFrame)) : g.from } : null; };
+let lastAt = null;   // a move that has just ended has no clock for a frame: it is still at its end, not at its start (the hands flashed to the start's settings)
+const clipAt = () => { const g = view.groups[view.cur], a = g?.animatables?.[0]; if (!g) return null; if (a) lastAt = { g, f: Math.min(g.to, Math.max(g.from, a.masterFrame)) }; return { g, f: lastAt?.g === g ? lastAt.f : g.from }; };
 function goTo(f) {
   view.ended = false;
   const c = clipAt(); if (!c) return; if (!c.g.animatables.length) { playClip(view.cur); }
@@ -510,8 +572,8 @@ function goTo(f) {
 const clipFps = (g) => g.targetedAnimations[0]?.animation.framePerSecond || 60;
 function stepFrame(d) { const c = clipAt(); if (!c) return; const st = clipFps(c.g) / 30; let f = c.f + d * st; if (f > c.g.to) f = c.g.from; if (f < c.g.from) f = c.g.to; goTo(f); }
 function scrubTo(x) { const c = clipAt(); if (c) goTo(c.g.from + x * (c.g.to - c.g.from)); }
-function clipLabel() { const c = clipAt(); if (!c) return ''; const k = clipFps(c.g); return `${view.cur.replace(/_/g, ' ')} · ${((c.f - c.g.from) / k).toFixed(2)} of ${((c.g.to - c.g.from) / k).toFixed(2)} s`; }
-scene.onAfterRenderObservable.add(() => { const c = clipAt(); if (!c) return; const t = clipLabel(), e = $('#frameTag'); if (e.textContent !== t) e.textContent = t; const sc = $('#scrub'); if (document.activeElement !== sc || !paused) sc.value = Math.round((c.f - c.g.from) / Math.max(1e-6, c.g.to - c.g.from) * 1000); });
+function clipLabel() { const c = clipAt(); if (!c) return ''; const k = clipFps(c.g); return `${clipName(view.cur)} · ${((c.f - c.g.from) / k).toFixed(2)} of ${((c.g.to - c.g.from) / k).toFixed(2)} s`; }
+scene.onAfterRenderObservable.add(() => { const c = clipAt(); if (!c) return; const t = clipLabel(), e = $('#frameTag'); if (e.textContent !== t) e.textContent = t; const sc = $('#scrub'); if (view._m !== view.cur + clipLabel() + selId + handSide) { view._m = view.cur + clipLabel() + selId + handSide; paintMarks(); } if (document.activeElement !== sc || !paused) sc.value = Math.round((c.f - c.g.from) / Math.max(1e-6, c.g.to - c.g.from) * 1000); });
 
 // Talk: the five drawn mouths take turns on top of any move, the way a talking Rebel's do (after the animations, so the move's own mouth waits)
 const TALK = ['mouth_closed', 'mouth_small', 'mouth_mid', 'mouth_wide', 'mouth_oh'];
@@ -537,15 +599,22 @@ addEventListener('keydown', (e) => {
 });
 
 // the camera on one part of the body: it stays with that part while it moves; the angle buttons keep the part
-const PARTS = { head: { b: ['Head'], up: 0.09, r: 0.72 }, middle: { b: ['Hips', 'Spine1'], up: 0, r: 0.72 }, lhand: { b: ['LeftHand'], up: -0.03, r: 0.42 }, rhand: { b: ['RightHand'], up: -0.03, r: 0.42 }, legs: { b: ['LeftLeg', 'RightLeg'], up: 0.02, r: 0.78 }, feet: { b: ['LeftFoot', 'RightFoot'], up: 0, r: 0.52 } };
+const PARTS = { head: { b: ['Head'], up: 0.09, r: 0.72 }, middle: { b: ['Hips', 'Spine1'], up: 0, r: 0.72 }, lhand: { b: ['LeftHand'], up: -0.03, r: 0.42 }, rhand: { b: ['RightHand'], up: -0.03, r: 0.42 }, hands: { b: ['LeftHand', 'RightHand', 'LeftHandMiddle2', 'RightHandMiddle2'], up: 0.012, both: 1 }, legs: { b: ['LeftLeg', 'RightLeg'], up: 0.02, r: 0.78 }, feet: { b: ['LeftFoot', 'RightFoot'], up: 0, r: 0.52 } };
 function partPos(p) {
   const d = PARTS[p]; if (!d || !view.root) return null; const at = d.b.map((k) => view.bones?.['mixamorig_' + k]).filter(Boolean); if (!at.length) return null;
   const v = BABYLON.Vector3.Zero(); at.forEach((n) => { n.computeWorldMatrix(true); v.addInPlace(n.getAbsolutePosition()); }); v.scaleInPlace(1 / at.length); v.y += d.up * (view.H || 1.8); return v;
 }
 
+// both hands: how far back the camera must be for the two of them to fit, from where it looks
+function handsFit() {
+  const H = view.H || 1.8, [a, b] = PARTS.hands.b.map((k) => view.bones['mixamorig_' + k].getAbsolutePosition()), d = b.subtract(a), sb = Math.sin(cam.beta), look = new BABYLON.Vector3(Math.cos(cam.alpha) * sb, Math.cos(cam.beta), Math.sin(cam.alpha) * sb);
+  const z = Math.abs(BABYLON.Vector3.Dot(d, look)), sx = Math.abs(d.x * Math.sin(cam.alpha) - d.z * Math.cos(cam.alpha)), sy = Math.sqrt(Math.max(0, d.lengthSquared() - z * z - sx * sx)), t = Math.tan(cam.fov / 2), w = Math.max(0.2, engine.getRenderWidth() * cam.viewport.width / engine.getRenderHeight());
+  return z / 2 + Math.max((sx / 2 + H * 0.075) / (t * w), (sy / 2 + H * 0.115) / t);
+}
+
 function showCloth(n) { const on = !n?.noCloth; $('#clothChk').checked = on; $('#clothLbl').style.display = view.cloth ? '' : 'none'; if (view.cloth) view.cloth.enabled = on; }
 function setCloth(on) { const n = npc(selId); if (!n) return; n.noCloth = !on; save(n); showCloth(n); if (paused) goTo(clipAt().f); }
-function followPart() { if (!view?.part || view.part === 'all') return; const v = partPos(view.part); if (!v) return; if (view.partAt) cam.target.addInPlace(v.subtract(view.partAt)); view.partAt = v; }
+function followPart() { if (!view?.part || view.part === 'all') return; const v = partPos(view.part); if (!v) return; if (view.partAt) cam.target.addInPlace(v.subtract(view.partAt)); view.partAt = v; if (view.part === 'hands') { const f = handsFit(); if (view.fit) cam.radius *= f / view.fit; view.fit = f; } }
 function camPart(p) {
   if (!view.bones || view.root !== view.bonesOf) { view.bones = {}; view.root?.getDescendants(false).forEach((n) => { if (/^mixamorig_/.test(n.name)) view.bones[n.name] = n; }); view.bonesOf = view.root; }
   view.part = p !== 'all' && partPos(p) ? p : 'all'; camFrame();
@@ -554,7 +623,7 @@ function camPart(p) {
 function camFrame() {
   const H = view.H || 1.8, v = view.part !== 'all' && partPos(view.part);
   cam.inertialPanningX = cam.inertialPanningY = cam.inertialRadiusOffset = 0;
-  if (v) { cam.target.copyFrom(v); cam.radius = H * PARTS[view.part].r; view.partAt = v; } else { cam.target.copyFromFloats(0, H * 0.5, 0); cam.radius = H * 1.45; view.partAt = null; }
+  if (v) { cam.target.copyFrom(v); cam.radius = PARTS[view.part].both ? (view.fit = handsFit()) : H * PARTS[view.part].r; view.partAt = v; } else { cam.target.copyFromFloats(0, H * 0.5, 0); cam.radius = H * 1.45; view.partAt = null; }
   document.querySelectorAll('#partSeg button').forEach((b) => b.classList.toggle('on', b.dataset.part === view.part));
 }
 function camView(v, now) {
@@ -597,7 +666,7 @@ function restPos(p) { const d = PARTS[p], sk = scene.skeletons.find((s) => s.bon
 scene.onBeforeRenderObservable.add(() => {
   if (!side.on || !side.root) return; const c = side.cam; c.alpha = cam.alpha; c.beta = cam.beta; c.radius = cam.radius; const p = side.on === 'sculpt' && view.part && view.part !== 'all' && restPos(view.part), now = p && partPos(view.part);
   if (p && now) c.target.copyFrom(p.add(cam.target.subtract(now))); else c.target.copyFrom(cam.target);
-  if (side.on === 'before') { const a = clipAt(), g = side.groups[view.cur]; if (!a || !g) return; Object.values(side.groups).forEach((x) => { if (x !== g && x.isStarted) x.stop(); }); if (!g.isStarted) { g.start(false); g.pause(); } g.goToFrame(g.from + (a.f - a.g.from)); }
+  if (side.on === 'before') { const a = moveNow(), g = side.groups[a?.c]; if (!a || !g) return; Object.values(side.groups).forEach((x) => { if (x !== g && x.isStarted) x.stop(); }); if (!g.isStarted) { g.start(false); g.pause(); } g.goToFrame(g.from + a.t * clipFps(g)); }
 });
 
 /* ---------- folding sections ---------- */
@@ -619,9 +688,9 @@ function paintDock() {
   paintStatus();
 }
 async function markSpot() {
-  const n = npc(selId); if (!n || !view.root) return; const c = clipAt(); if (c && !paused) goTo(c.f); const f = clipAt(), t = f ? (f.f - f.g.from) / clipFps(f.g) : 0, m = [cam.alpha, cam.beta, cam.radius, cam.target.x, cam.target.y, cam.target.z];
+  const n = npc(selId); if (!n || !view.root) return; const c = clipAt(); if (c && !paused) goTo(c.f); const f = clipAt(), mv = moveNow(), t = mv ? mv.t : 0, m = [cam.alpha, cam.beta, cam.radius, cam.target.x, cam.target.y, cam.target.z];
   const v = await askFor('What looks wrong here?', `#${n.id}${f ? ` · ${clipLabel()}` : ''}`, '', 'Save note'); if (!v) return;
-  (n.notes ||= []).push({ id: Math.random().toString(36).slice(2, 10), text: v, clip: view.cur || '', t, part: view.part || 'all', cam: m, at: Date.now(), done: false }); if (n.status !== 'fix') { n.status = 'fix'; n.approvedAt = 0; n.approvedSha = ''; } push(n); renderList(); paintDock(); $('details[data-k=notes]').open = true;
+  (n.notes ||= []).push({ id: Math.random().toString(36).slice(2, 10), text: v, clip: mv?.c || '', t, part: view.part || 'all', cam: m, at: Date.now(), done: false }); if (n.status !== 'fix') { n.status = 'fix'; n.approvedAt = 0; n.approvedSha = ''; } push(n); renderList(); paintDock(); $('details[data-k=notes]').open = true;
 }
 function goNote(id) { const x = npc(selId)?.notes.find((y) => y.id === id); if (!x || !view.root) return; if (x.clip && view.groups[x.clip]) { playClip(x.clip); const g = view.groups[x.clip]; goTo(g.from + x.t * clipFps(g)); } if (x.cam) { camPart(x.part || 'all'); cam.alpha = x.cam[0]; cam.beta = x.cam[1]; cam.radius = x.cam[2]; cam.target.copyFromFloats(x.cam[3], x.cam[4], x.cam[5]); if (view.part !== 'all') view.partAt = partPos(view.part); } if (PHONE_NF.matches) mTab('view'); }
 function doneNote(id) { const x = npc(selId)?.notes.find((y) => y.id === id); if (!x) return; x.done = !x.done; save(); renderList(); paintDock(); }
@@ -642,8 +711,8 @@ async function approve() {
 }
 function needsFix() { const n = npc(selId); if (!n) return; n.status = 'fix'; n.approvedAt = 0; n.approvedSha = ''; push(n); renderList(); paintDock(); }
 function claudeText(n) {
-  const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long, roll ${Math.round(f.roll)}°, tilt ${Math.round(f.tilt)}°, swing ${Math.round(f.swing)}°, wrist end ${k(f.wf)} / ${k(f.wb)}`; };
-  return [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : [])] : [])].join('\n');
+  const h = n.hands && !handsSame(n.hands, null) ? n.hands : null, S = (s) => { const f = fitOf(h, s), k = (v) => (v > 0 ? '+' : '') + Math.round(v / HF_STEP); return `${s}: sleeve ${k(f.along)}, forward ${k(f.thumb)}, away ${k(f.back)}, size ${Math.round(f.size * 100)}%, cuff ${Math.round(f.cuffSize * 100)}% wide, ${Math.round(f.cuffLen * 100)}% long, roll ${Math.round(f.roll)}°, tilt ${Math.round(f.tilt)}°, swing ${Math.round(f.swing)}°, wrist end ${k(f.wf)} / ${k(f.wb)}, forearm ${Math.round(f.fore * 100)}% thick, wrist ${Math.round(f.wrist * 100)}%`; };
+  return [`Sherwood #${n.id}${n.set ? ` (set ${n.set})` : ''}: ${STATUS[n.status]}. Rig ${n.files?.rig?.sha?.slice(0, 16) || 'none'}.`, ...(n.notes || []).filter((x) => !x.done).map((x) => `- ${x.clip ? `${x.clip} at ${Number(x.t).toFixed(2)} s, ` : ''}${x.part && x.part !== 'all' ? x.part + ', ' : ''}${x.cam ? `camera ${x.cam.map((v) => Number(v).toFixed(2)).join(' ')}: ` : ''}${x.text}`), ...(h ? ['Hands to build in:', S('Left'), S('Right'), ...(h.glove ? ['glove ' + h.glove] : []), ...(h.cuff ? ['cuff ' + h.cuff] : []), ...(armText(h) ? ['arms (degrees) ' + armText(h)] : [])] : [])].join('\n');
 }
 async function copyForClaude() { const n = npc(selId); if (n) await copyOut(claudeText(n), 'Copied. Paste it to Claude.'); }
 async function copyAllNotes() {   // every character with open notes or changed hands, in one go
@@ -659,11 +728,11 @@ async function copyOut(t, done) {
 const sameNum = (a, b) => Math.abs((Number(a) || 0) - (Number(b) || 0)) < 1e-6;
 function handsSame(a, b) {   // the same gloves (no fit = the rigger's automatic hands)
   return ['Left', 'Right'].every((s) => { const x = fitOf(a, s), y = fitOf(b, s); return Object.keys(HF0).every((k) => sameNum(x[k], y[k])); })
-    && (a?.glove || null) === (b?.glove || null) && (a?.cuff || null) === (b?.cuff || null);
+    && (a?.glove || null) === (b?.glove || null) && (a?.cuff || null) === (b?.cuff || null) && armText(a) === armText(b);
 }
 
-const HF_STEP = 0.025, HF0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1, roll: 0, tilt: 0, swing: 0, wf: 0, wb: 0 };   // roll, tilt, swing: degrees round the arm, the forward line, the outward line; wf, wb: the wrist's inner end
-const HFS = [['hfAlong', 'along', HF_STEP], ['hfThumb', 'thumb', HF_STEP], ['hfBack', 'back', HF_STEP], ['hfSize', 'size', 0.01], ['hfRoll', 'roll', 1], ['hfTilt', 'tilt', 1], ['hfSwing', 'swing', 1], ['hfCuffS', 'cuffSize', 0.01], ['hfCuffL', 'cuffLen', 0.01], ['hfWF', 'wf', HF_STEP], ['hfWB', 'wb', HF_STEP]];
+const HF_STEP = 0.025, HF0 = { along: 0, thumb: 0, back: 0, size: 1, cuffSize: 1, cuffLen: 1, roll: 0, tilt: 0, swing: 0, wf: 0, wb: 0, fore: 1, wrist: 1 };   // roll, tilt, swing: degrees round the arm, the forward line, the outward line; wf, wb: the wrist's inner end; fore, wrist: how thick the forearm and the wrist are
+const HFS = [['hfAlong', 'along', HF_STEP], ['hfThumb', 'thumb', HF_STEP], ['hfBack', 'back', HF_STEP], ['hfSize', 'size', 0.01], ['hfRoll', 'roll', 1], ['hfTilt', 'tilt', 1], ['hfSwing', 'swing', 1], ['hfCuffS', 'cuffSize', 0.01], ['hfCuffL', 'cuffLen', 0.01], ['hfWF', 'wf', HF_STEP], ['hfWB', 'wb', HF_STEP], ['hfFore', 'fore', 0.01], ['hfWrist', 'wrist', 0.01]];
 const hfText = (u, v) => (u === 0.01 ? Math.round(v * 100) + '%' : (v > 0 ? '+' : '') + Math.round(v / u * 10) / 10 + (u === 1 ? '°' : ''));
 let handSide = 'both';
 function prepareHands(meshes) {
@@ -766,8 +835,68 @@ function prepareHands(meshes) {
       if (f.cb2) { const c = f.cnode; f.cb2.position = c.position.add(f.T.dp); f.cb2.rotationQuaternion = quatOf(c); f.cb2.scaling = c.scaling; }
     }
   });
+  const armObs = scene.onBeforeRenderObservable.add(armPose, -1, true);   // before the gloves read the hand
   const mats = {}; gm.forEach((m, mi) => { const k = /Cuff/.test(m.material.name) ? 'cuff' : 'glove'; if (!mats[k]) { const p = parts[mi], a = m.material.albedoColor || BABYLON.Color3.White(), s = [0, 0, 0]; let c = 0; if (p.C0) for (let i = 0; i < p.still.length; i++) if (!p.still[i]) { c++; for (let q = 0; q < 3; q++) s[q] += p.C0[p.ck * i + q]; } mats[k] = { mat: m.material, a: a.clone(), c0: c ? a.multiply(new BABYLON.Color3(...s.map((v) => v / c))) : a.clone() }; } });
-  return { parts, frames, mats, dispose() { scene.onBeforeRenderObservable.remove(obs); sk2.dispose(); } };
+  return { parts, frames, mats, dispose() { scene.onBeforeRenderObservable.remove(obs); scene.onBeforeRenderObservable.remove(armObs); armView = null; sk2.dispose(); } };
+}
+/* ---------- arm thickness: every cross-section of the arm is made k times as wide about its own middle ----------
+   t = along the forearm, 0 at the wrist, -1 at the elbow. The forearm's part starts at the elbow, or where a rolled sleeve ends on a bare
+   arm (the sleeve stays as it is), and runs out in the palm; the wrist's part sits only round the wrist. */
+const ease = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };
+const slope = (a, b, t) => { const x = (t - a) / (b - a); return x <= 0 || x >= 1 ? 0 : 6 * x * (1 - x) / (b - a); };
+async function armSkin(H, meshes) {   // the skinned parts that hold the arms, each arm's middle line and where its sleeve ends
+  const VB = BABYLON.VertexBuffer, F = [H.frames.Left, H.frames.Right], sk = F[0].hb.getSkeleton(), idx = (b) => (typeof b.getIndex === 'function' ? b.getIndex() : sk.bones.indexOf(b)), own = new Map();
+  sk.bones.forEach((b) => { const m = /^mixamorig_(Left|Right)(Hand|Arm|ForeArm)/.exec(b.name); if (m) own.set(idx(b), m[1] === 'Left' ? 0 : 1); });
+  for (const f of F) { const M = f.fb.getAbsoluteInverseBindMatrix().clone(); M.invert(); f.FL = BABYLON.Vector3.Distance(M.getTranslation(), f.W); }
+  const gc = H.mats.glove?.c0.toGammaSpace(), want = gc ? [gc.r * 255, gc.g * 255, gc.b * 255] : null, N = 32, lo = -1.15, st = 0.05;
+  const bins = F.map(() => Array.from({ length: N }, () => ({ b: [1e9, -1e9, 1e9, -1e9], skin: 0, cloth: 0 })));
+  const ty = (f, P, i) => { const a = P[3 * i] - f.W.x, b = P[3 * i + 1] - f.W.y, c = P[3 * i + 2] - f.W.z; return [(a * f.x.x + b * f.x.y + c * f.x.z) / f.FL, a * f.y.x + b * f.y.y + c * f.y.z, a * f.z.x + b * f.z.y + c * f.z.z]; };
+  const put = (q, t, y, z) => { const k = Math.floor((t - lo) / st); if (k < 0 || k >= N) return null; const o = bins[q][k], b = o.b; if (y < b[0]) b[0] = y; if (y > b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (z > b[3]) b[3] = z; return o; };
+  const body = [];
+  for (const m of meshes) {
+    if (!m.skeleton || /^Glove$/.test(m.material?.name || '') || !m.getTotalVertices()) continue;
+    const P0 = Float32Array.from(m.getVerticesData(VB.PositionKind)), I = m.getVerticesData(VB.MatricesIndicesKind), W = m.getVerticesData(VB.MatricesWeightsKind), n = P0.length / 3, side = new Uint8Array(n).fill(2); if (!I || !W) continue; let any = false;
+    for (let i = 0; i < n; i++) { const w = [0, 0]; let all = 0; for (let k = 0; k < 4; k++) { const q = own.get(I[4 * i + k]); all += W[4 * i + k]; if (q !== undefined) w[q] += W[4 * i + k]; } const q = w[0] >= w[1] ? 0 : 1; if (w[q] <= 0.5 * all) continue; const t = ty(F[q], P0, i)[0]; if (t > lo && t < lo + N * st) { side[i] = q; any = true; } }
+    if (!any) continue; let px = null, tw = 0, th = 0; const U = m.getVerticesData(VB.UVKind), tex = m.material?.albedoTexture;
+    if (tex && U && !/^GloveCuff$/.test(m.material.name)) try { px = await tex.readPixels(); const z = tex.getSize(); tw = z.width; th = z.height; } catch (e) { px = null; }
+    for (let i = 0; i < n; i++) {
+      if (side[i] > 1) continue; const [t, y, z] = ty(F[side[i]], P0, i), o = put(side[i], t, y, z); if (!o || /^GloveCuff$/.test(m.material.name)) continue; if (!px || !want) { o.skin++; continue; }   // the glove's own wrist says nothing about the sleeve
+      const u = U[2 * i] - Math.floor(U[2 * i]), v = U[2 * i + 1] - Math.floor(U[2 * i + 1]), at = 4 * (Math.min(th - 1, Math.floor(v * th)) * tw + Math.min(tw - 1, Math.floor(u * tw))), s = px instanceof Float32Array ? 255 : 1;
+      if (Math.hypot(px[at] * s - want[0], px[at + 1] * s - want[1], px[at + 2] * s - want[2]) < 45) o.skin++; else o.cloth++;
+    }
+    const N0 = m.getVerticesData(VB.NormalKind); body.push({ m, P0, N0: N0 && Float32Array.from(N0), side });
+  }
+  for (const p of H.parts) { const N0 = p.m.getVerticesData(VB.NormalKind); p.N0 = N0 && Float32Array.from(N0); for (let i = 0; i < p.side.length; i++) { if (p.still[i]) continue; const [t, y, z] = ty(F[p.side[i]], p.P0, i); put(p.side[i], t, y, z); } }
+  F.forEach((f, q) => {
+    const B = bins[q]; let c = B.map((o) => (o.b[1] > o.b[0] ? [(o.b[0] + o.b[1]) / 2, (o.b[2] + o.b[3]) / 2] : null));
+    for (let k = 0; k < N; k++) if (lo + k * st > 0.02) c[k] = null;   // in front of the wrist the thumb would pull the middle aside
+    const near = (k, d) => { for (let i = k; i >= 0 && i < N; i += d) if (c[i]) return i; return -1; };
+    c = c.map((v, k) => { if (v) return v; const a = near(k, -1), b = near(k, 1); if (a < 0 && b < 0) return [0, 0]; if (a < 0 || b < 0) return c[Math.max(a, b)]; const e = (k - a) / (b - a); return [0, 1].map((j) => c[a][j] + (c[b][j] - c[a][j]) * e); });
+    for (let r = 0; r < 2; r++) c = c.map((v, k) => [0, 1].map((j) => (c[Math.max(0, k - 1)][j] + v[j] + c[Math.min(N - 1, k + 1)][j]) / 3));
+    let hem = -1; B.forEach((o, k) => { const t = lo + (k + 1) * st; if (t > -1 && t < 0.05 && o.cloth > 0.3 * (o.cloth + o.skin) && o.cloth > 3) hem = t; });
+    f.mid = c; f.hem = hem > -0.3 ? -1 : hem;   // covered down to the hand: the sleeve is the arm
+  });
+  const mid = (f, t) => { const x = Math.min(N - 1.001, Math.max(0, (t - lo) / st - 0.5)), k = Math.floor(x), e = x - k; return [0, 1].map((j) => f.mid[k][j] + (f.mid[k + 1][j] - f.mid[k][j]) * e); };
+  // a part's points and shading with the arms made as thick as set: K = [[forearm, wrist] left, right]
+  const widen = (P0, N0, side, K, skip) => {
+    if (K.every(([a, b]) => a === 1 && b === 1)) return null; const P = P0.slice(), Q = N0 && N0.slice();
+    for (let i = 0; i < side.length; i++) {
+      const q = side[i]; if (q > 1 || skip?.[i]) continue; const [fo, wr] = K[q]; if (fo === 1 && wr === 1) continue; const f = F[q], [t, y, z] = ty(f, P0, i); if (t <= f.hem || t >= 0.36) continue;
+      const h = f.hem, h2 = Math.min(h + 0.4, -0.12), a1 = ease(h, h2, t), a2 = ease(-0.04, 0.34, t), b1 = ease(Math.max(-0.62, h), -0.06, t), b2 = ease(0.04, 0.34, t);
+      const kf = 1 + (fo - 1) * a1 * (1 - a2), kw = 1 + (wr - 1) * b1 * (1 - b2), k = kf * kw; if (Math.abs(k - 1) < 1e-5) continue;
+      const dk = ((fo - 1) * (slope(h, h2, t) * (1 - a2) - a1 * slope(-0.04, 0.34, t)) * kw + (wr - 1) * (slope(Math.max(-0.62, h), -0.06, t) * (1 - b2) - b1 * slope(0.04, 0.34, t)) * kf) / f.FL, c = mid(f, t), ry = y - c[0], rz = z - c[1], dy = ry * (k - 1), dz = rz * (k - 1), j = 3 * i;
+      P[j] += f.y.x * dy + f.z.x * dz; P[j + 1] += f.y.y * dy + f.z.y * dz; P[j + 2] += f.y.z * dy + f.z.z * dz;
+      if (Q) { const n = [N0[j], N0[j + 1], N0[j + 2]], d = (v) => n[0] * v.x + n[1] * v.y + n[2] * v.z, ny = d(f.y), nz = d(f.z), nx = d(f.x) - dk / k * (ny * ry + nz * rz), l = Math.hypot(nx, ny / k, nz / k) || 1; [0, 1, 2].forEach((e) => { const v = 'xyz'[e]; Q[j + e] = (f.x[v] * nx + f.y[v] * ny / k + f.z[v] * nz / k) / l; }); }
+    }
+    return { P, N: Q };
+  };
+  H.arm = { body, widen, key: '1,1,1,1' };
+}
+const thickOf = (h) => ['Left', 'Right'].map((s) => { const f = fitOf(h, s); return [f.fore, f.wrist]; });
+function previewArms(H, h) {   // the arm's skin on screen; gives the gloves their widened points
+  const VB = BABYLON.VertexBuffer, K = thickOf(h), key = K.join(); if (!H.arm || H.arm.key === key) return; H.arm.key = key;
+  for (const b of H.arm.body) { const w = H.arm.widen(b.P0, b.N0, b.side, K); b.m.setVerticesData(VB.PositionKind, w ? w.P : b.P0.slice(), true); if (b.N0) b.m.setVerticesData(VB.NormalKind, w ? w.N : b.N0.slice(), true); b.w = w; }
+  for (const p of H.parts) { p.w = H.arm.widen(p.P0, p.N0, p.side, K, p.still); if (p.N0) p.m.setVerticesData(VB.NormalKind, p.w ? p.w.N : p.N0.slice(), true); }
 }
 const fitOf = (h, side) => ({ ...HF0, ...((h && h[side]) || {}) });
 function handFitNow(n) { return n.hands || (n.hands = { Left: { ...HF0 }, Right: { ...HF0 }, glove: null, cuff: null }); }
@@ -783,16 +912,230 @@ function renderHands() {
     const auto = !h[k], id = k === 'glove' ? 'hfGlove' : 'hfCuff'; $('#' + id + 'Auto').checked = auto;
     $('#' + id).value = h[k] || (view.hands.mats[k] ? view.hands.mats[k].c0.toGammaSpace().toHexString().toLowerCase() : '#5a3e2b');
   }
-  paintStatus(); previewHands();
+  renderArm(); paintStatus(); previewHands();
 }
 function pickHandSide(s) { handSide = s; renderHands(); }
 function handInput() {
   const n = npc(selId); if (!n) return; const h = handFitNow(n);
   const v = {}; HFS.forEach(([id, k, u]) => { v[k] = +$('#' + id).value * u; $('#' + id + 'V').textContent = hfText(u, v[k]); });
-  (handSide === 'both' ? ['Left', 'Right'] : [handSide]).forEach((s) => { h[s] = { ...v }; });
+  const here = turnHere() && !!armShown, tv = here ? Object.fromEntries(TURNS.map((k) => [k, v[k]])) : null;
+  (handSide === 'both' ? ['Left', 'Right'] : [handSide]).forEach((s) => { const was = fitOf(h, s); h[s] = here ? { ...v, roll: was.roll, tilt: was.tilt, swing: was.swing } : { ...v }; });
+  if (here) armSet(armSides(), tv);
   save(n); previewHands(); paintStatus();
 }
-function copyHand() { const n = npc(selId); if (!n || handSide === 'both') return; const h = handFitNow(n), o = handSide === 'Left' ? 'Right' : 'Left'; h[o] = { ...fitOf(h, handSide) }; save(n); previewHands(); paintStatus(); toast(`The ${o.toLowerCase()} hand is set the same way`); }
+function copyHand() { const n = npc(selId); if (!n || handSide === 'both') return; const h = handFitNow(n), o = handSide === 'Left' ? 'Right' : 'Left'; h[o] = { ...fitOf(h, handSide) }; if (h.arm?.[handSide]) h.arm[o] = structuredClone(h.arm[handSide]); else if (h.arm) delete h.arm[o]; save(n); previewHands(); paintStatus(); toast(`The ${o.toLowerCase()} hand is set the same way`); }
+/* ---------- the arm: the forearm (or the whole arm) turned with the hand on it, move by move ----------
+   Kept per move in hands.arm[side][key] = { up, out, aup, aout } in degrees. The sitting moves share one pose ('seat': sit idle, the
+   laugh, the end of stand to sit and both ends of the clap), so they still run into each other. The turns ride on the chest. */
+const AM = [['amUp', 'up'], ['amOut', 'out'], ['amAup', 'aup'], ['amAout', 'aout']];
+const AMK = ['up', 'out', 'aup', 'aout', 'roll', 'tilt', 'swing'], TURNS = ['roll', 'tilt', 'swing'];
+const armKey = (c) => (!c || !view?.groups?.[c] || view.groups[c].metadata?.pack || !RIG_CLIPS.includes(c) ? '' : c === 'sit_idle' || c === 'stand_to_sit' ? 'seat' : c);
+const ARM_WHERE = { seat: 'HANDS DOWN on the legs (sit idle and both ends of the clap; the laugh moves with it)', sit_clap: 'HANDS UP, clapping', sit_laugh: 'the whole laugh, on top of the sitting pose' };
+const armText = (h) => ['Left', 'Right'].flatMap((s) => Object.entries(h?.arm?.[s] || {}).filter(([, v]) => AMK.some((k) => armHas(v, k))).sort((a, b) => (a[0] < b[0] ? -1 : 1)).flatMap(([c, v]) => (Array.isArray(v) ? v.map((m) => [`${c.slice(1)} at ${m.t.toFixed(2)} s (reaches ${m.r} s)`, m]) : [[c, v]])).map(([c, v]) => `${s} ${c}: forearm up ${v.up || 0} out ${v.out || 0}, whole arm up ${v.aup || 0} out ${v.aout || 0}, hand roll ${Math.round(v.roll || 0)} tilt ${Math.round(v.tilt || 0)} swing ${Math.round(v.swing || 0)}`)).join('; ');
+const easeIn = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+function armMix(c, t, T, I) {   // which kept turns a move takes at a moment, and how much of each
+  const e = easeIn;
+  // the laugh starts and ends leaning forward, not in the sit idle pose, so its own turns hold from its first frame to its last (Dec 28)
+  const own = armPart(c, t, T, I, e); own.push(['@' + c, 1]); return own;   // '@move' = the marks made on the bar, on top of the rest
+}
+function armPart(c, t, T, I, e) {
+  if (c === 'sit_idle') return [['seat', 1]]; if (c === 'sit_laugh') return [['seat', 1], ['sit_laugh', 1]]; if (c === 'sit_clap') { const [a, b, c, d] = clapSpan(I), k = Math.min(e((t - a) / (b - a)), e((d - t) / (d - c))); return [['seat', 1 - k], ['sit_clap', k]]; }
+  if (c === 'stand_to_sit') { const k = e((t / T - 0.25) / 0.7); return [['idle', 1 - k], ['seat', k]]; } if (c === 'wake') { const k = e(t / 0.6); return [['sleep', 1 - k], ['wake', k]]; }
+  return [[c, 1]];
+}
+/* marks: hands.arm[side]['@move'] = [{ t, r, up, out, aup, aout, roll, tilt, swing }], seconds into the move. Each fix fades away over its
+   r seconds either side, so the frames further off stay as they were; two marks whose fades meet run smoothly into each other instead.
+   A move that ends in the pose it starts in goes round: a mark by its end reaches on into its start, so Loop has no jump. */
+const ROUND = ['idle', 'walk', 'run', 'sit_idle', 'sit_clap', 'sit_laugh', 'sleep'], MARK_R = 0.7, NEAR = 0.021;
+const zeroFix = () => Object.fromEntries(AMK.map((k) => [k, 0]));
+function markAt(L, c, t, T) {
+  const o = zeroFix(), n = L.length; if (!n) return o; const loop = ROUND.includes(c), ss = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); }, add = (m, w) => { if (w > 0) AMK.forEach((k) => { o[k] += (m[k] || 0) * w; }); };
+  const i = L.findIndex((m) => m.t >= t), A = i > 0 ? L[i - 1] : L[n - 1], B = i < 0 ? L[0] : L[i];   // the mark before this moment and the one after it
+  const after = i > 0 || i < 0 ? t - A.t : loop ? t + T - A.t : Infinity, before = i >= 0 ? B.t - t : loop ? B.t + T - t : Infinity;
+  if (marksMeet(A, B, after + before)) { const k = ss(after / Math.max(1e-6, after + before)); add(A, 1 - k); add(B, k); } else { add(A, 1 - ss(after / A.r)); add(B, 1 - ss(before / B.r)); } return o;
+}
+const marksMeet = (a, b, gap) => gap <= a.r + b.r + 1e-6;
+const armVal = (arm, key, t, T) => { const v = arm?.[key]; return Array.isArray(v) ? markAt(v, key.slice(1), t, T) : v; };
+const armHas = (v, x) => (Array.isArray(v) ? v.some((m) => m[x]) : !!v?.[x]);
+function armAt(I, c, s, t) { let p = [0, 0, 0], n = 0; for (let j = s + 'Hand'; j && n++ < 12 && !/^Hips$/.test(j); j = I.up(j)) { p = (j === s + 'Hand' ? p : qTurn(I.q(c, j, t), p)).map((v, i) => v + I.t(j)[i]); } return p; }
+function clapSpan(I) {   // by where the hands are: they leave the legs, are up, start down, are back on the legs
+  if (I.span) return I.span; const T = I.len('sit_clap'), N = 125, d = [], S = ['Left', 'Right'], ends = [0, T].map((t) => S.map((s) => armAt(I, 'sit_clap', s, t)));
+  for (let i = 0; i <= N; i++) { const a = ends[i < N / 2 ? 0 : 1]; d.push(Math.min(...S.map((s, k) => Math.hypot(...armAt(I, 'sit_clap', s, T * i / N).map((v, q) => v - a[k][q]))))); }
+  const m = [...d].sort((x, y) => x - y)[N >> 1], up = (h) => { let i = 0; while (i < N && d[i] < h * m) i++; return T * i / N; }, down = (h) => { let j = N; while (j > 0 && d[j] < h * m) j--; return T * j / N; }, r = [up(0.15), up(0.8), down(0.8), down(0.15)];
+  return (I.span = m > 0.01 && r[1] < r[2] ? [r[0], Math.max(r[1], r[0] + 0.1), Math.min(r[2], r[3] - 0.1), r[3]] : [0.1, 0.5, T - 0.5, T - 0.1]);
+}
+const qInv = (q) => [-q[0], -q[1], -q[2], q[3]], qVecOf = (v) => { const a = Math.hypot(...v); if (a < 1e-9) return [0, 0, 0, 1]; const s = Math.sin(a / 2) / a; return [v[0] * s, v[1] * s, v[2] * s, Math.cos(a / 2)]; };
+const qTurn = (q, v) => m3.mul(qMat(q), v), v3x = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// I = a skeleton with its moves: up(joint) its parent, t(joint) where it sits on it, q(move, joint, seconds) its turn, len(move), has(move)
+function armWorld(I, c, j, t) { let q = I.q(c, j, t); for (let p = I.up(j); p; p = I.up(p)) q = qMul(I.q(c, p, t), q); return q; }
+function armRef(I, key, s) {   // the directions 'up' and 'away' mean, read in the move's first pose
+  const c = key === 'seat' ? 'sit_idle' : key.replace('@', ''), m = (I.ref ||= {}), id = key + s; if (m[id]) return m[id]; if (!I.has(c)) return null;
+  const w = [s === 'Left' ? 1 : -1, 0, 0], out = (j, kid) => { const d = qTurn(armWorld(I, c, j, 0), I.t(kid)), x = v3x(d, w), l = Math.hypot(...x); return l < 0.2 * Math.hypot(...d) ? [0, w[0], 0] : x.map((v) => v / l); };
+  return (m[id] = { C: qInv(armWorld(I, c, 'Spine2', 0)), Arm: out(s + 'Arm', s + 'ForeArm'), ForeArm: out(s + 'ForeArm', s + 'Hand') });
+}
+function armLocal(I, arm, s, c, t) {   // the upper arm's and forearm's own turns at a moment, with the kept turns in them
+  const C = armWorld(I, c, 'Spine2', t), mix = armMix(c, t, I.len(c), I).map(([k, w]) => [k, w, armVal(arm, k, t, I.len(c))]), D = Math.PI / 180;
+  const turn = (part, a, b) => mix.reduce((Q, [key, w, v]) => {
+    if (!v || w <= 0 || !(v[a] || v[b])) return Q; const r = armRef(I, key, s); if (!r) return Q;
+    const u = -(v[a] || 0) * D * w, o = (v[b] || 0) * D * w, x = r[part], k = qMul(C, r.C); return qMul(qMul(qMul(k, qVecOf([u + x[0] * o, x[1] * o, x[2] * o])), qInv(k)), Q);
+  }, [0, 0, 0, 1]);
+  const P = armWorld(I, c, I.up(s + 'Arm'), t), A = turn('Arm', 'aup', 'aout'), F = turn('ForeArm', 'up', 'out');
+  const aw = qMul(A, qMul(P, I.q(c, s + 'Arm', t))), fw = qMul(F, qMul(aw, I.q(c, s + 'ForeArm', t)));
+  const H = mix.reduce((q, [, w, v]) => { return v && w > 0 && TURNS.some((k) => v[k]) ? qMul(q, qVecOf(handTurn(s, v).map((x) => x * w))) : q; }, I.q(c, s + 'Hand', t));
+  return { Arm: qMul(qInv(P), aw), ForeArm: qMul(qInv(aw), fw), Hand: H, aw, fw };
+}
+const handTurn = (s, v) => { const f = view.hands.frames[s], r = turnOf(f, s, { roll: 0, tilt: 0, swing: 0, ...v }), a = r.length(); if (a < 1e-9) return [0, 0, 0]; const x = BABYLON.Vector3.TransformNormal(r, f.inv).normalize().scale(a); return [x.x, x.y, x.z]; };   // in the hand joint's own space
+let armView = null, turnPick = null, amHold = false; addEventListener('pointerup', () => { amHold = false; }); addEventListener('pointercancel', () => { amHold = false; });   // the character on screen, as armLocal reads it
+function armOnScreen() {
+  if (armView) return armView; const by = {}, g = (c) => view.groups[c], tr = {}; view.root.getDescendants(false).forEach((n) => { if (n.getClassName() === 'TransformNode' || n.rotationQuaternion) by[jointName(n)] ||= n; });
+  const arr = (q) => [q.x, q.y, q.z, q.w], track = (c, j) => (tr[c + ':' + j] ??= g(c).targetedAnimations.find((a) => a.target === by[j] && a.animation.targetProperty === 'rotationQuaternion')?.animation || 0);
+  return (armView = { by, on: {}, up: (j) => { const p = by[j]?.parent; return p && p !== view.root ? jointName(p) : ''; }, t: (j) => { const p = by[j].position; return [p.x, p.y, p.z]; }, has: (c) => !!g(c), len: (c) => (g(c).to - g(c).from) / clipFps(g(c)),
+    q: (c, j, t) => { const a = track(c, j), n = by[j]; return a ? arr(a.evaluate(g(c).from + t * clipFps(g(c)))) : n ? arr(n.rotationQuaternion || BABYLON.Quaternion.FromEulerVector(n.rotation)) : [0, 0, 0, 1]; } });
+}
+function armPose() {   // every frame, after the move: the kept turns on the character on screen
+  const n = npc(selId), arm = n?.hands?.arm, at = moveNow(), c = at?.c; if (!at || !armKey(c)) return;
+  const I = armOnScreen(), t = at.t; if (!amHold && !grip.on && (keyNow() !== armShown || spotOn && paused && markStamp() !== armStamp)) renderArm();
+  for (const s of ['Left', 'Right']) {
+    const uses = (c, t) => armMix(c, t, I.len(c), I).some(([k, w]) => w > 0 && AMK.some((x) => armHas(arm?.[s]?.[k], x))), F = at.fade, any = uses(c, t) || !!F && uses(F.c, F.t); if (!any && !I.on[s]) continue; I.on[s] = any;
+    const o = armLocal(I, arm?.[s], s, c, t), p = F && armLocal(I, arm?.[s], s, F.c, F.t), Q = BABYLON.Quaternion; for (const k of ['Arm', 'ForeArm', 'Hand']) I.by[s + k].rotationQuaternion = p ? Q.Slerp(new Q(...p[k]), new Q(...o[k]), F.w) : new Q(...o[k]);
+  }
+}
+const armSides = () => (handSide === 'both' ? ['Left', 'Right'] : [handSide]);
+let armShown = '', armStamp = '', spotOn = false;
+const markStamp = () => { const a = moveNow(); return a ? a.c + a.t.toFixed(3) : ''; };
+const kept = (s, k) => { const a = npc(selId)?.hands?.arm?.[s], m = k?.[0] === '@' ? moveNow() : null; return (m ? armVal(a, k, m.t, armOnScreen().len(m.c)) : a?.[k]) || {}; };   // what is set here now
+const marksOf = (s, c) => { const L = npc(selId)?.hands?.arm?.[s]?.['@' + c]; return Array.isArray(L) ? L : []; };
+const markOn = (L, c, t) => { const T = armOnScreen().len(c), d = (x) => Math.abs(x - t); return L.findIndex((m) => d(m.t) < NEAR || ROUND.includes(c) && T - d(m.t) < NEAR); };
+function spotMode(on) { spotOn = on; if (on && view?.cur && !paused) setPaused(true); if (on && !armKey(moveNow()?.c)) toast('Pick one of the rig\'s own moves first (idle, walk, sit idle...)'); renderArm(); }
+function markSet(sides, c, v) {   // a fix at this spot: into the mark that is here, or a new one
+  const at = moveNow(); if (!at || at.c !== c) return; if (at.fade) { toast('This is the join between two moves. Step into the move first'); return; } if (!paused) setPaused(true);
+  const n = npc(selId), a = (handFitNow(n).arm ||= {}), T = armOnScreen().len(c);
+  for (const s of sides) {
+    const L = [...marksOf(s, c)], i = markOn(L, c, at.t), now = i < 0 ? markAt(L, c, at.t, T) : L[i], next = {}; let changed = v === true;
+    for (const x of AMK) { const w = v === true || !(x in v) || v[x] === Math.round(now[x] || 0) ? now[x] || 0 : v[x]; if (w !== (now[x] || 0)) changed = true; next[x] = Math.round(w * 100) / 100; }
+    if (!changed) continue; const m = { t: i < 0 ? Math.round(at.t * 1000) / 1000 : L[i].t, r: i < 0 ? MARK_R : L[i].r, ...next }; if (i < 0) L.push(m); else L[i] = m;
+    if (L.length > 40) { toast('That is a lot of marks. Delete some first'); return; } a[s] = { ...(a[s] || {}), ['@' + c]: L.sort((x, y) => x.t - y.t) };
+  }
+  for (const s of ['Left', 'Right']) if (a[s] && !Object.keys(a[s]).length) delete a[s]; if (!Object.keys(a).length) delete n.hands.arm;
+}
+function markDone() { save(npc(selId)); renderArm(); paintStatus(); }
+function markHere(none) { const c = keyNow().slice(1); if (!spotOn || !c) return; markSet(armSides(), c, true);
+  if (none) for (const s of armSides()) { const L = marksOf(s, c), i = markOn(L, c, moveNow().t); if (i >= 0) npc(selId).hands.arm[s]['@' + c] = L.map((m, q) => (q === i ? { ...m, ...zeroFix() } : m)); }
+  markDone();
+}
+function markDelete() {
+  const at = moveNow(), n = npc(selId), a = n?.hands?.arm; if (!at || !a) return;
+  for (const s of armSides()) { const L = marksOf(s, at.c), i = markOn(L, at.c, at.t); if (i < 0) continue; const R = L.filter((_, q) => q !== i); a[s] = { ...a[s], ['@' + at.c]: R }; if (!R.length) delete a[s]['@' + at.c]; if (!Object.keys(a[s]).length) delete a[s]; }
+  if (!Object.keys(a).length) delete n.hands.arm; markDone();
+}
+function markReach(r) { const at = moveNow(), n = npc(selId); if (!at) return; for (const s of armSides()) { const L = marksOf(s, at.c), i = markOn(L, at.c, at.t); if (i >= 0) n.hands.arm[s] = { ...n.hands.arm[s], ['@' + at.c]: L.map((m, q) => (q === i ? { ...m, r } : m)) }; } $('#markReachV').textContent = `${r.toFixed(1)} s`; save(n); paintMarks(); paintStatus(); }
+function goMark(x) { spotOn = true; goTo(x); renderArm(); }
+function paintMarks() {   // the marks of the move on screen, on its bar
+  const box = $('#marks'), G = view?.groups?.[view.cur], html = []; if (G && view.hands && armOnScreen) {
+    const k = clipFps(G), S = G.metadata?.seg || [{ c: view.cur, from: G.from, to: G.to, t: 0 }], W = G.to - G.from, at = clipAt()?.f, pc = (f) => (100 * (f - G.from) / W).toFixed(2);
+    for (const q of S) {
+      const U = []; armSides().forEach((s) => marksOf(s, q.c).forEach((m) => { if (!U.some((x) => Math.abs(x.t - m.t) < NEAR)) U.push(m); })); if (!U.length) continue; U.sort((a, b) => a.t - b.t);
+      const f = (t) => q.from + t * k - q.t; U.forEach((m, i) => { const p = U[i + 1], A = Math.max(q.from, f(m.t - m.r)), B = Math.min(q.to, f(p && marksMeet(m, p, p.t - m.t) ? p.t : m.t + m.r)); if (B > A) html.push(`<i style="left:${pc(A)}%;width:${(100 * (B - A) / W).toFixed(2)}%"></i>`); });
+      U.forEach((m, i) => { const x = f(m.t); if (x < q.from - 1e-3 || x > q.to + 1e-3) return; html.push(`<button style="left:${pc(x)}%" class="${paused && Math.abs(at - x) < NEAR * k ? 'on' : ''}" onclick="goMark(${x.toFixed(3)})" title="Mark ${i + 1}, ${m.t.toFixed(2)} s: go to it" aria-label="Go to mark ${i + 1}"></button>`); });
+    }
+  }
+  const h = html.join(''); if (box._h !== h) { box._h = h; box.innerHTML = h; }
+}
+function paintSpot(k) {
+  document.querySelectorAll('#spotSeg button').forEach((b) => b.classList.toggle('on', !!b.dataset.sp === spotOn)); $('#spotRow').style.display = spotOn ? '' : 'none'; $('#turnScope').style.display = spotOn ? 'none' : '';
+  const at = spotOn && k ? moveNow() : null, s = handSide === 'both' ? 'Right' : handSide, L = at ? marksOf(s, at.c) : [], i = at ? markOn(L, at.c, at.t) : -1;
+  $('#spotInfo').textContent = !spotOn ? '' : !at ? 'pick one of the rig\'s own moves' : i >= 0 ? `On mark ${i + 1} of ${L.length}, ${L[i].t.toFixed(2)} s` : `${L.length ? `${L.length} mark${L.length > 1 ? 's' : ''} in ${at.c.replace(/_/g, ' ')}. ` : ''}Turn the hand or the arm to make a mark here`;
+  $('#markDel').disabled = i < 0; $('#markReachL').style.display = i >= 0 ? '' : 'none'; if (i >= 0) { $('#markReach').value = L[i].r; $('#markReachV').textContent = `${L[i].r.toFixed(1)} s`; } paintMarks();
+}
+function keyNow() {   // the part of the move on screen: the clap's two ends are the sitting pose, its middle the clapping
+  const at = view?.cur ? moveNow() : null, c = at?.c, k = armKey(c); if (!k || !view.hands) return k; if (spotOn) return '@' + c; const I = armOnScreen();
+  const m = armPart(c, at.t, I.len(c), I, easeIn); if (c === 'wake') return c; if (c === 'stand_to_sit') return 'seat';   // Dec 29: stopped at its start, wake wrote into sleep (and stand to sit into idle)
+  return c === 'sit_laugh' ? c : m.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+}
+/* wake starts lying down as sleep left him, stand to sit starts standing as in idle: their own turns come in over their first moments,
+   so a change made there would not show. earlyAt = where they are all in; pressing a slider or Drag goes there first (not for Fix only this spot). */
+function earlyAt() { const at = view?.cur && !spotOn ? moveNow() : null; if (!at || at.c !== view.cur) return null; const T = armOnScreen().len(at.c), e = at.c === 'wake' ? Math.min(0.62, T) : at.c === 'stand_to_sit' ? 0.96 * T : 0; return at.t < e - 0.02 ? e : null; }
+function stepIn() { const e = earlyAt(), g = view?.groups?.[view.cur]; if (e === null || !g || !view.hands) return; goTo(g.from + e * clipFps(g)); toast(view.cur === 'wake' ? 'Went to where he sits up: this changes only wake. The start of wake comes from sleep' : 'Went to where he sits: the start comes from idle'); }
+function renderArm() {
+  if (!view?.hands) return; const n = npc(selId), k = (armShown = keyNow()), h = n?.hands, side = handSide === 'both' ? 'Right' : handSide, v = kept(side, k), where = k?.[0] === '@' ? `only around this spot of ${k.slice(1).replace(/_/g, ' ')}` : 'only in ' + (ARM_WHERE[k] || k.replace(/_/g, ' ')); armStamp = markStamp(); paintSpot(k);
+  $('#armWhere').textContent = !k ? 'pick one of the rig\'s own moves (idle, walk, sit idle...)' : where;
+  AM.forEach(([id, x]) => { const e = $('#' + id); e.disabled = !k; e.value = v[x] || 0; $('#' + id + 'V').textContent = hfText(1, v[x] || 0); });
+  const here = turnHere() && !!k, f = here ? v : fitOf(h, side); $('#turnWhere').textContent = here ? where : 'the same in every move';
+  $('#turnKeepBtn').style.display = !spotOn && k && turnAll(h) ? '' : 'none';
+  document.querySelectorAll('#turnScope button').forEach((b) => { b.classList.toggle('on', (b.dataset.ts === 'move') === here); if (b.dataset.ts === 'move') b.disabled = !k; });
+  HFS.filter(([, x]) => TURNS.includes(x)).forEach(([id, x]) => { $('#' + id).value = f[x] || 0; $('#' + id + 'V').textContent = hfText(1, f[x] || 0); });
+}
+const turnHere = () => spotOn || (turnPick ?? true);   // every move keeps its own turn, unless he picks 'In every move' (Dec 28: a turn made in sleep went into wake, idle and the clap)
+const turnAll = (h) => armSides().some((s) => TURNS.some((k) => fitOf(h, s)[k]));
+function turnKeep() {   // a turn that went into every move stays only in the move on screen
+  const n = npc(selId), k = armShown || keyNow(); if (!n || !k || !view.hands) return; const h = handFitNow(n), V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, D = 180 / Math.PI;
+  armSides().forEach((s) => {
+    const f = view.hands.frames[s], g = fitOf(h, s); if (!TURNS.some((x) => g[x])) return; const q = (v) => { const r = turnOf(f, s, { roll: 0, tilt: 0, swing: 0, ...v }), a = r.length(); return a < 1e-9 ? Q.Identity() : Q.RotationAxis(r.scale(1 / a), a); };
+    const o = q(h.arm?.[s]?.[k]).multiply(q(g)), m = o.w < 0 ? -1 : 1, l = Math.hypot(o.x, o.y, o.z), r = l < 1e-9 ? V3.Zero() : new V3(o.x, o.y, o.z).scale(m * 2 * Math.atan2(l, o.w * m) / l * (s === 'Left' ? -1 : 1) * D);
+    h[s] = { ...g, roll: 0, tilt: 0, swing: 0 }; armSet([s], { roll: V3.Dot(r, f.x), tilt: V3.Dot(r, f.thumb), swing: V3.Dot(r, f.z) }, k);
+  });
+  turnPick = null; save(n); renderHands(); toast('The turn is only in this move now; the other moves are back as they were');
+}
+function turnIn(m) { turnPick = m === 'move'; renderArm(); }
+function clapPart(up) { if (!view?.groups?.sit_clap) return; playClip('sit_clap'); setPaused(true); const g = view.groups.sit_clap, [, b, c] = clapSpan(armOnScreen()); turnPick = true; goTo(up ? g.from + (b + c) / 2 * clipFps(g) : g.to); renderArm(); }
+function armSet(sides, v, at) {
+  const n = npc(selId), k = at || armShown || keyNow(); if (!n || !k) return; const h = handFitNow(n);
+  if (k[0] === '@') markSet(sides, k.slice(1), v); else { const a = (h.arm ||= {});
+  sides.forEach((s) => { a[s] = { ...(a[s] || {}), [k]: { ...(a[s]?.[k] || {}), ...v } }; if (AMK.every((x) => !a[s][k][x])) delete a[s][k]; if (!Object.keys(a[s]).length) delete a[s]; }); if (!Object.keys(a).length) delete h.arm; }
+  save(n); if (amHold) { if (k[0] === '@') paintSpot(k); AM.forEach(([id, x]) => { if (x in v) $('#' + id + 'V').textContent = hfText(1, v[x]); }); HFS.forEach(([id, x]) => { if (TURNS.includes(x) && x in v) $('#' + id + 'V').textContent = hfText(1, v[x]); }); } else renderArm(); paintStatus();
+}
+// small up and down arrows on every hand and arm slider: one step a press, held down it keeps going
+document.querySelectorAll('.hands input[type=range]').forEach((e) => {
+  const box = document.createElement('span'); box.className = 'nudge';
+  for (const [d, t, w] of [[1, '▲', 'One step up'], [-1, '▼', 'One step down']]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.title = w; b.setAttribute('aria-label', `${w}: ${e.parentElement.textContent.trim()}`); let tm = 0;
+    const step = () => { if (e.disabled) return; const v = e.value; d > 0 ? e.stepUp() : e.stepDown(); if (e.value !== v) e.dispatchEvent(new Event('input', { bubbles: true })); }, stop = () => { clearTimeout(tm); clearInterval(tm); tm = 0; };
+    b.addEventListener('pointerdown', (q) => { if (q.button) return; stop(); step(); tm = setTimeout(() => { tm = setInterval(step, 70); }, 420); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((k) => b.addEventListener(k, stop));
+    b.addEventListener('click', (q) => { q.preventDefault(); if (!q.detail) step(); }); b.addEventListener('contextmenu', (q) => q.preventDefault()); box.append(b);   // detail 0 = pressed with the keyboard
+  }
+  e.after(box);
+});
+function armInput() { armSet(armSides(), Object.fromEntries(AM.map(([id, x]) => [x, +$('#' + id).value]))); }
+function armGrab(s) {   // where the wrist is as it is taken hold of, in the character's own space
+  const M = view.root.computeWorldMatrix(true).clone().invert(), I = armOnScreen(), at = (j) => BABYLON.Vector3.TransformCoordinates(I.by[j].getAbsolutePosition(), M).asArray(), S = at(s + 'Arm'), E = at(s + 'ForeArm'), k = keyNow(); if (!k) return null;
+  return { k, S, W: at(s + 'Hand'), l: Math.hypot(...E.map((x, i) => x - S[i])) / Math.hypot(...I.t(s + 'ForeArm')), v: { up: 0, out: 0, aup: 0, aout: 0, ...kept(s, k) }, from: grip.at.position.clone() };
+}
+function armDrag(s) {   // the wrist pulled in the 3D view: shoulder and elbow turn so it follows, as a real arm does
+  const at = moveNow(), c = at?.c, o = grip.on, G = o?.arm; if (!G || !at || at.fade) return; const I = armOnScreen(), n = npc(selId), t = at.t, had = n.hands?.arm?.[s] || {}, was = kept(s, G.k), M = view.root.computeWorldMatrix(true).clone().invert();
+  if (!armMix(c, t, I.len(c), I).some(([x, w]) => x === G.k && w > 0.5)) { toast('Step a little further into the move first'); return; }
+  const d = BABYLON.Vector3.TransformNormal(grip.at.position.subtract(G.from), M).asArray(), goal = G.W.map((x, i) => x + d[i]), K = ['up', 'out', 'aup', 'aout'], hold = [1, 9, 1, 3].map((x) => x * 1.5e-7), lim = (x) => Math.max(-90, Math.min(90, x));
+  const off = (v) => { const r = armLocal(I, { ...had, [G.k]: { ...was, ...Object.fromEntries(K.map((x, i) => [x, v[i]])) } }, s, c, t), a = qTurn(r.aw, I.t(s + 'ForeArm')), f = qTurn(r.fw, I.t(s + 'Hand')); return goal.map((g, i) => G.S[i] + G.l * (a[i] + f[i]) - g); }, v0 = K.map((x) => G.v[x]);
+  const solve = (v) => {
+    v = [...v]; for (let i = 0; i < 14; i++) {
+      const r = off(v), J = K.map((_, q) => { const w = [...v]; w[q] += 0.5; return off(w).map((x, z) => (x - r[z]) / 0.5); });
+      const A = K.map((_, a) => K.map((_, b) => J[a].reduce((x, y, z) => x + y * J[b][z], 0) + (a === b ? hold[a] + 1e-7 : 0))), y = K.map((_, a) => -J[a].reduce((x, w, z) => x + w * r[z], 0) - hold[a] * (v[a] - v0[a]));
+      for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { const m = A[b][a] / A[a][a]; for (let q = a; q < 4; q++) A[b][q] -= m * A[a][q]; y[b] -= m * y[a]; }
+      const u = [0, 0, 0, 0]; for (let a = 3; a >= 0; a--) u[a] = (y[a] - A[a].reduce((x, w, q) => (q > a ? x + w * u[q] : x), 0)) / A[a][a]; const m = Math.min(1, 20 / Math.max(1e-9, Math.hypot(...u))); v = v.map((x, q) => lim(x + u[q] * m));
+    }
+    const e = Math.hypot(...off(v)); return { v, e, cost: (e / 0.004) ** 2 + v.reduce((x, y, q) => x + [1, 9, 1, 3][q] * ((y - v0[q]) / 60) ** 2, 0) };
+  };
+  const best = [o.last || v0, [v0[0] + 45, v0[1], v0[2] - 20, v0[3]].map(lim)].map(solve).reduce((x, y) => (y.cost < x.cost * 0.9 ? y : x));   // the second start: the elbow already bent, for a straight arm pulled up along itself
+  o.last = best.v; armSet(armSides(), Object.fromEntries(K.map((x, i) => [x, Math.round(best.v[i] * 2) / 2])), G.k);
+}
+async function bakeArms(g, h) {   // the kept turns written into the file's own moves
+  if (!armText(h)) return; const J = g.j, idx = {}, par = {}; J.nodes.forEach((n, i) => { idx[jointName(n)] ??= i; }); J.nodes.forEach((n) => (n.children || []).forEach((c) => { par[c] = n; }));
+  const anim = Object.fromEntries((J.animations || []).map((a) => [a.name, a])), tr = {}, base = (j) => J.nodes[idx[j]]?.rotation || [0, 0, 0, 1], len = {};
+  const upOf = (j) => { const p = par[idx[j]]; return p ? jointName(p) : ''; }, used = new Set(['Spine2']); for (const s of ['Left', 'Right']) used.add(s + 'Hand'); for (const j of [...used]) for (let p = j; p; p = upOf(p)) used.add(p);
+  for (const a of J.animations || []) { len[a.name] = Math.max(...a.samplers.map((x) => J.accessors[x.input].max?.[0] ?? 0)); for (const c of a.channels) { const j = jointName(J.nodes[c.target.node]); if (c.target.path !== 'rotation' || !used.has(j) || c.target.node !== idx[j]) continue; const p = a.samplers[c.sampler]; if (p.interpolation === 'CUBICSPLINE') throw new Error('a move is stored in a way Apply does not know'); tr[a.name + ':' + j] = { t: await glbRead(g, p.input), q: await glbRead(g, p.output), step: p.interpolation === 'STEP', c }; } }
+  const q = (c, j, t) => {
+    const k = tr[c + ':' + j]; if (!k) return base(j); let a = 0, b = k.t.length - 1; if (t <= k.t[0]) return Array.from(k.q.subarray(0, 4)); if (t >= k.t[b]) return Array.from(k.q.subarray(4 * b, 4 * b + 4));
+    while (b - a > 1) { const m = (a + b) >> 1; if (k.t[m] <= t) a = m; else b = m; } const A = k.q.subarray(4 * a, 4 * a + 4), B = k.q.subarray(4 * b, 4 * b + 4); if (k.step) return Array.from(A);
+    const f = (t - k.t[a]) / (k.t[b] - k.t[a]); let d = A[0] * B[0] + A[1] * B[1] + A[2] * B[2] + A[3] * B[3]; const n = d < 0 ? -1 : 1; d = Math.min(1, d * n); const w = Math.acos(d), S = Math.sin(w), x = S < 1e-4 ? 1 - f : Math.sin((1 - f) * w) / S, y = (S < 1e-4 ? f : Math.sin(f * w) / S) * n, o = [0, 1, 2, 3].map((i) => A[i] * x + B[i] * y), l = Math.hypot(...o); return o.map((v) => v / l);
+  };
+  const I = { up: upOf, t: (j) => J.nodes[idx[j]].translation || [0, 0, 0], has: (c) => !!anim[c], len: (c) => len[c], q };
+  for (const a of J.animations || []) for (const s of ['Left', 'Right']) {
+    const c = a.name, T = len[c]; if (!RIG_CLIPS.includes(c)) continue; const arm = h.arm?.[s], keys = new Set([0, T / 2, T].flatMap((t) => armMix(c, t, T, I).map((x) => x[0]))), has = (...x) => [...keys].some((k) => x.some((y) => armHas(arm?.[k], y))); if (!has(...AMK)) continue;
+    const ts = [...new Set([...['Arm', 'ForeArm', 'Hand'].flatMap((k) => Array.from(tr[`${c}:${s}${k}`]?.t || [])), ...(Array.isArray(arm?.['@' + c]) ? arm['@' + c].map((m) => Math.min(T, m.t)) : []), ...Array.from({ length: Math.ceil(T * 30) + 1 }, (_, i) => Math.min(T, i / 30))].map((t) => Math.round(t * 1e4) / 1e4))].sort((x, y) => x - y), out = { Arm: [], ForeArm: [], Hand: [] };
+    for (const t of ts) { const o = armLocal(I, arm, s, c, t); for (const k in out) { const w = out[k], v = o[k], z = w.length, n = z && v[0] * w[z - 4] + v[1] * w[z - 3] + v[2] * w[z - 2] + v[3] * w[z - 1] < 0 ? -1 : 1; w.push(...v.map((x) => x * n)); } }
+    const input = glbAdd(g, Float32Array.from(ts), 'SCALAR', true);
+    for (const k in out) { if (k === 'Arm' ? !has('aup', 'aout') : k === 'Hand' ? !has(...TURNS) : !has('up', 'out')) continue; const p = a.samplers.push({ input, output: glbAdd(g, Float32Array.from(out[k]), 'VEC4'), interpolation: 'LINEAR' }) - 1, ch = tr[`${c}:${s}${k}`]?.c; if (ch) ch.sampler = p; else a.channels.push({ sampler: p, target: { node: idx[s + k], path: 'rotation' } }); }
+  }
+}
 /* ---------- the hand taken hold of in the 3D view: arrows move it, rings turn it (the sliders follow) ---------- */
 const grip = { mode: '', layer: null, move: null, turn: null, at: null, on: null };
 const m3 = { rot(v) { const a = Math.hypot(...v); if (a < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1]; const [x, y, z] = v.map((c) => c / a), c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x, t * x * z - s * y, t * y * z + s * x, t * z * z + c]; },
@@ -803,10 +1146,12 @@ const gripSide = () => (handSide === 'Left' ? 'Left' : 'Right');
 function gripMats(f) { const W = view.hands.parts[0].m.computeWorldMatrix(true), sk = view.hands.parts[0].m.skeleton; f.fb._skeleton?.prepare(true); sk.prepare(true); const at = (b) => b.getAbsoluteInverseBindMatrix().multiply(b.getFinalMatrix()).multiply(W); return { arm: at(f.fb), hand: at(f.hb), glove: at(f.hb2) }; }   // from the rest shape to the screen's world, in this pose
 function gripPlace() {   // the handles sit on the wrist, along the arm
   if (!grip.mode || grip.on || !view.hands) return; const V3 = BABYLON.Vector3, f = view.hands.frames[gripSide()], M = gripMats(f), a = V3.TransformNormal(f.x, M.arm).normalize(), t = V3.TransformNormal(f.thumb, M.arm).normalize(), b = t.subtract(a.scale(V3.Dot(a, t))).normalize();
+  if (grip.mode === 'arm') { grip.at.position = V3.TransformCoordinates(f.W, M.arm); grip.at.rotationQuaternion = BABYLON.Quaternion.Identity(); return; }
   grip.at.position = V3.TransformCoordinates(f.G, M.glove); grip.at.rotationQuaternion = BABYLON.Quaternion.RotationQuaternionFromAxis(a, b, V3.Cross(a, b));
 }
 function grab(mode) {
   if (mode && !view.hands) mode = '';
+  if (mode === 'arm' && !armKey(moveNow()?.c)) { toast('Pick one of the rig\'s own moves first (idle, walk, sit idle...)'); mode = ''; }
   if (mode && !grip.layer) {
     grip.layer = new BABYLON.UtilityLayerRenderer(scene); grip.at = new BABYLON.TransformNode('gripAt', scene); grip.at.rotationQuaternion = BABYLON.Quaternion.Identity();
     grip.move = new BABYLON.PositionGizmo(grip.layer, 2.5); grip.turn = new BABYLON.RotationGizmo(grip.layer, 32, false, 2.5); grip.move.planarGizmoEnabled = true; grip.move.scaleRatio = 1.1; grip.turn.scaleRatio = 0.9;
@@ -814,20 +1159,24 @@ function grab(mode) {
     scene.onAfterRenderObservable.add(gripPlace);
   }
   grip.mode = mode; grip.on = null; document.querySelectorAll('#grabSeg button').forEach((b) => b.classList.toggle('on', b.dataset.g === mode));
-  if (mode) { const g = view.groups[view.cur]; if (g && !paused && g.isPlaying) setPaused(true); gripPlace(); }
-  if (grip.layer) { grip.move.attachedNode = mode === 'move' ? grip.at : null; grip.turn.attachedNode = mode === 'turn' ? grip.at : null; }
+  if (mode === 'move') toast('Drag to move changes the hand in every move. For this move only, use Drag the arm');
+  if (mode) { const g = view.groups[view.cur]; if (g && !paused && g.isPlaying) setPaused(true); if (mode !== 'move') stepIn(); gripPlace(); }
+  if (grip.layer) { grip.move.attachedNode = mode === 'move' || mode === 'arm' ? grip.at : null; grip.turn.attachedNode = mode === 'turn' ? grip.at : null; }
 }
 function gripStart() {
   const n = npc(selId); if (!n || !view.hands) return; const s = gripSide(), f = view.hands.frames[s], M = gripMats(f);
-  grip.on = { s, f, v: { ...fitOf(handFitNow(n), s) }, p: grip.at.position.clone(), q: grip.at.rotationQuaternion.clone(), arm: M.arm.clone().invert(), hand: M.hand.clone().invert(), flip: M.hand.determinant() < 0 ? -1 : 1 };
+  if (grip.mode === 'arm') { const arm = armGrab(s); grip.on = arm && { s, fore: 1, arm }; return; }
+  const here = grip.mode === 'turn' && turnHere() && keyNow();
+  grip.on = { s, f, here, v: here ? { roll: 0, tilt: 0, swing: 0, ...kept(s, here) } : { ...fitOf(handFitNow(n), s) }, p: grip.at.position.clone(), q: grip.at.rotationQuaternion.clone(), arm: M.arm.clone().invert(), hand: M.hand.clone().invert(), flip: M.hand.determinant() < 0 ? -1 : 1 };
 }
 function gripDrag() {
-  const o = grip.on, n = npc(selId); if (!o || !n) return; const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, h = handFitNow(n), v = { ...o.v }, lim = (x, m) => Math.max(-m, Math.min(m, x));
+  const o = grip.on, n = npc(selId); if (!o || !n) return; if (o.fore) return armDrag(o.s); const V3 = BABYLON.Vector3, Q = BABYLON.Quaternion, h = handFitNow(n), v = { ...o.v }, lim = (x, m) => Math.max(-m, Math.min(m, x));
   if (grip.mode === 'move') { const d = V3.TransformNormal(grip.at.position.subtract(o.p), o.arm); v.along = lim(v.along + V3.Dot(d, o.f.x) / o.f.L, 1); v.thumb = lim(v.thumb + V3.Dot(d, o.f.thumb) / o.f.L, 1); v.back = lim(v.back + V3.Dot(d, o.f.z) / o.f.L, 1); }
   else {
     const vecQ = (r) => { const a = r.length(); return a < 1e-9 ? Q.Identity() : Q.RotationAxis(r.scale(1 / a), a); }, qVec = (q) => { const k = q.w < 0 ? -1 : 1, l = Math.hypot(q.x, q.y, q.z), a = 2 * Math.atan2(l, q.w * k); return l < 1e-9 ? V3.Zero() : new V3(q.x, q.y, q.z).scale(k * a / l); };
-    const w = qVec(grip.at.rotationQuaternion.multiply(Q.Inverse(o.q))), a = w.length(); if (a > 1e-6) { const ax = V3.TransformNormal(w, o.hand).normalize().scale(a * o.flip), r = qVec(vecQ(ax).multiply(vecQ(turnOf(o.f, o.s, o.v)))).scale((o.s === 'Left' ? -1 : 1) * 180 / Math.PI); v.roll = V3.Dot(r, o.f.x); v.tilt = V3.Dot(r, o.f.thumb); v.swing = V3.Dot(r, o.f.z); }
+    const w = qVec(grip.at.rotationQuaternion.multiply(Q.Inverse(o.q))), a = w.length(); if (a > 1e-6) { const ax = V3.TransformNormal(w, o.hand).normalize().scale(a * o.flip), r = qVec(o.here ? vecQ(turnOf(o.f, o.s, o.v)).multiply(vecQ(ax)) : vecQ(ax).multiply(vecQ(turnOf(o.f, o.s, o.v)))).scale((o.s === 'Left' ? -1 : 1) * 180 / Math.PI); v.roll = V3.Dot(r, o.f.x); v.tilt = V3.Dot(r, o.f.thumb); v.swing = V3.Dot(r, o.f.z); }
   }
+  if (o.here) { armSet(armSides(), { roll: lim(v.roll, 180), tilt: lim(v.tilt, 180), swing: lim(v.swing, 180) }, o.here); return; }
   (handSide === 'both' ? ['Left', 'Right'] : [o.s]).forEach((s) => { h[s] = { ...v }; }); renderHands();
 }
 function handColour(k) {
@@ -849,7 +1198,9 @@ function previewHands() {
     return { f, k, d, u, A, rv, ang, wo, cs: now.cuffSize / (was.cuffSize || 1), cl: now.cuffLen / (was.cuffLen || 1) };
   });
   // (the glove's tip is 0.939 of its template: the deep cuff starts 0.07 of it in)
-  for (const { m, P0, side, wh, wc, cuff, still } of H.parts) {
+  previewArms(H, h);
+  for (const { m, P0: P00, w: wide, side, wh, wc, cuff, still } of H.parts) {
+    const P0 = wide ? wide.P : P00;
     const P = new Float32Array(P0.length);
     for (let i = 0; i < side.length; i++) {
       const t = tf[side[i]], f = t.f, G = f.G, x = f.x, j = 3 * i, w = wh[i], wq = wc[i], X = P0[j], Y = P0[j + 1], Z = P0[j + 2];
@@ -907,8 +1258,8 @@ async function glbRead(g, i) {
   return o;
 }
 function glbAdd(g, f, type, box) {
-  const b = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), at = g.len = (g.len + 3) & ~3, k = { VEC3: 3, VEC4: 4, MAT4: 16 }[type]; g.add.push([at, b]); g.len += b.length; g.j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: b.length });
-  const a = { bufferView: g.j.bufferViews.length - 1, componentType: 5126, count: f.length / k, type }; if (box) { a.min = [1e9, 1e9, 1e9]; a.max = [-1e9, -1e9, -1e9]; for (let i = 0; i < f.length; i++) { a.min[i % 3] = Math.min(a.min[i % 3], f[i]); a.max[i % 3] = Math.max(a.max[i % 3], f[i]); } }
+  const b = new Uint8Array(f.buffer, f.byteOffset, f.byteLength), at = g.len = (g.len + 3) & ~3, k = { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type]; g.add.push([at, b]); g.len += b.length; g.j.bufferViews.push({ buffer: 0, byteOffset: at, byteLength: b.length });
+  const a = { bufferView: g.j.bufferViews.length - 1, componentType: 5126, count: f.length / k, type }; if (box) { a.min = Array(k).fill(1e9); a.max = Array(k).fill(-1e9); for (let i = 0; i < f.length; i++) { a.min[i % k] = Math.min(a.min[i % k], f[i]); a.max[i % k] = Math.max(a.max[i % k], f[i]); } }
   g.j.accessors.push(a); return g.j.accessors.length - 1;
 }
 function glbSave(g) {
@@ -940,30 +1291,30 @@ async function bakeRig(u, H, h) {   // u: the rig's bytes; H: the preview (view.
   for (const s in b) { const t = T[sideOf(s)], up = g.j.nodes.find((n) => (n.children || []).some((c) => jointName(g.j.nodes[c]) === s)); b[s] = /^(Left|Right)Hand$/.test(s) ? a[s].map((v, i) => v + t.dp[i]) : /Hand$/.test(jointName(up)) ? m3.mul(RL[sideOf(s)], a[s]).map((v, i) => t.k * v + t.u[i]) : a[s].map((v) => t.k * v); }
   // where each joint held the skin: the hand T(u) S(k), the fingers S(k)
   names.forEach((s, i) => { const q = sideOf(s); if (q < 0) return; const t = T[q], root = /^(Left|Right)Hand$/.test(s), M = ib.subarray(16 * i, 16 * i + 16); for (let c = 0; c < 4; c++) { const o = [M[4 * c], M[4 * c + 1], M[4 * c + 2]], v = root ? m3.mul(RL[q], o) : o; for (let e = 0; e < 3; e++) M[4 * c + e] = t.k * v[e] + (root ? t.u[e] * M[4 * c + 3] : 0); } });
-  sk.inverseBindMatrices = glbAdd(g, ib, 'MAT4'); const left = [...H.parts];
+  sk.inverseBindMatrices = glbAdd(g, ib, 'MAT4'); const left = [...H.parts], thick = thickOf(h).some((x) => x[0] !== 1 || x[1] !== 1), arms = thick ? [...(H.arm?.body || [])] : [], same = (x, P) => x.P0.length === P.length && [0, 1, 2, P.length - 1].every((q) => Math.abs(x.P0[q] - P[q]) < 1e-5); if (thick && !H.arm) throw new Error('the arms could not be read');
   for (const m of g.j.meshes) for (const p of m.primitives) {
     const at = p.attributes, mat = g.j.materials?.[p.material]; if (at.JOINTS_0 === undefined) continue; const P = await glbRead(g, at.POSITION), n = P.length / 3;
     if (mat?.name === 'Glove') {
-      const i = left.findIndex((x) => x.P0.length === P.length && [0, 1, 2, P.length - 1].every((q) => Math.abs(x.P0[q] - P[q]) < 1e-5)); if (i < 0) throw new Error('the gloves in the file are not the ones on screen'); const x = left.splice(i, 1)[0];
-      const w = Float32Array.from(x.m.getVerticesData(BABYLON.VertexBuffer.PositionKind)); at.POSITION = glbAdd(g, w, 'VEC3', true);
+      const i = left.findIndex((x) => same(x, P)); if (i < 0) throw new Error('the gloves in the file are not the ones on screen'); const x = left.splice(i, 1)[0];
+      const w = Float32Array.from(x.m.getVerticesData(BABYLON.VertexBuffer.PositionKind)); at.POSITION = glbAdd(g, w, 'VEC3', true); if (x.w?.N) at.NORMAL = glbAdd(g, Float32Array.from(x.w.N), 'VEC3');
       if (h.glove && x.C) at.COLOR_0 = glbAdd(g, Float32Array.from(x.C), x.ck === 4 ? 'VEC4' : 'VEC3'); else if (h.glove) { const c = BABYLON.Color3.FromHexString(h.glove).toLinearSpace(); (mat.pbrMetallicRoughness ||= {}).baseColorFactor = [c.r, c.g, c.b, 1]; }
       continue;
     }
     // skin of the arm or sleeve that also holds on to the hand stays where it is
-    const J = await glbRead(g, at.JOINTS_0), W = await glbRead(g, at.WEIGHTS_0); let any = false;
+    const J = await glbRead(g, at.JOINTS_0), W = await glbRead(g, at.WEIGHTS_0); let any = false; const ai = arms.findIndex((x) => same(x, P)); if (ai >= 0) { const x = arms.splice(ai, 1)[0]; if (x.w) { P.set(x.w.P); if (x.w.N) at.NORMAL = glbAdd(g, Float32Array.from(x.w.N), 'VEC3'); any = true; } }
     for (let i = 0; i < n; i++) { let w = [0, 0]; for (let c = 0; c < 4; c++) { const q = sideOf(names[J[4 * i + c]] || ''); if (q >= 0) w[q] += W[4 * i + c]; } if (!(w[0] || w[1])) continue; const q = w[0] >= w[1] ? 0 : 1, t = T[q], z = w[q], e = 1 - z; P.set(m3.solve(t.A.map((v, c) => z * v + (c % 4 ? 0 : e)), [0, 1, 2].map((c) => P[3 * i + c] - z * t.bu[c])), 3 * i); any = true; }
     if (any) at.POSITION = glbAdd(g, P, 'VEC3', true);
   }
-  if (left.length) throw new Error('the gloves in the file are not the ones on screen');
-  await moveJoints(g, a, b, r); return { rig: glbSave(g), a, b, r };
+  if (left.length || arms.length) throw new Error('the gloves in the file are not the ones on screen');
+  await moveJoints(g, a, b, r); await bakeArms(g, h); return { rig: glbSave(g), a, b, r };
 }
 async function bakeMoves(u, a, b, r) { const g = glbOpen(u); await moveJoints(g, a, b, r); return glbSave(g); }
 async function applyHands() {
   const n = npc(selId), f = n?.files, H = view.hands; if (!f?.rig || !H || up.on || view.url !== f.rig.file) return; if (handsSame(n.hands, null)) return; const id = n.id, B = $('#applyHandsBtn');
   up.on = true; B.disabled = true; B.textContent = 'Applying...'; $('#undoHandsBtn').disabled = true;
   try {
-    previewHands(); const o = await bakeRig(await getFile(f.rig), H, n.hands), mv = f.moves ? await bakeMoves(await getFile(f.moves), o.a, o.b, o.r) : null; await push(n);
-    if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.rig.name, o.rig, `#${id}: the rig`);
+    await H.armReady; previewHands(); const o = await bakeRig(await getFile(f.rig), H, n.hands), mv = f.moves ? await bakeMoves(await getFile(f.moves), o.a, o.b, o.r) : null; await push(n);
+    if (mv) await sendFile(id, 'moves', f.moves.name, mv, `#${id}: the moves pack`); await sendFile(id, 'rig', f.rig.name, await paintBake(o.rig), `#${id}: the rig`); PAINT.strokes = []; PAINT.S = null;
     const m = npc(id); m.hands = null; m.handsAt = Date.now(); await push(m); toast(`#${id}: the hands are in the rig${mv ? ' and in its moves pack' : ''}`);
   } catch (e) { toast('Not applied: ' + e.message + '. Nothing was lost, try again.', 8000); }
   up.on = false; upMsg(''); renderList(); if (selId === id) showChar(id, true); paintStatus();
@@ -1159,5 +1510,6 @@ function createForgeClothSprings(scene, root, opts) {
 })();
 
 </script>
+<script src="assets/sherwood-forge-tools.js"></script>
 </body>
 </html>
