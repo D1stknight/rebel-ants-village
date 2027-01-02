@@ -308,7 +308,7 @@ function bigView(src) { const d = document.createElement('div'); d.className = '
 
 
 const viaSite = (u) => u;
-const STATUS = { working: 'Being rigged', checking: 'In the checks', test: 'Ready to test', fix: 'Needs fixing', approved: 'Approved' };
+const STATUS = { working: 'In work', checking: 'In the checks', test: 'Ready to test', fix: 'Needs fixing', approved: 'Approved' };
 const RIG_CLIPS = ['idle', 'walk', 'run', 'jump', 'flip_kick', 'stand_to_sit', 'sit_idle', 'sit_clap', 'sit_laugh', 'sleep', 'wake'];
 let chars = [], selId = null;
 const npc = (id) => chars.find((c) => c.id === id);
@@ -332,7 +332,9 @@ async function loadChars() {
 /* ---------- list, in sets of five ---------- */
 let open = (() => { try { return JSON.parse(localStorage.getItem('sherwoodForge:sets') || '{}') || {}; } catch (e) { return {}; } })();
 function setToggle(el) { open[el.dataset.g] = el.open; try { localStorage.setItem('sherwoodForge:sets', JSON.stringify(open)); } catch (e) {} }
-const chip = (c) => `<span class="st st-${esc(c.status)}">${esc(STATUS[c.status] || c.status)}</span>`;
+// what is really happening: nothing started, finding its joints, being rigged, stopped; else the status set on it
+const chipText = (c) => { const j = typeof rigJob === 'function' ? rigJob(c.id) : null; return j?.status === 'running' ? (j.mode === 'find' ? 'Finding the joints' : 'Being rigged') : c.status === 'working' && !c.files?.rig ? (j?.status === 'failed' ? 'Stopped' : 'Not rigged yet') : STATUS[c.status] || c.status; };
+const chip = (c) => `<span class="st st-${esc(c.status)}" data-chip="${esc(c.id)}">${esc(chipText(c))}</span>`;
 function renderList() { const ra = $('#removeAllBtn'); ra.hidden = !chars.length; ra.style.display = chars.length ? '' : 'none'; ra.textContent = `Remove all (${chars.length})`; const da = $('#downAllBtn'), dn = chars.filter((c) => c.files?.rig).length; da.hidden = !dn; da.style.display = dn ? '' : 'none'; if (!da.disabled) da.textContent = `Download all (${dn})`; const fx = fixedCount(); $('#dropAll').textContent = fx ? `Delete fixed notes (${fx})` : 'Delete fixed notes';
   const q = $('#find').value.replace(/\D/g, ''), sf = $('#stFilter').value, sets = {};
   chars.filter((c) => (!q || c.id.includes(q)) && (!sf || c.status === sf)).forEach((c) => (sets[c.set || 'No set yet'] ||= []).push(c));

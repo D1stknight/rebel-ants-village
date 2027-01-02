@@ -30,6 +30,7 @@ function rigPaint() {
     + (run.length ? run.map(line).join('') : '') + bad
     + (w.ready && ready.length ? `<div class="row" style="margin-top:6px"><button class="gold grow" onclick="rigMany()">Rig ${ready.length === 1 ? '#' + ready[0].id : `${Math.min(ready.length, s.atOnce)} of the ${ready.length} set up`}</button></div>` : '')
     + (w.ready ? `<div class="state" style="margin-top:6px">${run.length} running, ${s.atOnce} at once · ${s.today} of ${s.perDay} today. You can close this page: they go on.</div>` : '');
+  document.querySelectorAll('[data-chip]').forEach((e) => { const c = npc(e.dataset.chip); if (c) e.textContent = chipText(c); });
   paintPaneFoot();
 }
 async function rigDo(body, say) { try { const r = await api('/api/sherwood-rig', body), bad = (r.started || []).filter((x) => x.error); if (bad.length) toast(bad.map((x) => `#${x.id}: ${x.error}`).join(' · '), 8000); else if (say) toast(say, 5000); await rigLoad(); return !bad.length; } catch (e) { toast(e.message, 8000); return false; } }
