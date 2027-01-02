@@ -46,17 +46,17 @@ const RIG_COST = 'Each one costs a little cloud time (well under a dollar).';
 /* ---------- the dots ---------- */
 // in the sculpt's own frame: 1.8 tall, feet at 0, in the middle; x to the right of the picture (the character's left)
 const LIMB = { Arm: 'Shoulder', ForeArm: 'Elbow', Hand: 'Wrist', UpLeg: 'Hip', Leg: 'Knee', Foot: 'Ankle' }, MIDD = { Head: 'Head', Neck: 'Neck', Hips: 'Hips' };
-const WHERE = { all: [0, .9, 1.95], head: [0, 1.3, .95], arms: [0, .85, .95], armR: [.33, .85, .5], armL: [-.33, .85, .5], legs: [0, .35, .8], mouth: null };
+const WHERE = { all: [0, .83, 2.16], head: [0, 1.3, .95], arms: [0, .85, .95], armR: [.33, .85, .5], armL: [-.33, .85, .5], legs: [0, .35, .8], mouth: null };
 function rigOpen(id) {
   const n = npc(id); if (!n?.files?.sculpt) return toast('Drop its sculpt in first: a GLB without moves, named with its number'); rigClose();
   const d = document.createElement('div'); d.id = 'rigPane'; d.innerHTML = `<div class="rpHead"><b>Set up #${id}</b><span class="state">Drag a dot to where the joint really is. Left and right move together.</span><button onclick="rigClose()" aria-label="Close">✕</button></div>
-    <div class="rpView"><canvas></canvas><svg></svg><div class="rpMsg">Loading the sculpt...</div><div class="rpBar"><span class="seg">${[['all', 'Whole'], ['head', 'Head'], ['arms', 'Both arms'], ['armL', 'One arm'], ['armR', 'Other arm'], ['legs', 'Legs'], ['mouth', 'Mouth']].map(([k, l]) => `<button data-w="${k}" onclick="paneGo('${k}')">${l}</button>`).join('')}</span><span class="seg"><button data-side="0" class="on" onclick="paneTurn(0)">Front</button><button data-side="1" onclick="paneTurn(1)">From the side</button></span></div></div>
+    <div class="rpView"><canvas></canvas><svg></svg><div class="rpMsg">Loading the sculpt...</div><div class="rpBar"><span class="seg">${[['all', 'Whole'], ['head', 'Head'], ['arms', 'Both arms'], ['armL', 'One arm'], ['armR', 'Other arm'], ['legs', 'Legs'], ['mouth', 'Mouth']].map(([k, l]) => `<button data-w="${k}" onclick="paneGo('${k}')">${l}</button>`).join('')}</span><span class="seg"><button data-side="0" class="on" onclick="paneTurn(0)">Front</button><button data-side="1" onclick="paneTurn(1)">From the side</button></span><span class="seg"><button data-xr onclick="xrToggle()" title="A real skeleton that follows your dots">X-ray</button><button data-guide onclick="guideShow(!RIG.pane.el.querySelector('.rpGuide'))">Where each dot goes</button></span></div><div class="xrSize" hidden></div></div>
     <div class="rpFoot"></div>`;
   document.body.appendChild(d); const b = n.build || {};
   const P = RIG.pane = { id, el: d, c: { x: 0, z: .9, h: 1.95 }, side: 0, b: { fingers: b.fingers || 5, glove: b.glove || 'bare', open: !!b.open, size: b.size ?? null, mouth: b.mouth || null, dots: { ...(b.dots || {}) }, ok: !!b.ok }, had: Object.keys(b.dots || {}).length > 0 };
   paneSee(P).catch((e) => { const m = d.querySelector('.rpMsg'); m.style.display = ''; m.textContent = 'The sculpt did not open: ' + e.message; });
   const j = rigJob(id); if (!P.had) { if (j?.found && j.sculpt === n.files.sculpt.sha) paneFound(j.found); else if (RIG.s?.worker.ready && j?.status !== 'running') rigDo({ op: 'find', ids: [id] }); }
-  paintPaneFoot(); document.addEventListener('keydown', paneKey);
+  paintPaneFoot(); if (XR.guide === '1' || (XR.guide === null && innerWidth >= 1100)) guideShow(true); document.addEventListener('keydown', paneKey);
 }
 const paneKey = (e) => { if (e.key === 'Escape' && RIG.pane && !ask.open) rigClose(); };
 function rigClose() { const P = RIG.pane; if (!P) return; RIG.pane = null; document.removeEventListener('keydown', paneKey); try { P.ro?.disconnect(); P.engine?.stopRenderLoop(); P.engine?.dispose(); } catch (e) {} P.el.remove(); }
@@ -66,8 +66,8 @@ async function paneSee(P) {
   const h = new BABYLON.HemisphericLight('h', new BABYLON.Vector3(0, 1, .6), S); h.intensity = 1.15; h.groundColor = new BABYLON.Color3(.45, .45, .5); const k = new BABYLON.DirectionalLight('k', new BABYLON.Vector3(-.3, -.6, -1), S); k.intensity = 1.1;
   const cam = P.cam = new BABYLON.TargetCamera('c', new BABYLON.Vector3(0, 0, 20), S); cam.mode = BABYLON.Camera.ORTHOGRAPHIC_CAMERA; cam.minZ = .01; cam.maxZ = 60;
   const url = URL.createObjectURL(new Blob([u], { type: 'model/gltf-binary' })); let r; try { r = await BABYLON.SceneLoader.ImportMeshAsync('', '', url, S, null, '.glb'); } finally { URL.revokeObjectURL(url); } if (RIG.pane !== P) return;
-  const root = r.meshes[0]; root.computeWorldMatrix(true); const b = root.getHierarchyBoundingVectors(true); P.k = 1.8 / (b.max.y - b.min.y); P.mid = { x: (b.min.x + b.max.x) / 2, y: b.min.y, z: (b.min.z + b.max.z) / 2 };
-  msg.style.display = 'none'; P.ready = true; paneDefaults(P); P.ro = new ResizeObserver(() => { E.resize(); paneDraw(); }); P.ro.observe(cv); E.runRenderLoop(() => S.render()); paneWires(P); paneGo('all');
+  P.skin = r.meshes.filter((m) => m.getTotalVertices()); const root = r.meshes[0]; root.computeWorldMatrix(true); const b = root.getHierarchyBoundingVectors(true); P.k = 1.8 / (b.max.y - b.min.y); P.mid = { x: (b.min.x + b.max.x) / 2, y: b.min.y, z: (b.min.z + b.max.z) / 2 };
+  msg.style.display = 'none'; P.ready = true; paneDefaults(P); P.ro = new ResizeObserver(() => { E.resize(); paneDraw(); }); P.ro.observe(cv); E.runRenderLoop(() => S.render()); paneWires(P); paneGo('all'); if (XR.on) { XR.on = false; xrToggle(); }
 }
 const DOT0 = { Arm: [.12, 1.03], ForeArm: [.256, .89], Hand: [.383, .764], UpLeg: [.082, .659], Leg: [.11, .396], Foot: [.137, .133], Hips: [.666], Neck: [1.072], Head: [1.113] };
 function paneDefaults(P) {   // without the machine's answer: an average of the finished characters, to drag from
@@ -87,7 +87,7 @@ function paneDraw() {
   const P = RIG.pane; if (!P?.ready) return; const [w, h] = paneSize(P), c = P.cam, hh = P.c.h / 2 / P.k, hw = hh * w / h, V = (x, y, z) => new BABYLON.Vector3(x, y, z), cy = P.mid.y + P.c.z / P.k;
   // the loader turns a glTF so that it faces +z with its own left on -x; seen from +z, its left is on the right of the picture
   if (P.side) { c.position = V(P.mid.x - 20, cy, P.mid.z); c.setTarget(V(P.mid.x, cy, P.mid.z)); } else { c.position = V(P.mid.x - P.c.x / P.k, cy, P.mid.z + 20); c.setTarget(V(P.mid.x - P.c.x / P.k, cy, P.mid.z)); }
-  c.orthoTop = hh; c.orthoBottom = -hh; c.orthoLeft = -hw; c.orthoRight = hw;
+  c.orthoTop = hh; c.orthoBottom = -hh; c.orthoLeft = -hw; c.orthoRight = hw; xrDraw();
   const g = P.el.querySelector('svg'); g.setAttribute('viewBox', `0 0 ${w} ${h}`); if (P.side) { g.innerHTML = ''; return; }
   const D = P.b.dots, L = [], dot = (k, sd, x, z, t, col) => { const [a, b] = toPx(P, x, z); L.push(`<g class="rd" data-k="${k}" data-s="${sd}" tabindex="0" role="slider" aria-label="${t}"><circle cx="${a}" cy="${b}" r="22" fill="transparent"/><circle cx="${a}" cy="${b}" r="8" fill="${col}" stroke="#0b0d14" stroke-width="2"/><circle cx="${a}" cy="${b}" r="1.6" fill="#0b0d14"/>${sd >= 0 ? `<text x="${sd ? a + 13 : a - 13}"${sd ? '' : ' text-anchor="end"'} y="${b + 4}">${t}</text>` : ''}</g>`); };
   const ln = (a, b, s) => { const p = toPx(P, s * D[a][0], D[a][1]), q = toPx(P, s * D[b][0], D[b][1]); L.push(`<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`); };
@@ -112,7 +112,7 @@ function paneWires(P) {
   g.addEventListener('wheel', (e) => { e.preventDefault(); const p = at(e), f = Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .004), h = Math.min(2.6, Math.max(.12, P.c.h * f)), q = h / P.c.h; P.c.x = p[0] + (P.c.x - p[0]) * q; P.c.z = p[1] + (P.c.z - p[1]) * q; P.c.h = h; paneDraw(); }, { passive: false });
   g.addEventListener('keydown', (e) => { const t = e.target.closest('.rd'), v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!t || !v) return; e.preventDefault(); const k = t.dataset.k, s = +t.dataset.s, q = P.c.h / paneSize(P)[1]; paneMove(P, k, s, v[0] * q, v[1] * q, (k.startsWith('m') ? P.b.mouth : P.b.dots[k]).slice()); paneDraw(); g.querySelector(`.rd[data-k="${k}"][data-s="${s}"]`)?.focus(); paneSave(); });
 }
-function paneGo(k) { const P = RIG.pane; if (!P?.ready) return; if (P.side) paneTurn(0); const m = P.b.mouth, v = k === 'mouth' ? [(m[0] + m[2]) / 2, (m[1] + m[3]) / 2, .34] : WHERE[k].slice(), [w, h] = paneSize(P); if (k === 'all') { v[2] = Math.max(1.95, 1.35 * h / w); if (w < 700) { v[2] = Math.max(v[2], 1.9 / (1 - 130 / h)); v[1] = .93 - v[2] * 50 / h; } } if (k === 'arms') v[2] = Math.max(.7, 1.15 * h / w); Object.assign(P.c, { x: v[0], z: v[1], h: v[2] }); P.el.querySelectorAll('[data-w]').forEach((b) => b.classList.toggle('on', b.dataset.w === k)); paneDraw(); }
+function paneGo(k) { const P = RIG.pane; if (!P?.ready) return; if (P.side) paneTurn(0); const m = P.b.mouth, v = k === 'mouth' ? [(m[0] + m[2]) / 2, (m[1] + m[3]) / 2, .34] : WHERE[k].slice(), [w, h] = paneSize(P); if (k === 'all') { v[2] = Math.max(2.16, 1.35 * h / w); if (w < 700) { v[2] = Math.max(v[2], 1.9 / (1 - 130 / h)); v[1] = .93 - v[2] * 50 / h; } } if (k === 'arms') v[2] = Math.max(.7, 1.15 * h / w); Object.assign(P.c, { x: v[0], z: v[1], h: v[2] }); P.el.querySelectorAll('[data-w]').forEach((b) => b.classList.toggle('on', b.dataset.w === k)); paneDraw(); }
 function paneTurn(s) { const P = RIG.pane; P.side = s; P.el.querySelectorAll('[data-side]').forEach((b) => b.classList.toggle('on', +b.dataset.side === s)); paneDraw(); }
 function paneSet(k, v) { const P = RIG.pane; P.b[k] = v; paneSave(); paintPaneFoot(); }
 function paneSave() { const P = RIG.pane, n = P && npc(P.id); if (!n || !P.ready) return; n.build = JSON.parse(JSON.stringify(P.b)); save(n); }
